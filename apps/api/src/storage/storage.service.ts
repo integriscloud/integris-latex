@@ -63,6 +63,17 @@ export class StorageService implements OnModuleDestroy {
     }
   }
 
+  /**
+   * Whether an object exists, by listing its exact key: for the buckets the API key may list but
+   * not read (compile-cache).
+   */
+  async listed(bucket: string, key: string): Promise<boolean> {
+    const page = await this.s3.send(
+      new ListObjectsV2Command({ Bucket: bucket, Prefix: key, MaxKeys: 1 }),
+    );
+    return (page.Contents ?? []).some((object) => object.Key === key);
+  }
+
   async get(bucket: string, key: string): Promise<Uint8Array> {
     const result = await this.s3.send(new GetObjectCommand({ Bucket: bucket, Key: key }));
     if (!result.Body) throw new Error(`Empty object ${bucket}/${key}`);

@@ -1,0 +1,16 @@
+{
+  "style": "integris-calque",
+  "category": "rapport-projet",
+  "defaultDomain": "ingenieur",
+  "fields": [
+    "title",
+    "subtitle",
+    "author",
+    "institution",
+    "program",
+    "supervisor",
+    "year",
+    "date",
+    "palette"
+  ]
+}

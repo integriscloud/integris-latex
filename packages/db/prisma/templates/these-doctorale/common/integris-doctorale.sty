@@ -1,0 +1,309 @@
+% integris-doctorale.sty — mise en page du modèle « Doctorale » (thèse de doctorat, style classique).
+% Page de titre traditionnelle : établissement, école doctorale et laboratoire en tête, « THÈSE » en
+% capitales espacées, « présentée pour obtenir le grade de Docteur », titre entre deux filets, date
+% de soutenance et jury complet avec les rôles (points de conduite). Chapitres alignés à droite,
+% grand chiffre elzévirien sur un filet. Couleur réservée aux filets fins et au titre.
+% Vous pouvez modifier ce fichier librement : il appartient à votre projet.
+%
+% Jury de la page de titre : président (\President), rapporteur (\Rapporteur), membres
+% supplémentaires (\JuryMembres), directeur (\Encadreur) et co-directeur (\CoEncadreur) de thèse.
+% Un champ vide fait disparaître sa ligne. Pour ajouter des rapporteurs ou des examinateurs,
+% définissez \JuryMembres dans main.tex avant le paquet du modèle, une ligne \JuryMembre par
+% personne :
+%   \newcommand{\JuryMembres}{%
+%     \JuryMembre{Pr Prénom NOM}{Rapporteur}%
+%     \JuryMembre{Dr Prénom NOM}{Examinateur}}
+% \JuryMembres vide (\newcommand{\JuryMembres}{}) : aucun membre supplémentaire.
+% \DeEtablissement : « de l'Université … » après « grade de Docteur » (élision automatique devant
+% une voyelle ; redéfinissez-le si l'article ne convient pas, par exemple « du Centre … »).
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{integris-doctorale}[2026/11/24 Integris LaTeX, modele Doctorale]
+
+% ---------------------------------------------------------------- Polices
+% Le profil d'établissement peut imposer sa police (integris-profil.sty) : celle du modèle n'est
+% alors pas chargée. Sans profil, ces commandes gardent le comportement du modèle.
+\providecommand{\IntegrisSiPoliceDuModele}[1]{#1}
+\providecommand{\IntegrisJury}{\integris@fr{Jury}{Committee}~: \President{} (\integris@fr{président}{chair}) ·
+  \Rapporteur{} (\integris@fr{rapporteur}{reviewer}) · \Encadreur{} (\integris@fr{directeur}{supervisor})}
+% Membres du jury en plus du président, du rapporteur et des directeurs (voir en tête).
+\providecommand{\JuryMembres}{%
+  \JuryMembre{\integris@fr{Dr Prénom NOM}{Dr First LAST}}{\integris@fr{Examinateur}{Examiner}}}
+% Chiffres alignés dans les tableaux (le texte du modèle est en chiffres elzéviriens).
+\providecommand{\integris@chiffres}{}
+\RequirePackage[T1]{fontenc}
+\IntegrisSiPoliceDuModele{%
+  % amssymb avant newtxmath, qui redéfinit \Bbbk.
+  \RequirePackage{amsmath,amssymb}\let\Bbbk\relax
+  \RequirePackage[osf,proportional]{ebgaramond}     % texte : EB Garamond, chiffres elzéviriens
+  \RequirePackage[ebgaramond]{newtxmath}            % mathématiques assorties
+  \RequirePackage[varqu,varl,scaled=0.95]{inconsolata}
+  \renewcommand{\integris@chiffres}{\fontfamily{EBGaramond-TLF}\selectfont}}
+\RequirePackage[letterspace=120]{microtype}
+
+% ---------------------------------------------------------------- Page
+\RequirePackage[a4paper,top=3cm,bottom=2.8cm,inner=3cm,outer=2.6cm,headheight=15pt,headsep=0.8cm]{geometry}
+\RequirePackage{setspace}
+\setstretch{1.2}
+\RequirePackage{xcolor}
+\RequirePackage{graphicx}
+\RequirePackage{tikz}
+\usetikzlibrary{calc,positioning,arrows.meta,babel}
+\RequirePackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\RequirePackage{amsmath,amssymb}
+\RequirePackage{booktabs,tabularx,array,colortbl}
+\RequirePackage{caption}
+\RequirePackage{enumitem}
+\RequirePackage{titlesec,titletoc}
+\RequirePackage{fancyhdr}
+\RequirePackage{etoolbox}
+
+% ---------------------------------------------------------------- Palettes
+% \IntegrisPalette : vertor (vert et or), nuit (bleu nuit), bordeaux, noiretblanc.
+\providecommand{\IntegrisPalette}{vertor}
+\def\integris@nuit{nuit}\def\integris@bordeaux{bordeaux}\def\integris@noiretblanc{noiretblanc}
+\ifx\IntegrisPalette\integris@nuit
+  \definecolor{Primaire}{HTML}{1E2E52}\definecolor{PrimaireFonce}{HTML}{111B33}
+  \definecolor{Accent}{HTML}{93723A}\definecolor{AccentClair}{HTML}{E6DDCB}
+  \definecolor{Doux}{HTML}{F3F4F7}
+\else\ifx\IntegrisPalette\integris@bordeaux
+  \definecolor{Primaire}{HTML}{702033}\definecolor{PrimaireFonce}{HTML}{42111D}
+  \definecolor{Accent}{HTML}{9B7A40}\definecolor{AccentClair}{HTML}{EDE0CC}
+  \definecolor{Doux}{HTML}{F8F2F2}
+\else\ifx\IntegrisPalette\integris@noiretblanc
+  \definecolor{Primaire}{HTML}{1A1A1A}\definecolor{PrimaireFonce}{HTML}{000000}
+  \definecolor{Accent}{HTML}{707070}\definecolor{AccentClair}{HTML}{DCDCDC}
+  \definecolor{Doux}{HTML}{F4F4F4}
+\else
+  \definecolor{Primaire}{HTML}{1B4D37}\definecolor{PrimaireFonce}{HTML}{0F2F21}
+  \definecolor{Accent}{HTML}{9A7628}\definecolor{AccentClair}{HTML}{EADFC3}
+  \definecolor{Doux}{HTML}{F3F6F2}
+\fi\fi\fi
+\definecolor{Texte}{HTML}{1E1C19}
+\definecolor{Gris}{HTML}{5C5750}
+\color{Texte}
+
+\RequirePackage[hidelinks]{hyperref}
+% En français, « Tableau » plutôt que « Table ».
+\def\frenchtablename{Tableau}
+
+% ---------------------------------------------------------------- Libellés (français ou anglais)
+\newcommand{\integris@fr}[2]{\iflanguage{english}{#2}{#1}}
+\newcommand{\LabelDocument}{\integris@fr{THÈSE}{THESIS}}
+\newcommand{\LabelGrade}{\integris@fr{présentée pour obtenir le grade de}{submitted\ifx\Etablissement\empty\else\ to \Etablissement\fi{} for the degree of}}
+\newcommand{\LabelDocteur}{\integris@fr{Docteur}{Doctor of Philosophy}}
+\newcommand{\LabelSpecialite}{\integris@fr{Spécialité}{Speciality}}
+\newcommand{\LabelPar}{\integris@fr{par}{by}}
+\newcommand{\LabelSoutenue}{\integris@fr{Soutenue publiquement le}{Publicly defended on}}
+\newcommand{\LabelJury}{\integris@fr{Composition du jury}{Examination committee}}
+\newcommand{\LabelOrdre}{\integris@fr{N° d'ordre}{Order number}}
+\newcommand{\integris@deuxpoints}{\integris@fr{~:}{:}}
+\newcommand{\LabelAnnee}{\integris@fr{Année universitaire}{Academic year}}
+\newcommand{\LabelChapitre}{\integris@fr{Chapitre}{Chapter}}
+\newcommand{\LabelPresident}{\integris@fr{Président}{Chair}}
+\newcommand{\LabelRapporteur}{\integris@fr{Rapporteur}{Reviewer}}
+\newcommand{\LabelCoDirecteur}{\integris@fr{Co-directeur de thèse}{Co-supervisor}}
+\providecommand{\IntegrisLabelDirecteur}{\integris@fr{Directeur de thèse}{Doctoral supervisor}}
+\newcommand{\nohyphens}{\hyphenpenalty=10000\exhyphenpenalty=10000}
+
+% « de l'Université … » / « of … » : « de l' » devant une voyelle, « de » sinon.
+\newcommand{\integris@voyelles}{AEIOUYaeiouyÉÈÊÎÔÂéèêîôâ}
+\def\integris@de@i#1#2\integris@fin{\integris@sivoyelle{#1}{de l'}{de~}#1#2}
+\newcommand{\integris@sivoyelle}[3]{%
+  \edef\integris@tmp{\noexpand\in@{\detokenize{#1}}{\detokenize\expandafter{\integris@voyelles}}}%
+  \integris@tmp\ifin@#2\else#3\fi}
+\providecommand{\DeEtablissement}{%
+  \ifx\Etablissement\empty\else
+    \iflanguage{english}{}{\expandafter\integris@de@i\Etablissement\integris@fin}\fi}
+
+% ---------------------------------------------------------------- Emplacement du logo
+% Remplacez le contenu de \IntegrisLogo par \includegraphics[height=2.2cm]{logo.png} après avoir
+% ajouté le logo de votre établissement au projet.
+\newcommand{\IntegrisLogo}{%
+  \begin{tikzpicture}
+    \draw[Gris, line width=0.5pt, dash pattern=on 2pt off 1.6pt] (0,0) rectangle (2.3,2.3);
+    \node[anchor=center, text=Gris, font=\scriptsize\scshape, align=center] at (1.15,1.15)
+      {\integris@fr{logo de}{institution}\\\integris@fr{l'établissement}{logo}};
+  \end{tikzpicture}}
+
+% ---------------------------------------------------------------- Page de titre
+% Ligne du jury : nom, points de conduite, rôle. Sans nom, la ligne disparaît.
+\newcommand{\integris@conduite}{\leaders\hbox to 0.62em{\hss{\color{Gris!80}.}\hss}\hfill}
+\newcommand{\JuryMembre}[2]{%
+  \ifblank{#1}{}{%
+    \noindent\hbox to \linewidth{\strut{\fontsize{12.5}{15}\selectfont#1}\enspace\integris@conduite
+      \enspace{\fontsize{12}{15}\selectfont\itshape\color{Gris}#2}}\par}}
+\newcommand{\integris@champjury}[2]{\ifx#1\empty\else\JuryMembre{#1}{#2}\fi}
+\newcommand{\integris@filet}[1][0.4pt]{{\color{Accent}\rule{\linewidth}{#1}}}
+
+\newsavebox{\integris@haut}
+\newsavebox{\integris@milieu}
+\newsavebox{\integris@bas}
+\newlength{\integris@largeur}
+\setlength{\integris@largeur}{16.4cm}
+% En-tête : logo, filet vertical, établissement, école doctorale, laboratoire ; numéro d'ordre.
+\newcommand{\integris@composerhaut}{%
+  \sbox{\integris@haut}{\parbox[b]{\integris@largeur}{\setstretch{1}\nohyphens
+    \ifx\NumeroOrdre\empty\else
+      \hfill{\fontsize{10.5}{13}\selectfont\color{Gris}\LabelOrdre\integris@deuxpoints\ \color{Texte}\NumeroOrdre}\par
+      \vspace{10pt}\fi
+    \noindent\begin{minipage}[c]{2.3cm}\IntegrisLogo\end{minipage}%
+    \hspace{0.55cm}{\color{Accent}\rule[-1.15cm]{0.5pt}{2.3cm}}\hspace{0.55cm}%
+    \begin{minipage}[c]{\dimexpr\integris@largeur-3.9cm\relax}\raggedright
+      {\fontsize{15}{18.5}\selectfont\scshape\color{Texte}\textls[60]{\Etablissement}\par}
+      \ifx\EcoleDoctorale\empty\else
+        \vspace{4pt}{\fontsize{12}{14.5}\selectfont\itshape\color{Texte}\EcoleDoctorale\par}\fi
+      \ifx\Laboratoire\empty\else
+        \vspace{3pt}{\fontsize{11}{13.5}\selectfont\color{Gris}\Laboratoire\par}\fi
+    \end{minipage}}}}
+% Milieu : THÈSE, grade, spécialité, auteur, titre entre deux filets ; #1-#4 : corps du titre et
+% du sous-titre.
+\newcommand{\integris@composermilieu}[4]{%
+  \sbox{\integris@milieu}{\parbox{15cm}{\centering\setstretch{1}\nohyphens
+    {\color{Primaire}\fontsize{38}{42}\selectfont\textls[420]{\LabelDocument}\par}
+    \vspace{12pt}
+    {\fontsize{12.5}{15}\selectfont\itshape\color{Gris}\LabelGrade\par}
+    \vspace{5pt}
+    {\fontsize{15}{19}\selectfont\scshape\textls[50]{\LabelDocteur\integris@fr{\ \DeEtablissement}{}}\par}
+    \ifx\Filiere\empty\else
+      \vspace{6pt}{\fontsize{12}{15}\selectfont\LabelSpecialite\integris@deuxpoints\ \Filiere\par}\fi
+    \vspace{20pt}
+    {\fontsize{12.5}{15}\selectfont\itshape\color{Gris}\LabelPar\par}
+    \vspace{3pt}
+    {\fontsize{18}{22}\selectfont\scshape\textls[60]{\Auteur}\par}
+    \vspace{22pt}
+    \parbox{12.5cm}{\integris@filet[0.9pt]\par\vspace{1.6pt}\integris@filet[0.3pt]}\par
+    \vspace{14pt}
+    {\color{Primaire}\fontsize{#1}{#2}\selectfont\Titre\par}
+    \ifx\SousTitre\empty\else
+      \vspace{8pt}{\color{Gris}\itshape\fontsize{#3}{#4}\selectfont\SousTitre\par}\fi
+    \vspace{14pt}
+    \parbox{12.5cm}{\integris@filet[0.3pt]\par\vspace{1.6pt}\integris@filet[0.9pt]}\par}}}
+% Bas : soutenance, jury, année universitaire.
+\newcommand{\integris@composerbas}{%
+  \sbox{\integris@bas}{\parbox[t]{13cm}{\setstretch{1}\nohyphens
+    \ifx\LieuDate\empty\else
+      {\centering\fontsize{12}{15}\selectfont\itshape\LabelSoutenue\ \LieuDate\par}\vspace{12pt}\fi
+    {\centering\fontsize{10.5}{13}\selectfont\color{Accent}\textsc{\textls[200]{\MakeLowercase{\LabelJury}}}\par}
+    \vspace{7pt}
+    \integris@champjury\President\LabelPresident
+    \integris@champjury\Rapporteur\LabelRapporteur
+    \JuryMembres
+    \integris@champjury\Encadreur\IntegrisLabelDirecteur
+    \integris@champjury\CoEncadreur\LabelCoDirecteur
+    \vspace{16pt}
+    {\centering\fontsize{11}{13}\selectfont\color{Gris}\textsc{\textls[80]{\MakeLowercase{\LabelAnnee}}}\enspace\Annee\par}}}}
+\newlength{\integris@hauthaut}
+\newlength{\integris@hautbas}
+\newlength{\integris@libre}
+\newlength{\integris@centre}
+\newcommand{\IntegrisCouverture}{%
+  \begin{titlepage}
+  \thispagestyle{empty}
+  \integris@composerhaut
+  \integris@composerbas
+  \setlength{\integris@hauthaut}{\dimexpr1.6cm+\ht\integris@haut+\dp\integris@haut\relax}%
+  \setlength{\integris@hautbas}{\dimexpr1.7cm+\ht\integris@bas+\dp\integris@bas\relax}%
+  \setlength{\integris@libre}{\dimexpr\paperheight-\integris@hauthaut-\integris@hautbas\relax}%
+  % Un titre très long passe en corps plus petit pour que la page tienne sur une page.
+  \integris@composermilieu{25}{30}{14.5}{18}%
+  \ifdim\dimexpr\ht\integris@milieu+\dp\integris@milieu+2.2cm\relax>\integris@libre
+    \integris@composermilieu{21}{25}{13}{16}\fi
+  \ifdim\dimexpr\ht\integris@milieu+\dp\integris@milieu+1.6cm\relax>\integris@libre
+    \integris@composermilieu{18}{21.5}{12}{14.5}\fi
+  \setlength{\integris@centre}{\dimexpr\integris@hauthaut+\integris@libre/2\relax}%
+  \begin{tikzpicture}[remember picture, overlay]
+    \node[anchor=south west, inner sep=0pt, outer sep=0pt]
+      at ([xshift=2.3cm, yshift=-\integris@hauthaut]current page.north west) {\usebox{\integris@haut}};
+    \node[anchor=center, inner sep=0pt]
+      at ([yshift=-\integris@centre]current page.north) {\usebox{\integris@milieu}};
+    \node[anchor=south, inner sep=0pt]
+      at ([yshift=1.7cm]current page.south) {\usebox{\integris@bas}};
+  \end{tikzpicture}
+  \end{titlepage}}
+
+% ---------------------------------------------------------------- Titres
+% Chapitre aligné à droite : « chapitre » en petites capitales, grand chiffre posé sur un filet,
+% titre en romain, court filet de couleur.
+\newcommand{\integris@titrechapitre}[1]{%
+  \raggedleft\nohyphens
+  {\fontsize{11}{13}\selectfont\color{Gris}\textsc{\textls[240]{\MakeLowercase{\LabelChapitre}}}}%
+  \hspace{0.5em}{\color{Primaire}\fontsize{62}{50}\selectfont\thechapter}\par
+  \vspace{5pt}{\color{Texte}\rule{\linewidth}{0.45pt}}\par
+  \vspace{16pt}
+  {\color{Texte}\fontsize{25}{30}\selectfont#1\par}
+  \vspace{12pt}{\color{Accent}\rule{2.6cm}{0.9pt}}\par}
+\newcommand{\integris@titresansnumero}[1]{%
+  \raggedleft\nohyphens
+  {\color{Texte}\rule{\linewidth}{0.45pt}}\par
+  \vspace{16pt}
+  {\color{Texte}\fontsize{25}{30}\selectfont#1\par}
+  \vspace{12pt}{\color{Accent}\rule{2.6cm}{0.9pt}}\par}
+\titleformat{\chapter}[block]
+  {\normalfont\setstretch{1}}{}{0pt}{\integris@titrechapitre}
+\titleformat{name=\chapter,numberless}[block]
+  {\normalfont\setstretch{1}}{}{0pt}{\integris@titresansnumero}
+\titlespacing*{\chapter}{0pt}{0pt}{30pt}
+\titleformat{\section}
+  {\normalfont\Large\color{Texte}\nohyphens\raggedright}
+  {\color{Primaire}\thesection}{0.8em}{}
+\titleformat{\subsection}
+  {\normalfont\large\itshape\color{Texte}\nohyphens\raggedright}
+  {\upshape\color{Primaire}\thesubsection}{0.8em}{}
+\titleformat{\subsubsection}
+  {\normalfont\normalsize\scshape\color{Texte}\nohyphens\raggedright}
+  {\thesubsubsection}{0.7em}{\textls[30]}
+\titlespacing*{\section}{0pt}{20pt}{8pt}
+\titlespacing*{\subsection}{0pt}{14pt}{5pt}
+\titlespacing*{\subsubsection}{0pt}{10pt}{3pt}
+
+% Table des matières : chapitres en petites capitales, sections à points de conduite espacés.
+\titlecontents{chapter}[2.4em]
+  {\addvspace{8pt}\scshape\color{Texte}}
+  {\contentslabel[\color{Primaire}\thecontentslabel]{2.4em}}{\hspace*{-2.4em}}
+  {\hfill\contentspage}
+\titlecontents{section}[4.7em]
+  {\addvspace{1pt}}
+  {\contentslabel[\color{Gris}\thecontentslabel]{2.3em}}{}
+  {\color{Gris}\titlerule*[0.8pc]{.}\color{Texte}\contentspage}
+\titlecontents{subsection}[7.4em]
+  {\small}
+  {\contentslabel[\color{Gris}\thecontentslabel]{2.7em}}{}
+  {\color{Gris}\titlerule*[0.8pc]{.}\color{Texte}\contentspage}
+\titlecontents{figure}[2.8em]
+  {\addvspace{2pt}}
+  {\contentslabel[\color{Primaire}\thecontentslabel]{2.8em}}{}
+  {\color{Gris}\titlerule*[0.8pc]{.}\color{Texte}\contentspage}
+\titlecontents{table}[2.8em]
+  {\addvspace{2pt}}
+  {\contentslabel[\color{Primaire}\thecontentslabel]{2.8em}}{}
+  {\color{Gris}\titlerule*[0.8pc]{.}\color{Texte}\contentspage}
+
+% ---------------------------------------------------------------- En-têtes et pieds de page
+% En-tête : titre du chapitre en petites capitales espacées et numéro de page, sur un filet fin.
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.35pt}
+\renewcommand{\headrule}{\ifdim\headrulewidth>0pt
+  {\color{Gris!70}\hrule height \headrulewidth width \headwidth}\vskip-\headrulewidth\fi}
+\renewcommand{\chaptermark}[1]{\markboth{#1}{}}
+\fancyhead[L]{\small\color{Gris}\scshape\textls[50]{\nouppercase{\leftmark}}}
+\fancyhead[R]{\small\color{Texte}\thepage}
+\fancypagestyle{plain}{\fancyhf{}\renewcommand{\headrulewidth}{0pt}%
+  \fancyfoot[C]{\small\color{Texte}\thepage}}
+
+% ---------------------------------------------------------------- Tableaux, figures, listes
+\captionsetup{font=small, labelfont={sc,color=Primaire}, labelsep=period, justification=centering}
+\setlength{\heavyrulewidth}{0.8pt}
+\setlength{\lightrulewidth}{0.4pt}
+\setlength{\cmidrulewidth}{0.35pt}
+\AtBeginEnvironment{tabular}{\renewcommand{\arraystretch}{1.28}\integris@chiffres\arrayrulecolor{Texte}}
+\AtBeginEnvironment{tabularx}{\renewcommand{\arraystretch}{1.28}\integris@chiffres\arrayrulecolor{Texte}}
+\setlist[itemize]{label={\color{Accent}\textbullet}, itemsep=2pt, topsep=4pt}
+\setlist[itemize,2]{label={\color{Gris}\textendash}}
+\setlist[enumerate]{label={\color{Primaire}\arabic*.}, itemsep=2pt, topsep=4pt}
+\renewenvironment{quote}{\begin{list}{}{\leftmargin=2.4em\rightmargin=2.4em}\item\relax\small\itshape}{\end{list}}
+\pgfplotsset{integris/.style={width=\linewidth, height=6cm, axis lines=left, ymajorgrids,
+  grid style={Gris!18}, axis line style={Gris}, tick label style={font=\footnotesize},
+  label style={font=\small}, legend style={font=\footnotesize, draw=none, fill=none},
+  every axis plot/.append style={line width=1.1pt}}}

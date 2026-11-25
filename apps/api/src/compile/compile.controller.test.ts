@@ -146,6 +146,17 @@ describe('compile API', () => {
       });
     });
 
+    it('tells a compilation without the project cache, while it waits or runs', async () => {
+      const first = await compile(owner);
+      expect(first.firstRun).toBe(true);
+      // A project created from the gallery's combination starts with the preview's cache.
+      await ctx.storage.put('compile-cache', `${projectId}/cache.tar`, new Uint8Array([1]));
+      const state = (await as(owner).get(`${projectId}/compile`).expect(200)).body as {
+        current: { firstRun: boolean };
+      };
+      expect(state.current.firstRun).toBe(false);
+    });
+
     it('lets editors compile, charged to the owner, with the best plan of the owner', async () => {
       ctx.db.personalPlans.set(owner.id, 'STANDARD');
       Object.assign(

@@ -1,0 +1,20 @@
+{
+  "style": "integris-memoire",
+  "category": "memoire-master",
+  "defaultDomain": "ingenieur",
+  "fields": [
+    "title",
+    "subtitle",
+    "author",
+    "institution",
+    "department",
+    "program",
+    "supervisor",
+    "cosupervisor",
+    "president",
+    "examiner",
+    "year",
+    "date",
+    "palette"
+  ]
+}

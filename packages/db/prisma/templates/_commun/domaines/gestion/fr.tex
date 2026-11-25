@@ -1,0 +1,276 @@
+% Domaine « Gestion, finance et comptabilité » : textes d'exemple fictifs (données
+% illustratives), références réelles. Chaque rubrique commence par une ligne « %%% nom ».
+%%% titre
+Déterminants du risque de crédit dans une institution de microfinance : une analyse par régression logistique
+%%% departement
+Département de finance et comptabilité
+%%% ecole
+UFR Sciences économiques et de gestion
+%%% filiere
+Finance et comptabilité
+%%% option
+Banque, finance et microfinance
+%%% laboratoire
+Laboratoire d'économie et de gestion des organisations
+%%% ecole-doctorale
+École doctorale Droit, Économie et Gestion
+%%% entreprise
+Une institution de microfinance de la place
+%%% periode
+de février à juin 2026
+%%% fonction-maitre
+Responsable du service des risques
+%%% resume
+La dégradation de la qualité du portefeuille menace la pérennité des institutions de microfinance,
+dont la clientèle dispose rarement de garanties réelles et d'états financiers. Ce travail identifie
+les facteurs qui expliquent le défaut de remboursement des emprunteurs d'une institution de
+microfinance ouest-africaine. Un modèle de régression logistique est estimé sur 1\,240 prêts
+individuels et solidaires accordés entre 2022 et 2024, dont 9,8\,\% ont connu un retard de plus de
+30 jours. Le montant du prêt, la durée de remboursement et l'activité agricole augmentent le risque
+de défaut, tandis que l'ancienneté de la relation de crédit et la caution solidaire le réduisent.
+Le modèle classe correctement 81\,\% des prêts de l'échantillon de validation. Une grille de notation
+simplifiée et un plafonnement progressif des montants sont proposés pour réduire le portefeuille à
+risque.
+%%% mots-cles
+microfinance, risque de crédit, régression logistique, portefeuille à risque, notation des emprunteurs
+%%% abstract
+The deterioration of portfolio quality threatens the sustainability of microfinance institutions,
+whose clients rarely hold collateral or financial statements. This work identifies the factors that
+explain repayment default among borrowers of a West African microfinance institution. A logistic
+regression model is estimated on 1,240 individual and group loans granted between 2022 and 2024,
+9.8\,\% of which were more than 30 days overdue. Loan amount, repayment term and agricultural activity
+increase the risk of default, whereas the length of the credit relationship and joint liability
+reduce it. The model correctly classifies 81\,\% of the loans in the validation sample. A simplified
+scoring grid and a progressive cap on loan amounts are proposed to reduce the portfolio at risk.
+%%% keywords
+microfinance, credit risk, logistic regression, portfolio at risk, borrower scoring
+%%% sigles
+\noindent\begin{tabular}{@{}>{\bfseries}l l@{}}
+  AUC & Aire sous la courbe ROC \\
+  BCEAO & Banque centrale des États de l'Afrique de l'Ouest \\
+  FCFA & Franc de la Communauté financière africaine \\
+  IMF & Institution de microfinance \\
+  PAR30 & Portefeuille à risque à 30 jours \\
+  SFD & Système financier décentralisé \\
+  UEMOA & Union économique et monétaire ouest-africaine \\
+\end{tabular}
+%%% contexte
+Dans l'espace UEMOA, les systèmes financiers décentralisés offrent aux petits commerçants, artisans
+et producteurs agricoles un accès au crédit que les banques leur refusent souvent faute de garanties.
+Leur croissance rapide s'accompagne toutefois d'une exposition accrue au risque de crédit : un
+emprunteur qui ne rembourse pas pèse directement sur les fonds propres d'institutions de taille
+modeste. Les asymétries d'information entre prêteur et emprunteur, au cœur de ce risque, sont
+particulièrement fortes en microfinance \parencite{stiglitz1981,armendariz2010}.
+%%% problematique
+L'institution d'accueil a vu son portefeuille à risque à 30 jours passer de 5,1\,\% à 8,7\,\% en
+deux exercices, alors que l'octroi des prêts repose encore sur l'appréciation du seul agent de crédit.
+La question centrale est donc la suivante : quelles caractéristiques de l'emprunteur et du prêt,
+observables au moment de l'octroi, permettent d'anticiper le défaut de remboursement ? Quatre
+hypothèses sont testées. Le risque de défaut augmente avec le montant du prêt (H1) et avec
+l'exercice d'une activité agricole (H3) ; il diminue avec l'ancienneté de la relation de crédit (H2)
+et avec la présence d'une caution solidaire (H4).
+%%% objectifs
+L'objectif général est d'outiller la décision d'octroi de crédit de l'institution. Les objectifs
+spécifiques sont de décrire l'évolution de la qualité du portefeuille sur 2022--2024, d'estimer
+l'effet de chaque déterminant sur la probabilité de défaut, puis de traduire ces résultats en une
+grille de notation utilisable par les agents de crédit.
+%%% annonce
+Le premier chapitre présente le cadre institutionnel et théorique de l'étude, le deuxième la
+démarche méthodologique et le troisième les résultats et leur discussion, avant une conclusion qui
+formule des recommandations à l'intention de la direction.
+%%% structure
+L'institution d'accueil est une mutuelle d'épargne et de crédit agréée, soumise à la réglementation
+des systèmes financiers décentralisés de l'UEMOA et au contrôle de la BCEAO. Elle compte une
+douzaine d'agences, environ 38\,000 membres et un encours de crédit de 3\,200\,000\,000 FCFA,
+réparti entre prêts individuels et prêts de groupe à caution solidaire. Le stage s'est déroulé au
+sein du service des risques, rattaché à la direction générale, qui suit la qualité du portefeuille,
+prépare les états prudentiels et propose les règles de provisionnement des créances en souffrance.
+%%% terrain
+L'étude porte sur le portefeuille de crédit d'une institution de microfinance de taille moyenne,
+présente en zones urbaine et rurale. La population d'étude regroupe les prêts accordés entre 2022
+et 2024 et arrivés à échéance, soit plusieurs milliers de dossiers, décrits par les caractéristiques
+de l'emprunteur et du prêt au moment de l'octroi.
+%%% revue
+Le risque de crédit désigne la perte que subit un prêteur lorsqu'un emprunteur n'honore pas ses
+engagements. Le cadre de Bâle le décompose en probabilité de défaut, perte en cas de défaut et
+exposition au moment du défaut \parencite{bcbs2006}. En microfinance, la qualité du portefeuille se
+mesure le plus souvent par le portefeuille à risque :
+\begin{equation}
+  \mathrm{PAR}_{30} = \frac{\text{encours des prêts en retard de plus de 30 jours}}
+                           {\text{encours brut total}}
+\end{equation}
+La littérature explique le défaut par la sélection adverse et l'aléa moral \parencite{stiglitz1981}.
+Les mécanismes propres à la microfinance, comme la caution solidaire, les prêts progressifs et le
+suivi de proximité, visent précisément à réduire ces asymétries \parencite{armendariz2010}.
+%%% existant
+L'octroi d'un prêt repose aujourd'hui sur une visite de l'activité par l'agent de crédit, une
+analyse de la capacité de remboursement et l'avis d'un comité d'agence. Aucun outil ne formalise
+le poids des différents critères, ce qui rend les décisions hétérogènes d'une agence à l'autre et
+difficiles à justifier a posteriori.
+%%% methode
+L'étude adopte une démarche hypothético-déductive et quantitative. La variable expliquée $Y$ vaut 1
+lorsque le prêt a connu un retard de plus de 30 jours, 0 sinon. Sa probabilité est modélisée par une
+régression logistique \parencite{hosmer2013} :
+\begin{equation}
+  \ln\left(\frac{P(Y=1 \mid X)}{1 - P(Y=1 \mid X)}\right) = \beta_0 + \sum_{k=1}^{K} \beta_k X_k
+\end{equation}
+où les $X_k$ sont les caractéristiques de l'emprunteur et du prêt connues à l'octroi. Les
+coefficients sont estimés par maximum de vraisemblance sur 70\,\% de l'échantillon ; les 30\,\%
+restants servent à évaluer le pouvoir de classement du modèle.
+%%% solutions
+Trois approches de notation ont été comparées selon quatre critères pondérés : interprétabilité par
+les agents (35\,\%), besoin en données (30\,\%), performance attendue (25\,\%) et coût de mise en
+œuvre (10\,\%). La régression logistique devance l'analyse discriminante, issue des travaux de
+\textcite{altman1968} et exigeante en données comptables, ainsi que les méthodes d'apprentissage
+automatique, plus performantes mais difficiles à expliquer aux comités de crédit.
+%%% conception
+\begin{figure}[ht]
+  \centering
+  \begin{tikzpicture}[box/.style={draw=Primaire, fill=Primaire!8, rounded corners=3pt,
+      minimum width=3.6cm, minimum height=0.9cm, font=\small, align=center},
+      fl/.style={-{Stealth[length=7pt]}, line width=1pt, color=Primaire},
+      lab/.style={font=\footnotesize, fill=white, inner sep=1pt}]
+    \node[box] (a) at (0,0) {Montant du prêt};
+    \node[box] (b) at (0,-1.3) {Ancienneté de crédit};
+    \node[box] (c) at (0,-2.6) {Activité agricole};
+    \node[box] (d) at (0,-3.9) {Caution solidaire};
+    \node[box, draw=Accent, fill=Accent!12] (y) at (6.6,-1.95) {Probabilité de défaut};
+    \draw[fl] (a.east) -- node[lab, pos=0.3] {H1 +} (y.west);
+    \draw[fl] (b.east) -- node[lab, pos=0.3] {H2 $-$} (y.west);
+    \draw[fl] (c.east) -- node[lab, pos=0.3] {H3 +} (y.west);
+    \draw[fl] (d.east) -- node[lab, pos=0.3] {H4 $-$} (y.west);
+  \end{tikzpicture}
+  \caption{Modèle de recherche et hypothèses}
+  \source{d'après \textcite{stiglitz1981} et \textcite{armendariz2010}}
+\end{figure}
+%%% realisation
+Les données de 1\,240 prêts soldés ou échus entre 2022 et 2024 ont été extraites du système
+d'information de l'institution, anonymisées, puis rapprochées des dossiers physiques pour un
+échantillon de contrôle de 120 prêts. Après suppression des dossiers incomplets (moins de 4\,\%),
+les variables ont été codées et la multicolinéarité vérifiée avant l'estimation du modèle.
+%%% resultats
+Le taux de défaut global atteint 9,8\,\% mais varie fortement selon le secteur d'activité de
+l'emprunteur, l'agriculture présentant un risque près de deux fois supérieur à la moyenne.
+
+\begin{figure}[ht]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[width=0.9\linewidth, height=5.6cm, ybar, bar width=18pt, axis lines=left,
+        ymin=0, ymax=20, grid=major, grid style={black!10}, xlabel={Secteur d'activité},
+        ylabel={Taux de défaut (\%)}, xtick={1,...,5},
+        xticklabels={Agriculture, Transport, Artisanat, Commerce, Services},
+        enlarge x limits=0.15, nodes near coords style={font=\small},
+        nodes near coords={\pgfmathprintnumber[fixed, fixed zerofill, precision=1, use comma]{\pgfplotspointmeta}},
+        tick label style={font=\small}]
+      \addplot[fill=Primaire, draw=Primaire] coordinates
+        {(1,16.2) (2,11.4) (3,9.0) (4,8.1) (5,6.5)};
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Taux de défaut à 30 jours selon le secteur d'activité}
+  \source{données illustratives}
+\end{figure}
+
+Toutes les hypothèses sont confirmées au seuil de 5\,\%. L'aire sous la courbe ROC atteint 0,78 et le
+taux de bon classement 81\,\% sur l'échantillon de validation.
+
+\begin{table}[ht]
+  \centering
+  \caption{Estimation du modèle de régression logistique}
+  \begin{tabular}{l r r r}
+    \toprule
+    Variable & Coefficient & Rapport de cotes & $p$ \\
+    \midrule
+    Constante & $-$3,12 & -- & $<$\,0,001 \\
+    Montant du prêt (log) & 0,46 & 1,58 & 0,004 \\
+    Durée (mois) & 0,07 & 1,07 & 0,012 \\
+    Ancienneté de crédit (cycles) & $-$0,38 & 0,68 & $<$\,0,001 \\
+    Activité agricole & 0,71 & 2,03 & 0,002 \\
+    Caution solidaire & $-$0,52 & 0,59 & 0,018 \\
+    \bottomrule
+  \end{tabular}
+  \source{estimations de l'auteur, données illustratives}
+\end{table}
+%%% discussion
+L'effet protecteur de l'ancienneté de crédit confirme le rôle incitatif des prêts progressifs :
+l'emprunteur qui rembourse conserve l'accès à des montants croissants \parencite{armendariz2010}.
+Le risque plus élevé des prêts agricoles traduit leur exposition aux aléas climatiques et aux
+fluctuations des prix, que le calendrier de remboursement mensuel ne prend pas en compte. Ces
+résultats restent toutefois limités par la taille de l'échantillon et l'absence de données sur
+l'endettement des clients auprès d'autres institutions.
+%%% bilan
+Le stage a respecté le calendrier prévu, à l'exception de l'extraction des données, plus longue que
+prévu en raison des contrôles d'anonymisation. Il a permis de maîtriser l'analyse d'un portefeuille
+de crédit et l'estimation d'un modèle de notation ; la principale limite tient à la profondeur
+historique des données disponibles.
+%%% propositions
+Il est recommandé d'intégrer une grille de notation issue du modèle au dossier de crédit, de plafonner
+le premier prêt d'un nouveau client à 500\,000 FCFA avant toute augmentation progressive, d'adapter
+l'échéancier des prêts agricoles au calendrier des récoltes et de suivre chaque mois le portefeuille
+à risque par agence et par secteur.
+%%% conclusion
+Ce travail a montré que quelques caractéristiques observables à l'octroi suffisent à expliquer une
+part importante du risque de défaut dans une institution de microfinance. Estimé par régression
+logistique et validé sur un échantillon indépendant, le modèle fournit une base objective et
+explicable pour harmoniser les décisions de crédit entre agences. L'intégration de données de
+paiement par mobile money et la consultation d'un bureau d'information sur le crédit prolongeraient
+utilement cette étude.
+%%% questions
+\textbf{Question principale :} quelles caractéristiques de l'emprunteur et du prêt, observables au
+moment de l'octroi, permettent d'anticiper le défaut de remboursement dans l'institution d'accueil ?
+
+\textbf{Questions spécifiques :}
+\begin{itemize}
+  \item QS1 : comment la qualité du portefeuille de crédit a-t-elle évolué entre 2022 et 2024, et
+    pour quels types de prêts ?
+  \item QS2 : quel est l'effet du montant, de la durée, de l'activité financée, de l'ancienneté de
+    la relation de crédit et de la caution solidaire sur la probabilité de défaut ?
+  \item QS3 : comment traduire ces effets en une grille de notation utilisable par les agents de
+    crédit ?
+\end{itemize}
+%%% hypotheses
+\textbf{Hypothèse principale :} le défaut de remboursement s'explique par un petit nombre de
+caractéristiques connues à l'octroi, assez stables pour fonder une grille de notation.
+
+\textbf{Hypothèses spécifiques :}
+\begin{itemize}
+  \item H1 : la hausse du portefeuille à risque à 30 jours se concentre sur les prêts de montant
+    élevé et sur les prêts agricoles.
+  \item H2 : le risque de défaut augmente avec le montant, la durée du prêt et l'activité agricole,
+    et diminue avec l'ancienneté de la relation de crédit et la caution solidaire.
+  \item H3 : une grille de notation dérivée de la régression logistique classe correctement au moins
+    75\,\% des prêts de l'échantillon de validation.
+\end{itemize}
+%%% coherence
+\begin{coherence}
+  \ligneCoherence{QS1 : comment la qualité du portefeuille a-t-elle évolué ?}{OS1 : décrire
+    l'évolution de la qualité du portefeuille sur 2022--2024}
+    {H1 : la dégradation touche surtout les prêts élevés et agricoles}{Chapitre 3, section 3.1}
+  \ligneCoherence{QS2 : quel est l'effet de chaque déterminant sur le défaut ?}{OS2 : estimer
+    l'effet de chaque déterminant sur la probabilité de défaut}
+    {H2 : montant, durée et activité agricole accroissent le risque ; ancienneté et caution le
+      réduisent}{Chapitre 3, section 3.2}
+  \ligneCoherence{QS3 : comment en tirer une grille de notation ?}{OS3 : traduire ces résultats en
+    une grille de notation pour les agents de crédit}
+    {H3 : la grille classe correctement au moins 75\,\% des prêts}{Chapitre 3, section 3.3}
+\end{coherence}
+%%% plan-detaille
+\begin{itemize}[label={}, leftmargin=1em]
+  \item Introduction générale
+  \item Chapitre 1 : Cadre institutionnel et théorique
+    \begin{itemize}
+      \item 1.1 La microfinance dans l'UEMOA et l'institution d'accueil
+      \item 1.2 Risque de crédit, asymétries d'information et mécanismes de la microfinance
+    \end{itemize}
+  \item Chapitre 2 : Démarche méthodologique
+    \begin{itemize}
+      \item 2.1 Données, échantillon et variables
+      \item 2.2 Modèle de régression logistique et validation
+    \end{itemize}
+  \item Chapitre 3 : Résultats et discussion
+    \begin{itemize}
+      \item 3.1 Évolution de la qualité du portefeuille
+      \item 3.2 Déterminants du défaut de remboursement
+      \item 3.3 Grille de notation et recommandations
+    \end{itemize}
+  \item Conclusion générale
+\end{itemize}

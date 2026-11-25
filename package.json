@@ -18,6 +18,7 @@
     "format:check": "prettier --check .",
     "minio:users": "bash docker/minio-dev-users.sh",
     "texlive:build": "docker build -t integris/texlive:2026 docker/texlive",
+    "templates:check": "node scripts/check-templates.mjs",
     "test:malicious": "pnpm --filter @integris/worker test:malicious",
     "dev:share": "node apps/api/scripts/dev-tools.mjs share",
     "dev:otp": "node apps/api/scripts/dev-tools.mjs otp",

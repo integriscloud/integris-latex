@@ -1,0 +1,25 @@
+{
+  "style": "integris-rectorat",
+  "category": "memoire-master",
+  "defaultDomain": "sante",
+  "fields": [
+    "title",
+    "subtitle",
+    "author",
+    "country",
+    "motto",
+    "ministry",
+    "institution",
+    "department",
+    "laboratory",
+    "orderNumber",
+    "program",
+    "supervisor",
+    "cosupervisor",
+    "president",
+    "examiner",
+    "year",
+    "date",
+    "palette"
+  ]
+}

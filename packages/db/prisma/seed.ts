@@ -14,11 +14,12 @@ import {
   publicTemplateKey,
   RECEIPTS_BUCKET,
   seedEnvSchema,
+  TEMPLATE_LIBRARY_KEY,
   TEMPLATES_BUCKET,
 } from '@integris/shared';
 import { createPrismaClient } from '../src/client.js';
 import { PLANS } from './seed-data/plans.js';
-import { PUBLIC_TEMPLATES, zipTemplate } from './seed-data/templates.js';
+import { describeTemplate, PUBLIC_TEMPLATES, zipCommon } from './seed-data/templates.js';
 
 // Initial data: the 4 plans, the public templates and the private buckets. Safe to run several
 // times.
@@ -66,20 +67,26 @@ async function seedTemplates(): Promise<void> {
   await ensureBucket(TEMPLATES_BUCKET);
   for (const template of PUBLIC_TEMPLATES) {
     const storageKey = publicTemplateKey(template.slug);
+    const { zip, languages, fields, sourceHash } = describeTemplate(template.slug);
     await s3.send(
       new PutObjectCommand({
         Bucket: TEMPLATES_BUCKET,
         Key: storageKey,
-        Body: zipTemplate(template.slug),
+        Body: zip,
         ContentType: 'application/zip',
       }),
     );
+    // A new sourceHash makes the API redo the previews (docs/spec.md, "Lot Perfectionnement V1").
     const data = {
       scope: 'PUBLIC',
       name: template.name,
       description: template.description,
       category: template.category,
+      style: template.style,
       isPublished: true,
+      languages,
+      fields,
+      sourceHash,
     } as const;
     await prisma.template.upsert({
       where: { storageKey },
@@ -87,7 +94,18 @@ async function seedTemplates(): Promise<void> {
       update: data,
     });
   }
-  console.log(`Templates: ${PUBLIC_TEMPLATES.length} uploaded to "${TEMPLATES_BUCKET}".`);
+  // Common library the API assembles projects from (docs/spec.md, "Lot Perfectionnement V1", 7).
+  await s3.send(
+    new PutObjectCommand({
+      Bucket: TEMPLATES_BUCKET,
+      Key: TEMPLATE_LIBRARY_KEY,
+      Body: zipCommon(),
+      ContentType: 'application/zip',
+    }),
+  );
+  console.log(
+    `Templates: ${PUBLIC_TEMPLATES.length} uploaded to "${TEMPLATES_BUCKET}", with their library.`,
+  );
 }
 
 /** Receipt numbering (step 11): the counter row, created by the migration too. */

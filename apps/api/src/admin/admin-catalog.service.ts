@@ -1,5 +1,6 @@
 import type { PromoCode, Template } from '@integris/db';
 import {
+  COMPILE_OUTPUT_BUCKET,
   type AdminPromo,
   type AdminTemplate,
   type ApiErrorCode,
@@ -7,11 +8,23 @@ import {
   type PaidPlanCode,
   publicTemplateKey,
   TEMPLATES_BUCKET,
+  type TemplateLanguage,
+  isTemplateStyle,
+  templateLanguagesOf,
+  type TemplateStyle,
+  templatePreviewProblem,
+  templatePreviewState,
 } from '@integris/shared';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { ApiError } from '../common/api-error.js';
 import { ApiConfig } from '../config/api-config.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import {
+  describeTemplateFiles,
+  sha256,
+  variantsWithoutMain,
+} from '../projects/template-sources.js';
+import { previewKeys } from '../projects/templates.service.js';
 import { readProjectZip, ZipError } from '../projects/zip-import.js';
 import { StorageService } from '../storage/storage.service.js';
 import type { AdminActor } from './admin-actor.js';
@@ -157,6 +170,12 @@ export class AdminCatalogService {
       category: template.category,
       institution: template.institution,
       published: template.isPublished,
+      languages: templateLanguagesOf(template.languages),
+      fields: template.fields,
+      style: isTemplateStyle(template.style) ? template.style : null,
+      preview: templatePreviewState(template),
+      previewProblem:
+        templatePreviewState(template) === 'failed' ? templatePreviewProblem(template) : null,
       projects: await this.prisma.client.project.count({ where: { templateId: template.id } }),
       createdAt: template.createdAt.toISOString(),
     };
@@ -173,10 +192,18 @@ export class AdminCatalogService {
   /** Adds a public template from a ZIP (same checks as a project import), unpublished. */
   async addTemplate(
     actor: AdminActor,
-    input: { name: string; description?: string; category: string; institution?: string },
+    input: {
+      name: string;
+      description?: string;
+      category: string;
+      institution?: string;
+      language?: TemplateLanguage;
+      style?: TemplateStyle;
+    },
     archive: Uint8Array,
   ): Promise<AdminTemplate[]> {
     const { env } = this.config;
+    let described: ReturnType<typeof describeTemplateFiles>;
     try {
       const { files } = await readProjectZip(archive, {
         maxFiles: env.ZIP_MAX_FILES,
@@ -187,6 +214,11 @@ export class AdminCatalogService {
         storageLeftBytes: Number.MAX_SAFE_INTEGER,
       });
       if (!files.length) fail(HttpStatus.UNPROCESSABLE_ENTITY, 'template_empty');
+      described = describeTemplateFiles(files, input.language ?? 'fr');
+      // Nothing to compile (images only, a PDF…): refused now rather than a failed preview.
+      if (variantsWithoutMain(files, described.languages).length) {
+        fail(HttpStatus.UNPROCESSABLE_ENTITY, 'template_no_main');
+      }
     } catch (error) {
       if (error instanceof ZipError) fail(HttpStatus.UNPROCESSABLE_ENTITY, error.code);
       throw error;
@@ -204,8 +236,13 @@ export class AdminCatalogService {
             description: input.description || null,
             category: input.category,
             institution: input.institution || null,
+            style: input.style ?? null,
             storageKey,
             isPublished: false,
+            // The preview is made within a minute (TemplatePreviewsService).
+            languages: described.languages,
+            fields: described.fields,
+            sourceHash: sha256(archive),
             createdById: actor.userId,
           },
         });
@@ -242,10 +279,15 @@ export class AdminCatalogService {
       description?: string | null;
       category?: string;
       institution?: string | null;
+      style?: TemplateStyle | null;
       published?: boolean;
     },
   ): Promise<AdminTemplate[]> {
     const template = await this.publicTemplate(id);
+    // Published only with a ready preview: a template that does not compile stays a draft.
+    if (changes.published && !template.isPublished && templatePreviewState(template) !== 'ready') {
+      fail(HttpStatus.CONFLICT, 'template_preview_not_ready');
+    }
     await this.prisma.client.$transaction(async (tx) => {
       await tx.template.update({
         where: { id },
@@ -254,6 +296,7 @@ export class AdminCatalogService {
           description: changes.description === undefined ? undefined : changes.description || null,
           category: changes.category,
           institution: changes.institution === undefined ? undefined : changes.institution || null,
+          style: changes.style,
           isPublished: changes.published,
         },
       });
@@ -295,6 +338,10 @@ export class AdminCatalogService {
       });
     });
     await this.storage.deleteKeys(TEMPLATES_BUCKET, [template.storageKey]).catch(() => undefined);
+    // Its preview images go too: a link already given stops working.
+    await this.storage
+      .deleteKeys(COMPILE_OUTPUT_BUCKET, previewKeys(template.previews))
+      .catch(() => undefined);
     return this.templates();
   }
 }

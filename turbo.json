@@ -1,13 +1,15 @@
 {
   "$schema": "https://turborepo.com/schema.json",
   "ui": "stream",
+  "cacheMaxAge": "3d",
+  "cacheMaxSize": "5GB",
   "globalDependencies": ["eslint.config.mjs", "tsconfig.base.json", ".env.example"],
   "globalEnv": ["NODE_ENV"],
   "globalPassThroughEnv": ["REDIS_URL"],
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
-      "outputs": ["dist/**", ".next/**", "!.next/cache/**", "src/generated/**"]
+      "outputs": ["dist/**", ".next/**", "!.next/cache/**", "!.next/dev/**", "src/generated/**"]
     },
     "typecheck": {
       "dependsOn": ["^build"]

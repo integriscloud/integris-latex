@@ -1,0 +1,246 @@
+% Domain "Computer science and information systems": fictive sample texts (illustrative data),
+% real references. Each slot starts with a line "%%% name".
+%%% titre
+Design and implementation of a web and mobile appointment booking platform for a regional hospital
+%%% departement
+Department of Computer Science
+%%% ecole
+Faculty of Exact and Applied Sciences
+%%% filiere
+Computer science
+%%% option
+Software engineering and information systems
+%%% laboratoire
+Mathematics and Computer Science Laboratory
+%%% ecole-doctorale
+Doctoral School of Science and Technology
+%%% entreprise
+Information systems department of a regional hospital
+%%% periode
+from March to July 2026
+%%% fonction-maitre
+Head of software design and development
+%%% resume
+Dans de nombreux hôpitaux d'Afrique de l'Ouest, les patients se présentent dès l'aube pour obtenir un
+ticket de consultation, sans savoir s'ils seront reçus dans la journée. Ce travail conçoit et réalise
+une plateforme de prise de rendez-vous composée d'une application mobile utilisable hors connexion,
+d'une interface web pour les agents d'accueil et d'une API REST, complétées par des rappels par SMS.
+La qualité du système est évaluée selon le modèle ISO/IEC 25010 par des tests de charge et un
+questionnaire d'utilisabilité. Pendant un pilote de huit semaines dans deux services, l'attente moyenne
+au guichet passe de 74 à 31 minutes, le taux de rendez-vous non honorés recule de 22 à 13\,\% et le
+score d'utilisabilité SUS atteint 78.
+%%% mots-cles
+système d'information hospitalier, prise de rendez-vous, application mobile hors connexion, API REST, utilisabilité
+%%% abstract
+In many West African hospitals, patients arrive at dawn to obtain a consultation ticket without
+knowing whether they will be seen that day. This work designs and builds an appointment booking
+platform made of an offline-capable mobile application, a web interface for front-desk staff and a
+REST API, complemented by SMS reminders. System quality is assessed against the ISO/IEC 25010 model
+through load tests and a usability questionnaire. During an eight-week pilot in two departments, the
+mean waiting time at the desk falls from 74 to 31 minutes, the no-show rate drops from 22 to 13\,\%
+and the SUS usability score reaches 78.
+%%% keywords
+hospital information system, appointment booking, offline mobile application, REST API, usability
+%%% sigles
+\noindent\begin{tabular}{@{}>{\bfseries}l l@{}}
+  API & Application programming interface \\
+  PWA & Progressive web application \\
+  REST & Representational state transfer \\
+  SMS & Short message service \\
+  SUS & System usability scale \\
+\end{tabular}
+%%% contexte
+Regional hospitals receive several hundred patients every day from the city and the surrounding
+municipalities. Access to consultations still relies largely on physical queues, while mobile phones
+are now present in the vast majority of households. Digitising public health services is therefore a
+practical lever for improving patient reception, provided that the software is reliable and suited to
+its users \parencite{sommerville2016}.
+%%% problematique
+An appointment system is only useful if it works despite intermittent connectivity, stays simple for
+users with little digital experience and fits into the daily work of front-desk staff. How can a
+platform be designed to meet these constraints, and how can its effect on patient waiting times be
+measured objectively?
+%%% objectifs
+The general objective is to reduce waiting times for outpatient consultations. The specific
+objectives are to analyse the current patient pathway, to design and build a web and mobile
+appointment booking platform, then to assess its performance, its usability and its effect on the
+organisation during an eight-week pilot.
+%%% annonce
+The first chapter presents the setting of the study, the second the design and implementation
+approach and the third the results of the pilot, before a conclusion that opens onto deployment
+across the whole hospital.
+%%% structure
+The hospital's information systems department manages the computer equipment, the local network and
+the administrative and medical software of the institution. The internship took place in its software
+design and development unit, which is responsible for software projects and their maintenance.
+%%% terrain
+The study concerns the outpatient department of a regional hospital, which receives on average 350
+patients per working day. The study population brings together the patients seen during the
+observation period and the front-desk staff in charge of directing them. Data come from appointment
+registers, timings at the front desk and a usability questionnaire.
+%%% revue
+A hospital information system brings together the people, procedures and tools that collect and
+share the information needed for care and management. For software, the ISO/IEC 25010 standard
+defines eight quality characteristics, including performance efficiency, reliability, security and
+usability \parencite{iso25010}. Usability is the ease with which a user reaches their goals with
+effectiveness and satisfaction \parencite{nielsen1993}.
+%%% existant
+Today, consultation tickets are handed out when the desks open, within the limit of available
+places, and follow-up appointments are written in a paper register. No data makes it possible to
+know the workload of each department in advance or to warn patients when a consultation is
+postponed.
+%%% methode
+Development follows an iterative approach in four two-week increments, each validated with the
+front-desk staff \parencite{sommerville2016}. Usability is measured with the SUS questionnaire of
+\textcite{brooke2013}, whose ten answers $x_i$, rated from 1 to 5, give a score out of 100:
+\begin{equation}
+  \mathrm{SUS} = 2.5 \left[ \sum_{i \in \{1,3,5,7,9\}} \left(x_i - 1\right)
+                 + \sum_{i \in \{2,4,6,8,10\}} \left(5 - x_i\right) \right]
+\end{equation}
+Performance is assessed through load tests simulating up to 300 concurrent users.
+%%% solutions
+Three solutions were compared against four weighted criteria: offline operation (35\,\%), deployment
+cost (25\,\%), ease of use (25\,\%) and maintainability (15\,\%). A progressive web application
+backed by a REST API obtains the best score, ahead of a native mobile application and an SMS-only
+service.
+%%% conception
+\begin{figure}[ht]
+  \centering
+  \begin{tikzpicture}[box/.style={draw=Primaire, fill=Primaire!8, rounded corners=3pt,
+      minimum width=3.1cm, minimum height=0.9cm, font=\small, align=center},
+      fl/.style={{Stealth[length=7pt]}-{Stealth[length=7pt]}, line width=1pt, color=Primaire}]
+    \node[box] (mob) {Mobile application};
+    \node[box, right=1.2cm of mob] (web) {Staff interface};
+    \node[box, below=0.8cm of mob, xshift=2.15cm] (api) {REST API};
+    \node[box, below left=0.8cm and -0.6cm of api] (bd) {Database};
+    \node[box, below right=0.8cm and -0.6cm of api] (sms) {SMS gateway};
+    \draw[fl] (mob) -- (api); \draw[fl] (web) -- (api);
+    \draw[fl] (api) -- (bd); \draw[fl] (api) -- (sms);
+  \end{tikzpicture}
+  \caption{Overall architecture of the platform}
+  \source{after \textcite{fielding2000}}
+\end{figure}
+%%% realisation
+The mobile application stores the patient's time slots and appointments locally, then synchronises
+with the API as soon as the network is available. Staff accounts are protected by a password and a
+second factor, and the code was reviewed against the ten most common risks listed by OWASP
+\parencite{owasp2021} before the pilot went live.
+%%% resultats
+The platform recorded 3,850 appointments during the eight weeks of the pilot. With the time-slot
+cache, the 95th percentile of response time stays below 400\,ms up to 200 concurrent users.
+
+\begin{figure}[ht]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[width=0.9\linewidth, height=5.6cm, axis lines=left, ymin=0, grid=major,
+        grid style={black!10}, xlabel={Concurrent users},
+        ylabel={Response time (ms)},
+        xtick={10,50,100,200,300}, legend pos=north west,
+        legend style={draw=none, font=\small}, tick label style={font=\small}]
+      \addplot[color=Primaire, line width=1.2pt, mark=*, mark size=1.5pt] coordinates
+        {(10,120) (25,130) (50,150) (100,210) (200,380) (300,640)};
+      \addplot[color=Accent, line width=1.2pt, dashed] coordinates
+        {(10,180) (25,210) (50,290) (100,520) (200,1150) (300,2300)};
+      \legend{With cache, Without cache}
+    \end{axis}
+  \end{tikzpicture}
+  \caption{API response time (95th percentile) under increasing load}
+  \source{illustrative data}
+\end{figure}
+
+\begin{table}[ht]
+  \centering
+  \caption{Reception indicators before and during the pilot}
+  \begin{tabular}{l r r}
+    \toprule
+    Indicator & Before & Pilot \\
+    \midrule
+    Mean waiting time at the desk & 74\,min & 31\,min \\
+    Missed appointments & 22\,\% & 13\,\% \\
+    Appointments booked remotely & 0\,\% & 46\,\% \\
+    Staff SUS score & -- & 78 \\
+    \bottomrule
+  \end{tabular}
+  \source{author's measurements, illustrative data}
+\end{table}
+%%% discussion
+The drop in waiting time is mainly due to arrivals being spread over the day, and the fall in missed
+appointments to the SMS reminders sent the day before. A SUS score of 78 lies above the average
+usually observed \parencite{brooke2013}, but older patients still often rely on the physical desk,
+which justifies keeping a desk booking channel.
+%%% bilan
+The internship kept to the planned schedule, except for the integration of the SMS gateway, which
+took longer than expected. It made it possible to carry out a complete software project, from
+requirements analysis to the pilot; the main limitation lies in the short duration of the experiment
+and the small number of departments involved.
+%%% propositions
+It is recommended to extend the platform to all outpatient departments, to train one referent staff
+member per department, to back up the database every night to a separate site and to report waiting
+time indicators to the management every month.
+%%% conclusion
+This work has shown that an appointment booking platform designed for intermittent connectivity and
+assessed against a recognised quality model can noticeably reduce patient waiting times in a regional
+hospital. Its limitations lie in the duration of the pilot and in users' unequal access to digital
+tools; adding a voice channel and connecting the platform to the electronic patient record would
+usefully extend this study.
+%%% questions
+\textbf{Main question:} how can an appointment booking platform be designed so that it works despite
+intermittent connectivity, stays simple for its users and reduces waiting times for outpatient
+consultations?
+
+\textbf{Specific questions:}
+\begin{itemize}
+  \item SQ1: how does the current patient pathway, from the desk to the consultation, produce the
+    observed waiting times?
+  \item SQ2: which architecture keeps a web and mobile platform usable offline and suited to the
+    work of front-desk staff?
+  \item SQ3: what are the platform's performance, usability and effect on waiting times during an
+    eight-week pilot?
+\end{itemize}
+%%% hypotheses
+\textbf{Main hypothesis:} an offline-capable appointment platform, complemented by SMS reminders,
+reduces the mean waiting time at the desk by at least a third.
+
+\textbf{Specific hypotheses:}
+\begin{itemize}
+  \item H1: waiting times mainly stem from arrivals concentrated at desk opening and from the lack
+    of scheduled appointments.
+  \item H2: a progressive web application combined with a REST API and local storage of slots
+    provides offline operation at a lower cost.
+  \item H3: the platform keeps response times below 500\,ms up to 200 concurrent users, reaches a
+    SUS score above 68 and reduces both waiting times and no-shows.
+\end{itemize}
+%%% coherence
+\begin{coherence}
+  \ligneCoherence{SQ1: how does the current pathway produce waiting times?}{SO1: analyse the current
+    patient pathway}
+    {H1: waiting stems from arrivals concentrated at opening}{Chapter 2, section 2.1}
+  \ligneCoherence{SQ2: which architecture allows offline use?}{SO2: design and build the web and
+    mobile platform}
+    {H2: a progressive web application and a REST API are enough}{Chapter 2, sections 2.2 and 2.3}
+  \ligneCoherence{SQ3: what effects does the platform have during the pilot?}{SO3: assess
+    performance, usability and the effect on the organisation}
+    {H3: response under 500\,ms, SUS score above 68, shorter waits}{Chapter 3, sections 3.1 to 3.3}
+\end{coherence}
+%%% plan-detaille
+\begin{itemize}[label={}, leftmargin=1em]
+  \item General introduction
+  \item Chapter 1: Study setting
+    \begin{itemize}
+      \item 1.1 The hospital and its information systems department
+      \item 1.2 Hospital information systems and software quality
+    \end{itemize}
+  \item Chapter 2: Design and implementation of the platform
+    \begin{itemize}
+      \item 2.1 Analysis of the current patient pathway and of the requirements
+      \item 2.2 Choice of solution and architecture
+      \item 2.3 Implementation of the mobile application, the staff interface and the API
+    \end{itemize}
+  \item Chapter 3: Pilot results
+    \begin{itemize}
+      \item 3.1 Performance under load
+      \item 3.2 Usability with front-desk staff
+      \item 3.3 Effects on waiting times and no-shows
+    \end{itemize}
+  \item General conclusion
+\end{itemize}

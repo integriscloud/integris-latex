@@ -1,34 +1,94 @@
-import { statSync } from 'node:fs';
-import { extname, join } from 'node:path';
-import { ALLOWED_PROJECT_EXTENSIONS, MAX_PROJECT_FILE_BYTES } from '@integris/shared';
+import { extname } from 'node:path';
+import {
+  ALLOWED_PROJECT_EXTENSIONS,
+  MAX_PROJECT_FILE_BYTES,
+  parseSlots,
+  TEMPLATE_CATEGORIES,
+  TEMPLATE_DOMAINS,
+  TEMPLATE_STYLES,
+  templateGroupOf,
+} from '@integris/shared';
 import { unzipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
-import { listTemplateFiles, PUBLIC_TEMPLATES, TEMPLATES_DIR, zipTemplate } from './templates.js';
+import {
+  commonFiles,
+  describeTemplate,
+  listTemplateFiles,
+  PUBLIC_TEMPLATES,
+  templateFiles,
+  templateStyle,
+  zipCommon,
+  zipTemplate,
+} from './templates.js';
 
 describe('public templates', () => {
-  it('ships the five generic templates', () => {
-    expect(PUBLIC_TEMPLATES.map((template) => template.slug)).toEqual([
-      'article',
-      'rapport',
-      'memoire',
-      'beamer',
-      'cv',
-    ]);
+  it('ships each template once, with a document type and a style', () => {
+    const slugs = PUBLIC_TEMPLATES.map((template) => template.slug);
+    expect(new Set(slugs).size).toBe(slugs.length);
+    for (const template of PUBLIC_TEMPLATES) {
+      expect(TEMPLATE_CATEGORIES).toContain(template.category);
+      expect(TEMPLATE_STYLES).toContain(template.style);
+    }
+    // Family 1: five templates per document type, one per style (docs/catalogue-modeles.md).
+    for (const category of [
+      'memoire-licence',
+      'memoire-master',
+      'rapport-stage',
+      'rapport-projet',
+      'these',
+      'page-de-garde',
+      'protocole',
+    ]) {
+      const ofType = PUBLIC_TEMPLATES.filter((template) => template.category === category);
+      expect(ofType.map((template) => template.style).sort()).toEqual([...TEMPLATE_STYLES].sort());
+      // All assembled from the common library, so every profile of the type applies.
+      for (const template of ofType) expect(templateStyle(template.slug)?.category).toBe(category);
+    }
   });
 
   describe.each(PUBLIC_TEMPLATES)('$slug', ({ slug }) => {
     const files = listTemplateFiles(slug);
 
-    it('has a main.tex', () => {
-      expect(files).toContain('main.tex');
+    it('has a French and an English variant, each with its main.tex and the shared files', () => {
+      expect(files).toContain('fr/main.tex');
+      expect(files).toContain('en/main.tex');
+      const shared = files.filter((path) => path.startsWith('fr/') && !path.endsWith('.tex'));
+      for (const path of shared) expect(files).toContain(path.replace(/^fr\//, 'en/'));
+      expect(files.every((path) => path.startsWith('fr/') || path.startsWith('en/'))).toBe(true);
     });
 
     it('only contains allowed file types under the size limit', () => {
-      for (const path of files) {
+      for (const [path, data] of templateFiles(slug)) {
         expect(ALLOWED_PROJECT_EXTENSIONS).toContain(extname(path));
-        expect(statSync(join(TEMPLATES_DIR, slug, path)).size).toBeLessThanOrEqual(
-          MAX_PROJECT_FILE_BYTES,
-        );
+        expect(data.byteLength).toBeLessThanOrEqual(MAX_PROJECT_FILE_BYTES);
+      }
+    });
+
+    it('belongs to a gallery tab and declares start wizard fields and its palette', () => {
+      const template = PUBLIC_TEMPLATES.find((item) => item.slug === slug)!;
+      expect(templateGroupOf(template.category)).not.toBeNull();
+      const { languages, fields, sourceHash } = describeTemplate(slug);
+      expect(languages).toEqual(['fr', 'en']);
+      expect(fields).toEqual(expect.arrayContaining(['author', 'palette']));
+      expect(sourceHash).toMatch(/^[0-9a-f]{64}$/);
+    });
+
+    it('names its preview pages in both variants', () => {
+      const files = templateFiles(slug);
+      const decoder = new TextDecoder();
+      for (const language of ['fr', 'en']) {
+        const main = decoder.decode(files.get(`${language}/main.tex`));
+        if (templateStyle(slug)) {
+          // Assembled: the chapter of the inside page writes its number to the .aux.
+          const marked = [...files]
+            .filter(([path]) => path.startsWith(`${language}/chapitres/`))
+            .filter(([, data]) => decoder.decode(data).includes('\\IntegrisApercu'));
+          // A cover page alone has one page: no inside page to mark.
+          const coverOnly = templateStyle(slug)!.category === 'page-de-garde';
+          expect(marked).toHaveLength(coverOnly ? 0 : 1);
+        } else {
+          expect(main).toMatch(/^% @preview-pages \d+( \d+)?$/m);
+        }
       }
     });
 
@@ -36,6 +96,59 @@ describe('public templates', () => {
       const zip = zipTemplate(slug);
       expect(zipTemplate(slug)).toEqual(zip);
       expect(Object.keys(unzipSync(zip)).sort()).toEqual(files);
+    });
+  });
+
+  describe('common library of assembled templates', () => {
+    const common = commonFiles();
+
+    it('has the engine, the conforming covers, the IAM style and every domain in both languages', () => {
+      for (const path of [
+        'profils/integris-profil.sty',
+        'couvertures/burkina.tex',
+        'couvertures/esi-master.tex',
+        'couvertures/isfp-master.tex',
+        'textes/fr.tex',
+        'textes/en.tex',
+      ]) {
+        expect(common.has(path)).toBe(true);
+      }
+      for (const domain of TEMPLATE_DOMAINS.filter((item) => item !== 'aucun')) {
+        for (const file of ['fr.tex', 'en.tex', 'references.bib']) {
+          expect(common.has(`domaines/${domain}/${file}`)).toBe(true);
+        }
+      }
+    });
+
+    it('gives every domain the same slots in both languages', () => {
+      for (const domain of TEMPLATE_DOMAINS.filter((item) => item !== 'aucun')) {
+        const fr = parseSlots(common.get(`domaines/${domain}/fr.tex`)!);
+        const en = parseSlots(common.get(`domaines/${domain}/en.tex`)!);
+        expect([...en.keys()]).toEqual([...fr.keys()]);
+        expect(fr.get('titre')).toBeTruthy();
+      }
+    });
+
+    it('cites only references of the domain, and all of them', () => {
+      for (const domain of TEMPLATE_DOMAINS.filter((item) => item !== 'aucun')) {
+        const keys = [
+          ...common.get(`domaines/${domain}/references.bib`)!.matchAll(/^@\w+\{([^,]+),/gm),
+        ].map((match) => match[1]);
+        for (const language of ['fr', 'en']) {
+          const text = common.get(`domaines/${domain}/${language}.tex`)!;
+          const cited = new Set(
+            [...text.matchAll(/\\(?:paren|text)cite\{([^}]+)\}/g)].flatMap((match) =>
+              match[1]!.split(',').map((key) => key.trim()),
+            ),
+          );
+          expect([...cited].sort()).toEqual([...keys].sort());
+        }
+      }
+    });
+
+    it('zips deterministically', () => {
+      expect(zipCommon()).toEqual(zipCommon());
+      expect(Object.keys(unzipSync(zipCommon())).sort()).toEqual([...common.keys()].sort());
     });
   });
 });

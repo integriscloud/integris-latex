@@ -1,0 +1,319 @@
+% integris-parchemin.sty — mise en page du modèle « Parchemin » (mémoire de Licence, style classique).
+% Couverture centrée sur fond parchemin, double filet à coins échancrés et rosaces, médaillon ovale
+% entouré de lauriers pour le logo, petites capitales, filets anglais ; chapitres ouverts par un
+% médaillon numéroté.
+% Vous pouvez modifier ce fichier librement : il appartient à votre projet.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{integris-parchemin}[2026/11/23 Integris LaTeX, modele Parchemin]
+
+% ---------------------------------------------------------------- Polices
+% Le profil d'établissement peut imposer sa police (integris-profil.sty) : celle du modèle n'est
+% alors pas chargée. Sans profil, ces commandes gardent le comportement du modèle.
+\providecommand{\IntegrisSiPoliceDuModele}[1]{#1}
+\providecommand{\IntegrisJury}{\integris@fr{Jury}{Committee}~: \President{} (\integris@fr{président}{chair}) ·
+  \Rapporteur{} (\integris@fr{rapporteur}{examiner}) · \Encadreur{} (\integris@fr{directeur}{supervisor})}
+% Chiffres alignés dans les tableaux (le texte du modèle est en chiffres elzéviriens).
+\providecommand{\integris@chiffres}{}
+\RequirePackage[T1]{fontenc}
+\IntegrisSiPoliceDuModele{%
+  % amssymb avant newtxmath, qui redéfinit \Bbbk.
+  \RequirePackage{amsmath,amssymb}\let\Bbbk\relax
+  \RequirePackage[osf,proportional]{ebgaramond}     % texte : EB Garamond, chiffres elzéviriens
+  \RequirePackage[ebgaramond]{newtxmath}            % mathématiques assorties
+  \RequirePackage[varqu,varl,scaled=0.95]{inconsolata}
+  \renewcommand{\integris@chiffres}{\fontfamily{EBGaramond-TLF}\selectfont}}
+\RequirePackage[letterspace=110]{microtype}
+
+% ---------------------------------------------------------------- Page
+\RequirePackage[a4paper,top=3cm,bottom=2.8cm,inner=3.2cm,outer=2.6cm,headheight=15pt,headsep=0.8cm]{geometry}
+\RequirePackage{setspace}
+\setstretch{1.18}
+\RequirePackage{xcolor}
+\RequirePackage{graphicx}
+\RequirePackage{tikz}
+\usetikzlibrary{calc,positioning,arrows.meta,babel}
+\RequirePackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\RequirePackage{amsmath,amssymb}
+\RequirePackage{booktabs,tabularx,array,colortbl}
+\RequirePackage{caption}
+\RequirePackage{enumitem}
+\RequirePackage{titlesec,titletoc}
+\RequirePackage{fancyhdr}
+\RequirePackage{etoolbox}
+
+% ---------------------------------------------------------------- Palettes
+% \IntegrisPalette : vertor (vert et or), nuit (bleu nuit), bordeaux, noiretblanc.
+% Doux est le ton « parchemin » du fond de la couverture.
+\providecommand{\IntegrisPalette}{vertor}
+\def\integris@nuit{nuit}\def\integris@bordeaux{bordeaux}\def\integris@noiretblanc{noiretblanc}
+\ifx\IntegrisPalette\integris@nuit
+  \definecolor{Primaire}{HTML}{1B2A4A}\definecolor{PrimaireFonce}{HTML}{0E172C}
+  \definecolor{Accent}{HTML}{8C6A2E}\definecolor{AccentClair}{HTML}{E4DCC8}
+  \definecolor{Doux}{HTML}{F6F3EC}
+\else\ifx\IntegrisPalette\integris@bordeaux
+  \definecolor{Primaire}{HTML}{6A1C2C}\definecolor{PrimaireFonce}{HTML}{3F0E18}
+  \definecolor{Accent}{HTML}{98753A}\definecolor{AccentClair}{HTML}{EEDFC6}
+  \definecolor{Doux}{HTML}{FAF3E8}
+\else\ifx\IntegrisPalette\integris@noiretblanc
+  \definecolor{Primaire}{HTML}{1A1A1A}\definecolor{PrimaireFonce}{HTML}{000000}
+  \definecolor{Accent}{HTML}{6A6A6A}\definecolor{AccentClair}{HTML}{DDDDDD}
+  \definecolor{Doux}{HTML}{FFFFFF}
+\else
+  \definecolor{Primaire}{HTML}{1D4A36}\definecolor{PrimaireFonce}{HTML}{112E21}
+  \definecolor{Accent}{HTML}{94712A}\definecolor{AccentClair}{HTML}{ECDFBF}
+  \definecolor{Doux}{HTML}{FAF5E9}
+\fi\fi\fi
+\definecolor{Texte}{HTML}{221E19}
+\definecolor{Gris}{HTML}{5E574D}
+\color{Texte}
+
+\RequirePackage[hidelinks]{hyperref}
+% En français, « Tableau » plutôt que « Table ».
+\def\frenchtablename{Tableau}
+
+% ---------------------------------------------------------------- Libellés (français ou anglais)
+\newcommand{\integris@fr}[2]{\iflanguage{english}{#2}{#1}}
+\newcommand{\LabelDocument}{\integris@fr{Mémoire de fin de cycle de Licence}{Bachelor's thesis}}
+\newcommand{\LabelPresente}{\integris@fr{présenté par}{presented by}}
+\newcommand{\LabelDirection}{\integris@fr{sous la direction de}{under the supervision of}}
+\newcommand{\LabelAnnee}{\integris@fr{Année universitaire}{Academic year}}
+\newcommand{\LabelChapitre}{\integris@fr{Chapitre}{Chapter}}
+\newcommand{\nohyphens}{\hyphenpenalty=10000\exhyphenpenalty=10000}
+
+% ---------------------------------------------------------------- Ornements (TikZ)
+% Rosace à quatre pétales, centrée sur l'origine ; [#1] : couleur, #2 : rayon (sans unité, en cm).
+\newcommand{\integris@rosace}[2][Accent]{%
+  \foreach \integris@a in {0,90,180,270}{%
+    \fill[#1, rotate=\integris@a] (0,0) .. controls (0.25*#2,0.32*#2) and (0.75*#2,0.3*#2) .. (#2,0)
+      .. controls (0.75*#2,-0.3*#2) and (0.25*#2,-0.32*#2) .. (0,0);}%
+  \foreach \integris@a in {45,135,225,315}{%
+    \fill[#1, rotate=\integris@a] (0.62*#2,0) circle (0.07*#2);}%
+  \fill[white] (0,0) circle (0.13*#2);\fill[#1] (0,0) circle (0.07*#2);}
+% Filet anglais (renflé au milieu) de #1 à #2 sur l'axe horizontal, épaisseur #3.
+\newcommand{\integris@filetanglais}[3]{%
+  \fill (#1,0) .. controls ($(#1,0)!0.33!(#2,0)+(0,#3)$) and ($(#1,0)!0.67!(#2,0)+(0,#3)$) .. (#2,0)
+    .. controls ($(#1,0)!0.67!(#2,0)-(0,#3)$) and ($(#1,0)!0.33!(#2,0)-(0,#3)$) .. cycle;}
+% Vignette : deux filets anglais autour d'une rosace ; #1 : demi-largeur (cm).
+\newcommand{\integris@vignettedessin}[1]{%
+  \begin{tikzpicture}[baseline=-0.6ex]
+    \begin{scope}[Accent]
+      \integris@filetanglais{0.34}{#1}{0.045}\integris@filetanglais{-0.34}{-#1}{0.045}
+      \fill (#1+0.12,0) circle (0.035) (-#1-0.12,0) circle (0.035);
+    \end{scope}
+    \integris@rosace[Primaire]{0.22}
+  \end{tikzpicture}}
+% Calculées une fois : la grande vignette (couverture) et la petite (titres de chapitre).
+\newsavebox{\integris@vignette}
+\sbox{\integris@vignette}{\integris@vignettedessin{2.6}}
+\newsavebox{\integris@petitevignette}
+\sbox{\integris@petitevignette}{\integris@vignettedessin{1.5}}
+\newcommand{\vignette}{\usebox{\integris@vignette}}
+% Petit losange (puces, séparateurs).
+\newcommand{\integris@losange}[1][Accent]{\tikz[baseline=-0.62ex]\fill[#1] (0,0.055) -- (0.05,0) -- (0,-0.055) -- (-0.05,0) -- cycle;}
+
+% ---------------------------------------------------------------- Emplacement du logo
+% Remplacez le contenu de \IntegrisLogo par \includegraphics[height=2.4cm]{logo.png} après avoir
+% ajouté le logo de votre établissement au projet : le médaillon et les lauriers restent autour.
+\newcommand{\IntegrisLogo}{%
+  \begin{tikzpicture}
+    % anchor=center : la couverture place ce dessin dans un nœud.
+    \draw[Gris, line width=0.5pt, dash pattern=on 2pt off 1.6pt] (0,0) ellipse (1.12cm and 1.42cm);
+    \node[anchor=center, text=Gris, font=\scriptsize\scshape, align=center] at (0,0)
+      {\integris@fr{logo de}{institution}\\\integris@fr{l'établissement}{logo}};
+  \end{tikzpicture}}
+
+% ---------------------------------------------------------------- Couverture
+% Cadre à coins échancrés, à #1 du bord de la page, rentré de #2 ; #3 : rayon des échancrures.
+% Les arcs des deux filets ont le même centre (le coin du cadre).
+\newcommand{\integris@cadre}[4][draw]{%
+  \pgfmathsetmacro\integris@s{sqrt((#4+#3)^2-(#3)^2)}%
+  \pgfmathsetmacro\integris@t{atan2(#3,\integris@s)}%
+  \path[#1] (#2+\integris@s, #2+#3) -- (\integris@W-#2-\integris@s, #2+#3)
+    arc[start angle=180-\integris@t, end angle=90+\integris@t, radius=#4+#3]
+    -- (\integris@W-#2-#3, \integris@H-#2-\integris@s)
+    arc[start angle=270-\integris@t, end angle=180+\integris@t, radius=#4+#3]
+    -- (#2+\integris@s, \integris@H-#2-#3)
+    arc[start angle=360-\integris@t, end angle=270+\integris@t, radius=#4+#3]
+    -- (#2+#3, #2+\integris@s)
+    arc[start angle=90-\integris@t, end angle=\integris@t, radius=#4+#3] -- cycle;}
+% Branche de laurier gauche autour du médaillon (ellipse de demi-axes #1 et #2, en cm).
+\newcommand{\integris@laurier}[2]{%
+  \draw[Accent, line width=0.7pt] ({#1*cos(284)}, {#2*sin(284)})
+    arc[start angle=284, end angle=128, x radius=#1, y radius=#2];
+  \foreach \integris@t in {262,247,...,142}{%
+    \pgfmathsetmacro\integris@d{atan2(-#2*cos(\integris@t), #1*sin(\integris@t))}%
+    \begin{scope}[shift={({#1*cos(\integris@t)}, {#2*sin(\integris@t)})}]
+      \fill[Accent, rotate=\integris@d+42] (0,0) .. controls (0.1,0.08) and (0.27,0.07) .. (0.36,0)
+        .. controls (0.27,-0.07) and (0.1,-0.08) .. (0,0);
+      \fill[Accent, rotate=\integris@d-42] (0,0) .. controls (0.1,0.08) and (0.27,0.07) .. (0.36,0)
+        .. controls (0.27,-0.07) and (0.1,-0.08) .. (0,0);
+    \end{scope}}%
+  \begin{scope}[shift={({#1*cos(128)}, {#2*sin(128)})}, rotate=48]
+    \fill[Accent] (0,0) .. controls (0.1,0.08) and (0.27,0.07) .. (0.36,0)
+      .. controls (0.27,-0.07) and (0.1,-0.08) .. (0,0);
+  \end{scope}}
+% Médaillon : double ovale, lauriers et logo.
+\newcommand{\integris@medaillon}{%
+  \draw[Primaire, line width=1pt] (0,0) ellipse (1.32cm and 1.64cm);
+  \draw[Accent, line width=0.4pt] (0,0) ellipse (1.42cm and 1.74cm);
+  \integris@laurier{1.82}{2.12}
+  \begin{scope}[xscale=-1]\integris@laurier{1.82}{2.12}\end{scope}
+  \fill[Primaire] (0,-2.12) circle (0.06);
+  \node[inner sep=0pt] at (0,0) {\IntegrisLogo};}
+\newsavebox{\integris@titre}
+\newcommand{\integris@composertitre}[4]{%
+  \sbox{\integris@titre}{\parbox{14.6cm}{\centering\nohyphens\setstretch{1}%
+    {\color{Primaire}\fontsize{#1}{#2}\selectfont\Titre\par}
+    \ifx\SousTitre\empty\else
+      \vspace{10pt}{\color{Gris}\itshape\fontsize{#3}{#4}\selectfont\SousTitre\par}\fi
+    \vspace{16pt}
+    \usebox{\integris@vignette}}}}
+\newcommand{\IntegrisCouverture}{%
+  \begin{titlepage}
+  \thispagestyle{empty}
+  % Un titre très long passe en corps plus petit pour que la couverture tienne sur une page.
+  \integris@composertitre{26}{31}{14.5}{18}%
+  \ifdim\dimexpr\ht\integris@titre+\dp\integris@titre\relax>8.4cm
+    \integris@composertitre{21}{25}{13}{16}\fi
+  \begin{tikzpicture}[remember picture, overlay]
+    \begin{scope}[shift={(current page.south west)}, x=1cm, y=1cm]
+      \def\integris@W{21}\def\integris@H{29.7}
+      % Fond parchemin, double filet et rosaces aux coins
+      \integris@cadre[fill=Doux]{1.25}{0}{0.95}
+      \integris@cadre[draw=Primaire, line width=1.3pt]{1.25}{0}{0.95}
+      \integris@cadre[draw=Accent, line width=0.45pt]{1.25}{0.2}{0.95}
+      \foreach \integris@x/\integris@y in {1.25/1.25, 19.75/1.25, 1.25/28.45, 19.75/28.45}{%
+        \begin{scope}[shift={(\integris@x,\integris@y)}]\integris@rosace[Primaire]{0.58}\end{scope}}
+      % Médaillon du logo
+      \begin{scope}[shift={(10.5,22.6)}]\integris@medaillon\end{scope}
+    \end{scope}
+    % Établissement et département
+    \node[anchor=north, text width=14.2cm, align=center, inner sep=0pt]
+      at ([yshift=-2.55cm]current page.north)
+      {\nohyphens\setstretch{1}%
+       {\color{Primaire}\scshape\fontsize{16}{20}\selectfont\textls[60]{\Etablissement}\par}
+       \ifx\Departement\empty\else
+         \vspace{5pt}{\color{Gris}\scshape\fontsize{11.5}{14}\selectfont\textls[40]{\Departement}\par}\fi};
+    % Type de document et filière, sous le médaillon
+    \node[anchor=north, text width=14.6cm, align=center, inner sep=0pt]
+      at ([yshift=-9.8cm]current page.north)
+      {\nohyphens\setstretch{1}%
+       {\color{Accent}\fontsize{10.5}{13}\selectfont
+        \integris@losange\enspace\textsc{\textls[160]{\MakeLowercase{\LabelDocument}}}\enspace\integris@losange\par}
+       \ifx\Filiere\empty\else\vspace{5pt}{\color{Gris}\itshape\fontsize{12.5}{15}\selectfont\Filiere\par}\fi};
+    % Titre et sous-titre, centrés dans l'espace libre
+    \node[anchor=center, inner sep=0pt] at ([yshift=-16.5cm]current page.north) {\usebox{\integris@titre}};
+    % Auteur, direction, année
+    \node[anchor=south, text width=14.2cm, align=center, inner sep=0pt]
+      at ([yshift=2.35cm]current page.south)
+      {\nohyphens\setstretch{1}%
+       {\color{Gris}\itshape\fontsize{11}{13}\selectfont\LabelPresente\par}
+       \vspace{3pt}
+       {\color{Texte}\scshape\fontsize{17}{21}\selectfont\textls[40]{\Auteur}\par}
+       \vspace{12pt}
+       {\color{Gris}\itshape\fontsize{11}{13}\selectfont\LabelDirection\par}
+       \vspace{3pt}
+       {\color{Texte}\scshape\fontsize{14}{17}\selectfont\textls[40]{\Encadreur}\par}
+       \vspace{20pt}
+       \usebox{\integris@petitevignette}\par
+       \vspace{10pt}
+       {\color{Primaire}\scshape\fontsize{12}{15}\selectfont
+        \textls[80]{\MakeLowercase{\LabelAnnee}}\enspace\textls[40]{\Annee}\par}
+       \ifx\LieuDate\empty\else\vspace{3pt}{\color{Gris}\itshape\small\LieuDate\par}\fi};
+  \end{tikzpicture}
+  \end{titlepage}}
+
+% ---------------------------------------------------------------- Titres
+% Médaillon du numéro de chapitre (ovale double entre deux filets anglais).
+\newsavebox{\integris@cadrechapitre}
+\sbox{\integris@cadrechapitre}{\begin{tikzpicture}
+    \draw[Primaire, line width=0.9pt] (0,0) ellipse (0.78cm and 0.98cm);
+    \draw[Accent, line width=0.35pt] (0,0) ellipse (0.87cm and 1.07cm);
+    \begin{scope}[Accent]
+      \integris@filetanglais{1.08}{4.4}{0.05}\integris@filetanglais{-1.08}{-4.4}{0.05}
+      \fill (4.53,0) circle (0.04) (-4.53,0) circle (0.04);
+    \end{scope}
+  \end{tikzpicture}}
+\newcommand{\integris@numerochapitre}{%
+  \begin{tikzpicture}[baseline=(n.base)]
+    \node[inner sep=0pt] at (0,0) {\usebox{\integris@cadrechapitre}};
+    \node[inner sep=0pt, text=Primaire, font=\fontsize{34}{34}\selectfont] (n) at (0,-0.04) {\thechapter};
+    \node[inner sep=0pt, text=Accent, font=\fontsize{10.5}{12}\selectfont] at (0,1.5)
+      {\textsc{\textls[220]{\MakeLowercase{\LabelChapitre}}}};
+  \end{tikzpicture}}
+\titleformat{\chapter}[display]
+  {\normalfont\centering\nohyphens\setstretch{1}}
+  {\integris@numerochapitre}
+  {22pt}
+  {\color{Primaire}\fontsize{23}{28}\selectfont}
+  [\vspace{12pt}\usebox{\integris@petitevignette}]
+\titleformat{name=\chapter,numberless}[display]
+  {\normalfont\centering\nohyphens\setstretch{1}}{}{0pt}
+  {\color{Primaire}\fontsize{23}{28}\selectfont}
+  [\vspace{10pt}\usebox{\integris@petitevignette}]
+\titlespacing*{\chapter}{0pt}{12pt}{30pt}
+\titleformat{\section}
+  {\normalfont\Large\color{Primaire}\nohyphens\raggedright}
+  {\color{Accent}\thesection}{0.75em}{}
+\titleformat{\subsection}
+  {\normalfont\large\scshape\color{Texte}\nohyphens\raggedright}
+  {\color{Accent}\thesubsection}{0.75em}{\textls[30]}
+\titleformat{\subsubsection}
+  {\normalfont\normalsize\itshape\color{Primaire}\nohyphens\raggedright}
+  {\thesubsubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{20pt}{8pt}
+\titlespacing*{\subsection}{0pt}{14pt}{5pt}
+\titlespacing*{\subsubsection}{0pt}{10pt}{3pt}
+
+% Table des matières : chapitres en petites capitales sans points de conduite, sections avec.
+\titlecontents{chapter}[2.6em]
+  {\addvspace{7pt}\color{Primaire}\scshape}
+  {\contentslabel[\color{Accent}\thecontentslabel]{2.6em}}{\hspace*{-2.6em}}
+  {\hfill\contentspage}
+\titlecontents{section}[4.9em]
+  {\addvspace{1pt}}
+  {\contentslabel[\color{Gris}\thecontentslabel]{2.3em}}{}
+  {\color{Gris}\titlerule*[0.9pc]{\raisebox{0.15ex}{.}}\color{Texte}\contentspage}
+\titlecontents{subsection}[7.6em]
+  {\small}
+  {\contentslabel[\color{Gris}\thecontentslabel]{2.7em}}{}
+  {\color{Gris}\titlerule*[0.9pc]{\raisebox{0.15ex}{.}}\color{Texte}\contentspage}
+\titlecontents{figure}[2.8em]
+  {\addvspace{2pt}}
+  {\contentslabel[\color{Accent}\thecontentslabel]{2.8em}}{}
+  {\color{Gris}\titlerule*[0.9pc]{\raisebox{0.15ex}{.}}\color{Texte}\contentspage}
+\titlecontents{table}[2.8em]
+  {\addvspace{2pt}}
+  {\contentslabel[\color{Accent}\thecontentslabel]{2.8em}}{}
+  {\color{Gris}\titlerule*[0.9pc]{\raisebox{0.15ex}{.}}\color{Texte}\contentspage}
+
+% ---------------------------------------------------------------- En-têtes et pieds de page
+% En-tête : titre du chapitre en italique et numéro de page, sur un double filet (épais et fin).
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.6pt}
+\renewcommand{\headrule}{\ifdim\headrulewidth>0pt
+  {\color{Accent}\hrule height 0.6pt width \headwidth\vskip 1.3pt\hrule height 0.25pt width \headwidth}%
+  \vskip-2.15pt\fi}
+\renewcommand{\chaptermark}[1]{\markboth{#1}{}}
+\fancyhead[L]{\small\itshape\color{Gris}\leftmark}
+\fancyhead[R]{\small\color{Primaire}\thepage}
+\fancypagestyle{plain}{\fancyhf{}\renewcommand{\headrulewidth}{0pt}%
+  \fancyfoot[C]{\small\color{Primaire}\integris@losange\enspace\thepage\enspace\integris@losange}}
+
+% ---------------------------------------------------------------- Tableaux, figures, listes
+\captionsetup{font=small, labelfont={bf,color=Primaire}, labelsep=period, justification=centering}
+\setlength{\heavyrulewidth}{0.9pt}
+\setlength{\lightrulewidth}{0.4pt}
+\setlength{\cmidrulewidth}{0.35pt}
+\AtBeginEnvironment{tabular}{\renewcommand{\arraystretch}{1.28}\integris@chiffres\arrayrulecolor{Primaire!75!Texte}}
+\AtBeginEnvironment{tabularx}{\renewcommand{\arraystretch}{1.28}\integris@chiffres\arrayrulecolor{Primaire!75!Texte}}
+\setlist[itemize]{label={\integris@losange}, itemsep=2pt, topsep=4pt}
+\setlist[itemize,2]{label={\color{Accent}\textendash}}
+\setlist[enumerate]{label={\color{Primaire}\arabic*.}, itemsep=2pt, topsep=4pt}
+\renewenvironment{quote}{\begin{list}{}{\leftmargin=2.4em\rightmargin=2.4em}\item\relax\small\itshape}{\end{list}}
+\pgfplotsset{integris/.style={width=\linewidth, height=6cm, axis lines=left, ymajorgrids,
+  grid style={Gris!18}, axis line style={Gris}, tick label style={font=\footnotesize},
+  label style={font=\small}, legend style={font=\footnotesize, draw=none, fill=none},
+  every axis plot/.append style={line width=1.1pt}}}

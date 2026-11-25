@@ -807,6 +807,21 @@ model Template {
   institution    String?
   storageKey     String        @unique // ZIP of template files
   isPublished    Boolean       @default(false)
+  // Gallery and wizard (docs/spec.md, "Lot Perfectionnement V1"). Variants: with two languages
+  // the ZIP holds fr/ and en/ folders. Fields: `% @field` markers found in the sources.
+  languages      String[]      @default(["fr"])
+  fields         String[]      @default([])
+  // SHA-256 of the ZIP; null until the API has read it. Previews are redone when it changes.
+  sourceHash     String?
+  // First-page images per language ({"fr": "<compile-output key>"}), made from previewHash; a
+  // failure also sets previewHash (no retry before the sources change), previewError and
+  // previewDetail (missing main file, files found, first TeX errors) shown to its managers.
+  previews       Json          @default("{}")
+  previewHash    String?
+  previewError   String?
+  previewDetail  Json?
+  // Style tag of the gallery (moderne, classique, colore, sobre, institutionnel), or none.
+  style          String?
   // Official template (ORGANIZATION): the owner or admin who added it.
   createdById    String?
   createdAt      DateTime      @default(now())

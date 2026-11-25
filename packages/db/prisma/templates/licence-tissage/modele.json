@@ -1,0 +1,16 @@
+{
+  "style": "integris-tissage",
+  "category": "memoire-licence",
+  "defaultDomain": "gestion",
+  "fields": [
+    "title",
+    "subtitle",
+    "author",
+    "institution",
+    "department",
+    "program",
+    "supervisor",
+    "year",
+    "palette"
+  ]
+}

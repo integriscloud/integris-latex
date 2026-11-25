@@ -1,0 +1,51 @@
+% Couverture conforme au profil « ISFP – Master (gestion) » (docs/spec.md, point 7) : maître de
+% stage à gauche, directeur de mémoire à droite. Elle sert aussi de page de titre.
+% Modèle non officiel, sans lien avec l'établissement ; aucun logo réel n'est fourni : remplacez
+% \IntegrisLogoConforme{…} par \includegraphics[height=2cm]{logo.png} après avoir ajouté votre logo.
+\providecommand{\IntegrisLogoConforme}[1]{%
+  \begin{tikzpicture}
+    \node[anchor=center, draw=black!45, dash pattern=on 2pt off 1.5pt, rounded corners=2pt,
+      minimum width=2.4cm, minimum height=2cm, font=\scriptsize, align=center, text=black!55] {#1};
+  \end{tikzpicture}}
+% Type de document et rôle de l'encadreur : écrits par l'assistant dans main.tex.
+\providecommand{\IntegrisTypeDocument}{\iflanguage{english}{Thesis}{Mémoire de fin de cycle}}
+\providecommand{\IntegrisLabelDirecteur}{\iflanguage{english}{Thesis supervisor}{Directeur de mémoire}}
+\newcommand{\IntegrisCouvertureConforme}{%
+  \begin{titlepage}
+  % Its own margins: the cover does not depend on the template's page layout.
+  \newgeometry{top=2cm,bottom=2cm,left=2.2cm,right=2.2cm}%
+  \centering\small\setstretch{1.1}%
+  \begin{minipage}[t]{0.58\linewidth}\centering
+    {\bfseries\MakeUppercase{\Ministere}\par}\vspace{3pt}
+    {\bfseries\MakeUppercase{\Etablissement}\par}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.36\linewidth}\centering
+    {\bfseries\MakeUppercase{\Pays}\par}{\itshape\Devise\par}
+  \end{minipage}
+  \par\vspace{0.8cm}
+  \IntegrisLogoConforme{\iflanguage{english}{Institution\\logo}{Logo de\\l'établissement}}
+  \par\vspace{1cm}
+  {\large\bfseries\MakeUppercase{\IntegrisTypeDocument}\par}\vspace{4pt}
+  {\iflanguage{english}{Master in}{Master professionnel en} \Filiere\par}
+  \vspace{1.2cm}
+  {\LARGE\bfseries\Titre\par}
+  \ifx\SousTitre\empty\else\vspace{6pt}{\large\itshape\SousTitre\par}\fi
+  \vspace{1.2cm}
+  {\iflanguage{english}{Presented by}{Présenté par}\par\vspace{2pt}{\large\bfseries\Auteur\par}}
+  \vfill
+  % Sans maître de stage (rapport de projet, thèse…), le bloc disparaît.
+  \ifx\MaitreStage\empty\hfill\else
+  \begin{minipage}[t]{0.47\linewidth}\raggedright
+    {\bfseries\iflanguage{english}{Internship supervisor}{Maître de stage}\par}
+    \MaitreStage\par{\itshape\FonctionMaitreStage\par}
+  \end{minipage}\hfill
+  \fi
+  \begin{minipage}[t]{0.47\linewidth}\raggedleft
+    {\bfseries\IntegrisLabelDirecteur\par}
+    \Encadreur\par{\itshape\FonctionEncadreur\par}
+  \end{minipage}
+  \par\vspace{1cm}
+  \ifx\PeriodeStage\empty\else{\itshape\iflanguage{english}{Internship}{Stage effectué} \PeriodeStage\par}\vspace{4pt}\fi
+  {\bfseries\iflanguage{english}{Academic year}{Année académique} \Annee\par}
+  \end{titlepage}
+  \restoregeometry}

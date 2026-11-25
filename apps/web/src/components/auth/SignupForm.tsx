@@ -238,11 +238,13 @@ export function SignupForm({ config, locale, brand, barEnd }: SignupFormProps) {
             <div>
               {invite ? (
                 <ButtonLink
-                  href={`${getPathname({ href: invite.split('#')[0]!, locale })}#${invite.split('#')[1]}`}
+                  href={`${getPathname({ href: invite.split('#')[0]!, locale })}${invite.includes('#') ? `#${invite.split('#')[1]}` : ''}`}
                   size="large"
                   arrow
                 >
-                  {t('signup.openInvitation')}
+                  {invite.startsWith('/app/templates/')
+                    ? t('signup.openTemplate')
+                    : t('signup.openInvitation')}
                 </ButtonLink>
               ) : (
                 <ButtonLink

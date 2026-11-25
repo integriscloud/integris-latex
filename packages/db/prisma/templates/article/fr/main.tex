@@ -1,0 +1,142 @@
+% Modèle « Article » d'Integris LaTeX — pdfLaTeX, biblatex (BibTeX).
+% Les lignes marquées « @field » sont remplies par l'assistant de démarrage ; vous pouvez
+% aussi les modifier ici. La mise en page est dans integris-article.sty.
+% @preview-pages 1 2
+\documentclass[11pt,a4paper]{article}
+
+% Couleurs du document : vertor (vert et or), nuit (bleu nuit), bordeaux ou noiretblanc
+\newcommand{\IntegrisPalette}{vertor} % @field palette
+
+\usepackage[french]{babel}
+\usepackage{integris-article}
+\usepackage[backend=bibtex, style=numeric-comp, sorting=none, maxbibnames=6]{biblatex}
+\addbibresource{references.bib}
+% Ordre d'apparition : le contrôle de l'ordre des citations est prévu pour Biber ; avec BibTeX,
+% il demanderait une nouvelle compilation à chaque fois.
+\makeatletter\csundef{blx@sortingtemplate@citeorder@relevant@none}\makeatother
+
+% ---------------------------------------------------------------- Informations de l'article
+\newcommand{\Titre}{Prévision à court terme de la production photovoltaïque en climat sahélien par apprentissage automatique} % @field title
+\newcommand{\AuteurPrincipal}{Awa Diallo} % @field author
+\newcommand{\Etablissement}{Université Cheikh Anta Diop, Laboratoire d'énergétique appliquée, Dakar} % @field institution
+\newcommand{\Auteurs}{\AuteurPrincipal\textsuperscript{1}, Ibrahima Sow\textsuperscript{1} et Clarisse Zongo\textsuperscript{2}}
+\newcommand{\Affiliations}{\textsuperscript{1}\Etablissement{} · \textsuperscript{2}Institut 2iE, Ouagadougou}
+\newcommand{\Courriel}{awa.diallo@exemple.sn} % @field email
+\newcommand{\DateArticle}{Soumis le 12 septembre 2026} % @field date
+\newcommand{\Revue}{Revue africaine des sciences de l'ingénieur}
+\newcommand{\AuteursCourts}{Diallo, Sow et Zongo}
+\newcommand{\TitreCourt}{Prévision photovoltaïque en climat sahélien}
+\newcommand{\Licence}{Article diffusé sous licence CC BY 4.0.}
+\newcommand{\ResumeTexte}{L'intégration de centrales solaires aux réseaux électriques d'Afrique
+de l'Ouest exige de prévoir leur production à quelques heures. Nous comparons trois méthodes de
+prévision à un pas de temps horaire --- persistance, forêts aléatoires et réseau récurrent
+LSTM --- sur deux années de mesures d'une centrale de 30\,MWc. Le réseau LSTM réduit
+l'erreur quadratique moyenne de 38\,\% par rapport à la persistance, avec un gain plus marqué
+pendant les épisodes de poussière de l'harmattan.}
+\newcommand{\MotsCles}{\motcle{énergie solaire} \motcle{prévision} \motcle{apprentissage automatique} \motcle{LSTM} \motcle{Sahel}}
+
+\begin{document}
+
+\IntegrisTitre
+
+\section{Introduction}
+
+La part de l'énergie solaire dans les réseaux électriques ouest-africains progresse rapidement.
+Sa variabilité, liée à la nébulosité et aux aérosols, complique toutefois l'équilibre entre
+production et consommation \parencite{antonanzas2016}. Disposer d'une prévision fiable à
+quelques heures permet aux gestionnaires de réseau de planifier les moyens de production
+complémentaires et de limiter les délestages.
+
+Les méthodes statistiques classiques peinent à représenter les épisodes de poussière de
+l'harmattan, qui réduisent l'éclairement de façon brutale et prolongée. Nous évaluons ici
+l'apport de deux méthodes d'apprentissage automatique, les forêts aléatoires
+\parencite{breiman2001} et les réseaux récurrents à mémoire longue \parencite{hochreiter1997},
+face à la méthode de référence par persistance.
+
+\section{Données et méthodes}
+
+\subsection{Site et mesures}
+
+Les données proviennent d'une centrale de 30\,MWc située en zone sahélienne, sur la
+période 2024--2025 : production au pas de 10 minutes, éclairement global horizontal,
+température et visibilité horizontale. Les séries sont agrégées au pas horaire et les heures
+nocturnes sont exclues.
+
+\subsection{Modèles comparés}
+
+La \emph{persistance} prévoit pour l'heure $t+h$ la production observée à l'heure $t$, corrigée
+de la position du soleil. Les forêts aléatoires et le réseau LSTM utilisent les 24 dernières
+heures de mesures. Dans une cellule LSTM, la porte d'oubli $f_t$ et l'état $c_t$ s'écrivent
+\begin{align}
+  f_t &= \sigma\left(W_f\,[h_{t-1}, x_t] + b_f\right), \\
+  c_t &= f_t \odot c_{t-1} + i_t \odot \tanh\left(W_c\,[h_{t-1}, x_t] + b_c\right).
+\end{align}
+Les modèles sont entraînés avec scikit-learn \parencite{pedregosa2011} et évalués par l'erreur
+quadratique moyenne normalisée par la puissance crête $P_c$ :
+\begin{equation}
+  \mathrm{nRMSE} = \frac{1}{P_c}\sqrt{\frac{1}{N}\sum_{i=1}^{N}\left(\hat{P}_i - P_i\right)^2}.
+\end{equation}
+
+\section{Résultats}
+
+Le tableau~\ref{tab:scores} résume les performances sur l'année de test. Le réseau LSTM obtient
+les meilleurs scores à tous les horizons ; l'écart avec la persistance croît avec l'horizon.
+
+\begin{table}[ht]
+  \centering
+  \caption{Erreur nRMSE (\%) par horizon de prévision, année de test.}
+  \label{tab:scores}
+  \begin{tabularx}{0.82\linewidth}{X r r r}
+    \entete \tete{Méthode} & \tete{1 h} & \tete{3 h} & \tete{6 h} \\
+    Persistance & 9,8 & 17,4 & 24,1 \\
+    \bande Forêts aléatoires & 7,9 & 12,6 & 16,3 \\
+    Réseau LSTM & \textbf{6,7} & \textbf{10,8} & \textbf{14,9} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+La figure~\ref{fig:journee} illustre une journée d'harmattan : la persistance reproduit avec
+retard la chute de production, que le réseau LSTM anticipe grâce à la baisse de visibilité.
+
+\begin{figure}[ht]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[integris, xlabel={Heure locale}, ylabel={Production (MW)},
+        xmin=7, xmax=19, ymin=0, xtick={7,9,...,19}, legend pos=north east]
+      \addplot[color=Texte!70, line width=1.4pt] coordinates
+        {(7,1.2) (8,6.8) (9,13.5) (10,18.9) (11,17.2) (12,11.4) (13,9.8) (14,12.5) (15,14.1) (16,11.0) (17,6.2) (18,1.9) (19,0.2)};
+      \addplot[color=Accent, line width=1.4pt, dashed] coordinates
+        {(7,1.0) (8,5.9) (9,12.8) (10,19.6) (11,19.4) (12,15.2) (13,10.9) (14,10.6) (15,13.4) (16,13.1) (17,8.1) (18,2.8) (19,0.3)};
+      \addplot[color=Primaire, line width=1.6pt] coordinates
+        {(7,1.3) (8,6.4) (9,13.1) (10,18.2) (11,16.4) (12,12.3) (13,10.4) (14,12.0) (15,13.6) (16,11.5) (17,6.8) (18,2.1) (19,0.2)};
+      \legend{Mesure, Persistance, LSTM}
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Production mesurée et prévue à 1 h lors d'une journée d'harmattan.}
+  \label{fig:journee}
+\end{figure}
+
+\begin{encadre}{\faLightbulb[regular]\enspace Ce qu'il faut retenir}
+\begin{itemize}
+  \item Le réseau LSTM réduit l'erreur de 38\,\% par rapport à la persistance à 3 h.
+  \item La visibilité horizontale est la variable la plus utile pendant l'harmattan.
+  \item Un réentraînement mensuel suffit à maintenir les performances.
+\end{itemize}
+\end{encadre}
+
+\section{Discussion}
+
+Ces résultats confirment l'intérêt des réseaux récurrents pour la prévision photovoltaïque
+\parencite{antonanzas2016}, y compris avec un historique de deux ans seulement. La principale
+limite tient à la représentativité de l'année de test : une validation sur d'autres centrales
+de la sous-région reste nécessaire.
+
+\section{Conclusion}
+
+Une prévision par réseau LSTM, entraînée sur les mesures de la centrale et la visibilité
+horizontale, améliore nettement la prévision à court terme de la production solaire en climat
+sahélien. Son coût de mise en œuvre est faible pour un gestionnaire de réseau.
+
+\printbibliography[title={Références}]
+
+\end{document}

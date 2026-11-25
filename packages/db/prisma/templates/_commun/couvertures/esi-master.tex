@@ -1,0 +1,74 @@
+% Couverture conforme au profil « Université Nazi BONI – ESI – Master » (docs/spec.md, point 7) :
+% cadre fin, en-tête institutionnel, thème encadré, période de stage et grille du jury.
+% Modèle non officiel, sans lien avec l'établissement ; aucun logo réel n'est fourni : remplacez
+% \IntegrisLogoConforme{…} par \includegraphics[height=2cm]{logo.png} après avoir ajouté vos logos.
+\providecommand{\IntegrisLogoConforme}[1]{%
+  \begin{tikzpicture}
+    \node[anchor=center, draw=black!45, dash pattern=on 2pt off 1.5pt, rounded corners=2pt,
+      minimum width=2.4cm, minimum height=2cm, font=\scriptsize, align=center, text=black!55] {#1};
+  \end{tikzpicture}}
+% Type de document et rôle de l'encadreur : écrits par l'assistant dans main.tex.
+\providecommand{\IntegrisTypeDocument}{\iflanguage{english}{Thesis}{Mémoire de fin de cycle}}
+\providecommand{\IntegrisLabelDirecteur}{\iflanguage{english}{Thesis supervisor}{Directeur de mémoire}}
+\newcommand{\IntegrisJuryConforme}{%
+  {\iflanguage{english}{Examining committee}{Jury}\par}\vspace{4pt}
+  \begin{tabular}{|l|l|}
+    \hline
+    \iflanguage{english}{Chair}{Président} & \President \\ \hline
+    \iflanguage{english}{Examiner}{Rapporteur} & \Rapporteur \\ \hline
+    \IntegrisLabelDirecteur & \Encadreur \\ \hline
+  \end{tabular}
+}
+\newcommand{\IntegrisCouvertureConforme}{%
+  \begin{titlepage}
+  % Its own margins: the cover does not depend on the template's page layout.
+  \newgeometry{top=2cm,bottom=2cm,left=2.2cm,right=2.2cm}%
+  \begin{tikzpicture}[remember picture, overlay]
+    \draw[line width=0.6pt, color=Primaire]
+      ([xshift=1.4cm,yshift=-1.4cm]current page.north west) rectangle
+      ([xshift=-1.4cm,yshift=1.4cm]current page.south east);
+  \end{tikzpicture}%
+  \centering\small\setstretch{1.1}%
+  \begin{minipage}[t]{0.58\linewidth}\centering
+    {\bfseries\MakeUppercase{\Ministere}\par}\vspace{3pt}
+    {\bfseries\MakeUppercase{\Etablissement}\par}\vspace{3pt}
+    {\bfseries\MakeUppercase{\Ecole}\par}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.36\linewidth}\centering
+    {\bfseries\MakeUppercase{\Pays}\par}{\itshape\Devise\par}
+  \end{minipage}
+  \par\vspace{0.6cm}
+  \IntegrisLogoConforme{\iflanguage{english}{Institution\\logo}{Logo de\\l'établissement}}\hfill
+  \IntegrisLogoConforme{\iflanguage{english}{Host organisation\\logo}{Logo de la structure\\d'accueil}}
+  \par\vspace{0.6cm}
+  {\large\bfseries\MakeUppercase{\IntegrisTypeDocument}\par}\vspace{4pt}
+  {\iflanguage{english}{for the Master's degree in \Filiere}{en vue de l'obtention du diplôme de Master \DeFiliere}\par}
+  \ifx\Option\empty\else{\iflanguage{english}{Option}{Option} : \Option\par}\fi
+  \vspace{0.6cm}
+  {\color{Primaire}\rule{0.86\linewidth}{0.8pt}}\par\vspace{6pt}
+  {\bfseries\iflanguage{english}{TOPIC}{THÈME}\par}\vspace{4pt}
+  {\Large\bfseries\Titre\par}
+  \ifx\SousTitre\empty\else\vspace{4pt}{\itshape\SousTitre\par}\fi
+  \vspace{6pt}{\color{Primaire}\rule{0.86\linewidth}{0.8pt}}\par
+  \vspace{0.5cm}
+  {\iflanguage{english}{Presented by}{Présenté par}\par\vspace{2pt}{\large\bfseries\Auteur\par}}
+  \ifx\PeriodeStage\empty\else\vspace{4pt}{\itshape\iflanguage{english}{Internship}{Stage effectué} \PeriodeStage\ifx\Entreprise\empty\else, \Entreprise\fi\par}\fi
+  \vspace{0.5cm}
+  % Sans maître de stage (rapport de projet, thèse…), le bloc disparaît.
+  \ifx\MaitreStage\empty\hfill\else
+  \begin{minipage}[t]{0.47\linewidth}\raggedright
+    {\bfseries\iflanguage{english}{Internship supervisor}{Maître de stage}\par}
+    \MaitreStage\par{\itshape\FonctionMaitreStage\par}
+  \end{minipage}\hfill
+  \fi
+  \begin{minipage}[t]{0.47\linewidth}\raggedleft
+    {\bfseries\IntegrisLabelDirecteur\par}
+    \Encadreur\par{\itshape\FonctionEncadreur\par}
+  \end{minipage}
+  \par\vfill
+  % Sans président ni rapporteur (protocole), pas de grille du jury.
+  \ifx\President\empty\ifx\Rapporteur\empty\else\IntegrisJuryConforme\fi\else\IntegrisJuryConforme\fi
+  \par\vspace{0.6cm}
+  {\bfseries\iflanguage{english}{Academic year}{Année universitaire} \Annee\par}
+  \end{titlepage}
+  \restoregeometry}

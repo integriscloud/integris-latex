@@ -1,0 +1,294 @@
+% integris-esquisse.sty — mise en page du modèle « Esquisse » (protocole de recherche, style sobre).
+% Une esquisse : de la typographie seule, beaucoup d'air, des filets très fins. Les numéros sont en
+% Inter très fin, les titres en graisse légère ; le tableau de cohérence n'a aucun fond, seulement
+% des filets. La couleur ne sert qu'aux numéros, aux titres et à quelques filets.
+% Vous pouvez modifier ce fichier librement : il appartient à votre projet.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{integris-esquisse}[2026/11/24 Integris LaTeX, modele Esquisse]
+
+% ---------------------------------------------------------------- Polices
+% Le profil d'établissement peut imposer sa police (integris-profil.sty) : celle du modèle n'est
+% alors pas chargée. Sans profil, ces commandes gardent le comportement du modèle.
+\providecommand{\IntegrisSiPoliceDuModele}[1]{#1}
+\providecommand{\IntegrisJury}{\integris@fr{Jury}{Committee}~: \President{} (\integris@fr{président}{chair}) ·
+  \Rapporteur{} (\integris@fr{rapporteur}{examiner}) · \Encadreur{} (\integris@fr{directeur}{supervisor})}
+\RequirePackage[T1]{fontenc}
+% Graisses d'Inter (très fin, fin, léger, demi-gras) : seulement avec les polices du modèle ; une
+% police imposée par le profil garde sa graisse normale.
+\newcommand{\integris@mince}{}
+\newcommand{\integris@fin}{}
+\newcommand{\integris@leger}{}
+\newcommand{\integris@demigras}{\bfseries}
+\IntegrisSiPoliceDuModele{%
+  \RequirePackage[sfdefault,semibold]{inter}   % Inter pour tout le document, gras en demi-gras
+  \RequirePackage{newtxsf}                     % mathématiques sans empattement
+  \renewcommand{\integris@mince}{\fontseries{ul}\selectfont}
+  \renewcommand{\integris@fin}{\fontseries{el}\selectfont}
+  \renewcommand{\integris@leger}{\fontseries{l}\selectfont}
+  \renewcommand{\integris@demigras}{\fontseries{sb}\selectfont}}
+\RequirePackage[letterspace=140]{microtype}
+
+% ---------------------------------------------------------------- Page
+% Larges marges en haut et en bas ; 3 cm sur les côtés pour que les tableaux tiennent en 14 pt
+% (profil ESI Licence). Le profil Burkina impose 2,5 cm : l'air vient alors des espacements.
+\RequirePackage[a4paper,top=3.4cm,bottom=3.4cm,left=3cm,right=3cm,headheight=14pt,headsep=1cm,
+  footskip=1.5cm]{geometry}
+\RequirePackage{setspace}
+\setstretch{1.3}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.65em plus 0.2em}
+\setlength{\emergencystretch}{1.5em}
+\RequirePackage{xcolor}
+\RequirePackage{graphicx}
+\RequirePackage{tikz}
+\usetikzlibrary{calc,positioning,arrows.meta,babel}
+\RequirePackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\RequirePackage{amsmath}
+% newtxsf et newtxmath fournissent déjà les symboles d'amssymb.
+\@ifpackageloaded{newtxsf}{}{\@ifpackageloaded{newtxmath}{}{\RequirePackage{amssymb}}}
+\RequirePackage{booktabs,tabularx,array,colortbl,longtable}
+\RequirePackage{caption}
+\RequirePackage{enumitem}
+\RequirePackage{titlesec,titletoc}
+\RequirePackage{fancyhdr}
+\RequirePackage{etoolbox}
+
+% ---------------------------------------------------------------- Palettes
+% \IntegrisPalette : vertor (vert et or), nuit (bleu nuit), bordeaux, noiretblanc.
+% Style sobre : Primaire pour les titres, Accent pour les numéros fins, Filet pour les séparations.
+\providecommand{\IntegrisPalette}{vertor}
+\def\integris@nuit{nuit}\def\integris@bordeaux{bordeaux}\def\integris@noiretblanc{noiretblanc}
+\ifx\IntegrisPalette\integris@nuit
+  \definecolor{Primaire}{HTML}{1F3358}\definecolor{PrimaireFonce}{HTML}{111D36}
+  \definecolor{Accent}{HTML}{4672A6}\definecolor{AccentClair}{HTML}{DDE6F1}
+  \definecolor{Doux}{HTML}{F2F4F8}
+\else\ifx\IntegrisPalette\integris@bordeaux
+  \definecolor{Primaire}{HTML}{65202F}\definecolor{PrimaireFonce}{HTML}{3C101A}
+  \definecolor{Accent}{HTML}{A0693A}\definecolor{AccentClair}{HTML}{F0E4D8}
+  \definecolor{Doux}{HTML}{F8F3F0}
+\else\ifx\IntegrisPalette\integris@noiretblanc
+  \definecolor{Primaire}{HTML}{1A1A1A}\definecolor{PrimaireFonce}{HTML}{000000}
+  \definecolor{Accent}{HTML}{666666}\definecolor{AccentClair}{HTML}{E6E6E6}
+  \definecolor{Doux}{HTML}{F4F4F4}
+\else
+  \definecolor{Primaire}{HTML}{1B4733}\definecolor{PrimaireFonce}{HTML}{0E291D}
+  \definecolor{Accent}{HTML}{9C7628}\definecolor{AccentClair}{HTML}{EFE5CE}
+  \definecolor{Doux}{HTML}{F3F6F2}
+\fi\fi\fi
+\definecolor{Texte}{HTML}{1F1F1F}
+\definecolor{Gris}{HTML}{6A6A68}
+\definecolor{Filet}{HTML}{C4C4BF}
+\color{Texte}
+
+\RequirePackage[hidelinks]{hyperref}
+\def\frenchtablename{Tableau}
+
+% ---------------------------------------------------------------- Libellés
+\newcommand{\integris@fr}[2]{\iflanguage{english}{#2}{#1}}
+\providecommand{\IntegrisTypeDocument}{\integris@fr{Protocole de recherche}{Research proposal}}
+\newcommand{\LabelPartie}{\integris@fr{Partie}{Part}}
+\newcommand{\LabelPresente}{\integris@fr{Présenté par}{Presented by}}
+\newcommand{\LabelDirection}{\integris@fr{Sous la direction de}{Supervised by}}
+\newcommand{\LabelAnnee}{\integris@fr{Année universitaire}{Academic year}}
+\newcommand{\nohyphens}{\hyphenpenalty=10000\exhyphenpenalty=10000\raggedright}
+\newcommand{\integris@sanscoupure}{\hyphenpenalty=10000 \exhyphenpenalty=10000 }
+% Petit libellé en capitales espacées.
+\newcommand{\integris@libelle}[1]{\leavevmode{\fontsize{6.8}{9}\selectfont\integris@demigras
+  \textls[200]{\MakeUppercase{#1}}}}
+
+% ---------------------------------------------------------------- Numérotation
+% Les quatre parties du protocole en chiffres romains (I à IV) quand le profil garde la
+% numérotation du modèle ; un profil peut imposer la numérotation décimale ou française.
+\renewcommand{\thechapter}{\Roman{chapter}}
+\renewcommand{\thesection}{\thechapter.\arabic{section}}
+
+% ---------------------------------------------------------------- Emplacement du logo
+% Remplacez le contenu de \IntegrisLogo par \includegraphics[height=1.5cm]{logo.png}.
+\newcommand{\IntegrisLogo}{%
+  \begin{tikzpicture}
+    \node[anchor=center, draw=Filet, line width=0.4pt, dash pattern=on 1pt off 1.5pt,
+      minimum width=1.6cm, minimum height=1.6cm, align=center, text=Gris,
+      font=\fontsize{5.5}{7}\selectfont] {\integris@fr{Logo de}{Institution}\\
+      \integris@fr{l'établissement}{logo}};
+  \end{tikzpicture}}
+
+% ---------------------------------------------------------------- Couverture
+% Une feuille d'esquisse : quatre repères d'angle en filet, l'établissement en haut, le titre en
+% graisse légère sur une mesure étroite, et un colophon rédigé comme une phrase en bas de page.
+% Coordonnées absolues depuis le coin supérieur gauche (A4 : 21 × 29,7 cm).
+\newlength{\integris@mesure}\setlength{\integris@mesure}{13.2cm}
+\newsavebox{\integris@titrebox}
+\newcommand{\integris@titre}[2]{% #1 corps du titre, #2 corps du sous-titre
+  \parbox[t]{\integris@mesure}{\leavevmode\integris@sanscoupure\raggedright
+    {\integris@leger\color{PrimaireFonce}#1\Titre\par}%
+    \ifx\SousTitre\empty\else
+      \vspace{12pt}{\integris@fin\color{Gris}#2\SousTitre\par}\fi}}
+% Colophon : une ligne par information, omise si elle est vide.
+\newcommand{\integris@colophon}{}
+\newcommand{\integris@valeur}[1]{{\integris@demigras\color{Texte}#1}}
+\newcommand{\integris@preparer}{%
+  \renewcommand{\integris@colophon}{}%
+  \ifx\Auteur\empty\else\appto\integris@colophon{\LabelPresente\ \integris@valeur{\Auteur}\par}\fi
+  \ifx\Encadreur\empty\else\appto\integris@colophon{\LabelDirection\ \integris@valeur{\Encadreur}%
+    \ifx\FonctionEncadreur\empty\else, \FonctionEncadreur\fi\par}\fi
+  \appto\integris@colophon{\vspace{7pt}}%
+  \ifx\Filiere\empty\else\appto\integris@colophon{\Filiere\par}\fi
+  \ifx\Annee\empty
+    \ifx\LieuDate\empty\else\appto\integris@colophon{\LieuDate\par}\fi
+  \else
+    \appto\integris@colophon{\LabelAnnee\ {\integris@valeur{\Annee}}%
+      \ifx\LieuDate\empty\else\enspace{\color{Filet}|}\enspace\LieuDate\fi\par}%
+  \fi}
+\newcommand{\integris@repere}[3]{% coin #1, direction horizontale #2 et verticale #3 des branches
+  \draw[Gris!70, line width=0.3pt] ([xshift=#2*0.75cm]#1) -- (#1) -- ([yshift=#3*0.75cm]#1);}
+\newcommand{\IntegrisCouverture}{%
+  \begin{titlepage}
+  \singlespacing
+  % Titre en 30 pt ; un titre très long passe en 24 pt pour rester sur la page.
+  \sbox{\integris@titrebox}{\integris@titre{\fontsize{30}{37}\selectfont}{\fontsize{15}{20}\selectfont}}%
+  \ifdim\dimexpr\ht\integris@titrebox+\dp\integris@titrebox\relax>8.2cm
+    \sbox{\integris@titrebox}{\integris@titre{\fontsize{23}{29}\selectfont}{\fontsize{13}{17}\selectfont}}\fi
+  \integris@preparer
+  \noindent\begin{tikzpicture}[remember picture, overlay]
+    \coordinate (O) at (current page.north west);
+    % Repères d'angle
+    \integris@repere{$(O)+(1.8cm,-1.8cm)$}{1}{-1}
+    \integris@repere{$(O)+(19.2cm,-1.8cm)$}{-1}{-1}
+    \integris@repere{$(O)+(1.8cm,-27.9cm)$}{1}{1}
+    \integris@repere{$(O)+(19.2cm,-27.9cm)$}{-1}{1}
+    % Établissement
+    \node[anchor=north west, inner sep=0pt] at ([xshift=3cm,yshift=-3cm]O) {\IntegrisLogo};
+    \node[anchor=north west, inner sep=0pt, text width=9.4cm, align=left,
+      font=\fontsize{9.5}{13}\selectfont, execute at begin node=\integris@sanscoupure]
+      at ([xshift=5cm,yshift=-3.05cm]O)
+      {{\integris@demigras\color{Texte}\Etablissement\par}%
+       \ifx\Ecole\empty\else{\color{Gris}\Ecole\par}\fi
+       \ifx\Departement\empty\else{\color{Gris}\Departement\par}\fi};
+    \node[anchor=north east, inner sep=0pt, font=\integris@fin\fontsize{11}{13}\selectfont, text=Accent]
+      at ([xshift=18cm,yshift=-3.1cm]O) {\Annee};
+    % Type de document, puis le titre
+    \draw[Accent, line width=0.4pt] ([xshift=3cm,yshift=-10.75cm]O) -- ++(0.9cm,0);
+    \node[anchor=west, inner sep=0pt, text=Accent] at ([xshift=4.25cm,yshift=-10.75cm]O)
+      {\integris@libelle{\IntegrisTypeDocument}};
+    \node[anchor=north west, inner sep=0pt] at ([xshift=3cm,yshift=-11.6cm]O)
+      {\usebox{\integris@titrebox}};
+    % Colophon
+    \node[anchor=south west, inner sep=0pt, text width=\integris@mesure, align=left,
+      font=\integris@leger\fontsize{10.5}{15}\selectfont, text=Gris,
+      execute at begin node=\integris@sanscoupure]
+      at ([xshift=3cm,yshift=3.3cm]current page.south west)
+      {{\color{Accent}\rule[0.2ex]{0.9cm}{0.4pt}}\par\vspace{9pt}\integris@colophon};
+  \end{tikzpicture}
+  \end{titlepage}}
+
+% ---------------------------------------------------------------- Titres
+% Ouverture de partie : un filet fin sur toute la largeur, puis le numéro en très fin dans une
+% colonne à gauche et le titre en graisse légère, sur la même ligne de base ; le mot « Partie » en
+% petites capitales sous le numéro. Les chapitres non numérotés gardent la colonne vide.
+\newlength{\integris@colonne}\setlength{\integris@colonne}{2.3cm}
+\newcommand{\integris@chapitre}[2]{% #1 numéro (vide : non numéroté), #2 titre
+  \parbox{\linewidth}{\leavevmode
+    {\color{Filet}\rule{\linewidth}{0.4pt}}\par\nointerlineskip\vspace{18pt}%
+    \noindent\parbox[t]{\integris@colonne}{\leavevmode
+      \ifx\relax#1\relax\strut\else
+        {\integris@fin\color{Accent}\fontsize{44}{44}\selectfont#1}\par\vspace{6pt}%
+        {\color{Gris}\integris@libelle{\LabelPartie}}\fi}%
+    \parbox[t]{\dimexpr\linewidth-\integris@colonne\relax}{\leavevmode\nohyphens
+      \integris@leger\color{PrimaireFonce}\fontsize{24}{30}\selectfont#2\par}}}
+\titleformat{\chapter}[block]
+  {\normalfont\singlespacing}{}{0pt}{\integris@chapitre{\thechapter}}
+\titleformat{name=\chapter,numberless}[block]
+  {\normalfont\singlespacing}{}{0pt}{\integris@chapitre{}}
+\titlespacing*{\chapter}{0pt}{0pt}{42pt}
+\titleformat{\section}
+  {\normalfont\fontsize{14}{18}\selectfont\integris@demigras\color{Primaire}\nohyphens}
+  {{\integris@fin\color{Accent}\thesection}}{0.9em}{}
+\titleformat{name=\section,numberless}
+  {\normalfont\fontsize{14}{18}\selectfont\integris@demigras\color{Primaire}\nohyphens}
+  {}{0pt}{}
+\titleformat{\subsection}
+  {\normalfont\normalsize\integris@demigras\color{Texte}\nohyphens}
+  {{\integris@fin\color{Accent}\thesubsection}}{0.9em}{}
+\titleformat{\subsubsection}
+  {\normalfont\itshape\color{Texte}\nohyphens}
+  {\thesubsubsection\enspace}{0pt}{}
+\titlespacing*{\section}{0pt}{28pt}{8pt}
+\titlespacing*{\subsection}{0pt}{18pt}{4pt}
+\titlespacing*{\subsubsection}{0pt}{12pt}{2pt}
+
+% Table des matières : numéros fins suspendus dans une colonne, pas de points de conduite.
+\titlecontents{chapter}[2.6em]
+  {\addvspace{9pt}\integris@demigras\color{Primaire}}
+  {\contentslabel[{\integris@fin\color{Accent}\thecontentslabel}]{2.6em}}
+  {\hspace*{-2.6em}}
+  {\hfill{\integris@fin\color{Primaire}\contentspage}}
+\titlecontents{section}[5.4em]
+  {\addvspace{1pt}\small}
+  {\contentslabel[{\integris@fin\color{Gris}\thecontentslabel}]{2.8em}}{}
+  {\hfill{\integris@fin\color{Gris}\contentspage}}
+\titlecontents{subsection}[8.2em]
+  {\footnotesize\color{Gris}}
+  {\contentslabel[{\integris@fin\thecontentslabel}]{2.8em}}{}
+  {\hfill{\integris@fin\contentspage}}
+
+% ---------------------------------------------------------------- En-têtes et pieds de page
+% En haut : le type de document à gauche, le titre de la partie à droite, sans filet.
+% En bas : le numéro de page en chiffres fins.
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0pt}
+\renewcommand{\chaptermark}[1]{\markboth{#1}{}}
+\newcommand{\integris@numero}{{\integris@fin\small\color{Primaire}\thepage}}
+\fancyhead[L]{{\color{Gris}\integris@libelle{\IntegrisTypeDocument}}}
+\fancyhead[R]{{\footnotesize\integris@leger\color{Gris}\nouppercase{\leftmark}}}
+\fancyfoot[R]{\integris@numero}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[R]{\integris@numero}}
+
+% ---------------------------------------------------------------- Tableau de cohérence
+% Même tableau que le moteur (4 colonnes, longtable, en-tête répété) mais sans aucun fond :
+% libellés en petites capitales, un filet de couleur sous l'en-tête, des filets gris très fins
+% entre les lignes. La largeur suit celle du texte du profil.
+\newlength{\integris@coh}
+\newcommand{\integris@cohcase}[1]{\leavevmode{\color{Primaire}\fontsize{6.8}{8.5}\selectfont
+  \integris@demigras\textls[200]{\MakeUppercase{#1}}\par}}
+\newcommand{\integris@cohtete}{%
+  \integris@cohcase{\LabelQS} & \integris@cohcase{\LabelOS} & \integris@cohcase{\LabelH} &
+  \integris@cohcase{\LabelVerif} \\
+  \arrayrulecolor{Primaire}\specialrule{0.5pt}{5pt}{7pt}\arrayrulecolor{Filet}}
+\renewenvironment{coherence}{%
+  \par\small\setstretch{1.2}\renewcommand{\arraystretch}{1}%
+  \setlength{\tabcolsep}{6pt}%
+  \setlength{\integris@coh}{\dimexpr\linewidth-6\tabcolsep\relax}%
+  \setlength{\LTpre}{10pt}\setlength{\LTpost}{10pt}%
+  \begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.27\integris@coh}%
+      >{\raggedright\arraybackslash}p{0.27\integris@coh}%
+      >{\raggedright\arraybackslash}p{0.27\integris@coh}%
+      >{\raggedright\arraybackslash\leavevmode\color{Gris}}p{0.19\integris@coh}@{}}
+    \integris@cohtete\endfirsthead
+    \integris@cohtete\endhead}
+  {\end{longtable}}
+\renewcommand{\ligneCoherence}[4]{#1 & #2 & #3 & #4 \\ \specialrule{0.3pt}{7pt}{7pt}}
+
+% ---------------------------------------------------------------- Tableaux, figures, listes
+\captionsetup{font={small}, labelfont={color=Primaire}, textfont={color=Texte}, labelsep=quad,
+  justification=centering}
+\DeclareCaptionLabelFormat{integris}{{\integris@demigras#1~#2}}
+\captionsetup{labelformat=integris}
+% Tableaux : filets fins.
+\setlength{\heavyrulewidth}{0.6pt}
+\setlength{\lightrulewidth}{0.3pt}
+\setlength{\cmidrulewidth}{0.3pt}
+% Tableaux flottants en petit corps : ils tiennent dans la largeur même en 14 pt (profil ESI).
+\AtBeginEnvironment{table}{\small}
+\AtBeginEnvironment{tabular}{\renewcommand{\arraystretch}{1.3}\arrayrulecolor{Primaire}}
+\AtBeginEnvironment{tabularx}{\renewcommand{\arraystretch}{1.3}\arrayrulecolor{Primaire}\small}
+\setlist[itemize]{label={\color{Accent}\integris@fin\textendash}, itemsep=2pt, topsep=4pt}
+\setlist[itemize,2]{label={\color{Gris}\integris@fin\textendash}}
+\setlist[enumerate]{label={\integris@fin\color{Accent}\arabic*.}, itemsep=2pt, topsep=4pt}
+\pgfplotsset{integris/.style={width=\linewidth, height=6cm, axis lines=left,
+  axis line style={Gris!80}, tick style={Gris!80}, tick label style={font=\scriptsize},
+  label style={font=\small}, /pgf/number format/assume math mode=true,
+  legend cell align=left, legend style={font=\scriptsize, draw=none, fill=none},
+  ymajorgrids, grid style={Gris!15}, every axis plot/.append style={line width=0.9pt}}}

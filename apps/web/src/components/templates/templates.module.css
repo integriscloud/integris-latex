@@ -1,0 +1,377 @@
+.gallery {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-6);
+}
+
+.galleryBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-6);
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-4);
+  align-items: flex-end;
+}
+
+.searchField {
+  display: flex;
+  flex: 1 1 260px;
+  flex-direction: column;
+  gap: var(--espace-2);
+  max-width: 420px;
+}
+
+.searchLabel {
+  font: var(--t-texte-sm);
+  font-weight: 600;
+  color: var(--texte);
+}
+
+.search {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  height: var(--cible-tactile);
+  padding: 0 14px;
+  border: 1px solid var(--bordure-forte);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  color: var(--texte-3);
+}
+
+.search:focus-within {
+  outline: 2px solid var(--action);
+  outline-offset: 2px;
+}
+
+.searchInput {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  font: var(--t-texte);
+  color: var(--texte);
+  outline: none;
+}
+
+.languageFilter {
+  flex: 0 1 220px;
+}
+
+.count {
+  margin: 0 0 0 auto;
+  font: var(--t-texte-sm);
+  color: var(--texte-3);
+}
+
+.reset {
+  min-height: var(--cible-tactile);
+  padding: 0 var(--espace-4);
+  border: 1px solid var(--bordure-forte);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  font: var(--t-texte-sm);
+  font-weight: 600;
+  color: var(--action);
+  cursor: pointer;
+}
+
+.reset:focus-visible {
+  outline: 2px solid var(--action);
+  outline-offset: 2px;
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Template page: the first page next to the wizard, stacked on phones. */
+.detail {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--espace-8);
+  align-items: start;
+}
+
+@media (min-width: 960px) {
+  .detail {
+    grid-template-columns: minmax(280px, 420px) 1fr;
+  }
+}
+
+.detailPreview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-3);
+  align-items: center;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-2);
+  justify-content: center;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-5);
+}
+
+.fieldGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--espace-4);
+}
+
+@media (min-width: 600px) {
+  .fieldGrid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.wide {
+  grid-column: 1 / -1;
+}
+
+.fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-4);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.legend {
+  margin-bottom: var(--espace-2);
+  padding: 0;
+  font: var(--t-titre-4);
+  color: var(--texte);
+}
+
+.muted {
+  margin: 0;
+  font: var(--t-texte-sm);
+  color: var(--texte-3);
+}
+
+.lead {
+  margin: 0;
+  font: var(--t-texte);
+  color: var(--texte-2);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-3);
+}
+
+.publicPage {
+  padding-block: var(--espace-8) var(--espace-16);
+}
+
+.more {
+  margin: var(--espace-6) 0 0;
+}
+
+/* Failed preview, for the template's managers. */
+.problem {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-3);
+  align-items: flex-start;
+}
+
+.problemBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-3);
+  max-width: 72ch;
+}
+
+.problemText {
+  margin: 0;
+  font: var(--t-texte-sm);
+  color: var(--texte);
+  overflow-wrap: anywhere;
+}
+
+.problemText code {
+  font-family: var(--font-code);
+}
+
+/* Palette of the wizard: a radio per palette, its swatch (main colour and accent) and its name. */
+.palettes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--espace-3);
+}
+
+@media (min-width: 600px) {
+  .palettes {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.palette {
+  position: relative;
+  display: flex;
+  gap: var(--espace-3);
+  align-items: center;
+  min-height: var(--cible-tactile);
+  padding: var(--espace-2) var(--espace-3);
+  border: 1px solid var(--bordure);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.palette:has(.paletteInput:checked) {
+  border-color: var(--action);
+  box-shadow: 0 0 0 1px var(--action);
+}
+
+.palette:has(.paletteInput:focus-visible) {
+  box-shadow: 0 0 0 3px var(--focus-halo);
+}
+
+.paletteInput {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.swatch {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  color: var(--neutre-0);
+}
+
+/* The templates' own colours (main colour then accent), not interface tokens except green/gold. */
+.paletteVertor {
+  background: linear-gradient(135deg, var(--toge-700) 55%, var(--or-400) 55%);
+}
+
+.paletteNuit {
+  background: linear-gradient(135deg, #1c2b4b 55%, #4f8cc9 55%);
+}
+
+.paletteBordeaux {
+  background: linear-gradient(135deg, #6b1d2f 55%, #c9a66b 55%);
+}
+
+.paletteNoiretblanc {
+  background: linear-gradient(135deg, var(--neutre-900) 55%, var(--neutre-400) 55%);
+}
+
+.paletteName {
+  font: var(--t-texte-sm);
+  font-weight: 600;
+  color: var(--texte);
+}
+
+/* First pages on a template's page: cover and inside page side by side, slides stacked. */
+.pages {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--espace-3);
+  width: 100%;
+  max-width: 560px;
+}
+
+.pagesLandscape {
+  grid-template-columns: 1fr;
+  max-width: 640px;
+}
+
+/* Gallery grouped by document type: a heading with the number of templates, then the cards. */
+.typeSection {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-4);
+}
+
+.typeSection + .typeSection {
+  margin-top: var(--espace-6);
+}
+
+.typeTitle {
+  display: flex;
+  gap: var(--espace-3);
+  align-items: baseline;
+  margin: 0;
+  font: var(--t-titre-4);
+  color: var(--texte);
+}
+
+.typeCount {
+  font: var(--t-texte-sm);
+  color: var(--texte-3);
+}
+
+/* Wizard: covers offered for an institution profile (docs/spec.md, point 7). */
+.covers {
+  display: grid;
+  gap: var(--espace-2);
+}
+
+@media (min-width: 600px) {
+  .covers {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.cover {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-1);
+  justify-content: center;
+  min-height: var(--cible-tactile);
+  padding: var(--espace-2) var(--espace-3);
+  border: 1px solid var(--bordure);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.cover:has(.paletteInput:checked) {
+  border-color: var(--action);
+  box-shadow: 0 0 0 1px var(--action);
+}
+
+.cover:has(.paletteInput:focus-visible) {
+  box-shadow: 0 0 0 3px var(--focus-halo);
+}
+
+.coverMention {
+  display: inline-flex;
+  gap: var(--espace-1);
+  align-items: center;
+  color: var(--texte-2);
+  font: var(--t-texte-sm);
+}
+
+.notice {
+  margin: 0;
+  color: var(--texte-2);
+  font: var(--t-texte-sm);
+  font-style: italic;
+}

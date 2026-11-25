@@ -1,0 +1,237 @@
+% integris-mosaique.sty — mise en page du modèle « Mosaïque » (page de garde, style coloré).
+% Grille de carrés, de quarts et de demi-cercles colorés en haut de page, façon Bauhaus, puis un
+% bloc typographique net : type de document, titre, auteur, direction, établissement.
+% Vous pouvez modifier ce fichier librement : il appartient à votre projet.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{integris-mosaique}[2026/11/23 Integris LaTeX, modele Mosaique]
+
+% ---------------------------------------------------------------- Polices
+% Le profil d'établissement peut imposer sa police (integris-profil.sty) : celle du modèle n'est
+% alors pas chargée. Sans profil, ces commandes gardent le comportement du modèle.
+\providecommand{\IntegrisSiPoliceDuModele}[1]{#1}
+\providecommand{\IntegrisJury}{\integris@fr{Jury}{Committee}~: \President{} (\integris@fr{président}{chair}) ·
+  \Rapporteur{} (\integris@fr{rapporteur}{examiner}) · \Encadreur{} (\integris@fr{directeur}{supervisor})}
+% Graisses : Fira Sans extra-grasse, demi-grasse et légère ; gras et maigre ordinaires avec la
+% police d'un profil.
+\newcommand{\integris@lourd}{\bfseries}
+\newcommand{\integris@demi}{\bfseries}
+\newcommand{\integris@leger}{\mdseries}
+\RequirePackage[T1]{fontenc}
+\IntegrisSiPoliceDuModele{%
+  \RequirePackage[sfdefault,lining]{FiraSans}       % tout le document : Fira Sans
+  \renewcommand{\integris@lourd}{\fontseries{eb}\selectfont}
+  \renewcommand{\integris@demi}{\fontseries{sb}\selectfont}
+  \renewcommand{\integris@leger}{\fontseries{l}\selectfont}
+}
+\RequirePackage[letterspace=150]{microtype}
+
+% ---------------------------------------------------------------- Page
+% Une page de garde seule : marges sobres pour le texte qu'on ajouterait ensuite.
+\RequirePackage[a4paper,top=2.5cm,bottom=2.5cm,left=2.5cm,right=2.5cm,headheight=15pt]{geometry}
+\RequirePackage{setspace}
+\setstretch{1.15}
+\RequirePackage{xcolor}
+\RequirePackage{graphicx}
+\RequirePackage{tikz}
+\usetikzlibrary{calc,positioning,arrows.meta,babel}
+\RequirePackage{amsmath,amssymb}
+\RequirePackage{booktabs,tabularx,array,colortbl}
+% Le moteur de profils règle légendes, titres et pieds de page : ces paquets restent chargés.
+\RequirePackage{caption}
+\RequirePackage{enumitem}
+\RequirePackage{titlesec}
+\RequirePackage{fancyhdr}
+\RequirePackage{etoolbox}
+
+% ---------------------------------------------------------------- Palettes
+% \IntegrisPalette : vertor (vert et or), nuit (bleu nuit), bordeaux, noiretblanc.
+% Contraste est la troisième couleur de la grille (terre cuite, corail, sarcelle ou gris moyen).
+\providecommand{\IntegrisPalette}{vertor}
+\def\integris@nuit{nuit}\def\integris@bordeaux{bordeaux}\def\integris@noiretblanc{noiretblanc}
+\ifx\IntegrisPalette\integris@nuit
+  \definecolor{Primaire}{HTML}{1F3C88}\definecolor{PrimaireFonce}{HTML}{0F1D45}
+  \definecolor{Accent}{HTML}{F2B33D}\definecolor{AccentClair}{HTML}{FBE7B8}
+  \definecolor{Doux}{HTML}{E9EEF8}\definecolor{Contraste}{HTML}{E2574C}
+\else\ifx\IntegrisPalette\integris@bordeaux
+  \definecolor{Primaire}{HTML}{8A1E3B}\definecolor{PrimaireFonce}{HTML}{41101E}
+  \definecolor{Accent}{HTML}{E3A33B}\definecolor{AccentClair}{HTML}{F6E3C4}
+  \definecolor{Doux}{HTML}{F8EEEE}\definecolor{Contraste}{HTML}{2E7A74}
+\else\ifx\IntegrisPalette\integris@noiretblanc
+  \definecolor{Primaire}{HTML}{333333}\definecolor{PrimaireFonce}{HTML}{111111}
+  \definecolor{Accent}{HTML}{8C8C8C}\definecolor{AccentClair}{HTML}{DCDCDC}
+  \definecolor{Doux}{HTML}{F1F1F1}\definecolor{Contraste}{HTML}{B4B4B4}
+\else
+  \definecolor{Primaire}{HTML}{1D6B45}\definecolor{PrimaireFonce}{HTML}{0C3322}
+  \definecolor{Accent}{HTML}{E0A526}\definecolor{AccentClair}{HTML}{F7E6B5}
+  \definecolor{Doux}{HTML}{EEF5EF}\definecolor{Contraste}{HTML}{C4502E}
+\fi\fi\fi
+\definecolor{Texte}{HTML}{1F2124}
+\definecolor{Gris}{HTML}{5F636A}
+\color{Texte}
+
+\RequirePackage[hidelinks]{hyperref}
+% En français, « Tableau » plutôt que « Table ».
+\def\frenchtablename{Tableau}
+
+% ---------------------------------------------------------------- Libellés (français ou anglais)
+\newcommand{\integris@fr}[2]{\iflanguage{english}{#2}{#1}}
+% Type de document : écrit par l'assistant dans main.tex (à modifier là : rapport, dossier…).
+\providecommand{\IntegrisTypeDocument}{\integris@fr{Mémoire de fin de cycle}{Thesis}}
+\newcommand{\LabelPresente}{\integris@fr{Présenté par}{Presented by}}
+\newcommand{\LabelDirection}{\integris@fr{Sous la direction de}{Supervised by}}
+\newcommand{\LabelAnnee}{\integris@fr{Année universitaire}{Academic year}}
+\newcommand{\integris@sanscoupure}{\hyphenpenalty=10000 \exhyphenpenalty=10000 }
+
+% ---------------------------------------------------------------- Grille Bauhaus
+% La grille compte 7 colonnes et 4 rangées de cases de 3 cm (toute la largeur de la page, 12 cm
+% de haut). Chaque case a un fond et une forme, toujours les mêmes (aucun tirage au sort).
+% \integris@case{colonne}{rangée}{fond}{forme}{couleur}{quart de tour}
+% formes : plein, quart (quart de cercle dans un coin), demi (demi-cercle sur un côté), disque,
+% anneau, carre (carré centré), deuxquarts (deux quarts opposés), point (petit disque).
+\newcommand{\integris@case}[6]{%
+  \begin{scope}[shift={(#1*3,-#2*3-3)}, scale=3]
+    % Un léger débord recouvre le filet clair que l'anticrénelage laisse entre deux cases.
+    \fill[#3] (-0.004,-0.004) rectangle (1.004,1.004);
+    \begin{scope}[rotate around={90*#6:(0.5,0.5)}]
+      \csname integris@forme@#4\endcsname{#5}{#3}
+    \end{scope}
+  \end{scope}}
+\newcommand{\integris@forme@plein}[2]{}
+\newcommand{\integris@forme@quart}[2]{\fill[#1] (0,0) -- (1,0) arc[start angle=0, end angle=90, radius=1] -- cycle;}
+\newcommand{\integris@forme@demi}[2]{\fill[#1] (1,0) arc[start angle=0, end angle=180, radius=0.5] -- cycle;}
+\newcommand{\integris@forme@disque}[2]{\fill[#1] (0.5,0.5) circle[radius=0.36];}
+\newcommand{\integris@forme@anneau}[2]{\fill[#1] (0.5,0.5) circle[radius=0.4];\fill[#2] (0.5,0.5) circle[radius=0.2];}
+\newcommand{\integris@forme@carre}[2]{\fill[#1] (0.25,0.25) rectangle (0.75,0.75);}
+\newcommand{\integris@forme@deuxquarts}[2]{%
+  \fill[#1] (0,0) -- (0.5,0) arc[start angle=0, end angle=90, radius=0.5] -- cycle;
+  \fill[#1] (1,1) -- (0.5,1) arc[start angle=180, end angle=270, radius=0.5] -- cycle;}
+\newcommand{\integris@forme@point}[2]{\fill[#1] (0.5,0.5) circle[radius=0.12];}
+
+\newcommand{\integris@grille}{%
+  \begin{tikzpicture}[x=1cm, y=1cm]
+    \useasboundingbox (0,0) rectangle (21,-12);
+    \clip (0,0) rectangle (21,-12);
+    % Rangée 1 (la première case reçoit le logo)
+    \integris@case{0}{0}{white}{plein}{white}{0}
+    \integris@case{1}{0}{Primaire}{quart}{Accent}{0}
+    \integris@case{2}{0}{AccentClair}{disque}{PrimaireFonce}{0}
+    \integris@case{3}{0}{PrimaireFonce}{demi}{Contraste}{3}
+    \integris@case{4}{0}{Contraste}{anneau}{AccentClair}{0}
+    % Grand quart de cercle sur deux rangées et deux colonnes
+    \fill[Accent] (15,0) rectangle (21,-6);
+    \fill[Primaire] (15,-6) -- (21,-6) arc[start angle=0, end angle=90, radius=6] -- cycle;
+    \fill[AccentClair] (15,-6) -- (17.2,-6) arc[start angle=0, end angle=90, radius=2.2] -- cycle;
+    % Rangée 2
+    \integris@case{0}{1}{Accent}{demi}{PrimaireFonce}{0}
+    \integris@case{1}{1}{Doux}{carre}{Primaire}{0}
+    \integris@case{2}{1}{Contraste}{quart}{AccentClair}{2}
+    \integris@case{3}{1}{Primaire}{anneau}{AccentClair}{0}
+    \integris@case{4}{1}{AccentClair}{quart}{PrimaireFonce}{1}
+    % Rangée 3
+    \integris@case{0}{2}{PrimaireFonce}{quart}{AccentClair}{3}
+    \integris@case{1}{2}{Contraste}{disque}{Primaire}{0}
+    \integris@case{2}{2}{Primaire}{demi}{Accent}{2}
+    \integris@case{3}{2}{AccentClair}{quart}{Primaire}{1}
+    \integris@case{4}{2}{Accent}{deuxquarts}{PrimaireFonce}{0}
+    \integris@case{5}{2}{Doux}{demi}{Contraste}{1}
+    \integris@case{6}{2}{PrimaireFonce}{quart}{Accent}{2}
+    % Rangée 4 : la grille se défait vers le texte (cases blanches)
+    \integris@case{0}{3}{AccentClair}{demi}{Primaire}{2}
+    \integris@case{1}{3}{PrimaireFonce}{quart}{Accent}{1}
+    \integris@case{2}{3}{white}{point}{Contraste}{0}
+    \integris@case{3}{3}{Accent}{quart}{PrimaireFonce}{0}
+    \integris@case{4}{3}{Primaire}{demi}{AccentClair}{0}
+    \integris@case{5}{3}{white}{plein}{white}{0}
+    \integris@case{6}{3}{Contraste}{quart}{white}{2}
+  \end{tikzpicture}}
+% La grille est dessinée une seule fois (boîte globale) puis posée sur la page.
+\newsavebox{\integris@boitegrille}
+\newcommand{\integris@preparer}{%
+  \ifvoid\integris@boitegrille\global\setbox\integris@boitegrille=\hbox{\integris@grille}\fi}
+
+% Marque en ligne devant le type de document : un carré et un quart de cercle. Les dessins
+% placés dans la couverture ne mémorisent pas leur position (remember picture=false) : sinon
+% chaque compilation les déplacerait et latexmk ferait une passe de plus.
+\newcommand{\integris@marque}{%
+  \tikz[remember picture=false, baseline=0pt, x=1ex, y=1ex]{\fill[Contraste] (0,0) rectangle (1.4,1.4);
+    \fill[Primaire] (1.7,0) -- (3.1,0) arc[start angle=0, end angle=90, radius=1.4] -- cycle;}}
+
+% ---------------------------------------------------------------- Emplacement du logo
+% Remplacez le contenu de \IntegrisLogo par \includegraphics[height=2.4cm]{logo.png}
+% après avoir ajouté le logo de votre établissement au projet.
+\newcommand{\IntegrisLogo}{%
+  \begin{tikzpicture}[remember picture=false]
+    % anchor=center : la couverture place ce dessin dans un nœud ancré au centre de sa case.
+    \node[anchor=center, draw=Primaire, line width=0.7pt, rounded corners=3pt, dash pattern=on 3pt off 2pt,
+      minimum width=2.5cm, minimum height=2.5cm] (logo) {};
+    \fill[Primaire] ([yshift=0.6cm]logo.center) ++(-0.19,-0.19) rectangle ++(0.38,0.38);
+    \node[anchor=center, text=Primaire, font=\sffamily\fontsize{6.5}{8}\selectfont, align=center]
+      at ([yshift=-0.25cm]logo.center) {\integris@fr{LOGO DE}{INSTITUTION}\\\integris@fr{L'ÉTABLISSEMENT}{LOGO}};
+  \end{tikzpicture}}
+
+% ---------------------------------------------------------------- Couverture
+% Tout est placé en coordonnées absolues : la couverture ne dépend pas des marges. Le texte
+% s'aligne sur la deuxième colonne de la grille (3 cm). Le corps du titre diminue pour un titre
+% très long, afin que la couverture tienne sur une page ; le bloc du bas est posé depuis le pied
+% de page et monte avec des noms longs. Chaque paragraphe reprend \raggedright : align=left de
+% TikZ laisse s'étirer les espaces entre les mots.
+\newsavebox{\integris@boitetitre}
+\newcommand{\integris@taille}{}
+\newcommand{\integris@mesurertitre}[1]{%
+  \def\integris@taille{#1}%
+  \sbox{\integris@boitetitre}{\parbox{16cm}{\sffamily\integris@lourd\integris@taille
+    \integris@sanscoupure\raggedright\Titre}}}
+\newcommand{\integris@choisirtaille}{%
+  \integris@mesurertitre{\fontsize{32}{37}\selectfont}%
+  \ifdim\dimexpr\ht\integris@boitetitre+\dp\integris@boitetitre\relax>4cm
+    \integris@mesurertitre{\fontsize{25}{30}\selectfont}%
+    \ifdim\dimexpr\ht\integris@boitetitre+\dp\integris@boitetitre\relax>4.3cm
+      \integris@mesurertitre{\fontsize{20}{24.5}\selectfont}%
+    \fi
+  \fi}
+% Colonne « libellé puis valeur » du bas de page (\leavevmode : la couleur placée avant le
+% texte décalerait la colonne d'une ligne).
+\newcommand{\integris@bloc}[3]{%
+  \begin{minipage}[t]{#1}\leavevmode\raggedright\integris@sanscoupure
+    {\sffamily\integris@demi\color{Gris}\fontsize{7.5}{9.5}\selectfont\textls[160]{\MakeUppercase{#2}}\par}%
+    \vspace{4pt}%
+    {\sffamily\integris@demi\color{Texte}\fontsize{12.5}{15.5}\selectfont #3\par}%
+  \end{minipage}}
+\newcommand{\IntegrisCouverture}{%
+  \begin{titlepage}
+  \thispagestyle{empty}\setstretch{1}%
+  \integris@preparer\integris@choisirtaille
+  \noindent\begin{tikzpicture}[remember picture, overlay]
+    \coordinate (NO) at (current page.north west);
+    \coordinate (SO) at (current page.south west);
+    % Grille et logo dans la première case
+    \node[anchor=north west, inner sep=0pt, outer sep=0pt] at (NO) {\usebox{\integris@boitegrille}};
+    \node[anchor=center, inner sep=0pt] at ([xshift=1.5cm,yshift=-1.5cm]NO) {\IntegrisLogo};
+    % Type de document, titre et sous-titre
+    \node[anchor=north west, text width=16cm, align=left, inner sep=0pt,
+      execute at begin node=\integris@sanscoupure]
+      at ([xshift=3cm,yshift=-14cm]NO)
+      {{\sffamily\integris@demi\color{Primaire}\fontsize{9.5}{12}\selectfont
+        \raggedright\integris@marque\enspace\textls[220]{\MakeUppercase{\IntegrisTypeDocument}}\par}
+       \vspace{14pt}
+       {\sffamily\integris@lourd\color{PrimaireFonce}\integris@taille\raggedright \Titre\par}
+       \ifx\SousTitre\empty\else\vspace{12pt}
+         {\sffamily\integris@leger\color{Gris}\fontsize{14.5}{18.5}\selectfont\raggedright \SousTitre\par}\fi};
+    % Bas de page : auteur, direction et année sur trois colonnes, puis établissement et filière
+    \node[anchor=south west, text width=16cm, align=left, inner sep=0pt]
+      at ([xshift=3cm,yshift=1.5cm]SO)
+      {\textcolor{Primaire}{\rule{1.5cm}{1.6pt}}\textcolor{Primaire!25}{\rule[0.55pt]{14.5cm}{0.5pt}}\par
+       \vspace{0.5cm}
+       \integris@bloc{5.3cm}{\LabelPresente}{\Auteur}\hspace{0.4cm}%
+       \ifx\Encadreur\empty\hspace{5.6cm}\else\integris@bloc{5.6cm}{\LabelDirection}{\Encadreur}\fi
+       \hspace{0.4cm}%
+       \ifx\Annee\empty\else\integris@bloc{4.3cm}{\LabelAnnee}{\Annee}\fi\par
+       \vspace{0.75cm}
+       {\integris@sanscoupure\raggedright\sffamily\integris@lourd\color{Primaire}\fontsize{12}{15}\selectfont \Etablissement\par}
+       \ifx\Filiere\empty\else\vspace{3pt}
+         {\integris@sanscoupure\raggedright\sffamily\color{Gris}\fontsize{10.5}{13.5}\selectfont \Filiere\par}\fi};
+    % Pied : rappel des couleurs de la grille
+    \foreach \integris@c [count=\integris@k from 0] in {Primaire,Accent,Contraste,PrimaireFonce,AccentClair,Primaire,Accent}
+      \fill[\integris@c] ([xshift=\integris@k*3cm]SO) rectangle ([xshift=\integris@k*3cm+3cm,yshift=0.55cm]SO);
+  \end{tikzpicture}
+  \end{titlepage}}

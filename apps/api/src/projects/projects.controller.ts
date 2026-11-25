@@ -25,6 +25,7 @@ import {
   Controller,
   Delete,
   Get,
+  Header,
   HttpCode,
   HttpStatus,
   Param,
@@ -88,7 +89,10 @@ export class ProjectsController {
     @ZodBody(createProjectSchema) body: z.infer<typeof createProjectSchema>,
   ): Promise<ProjectSummary> {
     return body.templateId
-      ? this.projects.createFromTemplate(auth.user, body.name, body.templateId)
+      ? this.projects.createFromTemplate(auth.user, body.name, body.templateId, {
+          language: body.language,
+          fields: body.fields,
+        })
       : this.projects.createBlank(auth.user, body.name, auth.user.locale);
   }
 
@@ -328,5 +332,30 @@ export class TemplatesController {
   @Get()
   list(@Auth() auth: AuthContext): Promise<TemplateSummary[]> {
     return this.templates.list(auth.user.id);
+  }
+
+  /** One template of the gallery, for the start wizard. */
+  @Get(':id')
+  get(@Auth() auth: AuthContext, @Param('id') id: string): Promise<TemplateSummary> {
+    return this.templates.get(auth.user.id, id);
+  }
+}
+
+/** Public gallery, without an account (docs/spec.md, "Lot Perfectionnement V1"). */
+@ApiTags('public')
+@Controller('gallery')
+export class PublicTemplatesController {
+  constructor(private readonly templates: TemplatesService) {}
+
+  @Get()
+  @Header('Cache-Control', 'public, max-age=60')
+  list(): Promise<TemplateSummary[]> {
+    return this.templates.list(null);
+  }
+
+  @Get(':id')
+  @Header('Cache-Control', 'public, max-age=60')
+  get(@Param('id') id: string): Promise<TemplateSummary> {
+    return this.templates.get(null, id);
   }
 }

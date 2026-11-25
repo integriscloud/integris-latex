@@ -1,0 +1,6 @@
+{
+  "style": "integris-silence",
+  "category": "page-de-garde",
+  "defaultDomain": "sante",
+  "fields": ["title", "subtitle", "author", "institution", "year", "palette"]
+}

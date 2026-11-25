@@ -1,0 +1,401 @@
+% integris-sprint.sty — mise en page du modèle « Sprint » (rapport de projet, style moderne).
+% Couverture coupée par une diagonale vive : titre géant en Raleway très grasse sur la partie en
+% couleur, puis des badges « équipe », « durée » et « statut » à la manière des tableaux de bord
+% de projet. Chapitres ouverts par un onglet incliné qui porte le numéro, suivi de traits de
+% vitesse ; ces barres obliques (///) reviennent dans les en-têtes et la table des matières.
+% Vous pouvez modifier ce fichier librement : il appartient à votre projet.
+%
+% Informations du projet sans champ dans l'assistant : le style leur donne des valeurs neutres.
+% Remplacez-les dans main.tex, après \usepackage{integris-sprint} et avant \begin{document} :
+%   \renewcommand{\Equipe}{Prénom NOM, Prénom NOM, Prénom NOM} % membres de l'équipe (badge)
+%   \renewcommand{\DureeProjet}{10 semaines}                   % durée du projet (badge)
+%   \renewcommand{\Statut}{Version provisoire}                 % statut du document (badge)
+%   \renewcommand{\Version}{0.9}                                % version (couverture, en-têtes)
+% Une valeur vide (\renewcommand{\Equipe}{}) retire le badge correspondant de la couverture.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{integris-sprint}[2026/11/23 Integris LaTeX, modele Sprint]
+
+% ---------------------------------------------------------------- Polices
+% Le profil d'établissement peut imposer sa police (integris-profil.sty) : celles du modèle ne
+% sont alors pas chargées. Sans profil, ces commandes gardent le comportement du modèle.
+\providecommand{\IntegrisSiPoliceDuModele}[1]{#1}
+\providecommand{\IntegrisNumeroChapitre}{\two@digits{\value{chapter}}}
+\providecommand{\IntegrisEtiquetteTdm}[1]{\two@digits{#1}}
+\providecommand{\IntegrisJury}{\integris@fr{Jury}{Committee}~: \President{} (\integris@fr{président}{chair}) ·
+  \Rapporteur{} (\integris@fr{rapporteur}{examiner}) · \Encadreur{} (\integris@fr{directeur}{supervisor})}
+\RequirePackage[T1]{fontenc}
+% Graisses de titrage : noire (\integris@noir, titre géant et numéros), extra-grasse
+% (\integris@xgras), demi-grasse (\integris@demi), moyenne (\integris@moyen) et légère
+% (\integris@leger). Avec une police imposée par le profil, elles reviennent au gras et au maigre.
+\newcommand{\integris@noir}{\bfseries}
+\newcommand{\integris@xgras}{\bfseries}
+\newcommand{\integris@demi}{\bfseries}
+\newcommand{\integris@moyen}{\mdseries}
+\newcommand{\integris@leger}{\mdseries}
+\IntegrisSiPoliceDuModele{%
+  % Texte : Roboto Serif, très lisible à l'écran comme à l'impression ; titres, libellés et
+  % badges : Raleway (\sffamily), de la graisse légère à la noire.
+  \RequirePackage[lining,proportional]{roboto-serif}
+  % Roboto Serif n'a pas de petites capitales (noms d'auteurs de biblatex en français) : elles
+  % sont remplacées sans avertissement par les capitales et minuscules du texte.
+  \begingroup\fontfamily{RobotoSerif-LF}\selectfont\endgroup
+  \DeclareFontShape{T1}{RobotoSerif-LF}{m}{sc}{<-> RobotoSerif-Regular-lf-t1}{}
+  \DeclareFontShape{T1}{RobotoSerif-LF}{m}{scit}{<-> RobotoSerif-Italic-lf-t1}{}
+  \DeclareFontShape{T1}{RobotoSerif-LF}{b}{sc}{<-> RobotoSerif-Bold-lf-t1}{}
+  \DeclareFontShape{T1}{RobotoSerif-LF}{b}{scit}{<-> RobotoSerif-BoldItalic-lf-t1}{}
+  \RequirePackage[lining]{raleway}
+  \RequirePackage[scale=0.86]{roboto-mono}         % code : Roboto Mono
+  \RequirePackage{amsmath,amssymb}
+  \RequirePackage[italic,defaultmathsizes]{mathastext}% lettres mathématiques en Roboto Serif
+  \renewcommand{\integris@noir}{\fontseries{ub}\selectfont}
+  \renewcommand{\integris@xgras}{\fontseries{eb}\selectfont}
+  \renewcommand{\integris@demi}{\fontseries{sb}\selectfont}
+  \renewcommand{\integris@moyen}{\fontseries{medium}\selectfont}
+  \renewcommand{\integris@leger}{\fontseries{l}\selectfont}}
+\RequirePackage[letterspace=150]{microtype}
+% Tailles mathématiques des petits libellés (7,5 pt) : celles des fontes existantes, sans substitution.
+\DeclareMathSizes{7.5}{7}{5}{5}
+\DeclareMathSizes{10.5}{10}{7}{5}
+
+% ---------------------------------------------------------------- Page
+\RequirePackage[a4paper,top=2.7cm,bottom=2.6cm,inner=2.7cm,outer=2.4cm,headheight=15pt,headsep=0.9cm,footskip=1.2cm]{geometry}
+\RequirePackage{setspace}
+\setstretch{1.15}
+\setlength{\parskip}{0.4em}
+\RequirePackage{xcolor}
+\RequirePackage{graphicx}
+\RequirePackage{tikz}
+\usetikzlibrary{calc,positioning,arrows.meta,babel}
+\RequirePackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\RequirePackage{amsmath,amssymb}
+\RequirePackage{booktabs,tabularx,array,colortbl}
+\RequirePackage{caption}
+\RequirePackage{enumitem}
+\RequirePackage{titlesec,titletoc}
+\RequirePackage{fancyhdr}
+\RequirePackage{etoolbox}
+
+% ---------------------------------------------------------------- Palettes
+% \IntegrisPalette : vertor (vert et or), nuit (bleu nuit), bordeaux, noiretblanc.
+% Couleurs vives mais assez sombres pour porter du texte blanc ; l'accent sert aux aplats.
+\providecommand{\IntegrisPalette}{vertor}
+\def\integris@nuit{nuit}\def\integris@bordeaux{bordeaux}\def\integris@noiretblanc{noiretblanc}
+\ifx\IntegrisPalette\integris@nuit
+  \definecolor{Primaire}{HTML}{1D3A8F}\definecolor{PrimaireFonce}{HTML}{0E1D4D}
+  \definecolor{Accent}{HTML}{25B4E6}\definecolor{AccentClair}{HTML}{D3F0FB}
+  \definecolor{Doux}{HTML}{EDF1FA}
+\else\ifx\IntegrisPalette\integris@bordeaux
+  \definecolor{Primaire}{HTML}{8C1D3B}\definecolor{PrimaireFonce}{HTML}{4A0C1E}
+  \definecolor{Accent}{HTML}{F2804B}\definecolor{AccentClair}{HTML}{FCE3D6}
+  \definecolor{Doux}{HTML}{F9EEF1}
+\else\ifx\IntegrisPalette\integris@noiretblanc
+  \definecolor{Primaire}{HTML}{1F1F1F}\definecolor{PrimaireFonce}{HTML}{000000}
+  \definecolor{Accent}{HTML}{9A9A9A}\definecolor{AccentClair}{HTML}{E6E6E6}
+  \definecolor{Doux}{HTML}{F2F2F2}
+\else
+  \definecolor{Primaire}{HTML}{0F6B45}\definecolor{PrimaireFonce}{HTML}{073823}
+  \definecolor{Accent}{HTML}{F0B323}\definecolor{AccentClair}{HTML}{FCEFC9}
+  \definecolor{Doux}{HTML}{EDF5F0}
+\fi\fi\fi
+\definecolor{Texte}{HTML}{1D2126}
+\definecolor{Gris}{HTML}{5C636B}
+\color{Texte}
+
+\RequirePackage[hidelinks]{hyperref}
+% En français, « Tableau » plutôt que « Table ».
+\def\frenchtablename{Tableau}
+
+% ---------------------------------------------------------------- Libellés (français ou anglais)
+\newcommand{\integris@fr}[2]{\iflanguage{english}{#2}{#1}}
+% Informations du projet (voir l'en-tête de ce fichier) : valeurs neutres par défaut.
+\providecommand{\Equipe}{\integris@fr{Prénom NOM, Prénom NOM, Prénom NOM}{First LAST, First LAST, First LAST}}
+\providecommand{\DureeProjet}{\integris@fr{12 semaines}{12 weeks}}
+\providecommand{\Statut}{\integris@fr{Version finale}{Final version}}
+\providecommand{\Version}{1.0}
+\providecommand{\IntegrisTypeDocument}{\integris@fr{Rapport de projet}{Project report}}
+\newcommand{\LabelDocument}{\IntegrisTypeDocument}
+\newcommand{\LabelPresente}{\integris@fr{Présenté par}{Presented by}}
+\newcommand{\LabelEncadreur}{\ifdefined\IntegrisLabelDirecteur\IntegrisLabelDirecteur\else\integris@fr{Encadreur}{Supervisor}\fi}
+\newcommand{\LabelEquipe}{\integris@fr{Équipe}{Team}}
+\newcommand{\LabelDuree}{\integris@fr{Durée}{Duration}}
+\newcommand{\LabelStatut}{\integris@fr{Statut}{Status}}
+\newcommand{\LabelAnnee}{\integris@fr{Année universitaire}{Academic year}}
+\newcommand{\LabelChapitre}{\integris@fr{Chapitre}{Chapter}}
+\newcommand{\LabelAnnexe}{\integris@fr{Annexe}{Appendix}}
+\newcommand{\integris@sanscoupure}{\hyphenpenalty=10000 \exhyphenpenalty=10000 }
+% Les titres ne sont jamais coupés en fin de ligne.
+\newcommand{\nohyphens}{\hyphenpenalty=10000\exhyphenpenalty=10000\raggedright}
+% Petit libellé en capitales espacées.
+\newcommand{\integris@libelle}[1]{{\sffamily\integris@xgras\fontsize{7.5}{9}\selectfont\textls[180]{\MakeUppercase{#1}}}}
+% Barres obliques, motif du modèle (glyphes : rien à recalculer d'une page à l'autre).
+\newcommand{\integris@obliques}{{\sffamily\integris@noir/\kern-0.12em/\kern-0.12em/}}
+
+% ---------------------------------------------------------------- Emplacement du logo
+% Remplacez le contenu de \IntegrisLogo par \includegraphics[height=1.6cm]{logo.png}
+% après avoir ajouté le logo de votre établissement au projet.
+\newcommand{\IntegrisLogo}{%
+  \begin{tikzpicture}
+    % anchor=center : la couverture place ce dessin dans un nœud ancré au nord-ouest.
+    \node[anchor=center, draw=white, line width=0.7pt, dash pattern=on 3pt off 2pt,
+      minimum width=2.9cm, minimum height=1.6cm] (l) {};
+    \node[anchor=center, text=white, font=\sffamily\fontsize{6.5}{8.5}\selectfont, align=center]
+      at (l.center) {\integris@fr{LOGO DE}{INSTITUTION}\\\integris@fr{L'ÉTABLISSEMENT}{LOGO}};
+  \end{tikzpicture}}
+
+% ---------------------------------------------------------------- Badges de la couverture
+% \integris@badge{boîte}{libellé}{valeur}{marque} : badge en deux parties (libellé sur fond de
+% couleur, valeur sur fond clair), préparé dans une boîte hors des nœuds TikZ. Une valeur trop
+% longue passe sur plusieurs lignes.
+\newlength{\integris@lb}      % largeur de la partie « libellé », la même pour tous les badges
+\setlength{\integris@lb}{2.55cm}
+\newlength{\integris@hb}
+\newsavebox{\integris@bv}
+\newsavebox{\integris@badgeequipe}
+\newsavebox{\integris@badgeduree}
+\newsavebox{\integris@badgestatut}
+\newcommand{\integris@valeurbadge}[2]{%
+  \sffamily\integris@demi\fontsize{10.5}{13}\selectfont\integris@sanscoupure #2#1}
+\newcommand{\integris@badge}[4]{%
+  \sbox{\integris@bv}{\integris@valeurbadge{#3}{#4}}%
+  \ifdim\wd\integris@bv>11cm
+    \sbox{\integris@bv}{\parbox{11cm}{\raggedright\integris@valeurbadge{#3}{#4}}}\fi
+  \setlength{\integris@hb}{\dimexpr\ht\integris@bv+\dp\integris@bv+13pt\relax}%
+  \ifdim\integris@hb<0.82cm\setlength{\integris@hb}{0.82cm}\fi
+  \global\setbox#1\hbox{%
+    \begin{tikzpicture}
+      \fill[Doux, rounded corners=4pt] (0,0) rectangle (\integris@lb+\wd\integris@bv+22pt,\integris@hb);
+      \fill[Primaire, rounded corners=4pt] (0,0) rectangle (\integris@lb,\integris@hb);
+      \fill[Primaire] (\integris@lb-6pt,0) rectangle (\integris@lb,\integris@hb);
+      % Coupe oblique entre le libellé et la valeur, comme la diagonale de la couverture.
+      \fill[Primaire] (\integris@lb,0) -- (\integris@lb+7pt,\integris@hb) -- (\integris@lb,\integris@hb) -- cycle;
+      \node[anchor=west, inner sep=0pt, text=white] at (10pt,0.5\integris@hb) {\integris@libelle{#2}};
+      \node[anchor=west, inner sep=0pt, text=PrimaireFonce] at (\integris@lb+13pt,0.5\integris@hb) {\usebox{\integris@bv}};
+    \end{tikzpicture}}}
+% Pastille du statut.
+% Dessinée dans la boîte de la valeur, avant que le badge soit placé (pas de TikZ dans un nœud).
+\newcommand{\integris@pastille}{\tikz[baseline={(0,-0.36ex)}]\fill[Accent] (0,0) circle (2.7pt);\hspace{0.5em}}
+
+% ---------------------------------------------------------------- Couverture
+% Taille du titre : la plus grande qui le fait tenir au-dessus de la diagonale, en hauteur et
+% sans mot plus large que la colonne (46 pt, puis 39, 33, 27 et 22 pt pour un titre plus long).
+\newsavebox{\integris@boite}
+\newcommand{\integris@taille}{}
+\newlength{\integris@long}
+\newif\ifintegris@tient
+\newcommand{\integris@silence}{}
+\newcommand{\integris@composer}[1]{\parbox[t]{#1}{\integris@silence\sffamily\integris@noir\integris@taille
+    \integris@sanscoupure\raggedright\Titre}}
+% \integris@mesurer mot1 mot2 … \integris@stop : largeur du mot le plus long.
+\def\integris@mesurer#1 #2\integris@stop{%
+  \setbox0\hbox{#1}\ifdim\wd0>\integris@long\global\integris@long=\wd0\fi
+  \ifx\relax#2\relax\else\integris@mesurer#2\integris@stop\fi}
+\newcommand{\integris@essai}[4]{% #1 taille, #2 interligne, #3 largeur, #4 hauteur au plus
+  \def\integris@taille{\fontsize{#1}{#2}\selectfont}%
+  \sbox{\integris@boite}{\def\integris@silence{\hfuzz=\maxdimen\hbadness=10000 }\integris@composer{#3}}%
+  \begingroup\sffamily\integris@noir\integris@taille\global\integris@long=0pt
+    \expandafter\integris@mesurer\Titre{} \integris@stop\endgroup
+  \integris@tienttrue
+  \ifdim\dimexpr\ht\integris@boite+\dp\integris@boite\relax>#4\relax\integris@tientfalse\fi
+  \ifdim\integris@long>#3\relax\integris@tientfalse\fi}
+\newcommand{\integris@titrecouverture}[1]{%
+  \integris@essai{46}{48}{#1}{4.3cm}%
+  \ifintegris@tient\else\integris@essai{39}{41}{#1}{4.7cm}%
+  \ifintegris@tient\else\integris@essai{33}{35}{#1}{5cm}%
+  \ifintegris@tient\else\integris@essai{27}{29.5}{#1}{5.1cm}%
+  \ifintegris@tient\else\def\integris@taille{\fontsize{22}{24.5}\selectfont}\fi\fi\fi\fi
+  \integris@composer{#1}}
+
+% Diagonale : bord bas de la partie en couleur, à 11,6 cm du bas à gauche et 17,2 cm à droite.
+\newcommand{\integris@diagG}{11.6cm}
+\newcommand{\integris@diagD}{17.2cm}
+% Tout est placé en coordonnées absolues : la couverture ne dépend pas des marges.
+\newcommand{\IntegrisCouverture}{%
+  \begin{titlepage}
+  \thispagestyle{empty}
+  % Interligne simple sur la couverture, quel que soit celui du profil.
+  \linespread{1}\selectfont
+  % Badges préparés avant le dessin (pas de TikZ dans un nœud TikZ).
+  \ifx\Equipe\empty\else\integris@badge{\integris@badgeequipe}{\LabelEquipe}{\Equipe}{}\fi
+  \ifx\DureeProjet\empty\else\integris@badge{\integris@badgeduree}{\LabelDuree}{\DureeProjet}{}\fi
+  \ifx\Statut\empty\else\integris@badge{\integris@badgestatut}{\LabelStatut}{\Statut}{\integris@pastille}\fi
+  \begin{tikzpicture}[remember picture, overlay]
+    \coordinate (NO) at (current page.north west);
+    \coordinate (NE) at (current page.north east);
+    \coordinate (SO) at (current page.south west);
+    \coordinate (SE) at (current page.south east);
+    \coordinate (DG) at ([yshift=\integris@diagG]SO);   % diagonale, bord gauche
+    \coordinate (DD) at ([yshift=\integris@diagD]SE);   % diagonale, bord droit
+    % Partie en couleur, coupée en diagonale ; une facette plus sombre en haut à droite.
+    \fill[Primaire] (NO) -- (NE) -- (DD) -- (DG) -- cycle;
+    \fill[PrimaireFonce] ([xshift=-7.2cm]NE) -- (NE) -- ([yshift=-6.4cm]NE) -- cycle;
+    % Diagonale vive : bande d'accent parallèle, puis trois traits de vitesse plus courts.
+    \fill[Accent] ([yshift=-0.32cm]DG) -- ([yshift=-0.32cm]DD) -- ([yshift=-0.78cm]DD) -- ([yshift=-0.78cm]DG) -- cycle;
+    \fill[Accent!55] ($([yshift=-1.1cm]DG)!0.62!([yshift=-1.1cm]DD)$) -- ([yshift=-1.1cm]DD)
+      -- ([yshift=-1.24cm]DD) -- ($([yshift=-1.24cm]DG)!0.62!([yshift=-1.24cm]DD)$) -- cycle;
+    \fill[Accent!30] ($([yshift=-1.5cm]DG)!0.78!([yshift=-1.5cm]DD)$) -- ([yshift=-1.5cm]DD)
+      -- ([yshift=-1.6cm]DD) -- ($([yshift=-1.6cm]DG)!0.78!([yshift=-1.6cm]DD)$) -- cycle;
+    % Logo, établissement et filière
+    \node[anchor=north west, inner sep=0pt] at ([xshift=1.6cm,yshift=-1.4cm]NO) {\IntegrisLogo};
+    \node[anchor=north west, text width=9.6cm, align=left, inner sep=0pt, text=white,
+      execute at begin node=\integris@sanscoupure]
+      at ([xshift=5.1cm,yshift=-1.5cm]NO)
+      {{\sffamily\integris@xgras\fontsize{10}{12.5}\selectfont\textls[60]{\MakeUppercase{\Etablissement}}\par}
+       \ifx\Filiere\empty\else\vspace{4pt}{\sffamily\integris@moyen\color{AccentClair}\fontsize{10}{12.5}\selectfont \Filiere\par}\fi};
+    % Type de document et version, titre géant, sous-titre
+    \node[anchor=north west, text width=17.6cm, align=left, inner sep=0pt, text=white]
+      at ([xshift=1.6cm,yshift=-5.6cm]NO)
+      {{\color{Accent}\integris@obliques}\hspace{8pt}{\color{AccentClair}\integris@libelle{\LabelDocument}}%
+       \ifx\Version\empty\else\hspace{10pt}{\fboxsep=2.5pt\colorbox{Accent}{\color{PrimaireFonce}\integris@libelle{v\Version}}}\fi\par
+       \vspace{14pt}
+       \integris@titrecouverture{17.6cm}\par
+       \ifx\SousTitre\empty\else
+         \vspace{12pt}\parbox{15cm}{\sffamily\integris@leger\color{AccentClair}\fontsize{15}{19}\selectfont\integris@sanscoupure\raggedright \SousTitre}\par\fi};
+    % Badges : équipe, durée, statut, sous la diagonale
+    \node[anchor=north west, inner sep=0pt, text width=17.8cm, align=left]
+      at ([xshift=1.6cm,yshift=\integris@diagG-2.15cm]SO)
+      {\ifx\Equipe\empty\else\usebox{\integris@badgeequipe}\par\vspace{7pt}\fi
+       \ifx\DureeProjet\empty\else\usebox{\integris@badgeduree}\par\vspace{7pt}\fi
+       \ifx\Statut\empty\else\usebox{\integris@badgestatut}\par\fi};
+    % Auteur et encadreur, en bas à gauche
+    \node[anchor=south west, text width=10.5cm, align=left, inner sep=0pt, text=Texte,
+      execute at begin node=\integris@sanscoupure]
+      at ([xshift=1.6cm,yshift=1.4cm]SO)
+      {{\color{Gris}\integris@libelle{\LabelPresente}}\par\vspace{4pt}
+       {\sffamily\integris@xgras\fontsize{19}{23}\selectfont\color{PrimaireFonce}\raggedright\Auteur\par}
+       \ifx\Encadreur\empty\else
+         \vspace{12pt}{\color{Gris}\integris@libelle{\LabelEncadreur}}\par\vspace{3pt}
+         {\sffamily\integris@demi\fontsize{12}{14.5}\selectfont\color{Primaire}\raggedright\Encadreur\par}\fi};
+    % Année et date, en bas à droite, séparées par un filet oblique
+    \node[anchor=south east, text width=6.6cm, align=right, inner sep=0pt, text=Texte,
+      execute at begin node=\integris@sanscoupure]
+      at ([xshift=-1.6cm,yshift=1.4cm]SE)
+      {{\color{Gris}\integris@libelle{\LabelAnnee}}\par\vspace{4pt}
+       {\sffamily\integris@noir\fontsize{30}{32}\selectfont\color{Primaire}\Annee\par}
+       \ifx\LieuDate\empty\else\vspace{6pt}{\sffamily\integris@moyen\fontsize{10}{12.5}\selectfont\color{Gris}\LieuDate\par}\fi};
+  \end{tikzpicture}
+  \end{titlepage}}
+
+% ---------------------------------------------------------------- Titres
+% Chapitre : à gauche l'étiquette et le titre, à droite un onglet incliné qui porte le numéro,
+% précédé de trois traits de vitesse ; un filet épais ferme le bloc. Sans numéro (introduction,
+% conclusion, pages liminaires), seuls les traits de vitesse restent.
+\newcommand{\integris@numero}{%
+  \ifx\@chapapp\appendixname\thechapter\else\IntegrisNumeroChapitre\fi}
+\newcommand{\integris@etiquette}{%
+  \ifx\@chapapp\appendixname\LabelAnnexe\else\LabelChapitre\fi}
+% Traits de vitesse (dessinés une fois).
+\newsavebox{\integris@vitesse}
+\newcommand{\integris@preparer}{%
+  \ifvoid\integris@vitesse
+    \global\setbox\integris@vitesse\hbox{%
+      \begin{tikzpicture}
+        \foreach \integris@x/\integris@c in {0/30, 0.5/55, 1/100}
+          \fill[Accent!\integris@c] (\integris@x cm,0) -- ++(0.28cm,0) -- ++(0.7cm,2.1cm) -- ++(-0.28cm,0) -- cycle;
+      \end{tikzpicture}}%
+  \fi}
+\newcommand{\integris@onglet}{%
+  \begin{tikzpicture}[baseline=(b)]
+    \coordinate (b) at (0,0);
+    \fill[Primaire] (0,0) -- (3.3cm,0) -- (3.3cm,2.1cm) -- (0.7cm,2.1cm) -- cycle;
+    \node[anchor=base east, inner sep=0pt, text=white,
+      font=\sffamily\integris@noir\fontsize{50}{50}\selectfont] at (3.0cm,0.4cm) {\integris@numero};
+  \end{tikzpicture}}
+\newcommand{\integris@filetchapitre}{%
+  \par\vspace{10pt}\noindent{\color{Primaire}\rule{\linewidth}{2.2pt}}\par}
+\newcommand{\integris@titrechapitre}[2]{% #1 étiquette (ou vide), #2 titre
+  \begin{minipage}[b]{\dimexpr\linewidth-5.2cm\relax}
+    \raggedright
+    \ifx\relax#1\relax\else{\color{Primaire}\integris@libelle{#1}}\par\vspace{8pt}\fi
+    {\color{PrimaireFonce}\sffamily\integris@xgras\fontsize{25}{30}\selectfont\integris@sanscoupure #2\par}
+  \end{minipage}}
+\titleformat{\chapter}[block]{\normalfont\sffamily}{}{0pt}{\integris@chapitre}
+\newcommand{\integris@chapitre}[1]{%
+  \linespread{1}\selectfont
+  \integris@preparer
+  \noindent\integris@titrechapitre{\integris@etiquette}{#1}\hfill
+  \raisebox{0pt}{\usebox{\integris@vitesse}}\hspace{-0.62cm}\integris@onglet
+  \integris@filetchapitre}
+\titleformat{name=\chapter,numberless}[block]{\normalfont\sffamily}{}{0pt}{\integris@chapitresansnumero}
+\newcommand{\integris@chapitresansnumero}[1]{%
+  \linespread{1}\selectfont
+  \integris@preparer
+  \noindent\integris@titrechapitre{}{#1}\hfill\usebox{\integris@vitesse}%
+  \integris@filetchapitre}
+\titlespacing*{\chapter}{0pt}{-14pt}{22pt}
+\titleformat{\section}
+  {\normalfont\linespread{1.05}\sffamily\Large\integris@xgras\color{PrimaireFonce}\nohyphens}
+  {\color{Primaire}\thesection\hspace{0.35em}{\color{Accent}/}}{0.45em}{}
+\titleformat{\subsection}
+  {\normalfont\linespread{1.05}\sffamily\large\integris@demi\color{Primaire}\nohyphens}
+  {\thesubsection}{0.7em}{}
+\titleformat{\subsubsection}
+  {\normalfont\linespread{1.05}\sffamily\normalsize\integris@demi\color{Texte}\nohyphens}
+  {\color{Gris}\thesubsubsection}{0.7em}{}
+\titlespacing*{\section}{0pt}{22pt}{8pt}
+\titlespacing*{\subsection}{0pt}{16pt}{5pt}
+\titlespacing*{\subsubsection}{0pt}{12pt}{4pt}
+
+% Table des matières : chapitres en Raleway extra-grasse, numéro suivi de barres obliques.
+\titlecontents{chapter}[0pt]
+  {\addvspace{9pt}\sffamily\integris@xgras\color{PrimaireFonce}}
+  {\makebox[3.9em][l]{\color{Primaire}\IntegrisEtiquetteTdm{\thecontentslabel}\hspace{0.35em}{\color{Accent}\integris@obliques}}}{}
+  {\hfill\contentspage}
+\titlecontents{section}[3.9em]
+  {\addvspace{2pt}\color{Texte}}
+  {\contentslabel[\sffamily\integris@demi\color{Primaire}\thecontentslabel]{2.8em}}{}
+  {\titlerule*[0.6pc]{\color{Gris!60}.}\sffamily\contentspage}
+\titlecontents{subsection}[6.7em]
+  {\small\color{Texte}}
+  {\contentslabel[\sffamily\color{Gris}\thecontentslabel]{2.8em}}{}
+  {\titlerule*[0.6pc]{\color{Gris!60}.}\sffamily\contentspage}
+\titlecontents{figure}[3.2em]
+  {\addvspace{3pt}}
+  {\contentslabel[\sffamily\integris@demi\color{Primaire}\thecontentslabel]{3.2em}}{}
+  {\titlerule*[0.6pc]{\color{Gris!60}.}\sffamily\contentspage}
+\titlecontents{table}[3.2em]
+  {\addvspace{3pt}}
+  {\contentslabel[\sffamily\integris@demi\color{Primaire}\thecontentslabel]{3.2em}}{}
+  {\titlerule*[0.6pc]{\color{Gris!60}.}\sffamily\contentspage}
+
+% ---------------------------------------------------------------- En-têtes et pieds de page
+% Glyphes et filets seulement (pas de TikZ répété à chaque page).
+\newcommand{\integris@folio}{{\sffamily\integris@noir\small\color{Primaire}\thepage}}
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\chaptermark}[1]{\markboth{#1}{}}
+\fancyhead[L]{\sffamily\fontsize{7.5}{9}\selectfont\integris@demi\color{Gris}{\color{Accent}\integris@obliques}\hspace{0.6em}\textls[120]{\MakeUppercase{\leftmark}}}
+\fancyhead[R]{\sffamily\fontsize{7.5}{9}\selectfont\integris@demi\color{Gris}\ifx\Version\empty\else v\Version\fi}
+\fancyfoot[L]{\sffamily\fontsize{8.5}{10}\selectfont\integris@moyen\color{Gris}\AuteurCourt}
+\fancyfoot[R]{\integris@folio\hspace{0.4em}{\color{Accent}\rule[-0.2ex]{2.2pt}{1.9ex}}}
+\fancypagestyle{plain}{\fancyhf{}\renewcommand{\headrulewidth}{0pt}%
+  \fancyfoot[R]{\integris@folio\hspace{0.4em}{\color{Accent}\rule[-0.2ex]{2.2pt}{1.9ex}}}}
+
+% ---------------------------------------------------------------- Tableaux, figures, listes
+\DeclareCaptionFont{integris@etiquette}{\sffamily\integris@xgras\color{Primaire}}
+\captionsetup{font={small}, labelfont={integris@etiquette}, labelsep=period, skip=8pt}
+% Tableaux booktabs : filets de la couleur principale, plus aérés.
+\setlength{\heavyrulewidth}{1.1pt}
+\setlength{\lightrulewidth}{0.4pt}
+\setlength{\aboverulesep}{0.55ex}
+\setlength{\belowrulesep}{0.75ex}
+\AtBeginEnvironment{tabular}{\arrayrulecolor{Primaire}\renewcommand{\arraystretch}{1.3}}
+\AtBeginEnvironment{tabularx}{\arrayrulecolor{Primaire}\renewcommand{\arraystretch}{1.3}}
+\AtBeginEnvironment{table}{\small}
+% En-tête de tableau : \entete en début de ligne, \tete{…} dans chaque cellule.
+\newcommand{\entete}{\rowcolor{Primaire}[\dimexpr\tabcolsep+0.5pt\relax][\dimexpr\tabcolsep+0.5pt\relax]}
+\newcommand{\bande}{\rowcolor{Doux}[\dimexpr\tabcolsep+0.5pt\relax][\dimexpr\tabcolsep+0.5pt\relax]}
+\newcommand{\tete}[1]{\textcolor{white}{\sffamily\bfseries #1}}
+\setlist[itemize]{label={\textcolor{Primaire}{\sffamily\integris@noir/}}, itemsep=2pt, topsep=4pt}
+\setlist[itemize,2]{label={\textcolor{Accent}{\rule[0.45ex]{0.6em}{1.4pt}}}}
+\setlist[enumerate]{label={\color{Primaire}\sffamily\integris@xgras\arabic*.}, itemsep=2pt, topsep=4pt}
+\pgfplotsset{integris/.style={width=\linewidth, height=6cm, axis lines=left, ymajorgrids,
+  grid style={Gris!18}, tick label style={font=\sffamily\scriptsize},
+  label style={font=\sffamily\small}, axis line style={Gris!70},
+  legend cell align=left, legend style={font=\sffamily\scriptsize, draw=none, fill=none},
+  cycle list={{Primaire, mark=*}, {Accent, mark=square*}, {Gris, mark=triangle*}},
+  every axis plot/.append style={line width=1.2pt}}}
+
+% Chiffres sur deux positions dans les numéros de chapitre (01, 02…)
+\def\two@digits#1{\ifnum#1<10 0\fi\number#1}

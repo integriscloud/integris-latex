@@ -1,0 +1,17 @@
+{
+  "style": "integris-comite",
+  "category": "rapport-projet",
+  "defaultDomain": "droit-lettres",
+  "fields": [
+    "title",
+    "subtitle",
+    "author",
+    "institution",
+    "school",
+    "program",
+    "supervisor",
+    "year",
+    "date",
+    "palette"
+  ]
+}

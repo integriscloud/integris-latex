@@ -1,0 +1,172 @@
+% beamerthemeIntegris.sty — thème Beamer « Integris » (vert et or par défaut).
+% Diapositive de titre géométrique, intercalaires de section, barre de progression.
+% Vous pouvez modifier ce fichier librement : il appartient à votre projet.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{beamerthemeIntegris}[2026/11/23 Integris LaTeX, theme Beamer]
+
+\RequirePackage[T1]{fontenc}
+\RequirePackage[sfdefault,lining]{FiraSans}
+\RequirePackage{newtxsf}
+\RequirePackage{tikz}
+\usetikzlibrary{calc,positioning,arrows.meta,babel}
+\RequirePackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\RequirePackage{booktabs,colortbl}
+\RequirePackage{fontawesome5}
+
+% ---------------------------------------------------------------- Palettes
+% \IntegrisPalette : vertor (vert et or), nuit (bleu nuit), bordeaux, noiretblanc.
+\providecommand{\IntegrisPalette}{vertor}
+\def\integris@nuit{nuit}\def\integris@bordeaux{bordeaux}\def\integris@noiretblanc{noiretblanc}
+\ifx\IntegrisPalette\integris@nuit
+  \definecolor{Primaire}{HTML}{1C2B4B}\definecolor{PrimaireFonce}{HTML}{0F1830}
+  \definecolor{Accent}{HTML}{4F8CC9}\definecolor{AccentClair}{HTML}{DCE8F5}
+  \definecolor{Doux}{HTML}{EEF2F8}
+\else\ifx\IntegrisPalette\integris@bordeaux
+  \definecolor{Primaire}{HTML}{6B1D2F}\definecolor{PrimaireFonce}{HTML}{3E0F1A}
+  \definecolor{Accent}{HTML}{C9A66B}\definecolor{AccentClair}{HTML}{F3EBDD}
+  \definecolor{Doux}{HTML}{F8EFF1}
+\else\ifx\IntegrisPalette\integris@noiretblanc
+  \definecolor{Primaire}{HTML}{1A1A1A}\definecolor{PrimaireFonce}{HTML}{000000}
+  \definecolor{Accent}{HTML}{8A8A8A}\definecolor{AccentClair}{HTML}{E6E6E6}
+  \definecolor{Doux}{HTML}{F3F3F3}
+\else
+  \definecolor{Primaire}{HTML}{184A34}\definecolor{PrimaireFonce}{HTML}{0C261C}
+  \definecolor{Accent}{HTML}{B38A30}\definecolor{AccentClair}{HTML}{F2E6C8}
+  \definecolor{Doux}{HTML}{EDF5F0}
+\fi\fi\fi
+\definecolor{Texte}{HTML}{23262B}
+\definecolor{Gris}{HTML}{6A6F76}
+
+% ---------------------------------------------------------------- Couleurs et polices Beamer
+\setbeamercolor{normal text}{fg=Texte, bg=white}
+\setbeamercolor{structure}{fg=Primaire}
+\setbeamercolor{alerted text}{fg=Accent}
+\setbeamercolor{frametitle}{fg=Primaire}
+\setbeamercolor{block title}{fg=white, bg=Primaire}
+\setbeamercolor{block body}{fg=Texte, bg=Doux}
+\setbeamercolor{block title alerted}{fg=PrimaireFonce, bg=Accent}
+\setbeamercolor{block body alerted}{fg=Texte, bg=AccentClair!60}
+\setbeamercolor{item}{fg=Accent}
+\setbeamerfont{frametitle}{size=\Large, series=\bfseries}
+\setbeamerfont{block title}{series=\bfseries, size=\small}
+\setbeamerfont{caption}{size=\scriptsize}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{itemize items}{\raisebox{0.15ex}{\color{Accent}\rule{0.45em}{0.45em}}}
+\setbeamertemplate{enumerate item}{\color{Primaire}\bfseries\insertenumlabel.}
+\setbeamertemplate{blocks}[rounded][shadow=false]
+\setbeamertemplate{caption}[numbered]
+\setlength{\leftmargini}{1.4em}
+
+% Beamer lit chaque diapositive d'un bloc : les caractères actifs de babel (« ; : ! ? » en
+% français) casseraient alors TikZ et pgfplots. Ils sont désactivés ; tapez l'espace avant
+% « : » ou « ? » comme d'habitude.
+\AtBeginDocument{\iflanguage{french}{\shorthandoff{;:!?}}{}}
+
+% Les titres ne sont jamais coupés en fin de ligne.
+\newcommand{\integris@sanscoupure}{\hyphenpenalty=10000 \exhyphenpenalty=10000 }
+\newcommand{\integris@fr}[2]{\iflanguage{english}{#2}{#1}}
+
+% ---------------------------------------------------------------- Emplacement du logo
+% Remplacez le contenu de \IntegrisLogo par \includegraphics[height=1.1cm]{logo.png}.
+\newcommand{\IntegrisLogo}{%
+  \begin{tikzpicture}
+    \node[anchor=center, draw=white, line width=0.6pt, rounded corners=3pt,
+      dash pattern=on 2pt off 1.5pt, minimum width=2.5cm, minimum height=1.05cm] (l) {};
+    \node[anchor=center, text=white, font=\scriptsize] at (l.center)
+      {\faUniversity\enspace\integris@fr{LOGO}{LOGO}};
+  \end{tikzpicture}}
+
+% ---------------------------------------------------------------- Diapositive de titre
+\setbeamertemplate{title page}{%
+  \begin{tikzpicture}[remember picture, overlay]
+    \coordinate (NO) at (current page.north west);
+    \coordinate (NE) at (current page.north east);
+    \coordinate (SO) at (current page.south west);
+    \coordinate (SE) at (current page.south east);
+    \fill[Primaire] (NO) rectangle (SE);
+    \begin{scope}
+      \clip (NO) rectangle (SE);
+      \fill[PrimaireFonce] ([xshift=-6.2cm]NE) -- (NE) -- (SE) -- ([xshift=-2.2cm]SE) -- cycle;
+      \fill[Accent] ([xshift=-3.6cm,yshift=-2.1cm]NE) circle (1.7cm);
+      \draw[AccentClair, line width=0.9pt] ([xshift=-5.4cm,yshift=-4.6cm]NE) circle (0.9cm);
+      \fill[white] ([xshift=-5.4cm,yshift=-4.6cm]NE) circle (0.08cm);
+      \fill[Accent, opacity=0.9] ([xshift=-2.2cm]SE) -- ([xshift=-0.2cm]SE) -- ([xshift=-1.2cm,yshift=1.8cm]SE) -- cycle;
+      \foreach \i in {0,...,4}
+        \draw[white, opacity=0.08, line width=0.5pt] ([xshift=-7cm+\i*0.45cm]NE) -- ([xshift=-3cm+\i*0.45cm]SE);
+    \end{scope}
+    \fill[Accent] ([yshift=1.25cm]SO) rectangle ([xshift=4.4cm,yshift=1.34cm]SO);
+    \node[anchor=north west, inner sep=0pt] at ([xshift=1cm,yshift=-0.8cm]NO) {\IntegrisLogo};
+    \node[anchor=north west, text width=8.2cm, inner sep=0pt, text=white, align=left,
+      execute at begin node=\integris@sanscoupure] at ([xshift=1cm,yshift=-2.55cm]NO)
+      {{\scriptsize\bfseries\color{AccentClair}\MakeUppercase{\insertsubtitle}\par}\vspace{7pt}
+       {\fontsize{19}{23}\selectfont\bfseries\inserttitle\par}};
+    \node[anchor=south west, text width=8cm, inner sep=0pt, text=white, align=left]
+      at ([xshift=1cm,yshift=0.45cm]SO)
+      {{\small\bfseries\insertauthor\par}\vspace{2pt}
+       {\scriptsize\color{white!80!Primaire}\insertinstitute\enspace·\enspace\insertdate\par}};
+  \end{tikzpicture}}
+
+% ---------------------------------------------------------------- Titre de diapositive
+\setbeamertemplate{frametitle}{%
+  \vspace*{0.35cm}%
+  \begin{tikzpicture}[baseline=(t.base)]
+    \node[anchor=base west, inner sep=0pt, text width=\paperwidth-2.6cm, align=left,
+      font=\usebeamerfont{frametitle}, text=Primaire, execute at begin node=\integris@sanscoupure] (t) at (0.3cm,0)
+      {\insertframetitle};
+    \fill[Accent] ([xshift=-0.3cm,yshift=2pt]t.north west) rectangle ([xshift=-0.18cm,yshift=-2pt]t.south west);
+  \end{tikzpicture}%
+  \ifx\insertframesubtitle\@empty\else
+    \par\vspace{2pt}\hspace*{0.3cm}{\small\color{Gris}\insertframesubtitle}%
+  \fi
+  \vspace*{0.05cm}}
+\setbeamersize{text margin left=0.9cm, text margin right=0.9cm}
+
+% ---------------------------------------------------------------- Pied de page et progression
+\setbeamertemplate{footline}{%
+  \ifnum\inserttotalframenumber>1
+  \begin{tikzpicture}[remember picture, overlay]
+    \fill[Doux] ([yshift=0cm]current page.south west) rectangle ([yshift=0.12cm]current page.south east);
+    \pgfmathsetmacro{\integris@progres}{\insertframenumber/\inserttotalframenumber}
+    \fill[Accent] (current page.south west) rectangle ([yshift=0.12cm]$(current page.south west)!\integris@progres!(current page.south east)$);
+    \node[anchor=south east, font=\tiny\bfseries, text=Primaire] at ([xshift=-0.6cm,yshift=0.3cm]current page.south east)
+      {\insertframenumber\,/\,\inserttotalframenumber};
+    \node[anchor=south west, font=\tiny, text=Gris] at ([xshift=0.9cm,yshift=0.3cm]current page.south west)
+      {\insertshortauthor\enspace{\color{Accent}|}\enspace\insertshorttitle};
+  \end{tikzpicture}%
+  \fi}
+
+% ---------------------------------------------------------------- Intercalaires de section
+\AtBeginSection{%
+  \begingroup
+  \setbeamertemplate{footline}{}
+  \begin{frame}[plain]
+    \begin{tikzpicture}[remember picture, overlay]
+      \fill[Primaire] (current page.north west) rectangle (current page.south east);
+      \fill[PrimaireFonce] ([xshift=-4.8cm]current page.north east) -- (current page.north east)
+        -- (current page.south east) -- ([xshift=-1.6cm]current page.south east) -- cycle;
+      \node[anchor=west, text=Accent, font=\bfseries\fontsize{58}{58}\selectfont]
+        at ([xshift=1cm,yshift=0.55cm]current page.west) {\two@digits{\thesection}};
+      \node[anchor=north west, text=white, font=\bfseries\fontsize{20}{24}\selectfont, text width=9cm,
+        execute at begin node=\integris@sanscoupure]
+        at ([xshift=1cm,yshift=-0.55cm]current page.west) {\insertsectionhead};
+      \fill[Accent] ([xshift=1cm,yshift=-2.2cm]current page.west) rectangle ([xshift=3.2cm,yshift=-2.3cm]current page.west);
+    \end{tikzpicture}
+  \end{frame}
+  \endgroup}
+\def\two@digits#1{\ifnum#1<10 0\fi\number#1}
+
+% ---------------------------------------------------------------- Chiffres clés et tableaux
+\newcommand{\chiffre}[2]{%
+  \begin{tikzpicture}
+    \node[fill=Primaire, rounded corners=4pt, minimum width=3.3cm, minimum height=1.9cm, inner sep=0pt] (c) {};
+    \fill[Accent] ([yshift=0.07cm]c.south west) rectangle (c.south east);
+    \node[text=white, font=\bfseries\fontsize{20}{22}\selectfont] at ([yshift=0.22cm]c.center) {#1};
+    \node[text=AccentClair, font=\scriptsize, text width=3cm, align=center] at ([yshift=-0.45cm]c.center) {#2};
+  \end{tikzpicture}}
+\newcommand{\entete}{\rowcolor{Primaire}[\dimexpr\tabcolsep+0.5pt\relax][\dimexpr\tabcolsep+0.5pt\relax]}
+\newcommand{\bande}{\rowcolor{Doux}[\dimexpr\tabcolsep+0.5pt\relax][\dimexpr\tabcolsep+0.5pt\relax]}
+\newcommand{\tete}[1]{\textcolor{white}{\bfseries #1}}
+\pgfplotsset{integris/.style={axis lines=left, grid=major, grid style={Gris!18},
+  tick label style={font=\tiny}, label style={font=\scriptsize}, axis line style={Gris!60},
+  legend style={font=\tiny, draw=none, fill=none}, every axis plot/.append style={line width=1.2pt}}}

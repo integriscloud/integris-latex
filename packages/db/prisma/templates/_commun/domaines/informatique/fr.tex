@@ -1,0 +1,255 @@
+% Domaine « Informatique et systèmes d'information » : textes d'exemple fictifs (données
+% illustratives), références réelles. Chaque rubrique commence par une ligne « %%% nom ».
+%%% titre
+Conception et réalisation d'une plateforme web et mobile de prise de rendez-vous pour un centre hospitalier régional
+%%% departement
+Département d'informatique
+%%% ecole
+UFR Sciences exactes et appliquées
+%%% filiere
+Informatique
+%%% option
+Génie logiciel et systèmes d'information
+%%% laboratoire
+Laboratoire de mathématiques et d'informatique
+%%% ecole-doctorale
+École doctorale Sciences et Technologies
+%%% entreprise
+Direction des systèmes d'information d'un centre hospitalier régional
+%%% periode
+de mars à juillet 2026
+%%% fonction-maitre
+Responsable des études et du développement
+%%% resume
+Dans de nombreux hôpitaux d'Afrique de l'Ouest, les patients se présentent dès l'aube pour obtenir un
+ticket de consultation, sans savoir s'ils seront reçus dans la journée. Ce travail conçoit et réalise
+une plateforme de prise de rendez-vous composée d'une application mobile utilisable hors connexion,
+d'une interface web pour les agents d'accueil et d'une API REST, complétées par des rappels par SMS.
+La qualité du système est évaluée selon le modèle ISO/IEC 25010 par des tests de charge et un
+questionnaire d'utilisabilité. Pendant un pilote de huit semaines dans deux services, l'attente moyenne
+au guichet passe de 74 à 31 minutes, le taux de rendez-vous non honorés recule de 22 à 13\,\% et le
+score d'utilisabilité SUS atteint 78.
+%%% mots-cles
+système d'information hospitalier, prise de rendez-vous, application mobile hors connexion, API REST, utilisabilité
+%%% abstract
+In many West African hospitals, patients arrive at dawn to obtain a consultation ticket without
+knowing whether they will be seen that day. This work designs and builds an appointment booking
+platform made of an offline-capable mobile application, a web interface for front-desk staff and a
+REST API, complemented by SMS reminders. System quality is assessed against the ISO/IEC 25010 model
+through load tests and a usability questionnaire. During an eight-week pilot in two departments, the
+mean waiting time at the desk falls from 74 to 31 minutes, the no-show rate drops from 22 to 13\,\%
+and the SUS usability score reaches 78.
+%%% keywords
+hospital information system, appointment booking, offline mobile application, REST API, usability
+%%% sigles
+\noindent\begin{tabular}{@{}>{\bfseries}l l@{}}
+  API & Interface de programmation applicative \\
+  PWA & Application web progressive \\
+  REST & Transfert d'état représentationnel \\
+  SMS & Service de messages courts \\
+  SUS & Échelle d'utilisabilité du système \\
+\end{tabular}
+%%% contexte
+Les centres hospitaliers régionaux accueillent chaque jour plusieurs centaines de patients venus de
+la ville et des communes environnantes. L'accès aux consultations repose encore largement sur la
+file d'attente physique, alors que le téléphone mobile est désormais présent dans la grande majorité
+des ménages. La numérisation des services publics de santé apparaît donc comme un levier concret
+d'amélioration de l'accueil, à condition de produire des logiciels fiables et adaptés à leurs
+utilisateurs \parencite{sommerville2016}.
+%%% problematique
+Un système de rendez-vous ne rend service que s'il fonctionne malgré une connexion intermittente,
+reste simple pour des usagers peu familiers du numérique et s'intègre au travail quotidien des agents
+d'accueil. Comment concevoir une plateforme qui réponde à ces contraintes et en mesurer objectivement
+l'effet sur l'attente des patients ?
+%%% objectifs
+L'objectif général est de réduire l'attente des patients en consultation externe. Les objectifs
+spécifiques sont d'analyser le circuit actuel du patient, de concevoir et réaliser une plateforme web
+et mobile de prise de rendez-vous, puis d'en évaluer la performance, l'utilisabilité et l'effet sur
+l'organisation pendant un pilote de huit semaines.
+%%% annonce
+Le premier chapitre présente le cadre de l'étude, le deuxième la démarche de conception et de
+réalisation et le troisième les résultats du pilote, avant une conclusion qui ouvre sur le
+déploiement à l'ensemble de l'établissement.
+%%% structure
+La direction des systèmes d'information du centre hospitalier gère le parc informatique, le réseau
+local et les applications de gestion administrative et médicale de l'établissement. Le stage s'est
+déroulé au sein de son service des études et du développement, chargé des projets logiciels et de
+leur maintenance.
+%%% terrain
+L'étude porte sur le service des consultations externes d'un centre hospitalier régional, qui reçoit
+en moyenne 350 patients par jour ouvrable. La population d'étude réunit les patients venus en
+consultation pendant la période d'observation et les agents d'accueil chargés de leur orientation.
+Les données proviennent des registres de rendez-vous, de chronométrages au guichet et d'un
+questionnaire d'utilisabilité.
+%%% revue
+Un système d'information hospitalier rassemble les personnes, les procédures et les outils qui
+collectent et diffusent l'information nécessaire aux soins et à la gestion. Pour un logiciel, la
+norme ISO/IEC 25010 définit huit caractéristiques de qualité, parmi lesquelles l'efficacité des
+performances, la fiabilité, la sécurité et l'utilisabilité \parencite{iso25010}. Cette dernière
+désigne la facilité avec laquelle un utilisateur atteint ses objectifs avec efficacité et
+satisfaction \parencite{nielsen1993}.
+%%% existant
+Aujourd'hui, les tickets de consultation sont distribués à l'ouverture des guichets, dans la limite
+des places disponibles, et les rendez-vous de suivi sont notés sur un registre papier. Aucune donnée
+ne permet de connaître à l'avance la charge des services ni de prévenir les patients d'un report de
+consultation.
+%%% methode
+Le développement suit une démarche itérative en quatre incréments de deux semaines, chacun validé
+avec les agents d'accueil \parencite{sommerville2016}. L'utilisabilité est mesurée par le
+questionnaire SUS de \textcite{brooke2013}, dont les dix réponses $x_i$, notées de 1 à 5, donnent un
+score sur 100 :
+\begin{equation}
+  \mathrm{SUS} = 2{,}5 \left[ \sum_{i \in \{1,3,5,7,9\}} \left(x_i - 1\right)
+                 + \sum_{i \in \{2,4,6,8,10\}} \left(5 - x_i\right) \right]
+\end{equation}
+La performance est évaluée par des tests de charge simulant jusqu'à 300 utilisateurs simultanés.
+%%% solutions
+Trois solutions ont été comparées selon quatre critères pondérés : fonctionnement hors connexion
+(35\,\%), coût de déploiement (25\,\%), facilité d'usage (25\,\%) et maintenabilité (15\,\%). Une
+application web progressive associée à une API REST obtient la meilleure note, devant une application
+mobile native et un service fondé uniquement sur les SMS.
+%%% conception
+\begin{figure}[ht]
+  \centering
+  \begin{tikzpicture}[box/.style={draw=Primaire, fill=Primaire!8, rounded corners=3pt,
+      minimum width=3.1cm, minimum height=0.9cm, font=\small, align=center},
+      fl/.style={{Stealth[length=7pt]}-{Stealth[length=7pt]}, line width=1pt, color=Primaire}]
+    \node[box] (mob) {Application mobile};
+    \node[box, right=1.2cm of mob] (web) {Interface des agents};
+    \node[box, below=0.8cm of mob, xshift=2.15cm] (api) {API REST};
+    \node[box, below left=0.8cm and -0.6cm of api] (bd) {Base de données};
+    \node[box, below right=0.8cm and -0.6cm of api] (sms) {Passerelle SMS};
+    \draw[fl] (mob) -- (api); \draw[fl] (web) -- (api);
+    \draw[fl] (api) -- (bd); \draw[fl] (api) -- (sms);
+  \end{tikzpicture}
+  \caption{Architecture générale de la plateforme}
+  \source{d'après \textcite{fielding2000}}
+\end{figure}
+%%% realisation
+L'application mobile conserve en local les créneaux et les rendez-vous du patient, puis se
+synchronise avec l'API dès que le réseau est disponible. Les comptes des agents sont protégés par mot
+de passe et second facteur, et le code a été revu au regard des dix risques les plus courants
+recensés par l'OWASP \parencite{owasp2021} avant la mise en service du pilote.
+%%% resultats
+La plateforme a enregistré 3\,850 rendez-vous pendant les huit semaines du pilote. Avec le cache des
+créneaux, le 95\textsuperscript{e} centile du temps de réponse reste inférieur à 400\,ms jusqu'à 200
+utilisateurs simultanés.
+
+\begin{figure}[ht]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[width=0.9\linewidth, height=5.6cm, axis lines=left, ymin=0, grid=major,
+        grid style={black!10}, xlabel={Utilisateurs simultanés},
+        ylabel={Temps de réponse (ms)},
+        xtick={10,50,100,200,300}, legend pos=north west,
+        legend style={draw=none, font=\small}, tick label style={font=\small}]
+      \addplot[color=Primaire, line width=1.2pt, mark=*, mark size=1.5pt] coordinates
+        {(10,120) (25,130) (50,150) (100,210) (200,380) (300,640)};
+      \addplot[color=Accent, line width=1.2pt, dashed] coordinates
+        {(10,180) (25,210) (50,290) (100,520) (200,1150) (300,2300)};
+      \legend{Avec cache, Sans cache}
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Temps de réponse de l'API (95\textsuperscript{e} centile) selon la charge}
+  \source{données illustratives}
+\end{figure}
+
+\begin{table}[ht]
+  \centering
+  \caption{Indicateurs d'accueil avant et pendant le pilote}
+  \begin{tabular}{l r r}
+    \toprule
+    Indicateur & Avant & Pilote \\
+    \midrule
+    Attente moyenne au guichet & 74\,min & 31\,min \\
+    Rendez-vous non honorés & 22\,\% & 13\,\% \\
+    Rendez-vous pris à distance & 0\,\% & 46\,\% \\
+    Score SUS des agents & -- & 78 \\
+    \bottomrule
+  \end{tabular}
+  \source{mesures de l'auteur, données illustratives}
+\end{table}
+%%% discussion
+La baisse de l'attente tient surtout à l'étalement des arrivées sur la journée, et la diminution des
+rendez-vous non honorés aux rappels par SMS envoyés la veille. Un score SUS de 78 se situe au-dessus
+de la moyenne habituellement observée \parencite{brooke2013}, mais les patients âgés recourent encore
+souvent à l'accueil physique, ce qui justifie de conserver un canal de prise de rendez-vous au guichet.
+%%% bilan
+Le stage a respecté le calendrier prévu, à l'exception de l'intégration de la passerelle SMS, plus
+longue que prévu. Il a permis de conduire un projet logiciel complet, de l'analyse des besoins au
+pilote ; la principale limite tient à la courte durée de l'expérimentation et au nombre restreint de
+services concernés.
+%%% propositions
+Il est recommandé d'étendre la plateforme à l'ensemble des services de consultation externe, de
+former un agent référent par service, de sauvegarder chaque nuit la base de données sur un site
+distinct et de publier chaque mois les indicateurs d'attente auprès de la direction.
+%%% conclusion
+Ce travail a montré qu'une plateforme de prise de rendez-vous conçue pour une connexion intermittente
+et évaluée selon un modèle de qualité reconnu peut réduire sensiblement l'attente des patients d'un
+hôpital régional. Ses limites tiennent à la durée du pilote et à l'accès inégal des usagers au
+numérique ; l'ajout d'un canal vocal et l'interconnexion avec le dossier patient informatisé
+prolongeraient utilement cette étude.
+%%% questions
+\textbf{Question principale :} comment concevoir une plateforme de prise de rendez-vous qui
+fonctionne malgré une connexion intermittente, reste simple pour ses usagers et réduit l'attente des
+patients en consultation externe ?
+
+\textbf{Questions spécifiques :}
+\begin{itemize}
+  \item QS1 : comment le circuit actuel du patient, du guichet à la consultation, produit-il
+    l'attente observée ?
+  \item QS2 : quelle architecture permet à une plateforme web et mobile de rester utilisable hors
+    connexion et adaptée au travail des agents d'accueil ?
+  \item QS3 : quels sont la performance, l'utilisabilité et l'effet sur l'attente de la plateforme
+    pendant un pilote de huit semaines ?
+\end{itemize}
+%%% hypotheses
+\textbf{Hypothèse principale :} une plateforme de rendez-vous utilisable hors connexion, complétée
+par des rappels par SMS, réduit d'au moins un tiers l'attente moyenne au guichet.
+
+\textbf{Hypothèses spécifiques :}
+\begin{itemize}
+  \item H1 : l'attente tient surtout à la concentration des arrivées à l'ouverture des guichets et à
+    l'absence de rendez-vous planifiés.
+  \item H2 : une application web progressive associée à une API REST et à un stockage local des
+    créneaux assure le fonctionnement hors connexion à moindre coût.
+  \item H3 : la plateforme garde un temps de réponse inférieur à 500\,ms jusqu'à 200 utilisateurs
+    simultanés, obtient un score SUS supérieur à 68 et réduit l'attente comme les rendez-vous non
+    honorés.
+\end{itemize}
+%%% coherence
+\begin{coherence}
+  \ligneCoherence{QS1 : comment le circuit actuel produit-il l'attente ?}{OS1 : analyser le circuit
+    actuel du patient}
+    {H1 : l'attente vient de la concentration des arrivées à l'ouverture}{Chapitre 2, section 2.1}
+  \ligneCoherence{QS2 : quelle architecture permet un usage hors connexion ?}{OS2 : concevoir et
+    réaliser la plateforme web et mobile}
+    {H2 : une application web progressive et une API REST suffisent}{Chapitre 2, sections 2.2 et
+      2.3}
+  \ligneCoherence{QS3 : quels effets la plateforme a-t-elle pendant le pilote ?}{OS3 : évaluer la
+    performance, l'utilisabilité et l'effet sur l'organisation}
+    {H3 : réponse sous 500\,ms, score SUS supérieur à 68, attente réduite}{Chapitre 3, sections 3.1
+      à 3.3}
+\end{coherence}
+%%% plan-detaille
+\begin{itemize}[label={}, leftmargin=1em]
+  \item Introduction générale
+  \item Chapitre 1 : Cadre de l'étude
+    \begin{itemize}
+      \item 1.1 Le centre hospitalier et sa direction des systèmes d'information
+      \item 1.2 Systèmes d'information hospitaliers et qualité du logiciel
+    \end{itemize}
+  \item Chapitre 2 : Conception et réalisation de la plateforme
+    \begin{itemize}
+      \item 2.1 Analyse du circuit actuel du patient et des besoins
+      \item 2.2 Choix de la solution et architecture
+      \item 2.3 Réalisation de l'application mobile, de l'interface des agents et de l'API
+    \end{itemize}
+  \item Chapitre 3 : Résultats du pilote
+    \begin{itemize}
+      \item 3.1 Performance sous charge
+      \item 3.2 Utilisabilité auprès des agents d'accueil
+      \item 3.3 Effets sur l'attente et les rendez-vous non honorés
+    \end{itemize}
+  \item Conclusion générale
+\end{itemize}

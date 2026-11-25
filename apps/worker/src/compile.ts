@@ -39,7 +39,7 @@ const CACHE_EXTENSIONS = [
   '.fls',
   '.fdb_latexmk',
 ];
-const MAX_CACHE_BYTES = 50 * 1024 * 1024;
+export const MAX_CACHE_BYTES = 50 * 1024 * 1024;
 /** Log kept for the raw view: its beginning and its end when longer. */
 const MAX_LOG_BYTES = 4 * 1024 * 1024;
 /** Free space under which the working directory is considered full (output too large). */
@@ -53,7 +53,7 @@ export interface CompileDependencies {
   workerName: string;
 }
 
-const isCacheFile = (path: string) =>
+export const isCacheFile = (path: string) =>
   CACHE_EXTENSIONS.some((extension) => path.endsWith(extension));
 
 /** Job name of the main file: TeX writes `<job>.pdf` and `<job>.log` in the working directory. */

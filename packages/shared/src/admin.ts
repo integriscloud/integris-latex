@@ -1,6 +1,14 @@
 import { z } from 'zod';
 import { PAID_PLAN_CODES } from './billing.js';
 import { NOTIFICATION_CATEGORIES } from './notifications.js';
+import {
+  TEMPLATE_CATEGORIES,
+  TEMPLATE_LANGUAGES,
+  TEMPLATE_PREVIEW_STATES,
+  TEMPLATE_STYLES,
+  templatePreviewProblemSchema,
+  type TemplateCategory,
+} from './templates.js';
 import { PLAN_CODES, planTermsSchema } from './plans.js';
 
 // Back-office of Integris (docs/spec.md, "Back-office Integris" and "Back-office et notifications
@@ -34,14 +42,11 @@ export const BUSINESS_TRIAL_DAYS = 30;
 export const BUSINESS_TRIAL_MAX_DAYS = 60;
 export const BUSINESS_TRIAL_DEFAULT_SEATS = 10;
 
-export const PUBLIC_TEMPLATE_CATEGORIES = [
-  'memoire',
-  'rapport',
-  'article',
-  'beamer',
-  'cv',
-  'autre',
-] as const;
+/** Categories of a public template (gallery types, docs/spec.md "Lot Perfectionnement V1"). */
+export const PUBLIC_TEMPLATE_CATEGORIES = TEMPLATE_CATEGORIES as [
+  TemplateCategory,
+  ...TemplateCategory[],
+];
 
 const id = z.string().min(1).max(64);
 const date = z.iso.datetime();
@@ -123,12 +128,17 @@ export const adminTemplateQuerySchema = z.object({
   description: templateDescription.optional(),
   category: z.enum(PUBLIC_TEMPLATE_CATEGORIES),
   institution: templateInstitution.optional(),
+  /** Language of a template without `fr/` and `en/` folders (docs/spec.md, "Lot Perfectionnement V1"). */
+  language: z.enum(TEMPLATE_LANGUAGES).default('fr'),
+  /** Style tag of the gallery (moderne, classique, coloré, sobre, institutionnel). */
+  style: z.enum(TEMPLATE_STYLES).optional(),
 });
 
 export const updateAdminTemplateSchema = z
   .object({
     name: templateName.optional(),
     description: templateDescription.nullable().optional(),
+    style: z.enum(TEMPLATE_STYLES).nullable().optional(),
     category: z.enum(PUBLIC_TEMPLATE_CATEGORIES).optional(),
     institution: templateInstitution.nullable().optional(),
     published: z.boolean().optional(),
@@ -316,6 +326,12 @@ export const adminTemplateSchema = z.object({
   institution: z.string().nullable(),
   published: z.boolean(),
   projects: z.number().int().nonnegative(),
+  languages: z.array(z.enum(TEMPLATE_LANGUAGES)),
+  fields: z.array(z.string()),
+  style: z.enum(TEMPLATE_STYLES).nullable(),
+  preview: z.enum(TEMPLATE_PREVIEW_STATES),
+  /** Why the previews failed, when `preview` is "failed". */
+  previewProblem: templatePreviewProblemSchema.nullable(),
   createdAt: date,
 });
 export type AdminTemplate = z.infer<typeof adminTemplateSchema>;

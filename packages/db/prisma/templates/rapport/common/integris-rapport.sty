@@ -1,0 +1,379 @@
+% integris-rapport.sty — mise en page du modèle « Solaire » (rapport de stage, style coloré).
+% Couverture pleine page en couleur avec cercles superposés, frise des repères du stage
+% (structure d'accueil, période, année), titres de chapitres en bloc numéroté, bandeau de couleur
+% en tête de page, encadrés, chiffres clés et frise à placer dans le texte.
+% Vous pouvez modifier ce fichier librement : il appartient à votre projet.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{integris-rapport}[2026/11/24 Integris LaTeX, modele Solaire]
+
+% ---------------------------------------------------------------- Polices
+% Le profil d'établissement peut imposer sa police (integris-profil.sty) : celle du modèle n'est
+% alors pas chargée. Sans profil, ces commandes gardent le comportement du modèle.
+\providecommand{\IntegrisSiPoliceDuModele}[1]{#1}
+\providecommand{\IntegrisJury}{\integris@fr{Jury}{Committee}~: \President{} (\integris@fr{président}{chair}) ·
+  \Rapporteur{} (\integris@fr{rapporteur}{examiner}) · \Encadreur{} (\integris@fr{directeur}{supervisor})}
+\providecommand{\IntegrisNumeroChapitre}{\two@digits{\value{chapter}}}
+\providecommand{\IntegrisEtiquetteTdm}[1]{\two@digits{#1}}
+\RequirePackage[T1]{fontenc}
+\RequirePackage{amsmath,amssymb}
+\IntegrisSiPoliceDuModele{%
+  \RequirePackage{plex-serif}          % IBM Plex Serif pour le texte
+  \RequirePackage{plex-sans}           % IBM Plex Sans pour les titres et les tableaux
+  \RequirePackage[varqu]{zi4}          % police à chasse fixe
+  \RequirePackage[italic,defaultmathsizes]{mathastext}% lettres mathématiques en Plex Serif
+  % IBM Plex n'a pas de petites capitales (noms d'auteurs de biblatex en français) : romain.
+  \begingroup\rmfamily\selectfont\sffamily\selectfont\endgroup
+  \DeclareFontShape{T1}{\rmdefault}{m}{sc}{<->ssub*\rmdefault/m/n}{}%
+  \DeclareFontShape{T1}{\rmdefault}{b}{sc}{<->ssub*\rmdefault/b/n}{}%
+  \DeclareFontShape{T1}{\sfdefault}{m}{sc}{<->ssub*\sfdefault/m/n}{}%
+  \DeclareFontShape{T1}{\sfdefault}{b}{sc}{<->ssub*\sfdefault/b/n}{}}
+\RequirePackage[letterspace=150]{microtype}
+
+% ---------------------------------------------------------------- Page
+\RequirePackage[a4paper,top=3cm,bottom=2.6cm,left=2.6cm,right=2.6cm,headheight=16pt,headsep=1cm]{geometry}
+\RequirePackage{setspace}
+\setstretch{1.15}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55em}
+\RequirePackage{xcolor}
+\RequirePackage{graphicx}
+\RequirePackage{tikz}
+\usetikzlibrary{calc,positioning,arrows.meta,babel}
+\RequirePackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\RequirePackage{booktabs,tabularx,array,colortbl}
+\RequirePackage{caption}
+\RequirePackage{enumitem}
+\RequirePackage[skins,breakable]{tcolorbox}
+\RequirePackage{fontawesome5}
+\RequirePackage{titlesec,titletoc}
+\RequirePackage{fancyhdr}
+\RequirePackage{etoolbox}
+
+% ---------------------------------------------------------------- Palettes
+% \IntegrisPalette : vertor (vert et or), nuit (bleu nuit), bordeaux, noiretblanc.
+\providecommand{\IntegrisPalette}{vertor}
+\def\integris@nuit{nuit}\def\integris@bordeaux{bordeaux}\def\integris@noiretblanc{noiretblanc}
+\ifx\IntegrisPalette\integris@nuit
+  \definecolor{Primaire}{HTML}{1C2B4B}\definecolor{PrimaireFonce}{HTML}{0F1830}
+  \definecolor{Accent}{HTML}{4F8CC9}\definecolor{AccentClair}{HTML}{DCE8F5}
+  \definecolor{Doux}{HTML}{EEF2F8}
+  \definecolor{Texte}{HTML}{1D2330}\definecolor{Gris}{HTML}{5F6675}
+\else\ifx\IntegrisPalette\integris@bordeaux
+  \definecolor{Primaire}{HTML}{6B1D2F}\definecolor{PrimaireFonce}{HTML}{3E0F1A}
+  \definecolor{Accent}{HTML}{C9A66B}\definecolor{AccentClair}{HTML}{F3EBDD}
+  \definecolor{Doux}{HTML}{F8EFF1}
+  \definecolor{Texte}{HTML}{261E20}\definecolor{Gris}{HTML}{6A6062}
+\else\ifx\IntegrisPalette\integris@noiretblanc
+  \definecolor{Primaire}{HTML}{1A1A1A}\definecolor{PrimaireFonce}{HTML}{000000}
+  \definecolor{Accent}{HTML}{8A8A8A}\definecolor{AccentClair}{HTML}{E6E6E6}
+  \definecolor{Doux}{HTML}{F3F3F3}
+  \definecolor{Texte}{HTML}{1A1A1A}\definecolor{Gris}{HTML}{666666}
+\else
+  \definecolor{Primaire}{HTML}{184A34}\definecolor{PrimaireFonce}{HTML}{0C261C}
+  \definecolor{Accent}{HTML}{B38A30}\definecolor{AccentClair}{HTML}{F2E6C8}
+  \definecolor{Doux}{HTML}{EDF5F0}
+  \definecolor{Texte}{HTML}{1F2328}\definecolor{Gris}{HTML}{646A73}
+\fi\fi\fi
+\color{Texte}
+
+\RequirePackage[hidelinks]{hyperref}
+% En français, « Tableau » plutôt que « Table ».
+\def\frenchtablename{Tableau}
+
+% ---------------------------------------------------------------- Libellés (français ou anglais)
+\newcommand{\integris@fr}[2]{\iflanguage{english}{#2}{#1}}
+% Type de document affiché sur la couverture : celui que donne main.tex (\IntegrisTypeDocument),
+% sinon « Rapport de stage ». Pour un autre libellé, redéfinir \TypeRapport dans main.tex, par exemple
+% \renewcommand{\TypeRapport}{Rapport de stage de fin d'études}.
+\providecommand{\TypeRapport}{\ifdefined\IntegrisTypeDocument\IntegrisTypeDocument
+  \else\integris@fr{Rapport de stage}{Internship report}\fi}
+% Titre court du pied de page : quand le titre ne tient pas sur une ligne, le pied affiche la
+% structure d'accueil. Pour un titre court, \renewcommand{\TitreCourt}{…} dans main.tex.
+\providecommand{\TitreCourt}{\Titre}
+\newcommand{\LabelAuteur}{\integris@fr{Présenté par}{Presented by}}
+\newcommand{\LabelMaitreStage}{\integris@fr{Maître de stage}{Company supervisor}}
+\newcommand{\LabelEncadreur}{\ifdefined\IntegrisLabelDirecteur\IntegrisLabelDirecteur
+  \else\integris@fr{Encadreur pédagogique}{Academic supervisor}\fi}
+\newcommand{\LabelEntreprise}{\integris@fr{Structure d'accueil}{Host organisation}}
+\newcommand{\LabelPeriode}{\integris@fr{Période du stage}{Internship period}}
+\newcommand{\LabelAnnee}{\integris@fr{Année universitaire}{Academic year}}
+\newcommand{\LabelChapitre}{\integris@fr{Chapitre}{Chapter}}
+\newcommand{\LabelEssentiel}{\integris@fr{L'essentiel}{In short}}
+\newcommand{\LabelAttention}{\integris@fr{Point de vigilance}{Watch out}}
+
+% Les titres ne sont jamais coupés en fin de ligne.
+\newcommand{\nohyphens}{\hyphenpenalty=10000\exhyphenpenalty=10000\raggedright}
+\newcommand{\integris@sanscoupure}{\hyphenpenalty=10000 \exhyphenpenalty=10000 }
+% Petit libellé en capitales espacées.
+\newcommand{\integris@libelle}[1]{{\sffamily\bfseries\fontsize{6.8}{9}\selectfont
+  \textls[160]{\MakeUppercase{#1}}}}
+
+% ---------------------------------------------------------------- Emplacement du logo
+% Remplacez le contenu de \IntegrisLogo par \includegraphics[height=1.6cm]{logo.png}
+% après avoir ajouté le logo de votre établissement au projet.
+\newcommand{\IntegrisLogo}{%
+  \begin{tikzpicture}
+    % anchor=center : la couverture place ce dessin dans un nœud ancré ailleurs.
+    \node[anchor=center, draw=white, line width=0.7pt, rounded corners=4pt,
+      dash pattern=on 3pt off 2pt, minimum width=3.6cm, minimum height=1.6cm] (logo) {};
+    \node[anchor=center, text=white, font=\sffamily\fontsize{6}{7.5}\selectfont, align=center]
+      at (logo.center) {\integris@fr{LOGO DE}{INSTITUTION}\\\integris@fr{L'ÉTABLISSEMENT}{LOGO}};
+  \end{tikzpicture}}
+
+% ---------------------------------------------------------------- Couverture
+% Fond plein en couleur, cercles superposés en haut à droite. De haut en bas : logo et
+% établissement, titre, personnes (stagiaire, maître de stage, encadreur), puis la frise des
+% repères du stage. Tout est placé en coordonnées absolues : la couverture ne dépend pas des marges.
+% Un champ vide disparaît avec son libellé ; la frise ne garde que les repères remplis.
+\newsavebox{\integris@titrebox}
+\newcommand{\integris@titre}[2]{% #1 taille du titre, #2 taille du sous-titre
+  \parbox[t]{\dimexpr\paperwidth-5cm\relax}{\leavevmode\integris@sanscoupure\raggedright
+    {\sffamily\bfseries\color{white}#1\Titre\par}%
+    \ifx\SousTitre\empty\else
+      \vspace{12pt}{\sffamily\color{white!85!Primaire}#2\SousTitre\par}\fi}}
+% Colonne de personne : libellé, nom en gras, précision (fonction, filière) facultative.
+\newcommand{\integris@personnes}{}
+\newcount\integris@npers
+\newcommand{\integris@personne}[3]{%
+  \ifx#2\empty\else
+    \advance\integris@npers 1
+    \appto\integris@personnes{%
+      \begin{minipage}[t]{0.31\linewidth}\raggedright\integris@sanscoupure
+        {\color{AccentClair}\integris@libelle{#1}\par}\vspace{4pt}%
+        {\bfseries\normalsize #2\par}%
+        \ifx#3\empty\else\vspace{1pt}{\small\color{white!82!Primaire}#3\par}\fi
+      \end{minipage}\hspace{0.035\linewidth}}%
+  \fi}
+% Repère de la frise : point sur la ligne, libellé au-dessus, valeur en dessous.
+\newcommand{\integris@frise}{}
+\newcount\integris@nrep
+\newcommand{\integris@repere}[2]{%
+  \ifx#2\empty\else
+    \advance\integris@nrep 1
+    \xappto\integris@frise{\noexpand\integris@point{\the\integris@nrep}{\noexpand#1}{\noexpand#2}}%
+  \fi}
+\newcommand{\integris@point}[3]{%
+  \coordinate (r) at ($(F0)+({(#1-1)*5.75cm},0)$);
+  \fill[Accent] (r) circle (0.16cm);
+  \draw[white, line width=0.8pt] (r) circle (0.27cm);
+  \node[anchor=south west, inner sep=0pt, text=AccentClair] at ([xshift=-0.05cm,yshift=0.48cm]r)
+    {\integris@libelle{#2}};
+  \node[anchor=north west, inner sep=0pt, text width=5.2cm, align=left, text=white,
+    font=\sffamily\bfseries\small, execute at begin node=\integris@sanscoupure]
+    at ([xshift=-0.05cm,yshift=-0.5cm]r) {#3};}
+\newcommand{\IntegrisCouverture}{%
+  \begin{titlepage}
+  \thispagestyle{empty}
+  \singlespacing
+  % Titre en 30 pt ; un titre long passe en 25 pt, puis en 21 pt, pour rester sur la page.
+  \sbox{\integris@titrebox}{\integris@titre{\fontsize{30}{35}\selectfont}{\fontsize{14}{19}\selectfont}}%
+  \ifdim\dimexpr\ht\integris@titrebox+\dp\integris@titrebox\relax>6.2cm
+    \sbox{\integris@titrebox}{\integris@titre{\fontsize{25}{30}\selectfont}{\fontsize{13}{17}\selectfont}}\fi
+  \ifdim\dimexpr\ht\integris@titrebox+\dp\integris@titrebox\relax>6.6cm
+    \sbox{\integris@titrebox}{\integris@titre{\fontsize{21}{25}\selectfont}{\fontsize{12}{15}\selectfont}}\fi
+  \renewcommand{\integris@personnes}{}\integris@npers=0
+  \integris@personne{\LabelAuteur}{\Auteur}{\empty}%
+  \integris@personne{\LabelMaitreStage}{\MaitreStage}{\FonctionMaitreStage}%
+  \integris@personne{\LabelEncadreur}{\Encadreur}{\empty}%
+  \renewcommand{\integris@frise}{}\integris@nrep=0
+  \integris@repere{\LabelEntreprise}{\Entreprise}%
+  \integris@repere{\LabelPeriode}{\PeriodeStage}%
+  \integris@repere{\LabelAnnee}{\Annee}%
+  \noindent\begin{tikzpicture}[remember picture, overlay]
+    \coordinate (NO) at (current page.north west);
+    \coordinate (NE) at (current page.north east);
+    \coordinate (SO) at (current page.south west);
+    \coordinate (SE) at (current page.south east);
+    % Fond plein et composition géométrique
+    \fill[Primaire] (NO) rectangle (SE);
+    \begin{scope}
+      \clip (NO) rectangle (SE);
+      \foreach \i in {0,...,7} {
+        \draw[white, opacity=0.06, line width=0.6pt]
+          ([xshift=-1cm-\i*0.9cm,yshift=1cm]NE) -- ([xshift=6cm-\i*0.9cm,yshift=-12cm]NE);
+      }
+      \fill[PrimaireFonce] ([xshift=-9.5cm]NE) -- (NE) -- ([yshift=-15.5cm]NE) -- cycle;
+      \fill[Accent] ([xshift=-4.6cm,yshift=-4.6cm]NE) circle (2.6cm);
+      \fill[Primaire, opacity=0.85] ([xshift=-2.6cm,yshift=-6.8cm]NE) circle (1.9cm);
+      \draw[AccentClair, line width=1.1pt] ([xshift=-6.9cm,yshift=-2.6cm]NE) circle (1.15cm);
+      \fill[white, opacity=0.9] ([xshift=-6.9cm,yshift=-2.6cm]NE) circle (0.12cm);
+      % Pied : soleil couchant à droite, triangles à gauche
+      \fill[PrimaireFonce] ([xshift=-2.2cm,yshift=-1.2cm]SE) circle (3.4cm);
+      \draw[Accent, line width=1.1pt] ([xshift=-2.2cm,yshift=-1.2cm]SE) circle (3.9cm);
+      \fill[Accent, opacity=0.95] ([yshift=2.6cm]SO) -- ([xshift=4.2cm]SO) -- (SO) -- cycle;
+      \fill[PrimaireFonce] ([xshift=2.6cm]SO) -- ([xshift=8.2cm]SO) -- ([xshift=5.4cm,yshift=1.9cm]SO) -- cycle;
+    \end{scope}
+    % Logo, établissement et filière
+    \node[anchor=north west, inner sep=0pt] at ([xshift=2.2cm,yshift=-1.8cm]NO) {\IntegrisLogo};
+    \node[anchor=north west, text width=9.4cm, align=left, inner sep=0pt, text=white,
+      execute at begin node=\integris@sanscoupure] at ([xshift=2.2cm,yshift=-4.1cm]NO)
+      {\ifx\Etablissement\empty\else{\sffamily\bfseries\fontsize{13}{16}\selectfont\Etablissement\par}\fi
+       \ifx\Filiere\empty\else\vspace{4pt}{\sffamily\small\color{AccentClair}\Filiere\par}\fi};
+    % Type de document, titre et sous-titre
+    \node[anchor=north west, inner sep=0pt, text=AccentClair] (type) at ([xshift=2.2cm,yshift=-10.7cm]NO)
+      {\sffamily\bfseries\fontsize{10}{12}\selectfont\textls[220]{\MakeUppercase{\TypeRapport}}};
+    \node[anchor=north west, inner sep=0pt] (titre) at ([yshift=-0.55cm]type.south west)
+      {\usebox{\integris@titrebox}};
+    \fill[Accent] ([yshift=-0.6cm]titre.south west) rectangle ++(3.2cm,-3pt);
+    % Personnes
+    \ifnum\integris@npers>0
+      \node[anchor=north west, inner sep=0pt, text width=\paperwidth-4.4cm, text=white, font=\sffamily]
+        at ([xshift=2.2cm,yshift=9.3cm]SO) {\integris@personnes};
+    \fi
+    % Frise des repères du stage
+    \ifnum\integris@nrep>0
+      \coordinate (F0) at ([xshift=2.4cm,yshift=4.7cm]SO);
+      \draw[white, opacity=0.4, line width=1pt] ([xshift=-0.2cm]F0)
+        -- ([xshift=-2.2cm,yshift=4.7cm]SE);
+      \integris@frise
+    \fi
+  \end{tikzpicture}
+  \end{titlepage}}
+
+% ---------------------------------------------------------------- Titres
+% Chapitre : numéro dans un bloc de couleur, titre à droite. Le bloc s'élargit pour les
+% numéros longs (« III » en numérotation française, « B » en annexe).
+\newsavebox{\integris@numbox}
+\newlength{\integris@bloc}
+\titleformat{\chapter}[block]{\normalfont\sffamily\singlespacing}{}{0pt}{\integris@chapitre}
+\newcommand{\integris@chapitre}[1]{%
+  \sbox{\integris@numbox}{\sffamily\bfseries\fontsize{30}{30}\selectfont\color{white}\IntegrisNumeroChapitre}%
+  \setlength{\integris@bloc}{\dimexpr\wd\integris@numbox+0.7cm\relax}%
+  \ifdim\integris@bloc<1.7cm\setlength{\integris@bloc}{1.7cm}\fi
+  \begin{tikzpicture}[baseline=(t.base)]
+    \node[anchor=base west, inner sep=0pt, text width=\linewidth-\integris@bloc-0.7cm, align=left,
+          text=Primaire, font=\sffamily\bfseries\fontsize{24}{29}\selectfont,
+          execute at begin node=\integris@sanscoupure] (t) at (\integris@bloc+0.7cm,0) {#1};
+    \coordinate (g) at (0,0);
+    \coordinate (m) at (0.5\integris@bloc,0);
+    \coordinate (d) at (\integris@bloc,0);
+    \path (t.north) ++(0,9pt) coordinate (haut);
+    \path (t.south) ++(0,-9pt) coordinate (bas);
+    \fill[Primaire] (haut -| g) rectangle (bas -| d);
+    \fill[Accent] (bas -| g) rectangle ([yshift=-4pt]bas -| d);
+    \node[text=white] at ($(haut -| m)!0.5!(bas -| m)$) {\usebox{\integris@numbox}};
+  \end{tikzpicture}}
+% Chapitres sans numéro (introduction, conclusion…) : titre et filet doré.
+\titleformat{name=\chapter,numberless}[block]
+  {\normalfont\sffamily\singlespacing}
+  {}{0pt}
+  {\color{Primaire}\bfseries\fontsize{24}{29}\selectfont\nohyphens}
+  [\vspace{6pt}{\color{Accent}\rule{2.4cm}{3pt}}]
+\titlespacing*{\chapter}{0pt}{-10pt}{30pt}
+\titleformat{\section}
+  {\normalfont\sffamily\Large\bfseries\color{Primaire}\nohyphens}
+  {\color{Accent}\thesection}{0.7em}{}
+\titleformat{\subsection}
+  {\normalfont\sffamily\large\bfseries\color{Texte}\nohyphens}
+  {\color{Accent}\thesubsection}{0.7em}{}
+\titleformat{\subsubsection}
+  {\normalfont\sffamily\bfseries\color{Gris}\nohyphens}
+  {\thesubsubsection}{0.7em}{}
+\titlespacing*{\section}{0pt}{20pt}{6pt}
+\titlespacing*{\subsection}{0pt}{14pt}{4pt}
+\titlespacing*{\subsubsection}{0pt}{10pt}{2pt}
+\def\two@digits#1{\ifnum#1<10 0\fi\number#1}
+
+% Table des matières : numéro de chapitre dans une pastille de couleur (sans TikZ).
+\titlecontents{chapter}[0pt]
+  {\addvspace{9pt}\sffamily\bfseries\color{Primaire}}
+  {\colorbox{Primaire}{\makebox[1.6em]{\color{white}\IntegrisEtiquetteTdm{\thecontentslabel}}}\hspace{0.8em}}{}
+  {\hfill\contentspage}
+\titlecontents{section}[2.4em]
+  {\addvspace{1pt}\sffamily\small}
+  {\contentslabel{2.4em}}{}
+  {\titlerule*[0.6pc]{.}\contentspage}
+\titlecontents{subsection}[5em]
+  {\sffamily\footnotesize\color{Gris}}
+  {\contentslabel{2.6em}}{}
+  {\titlerule*[0.6pc]{.}\contentspage}
+
+% ---------------------------------------------------------------- En-têtes et pieds de page
+% Bandeau de couleur en haut de page, dessiné avec des filets (pas de TikZ dans les en-têtes) :
+% sa position se calcule depuis la ligne de base de l'en-tête, quelles que soient les marges.
+\newcommand{\integris@bandeau}{%
+  \makebox[0pt][l]{\hspace*{-\dimexpr1in+\hoffset+\oddsidemargin\relax}%
+    \raisebox{\dimexpr1in+\voffset+\topmargin+\headheight-0.55cm\relax}[0pt][0pt]{%
+      \color{Primaire}\rule{\paperwidth}{0.55cm}}%
+    \hspace*{-\paperwidth}%
+    \raisebox{\dimexpr1in+\voffset+\topmargin+\headheight-0.65cm\relax}[0pt][0pt]{%
+      \color{Accent}\rule{7cm}{0.1cm}}}}
+% Pied : titre court, ou la structure d'accueil quand le titre ne tient pas sur une ligne.
+\newsavebox{\integris@piedbox}
+\newcommand{\integris@pied}{%
+  \sbox{\integris@piedbox}{\TitreCourt}%
+  \ifdim\wd\integris@piedbox>0.72\headwidth\Entreprise\else\TitreCourt\fi}
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\chaptermark}[1]{\markboth{#1}{}}
+\fancyhead[L]{\integris@bandeau}
+\fancyhead[R]{\sffamily\footnotesize\color{Primaire}\bfseries\leftmark}
+\fancyfoot[L]{\sffamily\footnotesize\color{Gris}\integris@pied}
+\fancyfoot[R]{\sffamily\footnotesize\bfseries\color{Primaire}\thepage}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[R]{\sffamily\footnotesize\bfseries\color{Primaire}\thepage}}
+
+% ---------------------------------------------------------------- Encadrés
+% \begin{essentiel} … \end{essentiel} et \begin{vigilance} … \end{vigilance}
+\tcbset{integris/.style={enhanced, breakable, boxrule=0pt, frame hidden, arc=3pt,
+  left=12pt, right=12pt, top=9pt, bottom=9pt, fontupper=\small}}
+\newtcolorbox{essentiel}[1][]{integris, colback=Doux,
+  borderline west={4pt}{0pt}{Primaire},
+  title={\faCheckCircle[regular]\enspace\LabelEssentiel}, attach title to upper={\par\smallskip},
+  coltitle=Primaire, fonttitle=\sffamily\bfseries, #1}
+\newtcolorbox{vigilance}[1][]{integris, colback=AccentClair!60,
+  borderline west={4pt}{0pt}{Accent},
+  title={\faExclamationTriangle\enspace\LabelAttention}, attach title to upper={\par\smallskip},
+  coltitle=PrimaireFonce, fonttitle=\sffamily\bfseries, #1}
+
+% Chiffres clés, trois par ligne :
+%   \begin{chiffres}
+%   \chiffre{42}{projets suivis}\hfill \chiffre{6 mois}{de stage}\hfill \chiffre{3}{missions}
+%   \end{chiffres}
+\newcommand{\chiffre}[2]{%
+  \begin{tcolorbox}[enhanced, width=0.31\linewidth, nobeforeafter, box align=top, arc=3pt,
+    colback=Primaire, colframe=Primaire, boxrule=0pt, left=10pt, right=8pt, top=10pt, bottom=10pt,
+    borderline south={3pt}{0pt}{Accent}]
+    {\sffamily\bfseries\color{white}\fontsize{22}{24}\selectfont #1\par}\vspace{3pt}
+    {\sffamily\footnotesize\color{AccentClair}#2\par}
+  \end{tcolorbox}}
+\newenvironment{chiffres}{\par\noindent\begingroup\setlength{\parskip}{0pt}}{\endgroup\par\medskip}
+
+% ---------------------------------------------------------------- Tableaux, figures, listes
+\captionsetup{font={small,sf}, labelfont={bf,color=Primaire}, labelsep=period}
+% En-tête de tableau en couleur : \entete en début de ligne, \tete{…} dans chaque cellule ;
+% \bande pour une ligne sur fond doux. Les couleurs débordent légèrement : aucun liseré blanc.
+\newcommand{\entete}{\rowcolor{Primaire}[\dimexpr\tabcolsep+0.5pt\relax][\dimexpr\tabcolsep+0.5pt\relax]}
+\newcommand{\bande}{\rowcolor{Doux}[\dimexpr\tabcolsep+0.5pt\relax][\dimexpr\tabcolsep+0.5pt\relax]}
+\newcommand{\tete}[1]{\textcolor{white}{\bfseries #1}}
+% Tableaux booktabs : texte en Plex Sans, filets dans la couleur du modèle.
+\setlength{\heavyrulewidth}{1pt}
+\setlength{\lightrulewidth}{0.4pt}
+\AtBeginEnvironment{table}{\small}
+\AtBeginEnvironment{tabular}{\renewcommand{\arraystretch}{1.3}\arrayrulecolor{Primaire}\sffamily}
+\AtBeginEnvironment{tabularx}{\renewcommand{\arraystretch}{1.4}\arrayrulecolor{Primaire}\sffamily\small}
+\setlist[itemize]{label={\color{Accent}\rule[0.25ex]{0.5em}{0.5em}}, itemsep=2pt, topsep=3pt}
+\setlist[enumerate]{label={\color{Primaire}\sffamily\bfseries\arabic*.}, itemsep=2pt}
+\pgfplotsset{integris/.style={width=\linewidth, height=6cm, axis lines=left,
+  ymajorgrids, grid style={Gris!20}, tick label style={font=\sffamily\scriptsize},
+  label style={font=\sffamily\small}, axis line style={Gris!60},
+  legend style={font=\sffamily\scriptsize, draw=none, fill=none, at={(0.5,-0.2)}, anchor=north,
+    legend columns=-1, /tikz/every even column/.append style={column sep=14pt}}}}
+
+% Frise du stage, à placer dans le texte (cinq étapes au plus) :
+%   \begin{frise} \etape{Sem. 1--2}{Intégration} \etape{Sem. 3--8}{Mission principale} \end{frise}
+\newcounter{integris@etape}
+\newenvironment{frise}{%
+  \setcounter{integris@etape}{0}%
+  \par\medskip\noindent\begin{tikzpicture}[x=\linewidth/5]
+    \draw[Primaire!25, line width=3pt] (0.1,0) -- (4.9,0);}
+  {\end{tikzpicture}\par\medskip}
+\newcommand{\etape}[2]{%
+  \stepcounter{integris@etape}%
+  \pgfmathsetmacro{\integris@x}{\arabic{integris@etape}-0.5}%
+  \fill[Primaire] (\integris@x,0) circle (7pt);
+  \node[text=white, font=\sffamily\bfseries\scriptsize] at (\integris@x,0) {\arabic{integris@etape}};
+  \node[above=9pt, font=\sffamily\scriptsize\bfseries, text=Accent] at (\integris@x,0) {#1};
+  \node[below=9pt, font=\sffamily\footnotesize, text width=3cm, align=center,
+    execute at begin node=\integris@sanscoupure] at (\integris@x,0) {#2};}

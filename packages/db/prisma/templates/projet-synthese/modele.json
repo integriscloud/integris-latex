@@ -1,0 +1,16 @@
+{
+  "style": "integris-synthese",
+  "category": "rapport-projet",
+  "defaultDomain": "sante",
+  "fields": [
+    "title",
+    "subtitle",
+    "author",
+    "institution",
+    "program",
+    "supervisor",
+    "year",
+    "date",
+    "palette"
+  ]
+}

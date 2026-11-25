@@ -1,0 +1,291 @@
+% integris-registre.sty — mise en page du modèle « Registre » (rapport de stage, style classique).
+% L'esprit d'un beau registre relié : un seul cadre fin aux coins renforcés comme ceux d'un livre
+% de comptes, titre centré, cartouche réglé en bas (structure d'accueil, école, période, tuteurs)
+% avec la double marge verticale des registres ; chapitres ouverts par une « page de folio ».
+% Vous pouvez modifier ce fichier librement : il appartient à votre projet.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{integris-registre}[2026/11/23 Integris LaTeX, modele Registre]
+
+% ---------------------------------------------------------------- Polices
+% Le profil d'établissement peut imposer sa police (integris-profil.sty) : celle du modèle n'est
+% alors pas chargée. Sans profil, ces commandes gardent le comportement du modèle.
+\providecommand{\IntegrisSiPoliceDuModele}[1]{#1}
+\providecommand{\IntegrisJury}{\integris@fr{Jury}{Committee}~: \President{} (\integris@fr{président}{chair}) ·
+  \Rapporteur{} (\integris@fr{rapporteur}{examiner}) · \Encadreur{} (\integris@fr{directeur}{supervisor})}
+% Numéro de chapitre sur deux chiffres (le moteur de profils le fournit ; repli sans profil).
+\providecommand{\IntegrisNumeroChapitre}{\thechapter}
+\providecommand{\IntegrisEtiquetteTdm}[1]{#1}
+\RequirePackage[T1]{fontenc}
+\IntegrisSiPoliceDuModele{%
+  \RequirePackage{libertinus}          % Libertinus Serif, Sans et Mono
+  \RequirePackage{libertinust1math}}   % mathématiques assorties
+\RequirePackage[letterspace=120]{microtype}
+
+% ---------------------------------------------------------------- Page
+\RequirePackage[a4paper,top=2.9cm,bottom=2.7cm,inner=3cm,outer=2.5cm,headheight=15pt,headsep=0.8cm,footskip=1.1cm]{geometry}
+\RequirePackage{setspace}
+\setstretch{1.25}
+\RequirePackage{xcolor}
+\RequirePackage{graphicx}
+\RequirePackage{tikz}
+\usetikzlibrary{calc,positioning,arrows.meta,babel}
+\RequirePackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\RequirePackage{amsmath,amssymb}
+\RequirePackage{booktabs,tabularx,array,colortbl}
+\RequirePackage{caption}
+\RequirePackage{enumitem}
+\RequirePackage{titlesec,titletoc}
+\RequirePackage{fancyhdr}
+\RequirePackage{etoolbox}
+
+% ---------------------------------------------------------------- Palettes
+% \IntegrisPalette : vertor (vert et or), nuit (bleu nuit), bordeaux, noiretblanc.
+% Primaire : reliure (cadre, coins, titres) ; Accent : la double marge du registre ;
+% AccentClair : les filets réglés du cartouche ; Doux : fond des coins et des en-têtes.
+\providecommand{\IntegrisPalette}{vertor}
+\def\integris@nuit{nuit}\def\integris@bordeaux{bordeaux}\def\integris@noiretblanc{noiretblanc}
+\ifx\IntegrisPalette\integris@nuit
+  \definecolor{Primaire}{HTML}{1E2F4D}\definecolor{PrimaireFonce}{HTML}{101A2E}
+  \definecolor{Accent}{HTML}{A4672F}\definecolor{AccentClair}{HTML}{D9C9B4}
+  \definecolor{Doux}{HTML}{F3F1EC}
+\else\ifx\IntegrisPalette\integris@bordeaux
+  \definecolor{Primaire}{HTML}{65192A}\definecolor{PrimaireFonce}{HTML}{3C0D18}
+  \definecolor{Accent}{HTML}{9C7634}\definecolor{AccentClair}{HTML}{DCCBAE}
+  \definecolor{Doux}{HTML}{F7F1EA}
+\else\ifx\IntegrisPalette\integris@noiretblanc
+  \definecolor{Primaire}{HTML}{1A1A1A}\definecolor{PrimaireFonce}{HTML}{000000}
+  \definecolor{Accent}{HTML}{6B6B6B}\definecolor{AccentClair}{HTML}{C9C9C9}
+  \definecolor{Doux}{HTML}{F2F2F2}
+\else
+  \definecolor{Primaire}{HTML}{1F4636}\definecolor{PrimaireFonce}{HTML}{112A20}
+  \definecolor{Accent}{HTML}{9E7A2E}\definecolor{AccentClair}{HTML}{DACDA8}
+  \definecolor{Doux}{HTML}{F4F1E8}
+\fi\fi\fi
+\definecolor{Texte}{HTML}{1F1E1B}
+\definecolor{Gris}{HTML}{5D5A54}
+\color{Texte}
+
+% ---------------------------------------------------------------- Liens
+\RequirePackage[hidelinks]{hyperref}
+% En français, « Tableau » plutôt que « Table ».
+\def\frenchtablename{Tableau}
+
+% ---------------------------------------------------------------- Libellés (français ou anglais)
+\newcommand{\integris@fr}[2]{\iflanguage{english}{#2}{#1}}
+\newcommand{\LabelDocument}{\integris@fr{Rapport de stage}{Internship report}}
+\newcommand{\LabelPresente}{\integris@fr{présenté par}{presented by}}
+\newcommand{\LabelEntreprise}{\integris@fr{Structure d'accueil}{Host organisation}}
+\newcommand{\LabelEcole}{\integris@fr{École}{School}}
+\newcommand{\LabelFiliere}{\integris@fr{Filière}{Programme}}
+\newcommand{\LabelPeriode}{\integris@fr{Période du stage}{Internship period}}
+\newcommand{\LabelMaitre}{\integris@fr{Maître de stage}{Workplace mentor}}
+\newcommand{\LabelEncadreur}{\integris@fr{Encadreur pédagogique}{Academic supervisor}}
+\newcommand{\LabelAnnee}{\integris@fr{Année académique}{Academic year}}
+\newcommand{\LabelChapitre}{\integris@fr{Chapitre}{Chapter}}
+\newcommand{\LabelFolio}{\integris@fr{Folio}{Folio}}
+
+% Titres jamais coupés en fin de ligne.
+\newcommand{\integris@sanscoupure}{\hyphenpenalty=10000 \exhyphenpenalty=10000 }
+% Tailles fixes : la couverture reste identique en 12 pt et en 14 pt (profils).
+\newcommand{\integris@taille}[2]{\fontsize{#1}{#2}\selectfont}
+% Double filet vertical de la marge des registres, à la hauteur de la ligne.
+\newcommand{\integris@doublemarge}{{\color{Accent}\vrule width 0.45pt\hspace{1.6pt}\vrule width 0.45pt}}
+% Petit carré plein (puces, séparateurs) : un glyphe, pas de TikZ.
+\newcommand{\integris@carre}[1][Accent]{\raisebox{0.22ex}{\textcolor{#1}{\rule{0.36em}{0.36em}}}}
+% Séparateur : filet, carré, filet.
+\newcommand{\integris@separateur}[1]{{\color{Accent}\rule[0.6ex]{#1}{0.4pt}\hspace{5pt}%
+  \integris@carre\hspace{5pt}\rule[0.6ex]{#1}{0.4pt}}}
+
+% ---------------------------------------------------------------- Emplacement du logo
+% Remplacez le contenu de \IntegrisLogo par \includegraphics[height=2.2cm]{logo.png} après avoir
+% ajouté le logo de votre établissement au projet.
+\newcommand{\IntegrisLogo}{%
+  \begin{tikzpicture}
+    % anchor=center : la couverture place ce dessin dans un nœud.
+    \node[anchor=center, draw=Gris!80, line width=0.5pt, dash pattern=on 2pt off 1.6pt,
+      minimum width=3.2cm, minimum height=2.2cm, text=Gris, align=center,
+      font=\integris@taille{8}{9.5}\scshape]
+      {\integris@fr{logo de}{institution}\\\integris@fr{l'établissement}{logo}};
+  \end{tikzpicture}}
+
+% ---------------------------------------------------------------- Couverture
+% Coin renforcé de registre, au coin (0,0), côtés vers les x et y positifs ; #1 : longueur (cm).
+\newcommand{\integris@coin}[1]{%
+  \fill[Primaire] (0,0) -- (#1,0) -- (0,#1) -- cycle;
+  \draw[Accent, line width=0.45pt] (#1+0.16,0) -- (0,#1+0.16);
+  \draw[Accent, line width=0.45pt] (#1+0.26,0) -- (0,#1+0.26);}
+
+% Cartouche réglé : une ligne par champ renseigné (aucune ligne vide).
+\newcommand{\integris@lignes}{}
+\newcommand{\integris@ligne}[2]{%
+  \appto\integris@lignes{\integris@hauteur{\color{Gris}\integris@taille{9.5}{11.5}\textls[80]{\MakeLowercase{\textsc{#1}}}}
+    & #2\\ \hline}}
+% Hauteur des lignes réglées (indépendante de \arraystretch et de l'interligne du profil).
+\newcommand{\integris@hauteur}{\rule[-1.55ex]{0pt}{4.6ex}}
+\newsavebox{\integris@cartouche}
+\newcommand{\integris@composercartouche}{%
+  \renewcommand{\integris@lignes}{}%
+  \ifx\Entreprise\empty\else\integris@ligne{\LabelEntreprise}{\textsc{\Entreprise}}\fi
+  \ifx\Ecole\empty\else\integris@ligne{\LabelEcole}{\Ecole}\fi
+  \ifx\PeriodeStage\empty\else\integris@ligne{\LabelPeriode}{\PeriodeStage}\fi
+  \ifx\MaitreStage\empty\else\integris@ligne{\LabelMaitre}{\MaitreStage
+    \ifx\FonctionMaitreStage\empty\else{\color{Gris}\itshape, \FonctionMaitreStage}\fi}\fi
+  \ifx\Encadreur\empty\else\integris@ligne{\LabelEncadreur}{\Encadreur}\fi
+  \sbox{\integris@cartouche}{\integris@taille{11}{13.5}\setstretch{1}%
+    \setlength{\arrayrulewidth}{0.4pt}%
+    % (\AtBeginEnvironment{tabular} règle la couleur des filets : la nôtre vient après.)
+    \begin{tabular}{@{}>{\raggedleft\arraybackslash}p{4.3cm}@{\hspace{9pt}\integris@doublemarge\hspace{11pt}}>{\raggedright\arraybackslash}p{9.8cm}@{}}
+      \noalign{{\color{Primaire}\hrule height 1.1pt}\vskip 1.6pt{\color{Primaire}\hrule height 0.4pt}\gdef\CT@arc@{\color{AccentClair}}}
+      \integris@lignes
+      \integris@hauteur{\color{Gris}\integris@taille{9.5}{11.5}\textls[80]{\MakeLowercase{\textsc{\LabelAnnee}}}} & \Annee\\
+      \noalign{{\color{Primaire}\hrule height 0.4pt}\vskip 1.6pt{\color{Primaire}\hrule height 1.1pt}}
+    \end{tabular}\gdef\CT@arc@{}}}
+
+\newsavebox{\integris@titre}
+\newcommand{\integris@composertitre}[4]{%
+  \sbox{\integris@titre}{\parbox{14.4cm}{\centering\integris@sanscoupure\setstretch{1}%
+    {\color{Primaire}\integris@taille{#1}{#2}\Titre\par}
+    \ifx\SousTitre\empty\else
+      \vspace{9pt}{\color{Gris}\itshape\integris@taille{#3}{#4}\SousTitre\par}\fi}}}
+
+\newcommand{\IntegrisCouverture}{%
+  \begin{titlepage}
+  \thispagestyle{empty}
+  \setstretch{1}%
+  % Un titre très long passe en corps plus petit pour que la couverture tienne sur une page.
+  \integris@composertitre{27}{32}{14}{17.5}%
+  \ifdim\dimexpr\ht\integris@titre+\dp\integris@titre\relax>5.4cm
+    \integris@composertitre{22}{26}{12.5}{15.5}\fi
+  \integris@composercartouche
+  \noindent\begin{tikzpicture}[remember picture, overlay]
+    \begin{scope}[shift={(current page.south west)}, x=1cm, y=1cm]
+      % Le cadre unique, ses coins renforcés et la tranche de la reliure
+      \draw[Primaire, line width=0.8pt] (1.5,1.5) rectangle (19.5,28.2);
+      \begin{scope}[shift={(1.5,1.5)}]\integris@coin{1.35}\end{scope}
+      \begin{scope}[shift={(19.5,1.5)}, xscale=-1]\integris@coin{1.35}\end{scope}
+      \begin{scope}[shift={(1.5,28.2)}, yscale=-1]\integris@coin{1.35}\end{scope}
+      \begin{scope}[shift={(19.5,28.2)}, scale=-1]\integris@coin{1.35}\end{scope}
+    \end{scope}
+    % Logo et établissement (l'école figure dans le cartouche)
+    \node[anchor=north, inner sep=0pt] at ([yshift=-2.45cm]current page.north) {\IntegrisLogo};
+    \node[anchor=north, text width=14.4cm, align=center, inner sep=0pt]
+      at ([yshift=-5.15cm]current page.north)
+      {\integris@sanscoupure\setstretch{1}%
+       {\color{Primaire}\integris@taille{14.5}{18}\textsc{\textls[70]{\Etablissement}}\par}};
+    % Nature du document et filière
+    \node[anchor=north, text width=14.4cm, align=center, inner sep=0pt]
+      at ([yshift=-7.3cm]current page.north)
+      {\integris@sanscoupure\setstretch{1}%
+       {\color{Accent}\integris@separateur{2.2cm}\par}
+       \vspace{6pt}
+       {\color{Primaire}\integris@taille{12}{15}\textls[260]{\MakeUppercase{\LabelDocument}}\par}
+       \ifx\Filiere\empty\else\vspace{5pt}{\color{Gris}\itshape\integris@taille{11.5}{14}\Filiere\par}\fi};
+    % Titre et sous-titre, centrés dans l'espace libre
+    \node[anchor=center, inner sep=0pt] at ([yshift=-13.25cm]current page.north) {\usebox{\integris@titre}};
+    % Auteur
+    \node[anchor=north, text width=14.4cm, align=center, inner sep=0pt]
+      at ([yshift=-17.2cm]current page.north)
+      {\integris@sanscoupure\setstretch{1}%
+       {\color{Accent}\rule[0.6ex]{1.6cm}{0.4pt}\par}\vspace{8pt}
+       {\color{Gris}\itshape\integris@taille{11}{13}\LabelPresente\par}
+       \vspace{4pt}
+       {\color{Texte}\integris@taille{17}{21}\textsc{\textls[50]{\Auteur}}\par}};
+    % Cartouche réglé, ancré au-dessus du bas du cadre
+    \node[anchor=south, inner sep=0pt] at ([yshift=2.45cm]current page.south) {\usebox{\integris@cartouche}};
+  \end{tikzpicture}
+  \end{titlepage}}
+
+% ---------------------------------------------------------------- Titres
+% Chapitre : double filet de tête, colonne « folio » (libellé et numéro) séparée du titre par
+% la double marge des registres, filet fin sous le titre. Uniquement des filets, pas de TikZ.
+\newlength{\integris@largeurtitre}
+\newcommand{\integris@titrechapitre}[1]{%
+  \setlength{\integris@largeurtitre}{\dimexpr\linewidth-3.05cm-2.5pt\relax}%
+  {\color{Primaire}\hrule height 1.1pt}\vskip 1.6pt{\color{Primaire}\hrule height 0.4pt}%
+  \vskip 14pt
+  \noindent\begin{minipage}[b]{2.5cm}\centering
+    {\color{Accent}\integris@taille{9}{11}\textls[200]{\MakeLowercase{\textsc{\LabelChapitre}}}\par}
+    \vspace{3pt}
+    {\color{Primaire}\integris@taille{40}{40}\IntegrisNumeroChapitre\par}
+  \end{minipage}%
+  \hspace{0.25cm}{\color{Accent}\vrule width 0.45pt\hspace{1.6pt}\vrule width 0.45pt}\hspace{0.3cm}%
+  \begin{minipage}[b]{\integris@largeurtitre}\raggedright\integris@sanscoupure
+    {\color{Primaire}\integris@taille{23}{28}#1\par}\vspace{2pt}
+  \end{minipage}\par
+  \vskip 12pt{\color{AccentClair}\hrule height 0.4pt}}
+\newcommand{\integris@titresansnumero}[1]{%
+  {\color{Primaire}\hrule height 1.1pt}\vskip 1.6pt{\color{Primaire}\hrule height 0.4pt}%
+  \vskip 16pt
+  {\raggedright\integris@sanscoupure\color{Primaire}\integris@taille{23}{28}#1\par}
+  \vskip 12pt{\color{AccentClair}\hrule height 0.4pt}}
+\titleformat{\chapter}[block]
+  {\normalfont\setstretch{1}}{}{0pt}{\integris@titrechapitre}
+\titleformat{name=\chapter,numberless}[block]
+  {\normalfont\setstretch{1}}{}{0pt}{\integris@titresansnumero}
+\titlespacing*{\chapter}{0pt}{0pt}{24pt}
+\titleformat{\section}
+  {\normalfont\Large\color{Primaire}\integris@sanscoupure\raggedright}
+  {\color{Accent}\thesection}{0.8em}{}
+\titleformat{\subsection}
+  {\normalfont\large\scshape\color{Texte}\integris@sanscoupure\raggedright}
+  {\color{Accent}\thesubsection}{0.8em}{\textls[30]}
+\titleformat{\subsubsection}
+  {\normalfont\normalsize\itshape\color{Primaire}\integris@sanscoupure\raggedright}
+  {\thesubsubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{20pt}{8pt}
+\titlespacing*{\subsection}{0pt}{14pt}{5pt}
+\titlespacing*{\subsubsection}{0pt}{10pt}{3pt}
+
+% Table des matières : un registre ; chapitres en petites capitales sur filet fin, sections avec
+% points de conduite.
+\titlecontents{chapter}[2.8em]
+  {\addvspace{9pt}\color{Primaire}\scshape}
+  {\contentslabel[\color{Accent}\IntegrisEtiquetteTdm{\thecontentslabel}]{2.8em}}{\hspace*{-2.8em}}
+  {\hfill\contentspage}
+  [\vspace{1pt}{\color{AccentClair}\hrule height 0.4pt}]
+\titlecontents{section}[5.1em]
+  {\addvspace{1pt}}
+  {\contentslabel[\color{Gris}\thecontentslabel]{2.3em}}{}
+  {\color{Gris}\titlerule*[0.9pc]{\raisebox{0.15ex}{.}}\color{Texte}\contentspage}
+\titlecontents{subsection}[7.9em]
+  {\small}
+  {\contentslabel[\color{Gris}\thecontentslabel]{2.8em}}{}
+  {\color{Gris}\titlerule*[0.9pc]{\raisebox{0.15ex}{.}}\color{Texte}\contentspage}
+\titlecontents{figure}[2.8em]
+  {\addvspace{2pt}}
+  {\contentslabel[\color{Accent}\thecontentslabel]{2.8em}}{}
+  {\color{Gris}\titlerule*[0.9pc]{\raisebox{0.15ex}{.}}\color{Texte}\contentspage}
+\titlecontents{table}[2.8em]
+  {\addvspace{2pt}}
+  {\contentslabel[\color{Accent}\thecontentslabel]{2.8em}}{}
+  {\color{Gris}\titlerule*[0.9pc]{\raisebox{0.15ex}{.}}\color{Texte}\contentspage}
+
+% ---------------------------------------------------------------- En-têtes et pieds de page
+% En-tête : titre du chapitre en petites capitales, numéro de page séparé par la double marge,
+% sur un filet fin.
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\ifdim\headrulewidth>0pt{\color{AccentClair}\hrule height 0.4pt width \headwidth}\vskip-0.4pt\fi}
+\renewcommand{\chaptermark}[1]{\markboth{#1}{}}
+\fancyhead[L]{\small\color{Gris}\textsc{\textls[40]{\nouppercase{\leftmark}}}}
+\fancyhead[R]{\small\color{Primaire}\integris@doublemarge\hspace{0.6em}\thepage}
+\fancypagestyle{plain}{\fancyhf{}\renewcommand{\headrulewidth}{0pt}%
+  \fancyfoot[C]{\small\color{Primaire}{\color{Accent}\rule[0.6ex]{1.2em}{0.4pt}}\enspace\thepage\enspace{\color{Accent}\rule[0.6ex]{1.2em}{0.4pt}}}}
+
+% ---------------------------------------------------------------- Tableaux, figures, listes
+\captionsetup{font=small, labelfont={sc,color=Primaire}, labelsep=period, justification=centering}
+\setlength{\heavyrulewidth}{0.9pt}
+\setlength{\lightrulewidth}{0.4pt}
+\setlength{\cmidrulewidth}{0.35pt}
+\AtBeginEnvironment{tabular}{\renewcommand{\arraystretch}{1.25}\arrayrulecolor{Primaire!80!Texte}}
+\AtBeginEnvironment{tabularx}{\renewcommand{\arraystretch}{1.25}\arrayrulecolor{Primaire!80!Texte}}
+\setlist[itemize]{label={\integris@carre}, itemsep=2pt, topsep=4pt}
+\setlist[itemize,2]{label={\color{Accent}\textendash}}
+\setlist[enumerate]{label={\color{Primaire}\arabic*.}, itemsep=2pt, topsep=4pt}
+\renewenvironment{quote}{\begin{list}{}{\leftmargin=2.4em\rightmargin=2.4em}\item\relax\small\itshape}{\end{list}}
+\pgfplotsset{integris/.style={width=\linewidth, height=6cm, axis lines=left, ymajorgrids,
+  grid style={Gris!18}, axis line style={Gris}, tick label style={font=\footnotesize},
+  label style={font=\small}, legend style={font=\footnotesize, draw=none, fill=none},
+  every axis plot/.append style={line width=1.1pt}}}

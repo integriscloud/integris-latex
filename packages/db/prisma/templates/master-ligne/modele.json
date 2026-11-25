@@ -1,0 +1,17 @@
+{
+  "style": "integris-ligne",
+  "category": "memoire-master",
+  "defaultDomain": "gestion",
+  "fields": [
+    "title",
+    "subtitle",
+    "author",
+    "institution",
+    "department",
+    "program",
+    "supervisor",
+    "year",
+    "date",
+    "palette"
+  ]
+}

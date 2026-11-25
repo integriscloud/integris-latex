@@ -1,0 +1,153 @@
+% integris-article.sty — mise en page du modèle « Article » d'Integris LaTeX.
+% En-tête de revue, bloc de titre, résumé encadré, titres et pages courantes.
+% Vous pouvez modifier ce fichier librement : il appartient à votre projet.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{integris-article}[2026/11/23 Integris LaTeX, modele Article]
+
+% ---------------------------------------------------------------- Polices
+\RequirePackage[T1]{fontenc}
+\RequirePackage{XCharter}                    % texte : XCharter
+\RequirePackage[xcharter,vvarbb]{newtxmath}  % mathématiques assorties
+\RequirePackage[scaled=0.92]{FiraSans} % titres : Fira Sans
+\renewcommand{\familydefault}{\rmdefault}
+\RequirePackage[letterspace=150]{microtype}
+
+% ---------------------------------------------------------------- Page
+\RequirePackage[a4paper,top=2.4cm,bottom=2.4cm,left=2.3cm,right=2.3cm,headheight=14pt,headsep=0.8cm]{geometry}
+\setlength{\parindent}{1.2em}
+\setlength{\parskip}{0pt}
+\linespread{1.08}
+\RequirePackage{xcolor}
+\RequirePackage{graphicx}
+\RequirePackage{tikz}
+\usetikzlibrary{calc,positioning,arrows.meta,babel}
+\RequirePackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\RequirePackage{amsmath}
+\RequirePackage{booktabs,tabularx,array,colortbl}
+\RequirePackage{caption}
+\RequirePackage{enumitem}
+\RequirePackage[skins,breakable]{tcolorbox}
+\RequirePackage{fontawesome5}
+\RequirePackage{titlesec}
+\RequirePackage{fancyhdr}
+\RequirePackage{etoolbox}
+\RequirePackage{multicol}
+
+% ---------------------------------------------------------------- Palettes
+% \IntegrisPalette : vertor (vert et or), nuit (bleu nuit), bordeaux, noiretblanc.
+\providecommand{\IntegrisPalette}{vertor}
+\def\integris@nuit{nuit}\def\integris@bordeaux{bordeaux}\def\integris@noiretblanc{noiretblanc}
+\ifx\IntegrisPalette\integris@nuit
+  \definecolor{Primaire}{HTML}{1C2B4B}\definecolor{PrimaireFonce}{HTML}{0F1830}
+  \definecolor{Accent}{HTML}{4F8CC9}\definecolor{AccentClair}{HTML}{DCE8F5}
+  \definecolor{Doux}{HTML}{EEF2F8}
+\else\ifx\IntegrisPalette\integris@bordeaux
+  \definecolor{Primaire}{HTML}{6B1D2F}\definecolor{PrimaireFonce}{HTML}{3E0F1A}
+  \definecolor{Accent}{HTML}{C9A66B}\definecolor{AccentClair}{HTML}{F3EBDD}
+  \definecolor{Doux}{HTML}{F8EFF1}
+\else\ifx\IntegrisPalette\integris@noiretblanc
+  \definecolor{Primaire}{HTML}{1A1A1A}\definecolor{PrimaireFonce}{HTML}{000000}
+  \definecolor{Accent}{HTML}{8A8A8A}\definecolor{AccentClair}{HTML}{E6E6E6}
+  \definecolor{Doux}{HTML}{F3F3F3}
+\else
+  \definecolor{Primaire}{HTML}{184A34}\definecolor{PrimaireFonce}{HTML}{0C261C}
+  \definecolor{Accent}{HTML}{B38A30}\definecolor{AccentClair}{HTML}{F2E6C8}
+  \definecolor{Doux}{HTML}{EDF5F0}
+\fi\fi\fi
+\definecolor{Texte}{HTML}{1E1E1E}
+\definecolor{Gris}{HTML}{65645F}
+\color{Texte}
+
+\RequirePackage[hidelinks]{hyperref}
+% En français, « Tableau » plutôt que « Table ».
+\def\frenchtablename{Tableau}
+
+% ---------------------------------------------------------------- Libellés (français ou anglais)
+\newcommand{\integris@fr}[2]{\iflanguage{english}{#2}{#1}}
+\newcommand{\LabelType}{\integris@fr{Article de recherche}{Research article}}
+\newcommand{\LabelResume}{\integris@fr{Résumé}{Abstract}}
+\newcommand{\LabelMotsCles}{\integris@fr{Mots-clés}{Keywords}}
+\newcommand{\LabelCorrespondance}{\integris@fr{Correspondance}{Correspondence}}
+\newcommand{\nohyphens}{\hyphenpenalty=10000\exhyphenpenalty=10000\raggedright}
+
+% ---------------------------------------------------------------- Bloc de titre
+% Bandeau de revue, titre, auteurs, affiliations et résumé encadré.
+\newcommand{\motcle}[1]{\tcbox[on line, colback=white, colframe=Primaire!35, boxrule=0.5pt,
+  arc=2pt, left=4pt, right=4pt, top=1pt, bottom=1pt, fontupper=\sffamily\scriptsize\color{Primaire}]{#1}}
+\newenvironment{resume}{%
+  \begin{tcolorbox}[enhanced, colback=Doux, frame hidden, boxrule=0pt, arc=0pt,
+    borderline west={3pt}{0pt}{Accent}, left=14pt, right=14pt, top=10pt, bottom=10pt,
+    fontupper=\small]
+  {\sffamily\bfseries\color{Primaire}\textls[120]{\MakeUppercase{\LabelResume}}\par}\smallskip}
+  {\end{tcolorbox}}
+\newcommand{\IntegrisTitre}{%
+  \thispagestyle{premiere}
+  \noindent\begin{tikzpicture}[remember picture, overlay]
+    \fill[Primaire] (current page.north west) rectangle ([yshift=-1.25cm]current page.north east);
+    \fill[Accent] ([yshift=-1.25cm]current page.north west) rectangle ([yshift=-1.4cm]current page.north east);
+    \foreach \i in {0,...,5}
+      \fill[white, opacity=0.08] ([xshift=-1cm-\i*0.55cm,yshift=0cm]current page.north east)
+        -- ([xshift=-1.35cm-\i*0.55cm,yshift=0cm]current page.north east)
+        -- ([xshift=-2.6cm-\i*0.55cm,yshift=-1.25cm]current page.north east)
+        -- ([xshift=-2.25cm-\i*0.55cm,yshift=-1.25cm]current page.north east) -- cycle;
+    % Emplacement du logo de la revue : remplacez le cercle par \includegraphics[height=0.7cm]{logo.png}.
+    \draw[white, line width=0.6pt, dash pattern=on 2pt off 1.5pt]
+      ([xshift=2.65cm,yshift=-0.62cm]current page.north west) circle (0.34cm);
+    \node[text=white, font=\scriptsize] at ([xshift=2.65cm,yshift=-0.62cm]current page.north west) {\faBookOpen};
+    \node[anchor=west, text=white, font=\sffamily\bfseries\small]
+      at ([xshift=3.25cm,yshift=-0.62cm]current page.north west) {\Revue};
+    \node[anchor=east, text=AccentClair, font=\sffamily\small]
+      at ([xshift=-2.3cm,yshift=-0.62cm]current page.north east) {\textls[100]{\MakeUppercase{\LabelType}}};
+  \end{tikzpicture}\par
+  \vspace*{-0.2cm}\noindent
+  {\sffamily\bfseries\color{Primaire}\fontsize{21}{26}\selectfont\nohyphens\Titre\par}
+  \vspace{10pt}
+  \noindent{\sffamily\large\color{Texte}\Auteurs\par}
+  \vspace{4pt}
+  \noindent{\sffamily\footnotesize\color{Gris}\Affiliations\par}
+  \vspace{4pt}
+  \noindent{\sffamily\footnotesize\color{Gris}\faEnvelope[regular]\enspace\LabelCorrespondance~: \Courriel
+   \hfill\faCalendar[regular]\enspace\DateArticle\par}
+  \vspace{12pt}
+  \begin{resume}\ResumeTexte\par\medskip
+    {\sffamily\scriptsize\bfseries\color{Primaire}\LabelMotsCles\enspace}\MotsCles
+  \end{resume}
+  \vspace{6pt}}
+
+% ---------------------------------------------------------------- Titres
+\titleformat{\section}
+  {\normalfont\sffamily\large\bfseries\color{Primaire}\nohyphens}
+  {\colorbox{Primaire}{\makebox[1.1em]{\color{white}\small\thesection}}}{0.6em}{}
+\titleformat{\subsection}
+  {\normalfont\sffamily\normalsize\bfseries\color{Texte}\nohyphens}
+  {\color{Accent}\thesubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{16pt}{6pt}
+\titlespacing*{\subsection}{0pt}{11pt}{4pt}
+
+% ---------------------------------------------------------------- Pages courantes
+\fancypagestyle{premiere}{\fancyhf{}\renewcommand{\headrulewidth}{0pt}
+  \fancyfoot[L]{\sffamily\scriptsize\color{Gris}\Licence}
+  \fancyfoot[R]{\sffamily\footnotesize\bfseries\color{Primaire}\thepage}}
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyhead[L]{\sffamily\scriptsize\color{Gris}\AuteursCourts\enspace{\color{Accent}|}\enspace\TitreCourt}
+\fancyhead[R]{\sffamily\scriptsize\bfseries\color{Primaire}\Revue}
+\fancyfoot[R]{\sffamily\footnotesize\bfseries\color{Primaire}\thepage}
+\fancyfoot[L]{\begin{tikzpicture}[overlay]\fill[Accent] (0,0.12) rectangle (1.2,0.17);\end{tikzpicture}}
+
+% ---------------------------------------------------------------- Figures, tableaux, encadrés
+\captionsetup{font={small}, labelfont={sf,bf,color=Primaire}, labelsep=period, skip=6pt}
+\newcommand{\entete}{\rowcolor{Primaire}[\dimexpr\tabcolsep+0.5pt\relax][\dimexpr\tabcolsep+0.5pt\relax]}
+\newcommand{\bande}{\rowcolor{Doux}[\dimexpr\tabcolsep+0.5pt\relax][\dimexpr\tabcolsep+0.5pt\relax]}
+\newcommand{\tete}[1]{\textcolor{white}{\sffamily\bfseries #1}}
+\AtBeginEnvironment{tabularx}{\renewcommand{\arraystretch}{1.35}\small}
+\setlist[itemize]{label={\color{Accent}\textbullet}, itemsep=1pt, topsep=3pt}
+\newtcolorbox{encadre}[1]{enhanced, colback=white, colframe=Primaire, boxrule=0.6pt, arc=2pt,
+  colbacktitle=Primaire, coltitle=white, fonttitle=\sffamily\bfseries\small,
+  title={#1}, left=8pt, right=8pt, fontupper=\small}
+\pgfplotsset{integris/.style={width=\linewidth, height=5.8cm, axis lines=left,
+  grid=major, grid style={Gris!18}, tick label style={font=\sffamily\scriptsize},
+  label style={font=\sffamily\small}, axis line style={Gris!60},
+  legend style={font=\sffamily\scriptsize, draw=none, fill=white, fill opacity=0.85, text opacity=1}}}

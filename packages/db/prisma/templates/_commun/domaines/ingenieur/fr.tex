@@ -1,0 +1,236 @@
+% Domaine « Sciences de l'ingénieur et environnement » : textes d'exemple fictifs (données
+% illustratives), références réelles. Chaque rubrique commence par une ligne « %%% nom ».
+%%% titre
+Modélisation pluie-débit et gestion de la ressource en eau d'un bassin versant sahélien
+%%% departement
+Département d'hydraulique et d'environnement
+%%% ecole
+UFR Sciences et Techniques
+%%% filiere
+Hydrologie et gestion des ressources en eau
+%%% option
+Ressources en eau et environnement
+%%% laboratoire
+Laboratoire d'hydrologie et de ressources en eau
+%%% ecole-doctorale
+École doctorale Sciences et Techniques
+%%% entreprise
+Direction régionale de l'eau et de l'assainissement
+%%% periode
+de mars à juillet 2026
+%%% fonction-maitre
+Chef du service des ressources en eau
+%%% resume
+Dans les bassins versants sahéliens, la forte variabilité des pluies rend la planification de la
+ressource en eau particulièrement délicate. Ce travail évalue la capacité d'un modèle pluie-débit
+parcimonieux, GR4J, à reproduire les écoulements d'un bassin de 4600\,km\textsuperscript{2}, puis
+l'utilise pour comparer trois scénarios d'allocation de l'eau pendant la saison sèche. Après calage
+sur la période 2005--2014, le modèle atteint un critère de Nash--Sutcliffe de 0,78 en validation.
+Une gestion concertée des prélèvements agricoles réduit de 35\,\% le nombre de jours de rupture
+d'approvisionnement en eau potable.
+%%% mots-cles
+hydrologie sahélienne, modélisation pluie-débit, GR4J, allocation de l'eau, saison sèche
+%%% abstract
+In Sahelian catchments, the high variability of rainfall makes water resource planning particularly
+difficult. This work assesses how well a parsimonious rainfall-runoff model, GR4J, reproduces the
+flows of a 4600\,km\textsuperscript{2} catchment, then uses it to compare three water allocation
+scenarios for the dry season. Calibrated over 2005--2014, the model reaches a Nash--Sutcliffe
+efficiency of 0.78 in validation. Concerted management of agricultural withdrawals cuts the number of
+drinking-water shortage days by 35\,\%.
+%%% keywords
+Sahelian hydrology, rainfall-runoff modelling, GR4J, water allocation, dry season
+%%% sigles
+\noindent\begin{tabular}{@{}>{\bfseries}l l@{}}
+  ETP & Évapotranspiration potentielle \\
+  GIRE & Gestion intégrée des ressources en eau \\
+  GR4J & Modèle du Génie Rural à quatre paramètres journalier \\
+  NSE & Critère d'efficacité de Nash--Sutcliffe \\
+\end{tabular}
+%%% contexte
+Au Sahel, l'eau douce est à la fois rare et inégalement répartie dans le temps : l'essentiel des
+précipitations tombe en trois à quatre mois, tandis que la demande en eau potable, en irrigation et
+en abreuvement du bétail se maintient toute l'année. Les retenues et les cours d'eau temporaires
+jouent donc un rôle central dans la sécurité hydrique des populations \parencite{ipcc2021}.
+%%% problematique
+La planification de cette ressource suppose de connaître les débits disponibles, y compris dans des
+bassins où les mesures sont lacunaires. Comment reconstituer des débits fiables et s'en servir pour
+répartir l'eau entre usages pendant la saison sèche ?
+%%% objectifs
+L'objectif général est d'outiller la gestion de l'eau du bassin. Les objectifs spécifiques sont de
+caractériser le régime hydrologique sur 2005--2019, de caler et valider le modèle GR4J sur les débits
+observés, puis de comparer trois scénarios d'allocation en saison sèche.
+%%% annonce
+Le premier chapitre présente le cadre de l'étude, le deuxième la démarche de modélisation et le
+troisième les résultats, avant une conclusion qui ouvre sur des recommandations opérationnelles.
+%%% structure
+La direction régionale de l'eau et de l'assainissement suit les ressources en eau de la région :
+réseau de mesures pluviométriques et hydrométriques, autorisations de prélèvement et appui aux
+comités locaux de l'eau. Le stage s'est déroulé au sein de son service des ressources en eau, chargé
+du suivi des retenues et des bilans hydrologiques.
+%%% terrain
+Le bassin versant étudié couvre environ 4\,600\,km\textsuperscript{2} en zone sahélienne, sous une
+pluviométrie annuelle de 600 à 800\,mm concentrée de juin à septembre. Il est équipé d'une station
+hydrométrique à l'exutoire et de douze postes pluviométriques ; trois retenues y assurent l'essentiel
+des usages en saison sèche.
+%%% revue
+Un bassin versant est l'ensemble des terres dont les eaux de ruissellement convergent vers un même
+exutoire. Son bilan hydrologique relie, sur une période donnée, les entrées aux sorties et à la
+variation du stock d'eau :
+\begin{equation}
+  P = Q + ET + \Delta S
+\end{equation}
+où $P$ désigne les précipitations, $Q$ l'écoulement à l'exutoire, $ET$ l'évapotranspiration réelle
+et $\Delta S$ la variation des réserves. Les modèles conceptuels globaux, comme GR4J, offrent un bon
+compromis entre performance et besoin en données \parencite{beven2012}.
+%%% existant
+Le suivi actuel repose sur des relevés manuels hebdomadaires des retenues et sur des débits mesurés
+à une seule station, avec des lacunes pendant la saison des pluies. Aucun outil ne permet aujourd'hui
+d'anticiper les volumes disponibles en saison sèche.
+%%% methode
+Le modèle est calé sur la période 2005--2014 en maximisant le critère de \textcite{nash1970}, puis
+validé sur 2015--2019 :
+\begin{equation}
+  \mathrm{NSE} = 1 - \frac{\sum_{t}\left(Q_{\mathrm{obs},t} - Q_{\mathrm{sim},t}\right)^2}
+                         {\sum_{t}\left(Q_{\mathrm{obs},t} - \overline{Q}_{\mathrm{obs}}\right)^2}
+\end{equation}
+L'évapotranspiration potentielle est estimée par la méthode de Penman--Monteith \parencite{allen1998}.
+%%% solutions
+Trois familles de modèles ont été comparées selon quatre critères pondérés : besoin en données (40\,\%),
+facilité de calage (25\,\%), performance attendue (25\,\%) et coût de mise en œuvre (10\,\%). Les modèles
+conceptuels globaux obtiennent la meilleure note, devant les modèles empiriques et les modèles à base
+physique.
+%%% conception
+\begin{figure}[ht]
+  \centering
+  \begin{tikzpicture}[box/.style={draw=Primaire, fill=Primaire!8, rounded corners=3pt,
+      minimum width=3.1cm, minimum height=0.9cm, font=\small, align=center},
+      fl/.style={-{Stealth[length=7pt]}, line width=1pt, color=Primaire}]
+    \node[box] (p) {Pluie et ETP};
+    \node[box, below=0.6cm of p] (prod) {Réservoir de production};
+    \node[box, below=0.6cm of prod] (rout) {Réservoir de routage};
+    \node[box, right=1.2cm of rout] (q) {Débit simulé};
+    \draw[fl] (p) -- (prod); \draw[fl] (prod) -- (rout); \draw[fl] (rout) -- (q);
+  \end{tikzpicture}
+  \caption{Structure simplifiée du modèle GR4J}
+  \source{d'après \textcite{beven2012}}
+\end{figure}
+%%% realisation
+Les séries de pluie de douze postes et de débit à l'exutoire ont été contrôlées, complétées par
+interpolation sur les stations voisines (moins de 5\,\% de lacunes), puis converties au pas de temps
+journalier avant le calage automatique des quatre paramètres du modèle.
+%%% resultats
+Le modèle reproduit correctement la dynamique saisonnière des écoulements : le critère de
+Nash--Sutcliffe atteint 0,84 en calage et 0,78 en validation.
+
+\begin{figure}[ht]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[width=0.9\linewidth, height=5.6cm, axis lines=left, ymin=0, grid=major,
+        grid style={black!10}, xlabel={Mois}, ylabel={Débit moyen (m\textsuperscript{3}/s)},
+        xtick={1,...,12}, xticklabels={J,F,M,A,M,J,J,A,S,O,N,D}, legend pos=north west,
+        legend style={draw=none, font=\small}, tick label style={font=\small}]
+      \addplot[color=Primaire, line width=1.2pt, mark=*, mark size=1.5pt] coordinates
+        {(1,0.4) (2,0.2) (3,0.1) (4,0.1) (5,0.6) (6,4.8) (7,18.5) (8,41.2) (9,33.6) (10,9.1) (11,2.3) (12,0.9)};
+      \addplot[color=Accent, line width=1.2pt, dashed] coordinates
+        {(1,0.5) (2,0.3) (3,0.2) (4,0.2) (5,0.9) (6,5.9) (7,16.2) (8,38.4) (9,35.1) (10,10.4) (11,2.9) (12,1.1)};
+      \legend{Observé, Simulé}
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Débits mensuels moyens observés et simulés}
+  \source{données illustratives}
+\end{figure}
+
+\begin{table}[ht]
+  \centering
+  \caption{Comparaison des scénarios d'allocation en saison sèche}
+  \begin{tabular}{l r r r}
+    \toprule
+    Scénario & Volume agricole & Jours de rupture & Satisfaction \\
+    \midrule
+    Situation actuelle & 12,4\,hm\textsuperscript{3} & 46 & 71\,\% \\
+    Quotas fixes & 9,8\,hm\textsuperscript{3} & 34 & 79\,\% \\
+    Gestion concertée & 10,6\,hm\textsuperscript{3} & 30 & 86\,\% \\
+    \bottomrule
+  \end{tabular}
+  \source{simulations de l'auteur, données illustratives}
+\end{table}
+%%% discussion
+Les pointes de crue d'août sont légèrement sous-estimées, un biais fréquent des modèles globaux
+lorsque l'intensité des averses varie fortement dans l'espace \parencite{beven2012}. La gestion
+concertée réduit de 35\,\% les jours de rupture tout en préservant l'essentiel des volumes agricoles.
+%%% bilan
+Le stage a respecté le calendrier prévu, à l'exception de la collecte des données de prélèvement,
+plus longue que prévu. Il a permis de maîtriser le calage d'un modèle hydrologique et la conduite
+d'une étude de scénarios ; la principale limite tient à la courte période de mesure disponible.
+%%% propositions
+Il est recommandé d'installer une seconde station de mesure des débits, de suivre chaque semaine le
+niveau des retenues en saison sèche et de réunir le comité local de l'eau avant chaque campagne
+d'irrigation pour fixer les volumes prélevables.
+%%% conclusion
+Ce travail a montré qu'un modèle pluie-débit parcimonieux, calé et validé sur des périodes
+indépendantes, reproduit de façon satisfaisante les écoulements d'un bassin sahélien. Utilisé en
+simulation, il permet de comparer objectivement des règles de gestion de la ressource en saison sèche.
+Ses limites tiennent à la densité du réseau de mesure ; l'intégration de pluies estimées par
+satellite et de projections climatiques à l'horizon 2050 prolongerait utilement cette étude.
+%%% questions
+\textbf{Question principale :} comment reconstituer des débits fiables dans un bassin versant
+sahélien aux mesures lacunaires et s'en servir pour répartir l'eau entre usages pendant la saison
+sèche ?
+
+\textbf{Questions spécifiques :}
+\begin{itemize}
+  \item QS1 : quelles sont les caractéristiques du régime hydrologique du bassin sur la période
+    2005--2019 ?
+  \item QS2 : le modèle GR4J reproduit-il correctement les débits observés à l'exutoire du bassin ?
+  \item QS3 : quel scénario d'allocation réduit le plus les ruptures d'approvisionnement en eau
+    potable en saison sèche, tout en préservant les usages agricoles ?
+\end{itemize}
+%%% hypotheses
+\textbf{Hypothèse principale :} un modèle pluie-débit parcimonieux, calé sur les débits disponibles,
+fournit des volumes assez fiables pour comparer des règles d'allocation en saison sèche.
+
+\textbf{Hypothèses spécifiques :}
+\begin{itemize}
+  \item H1 : les écoulements se concentrent sur les mois de juillet à septembre et varient fortement
+    d'une année à l'autre.
+  \item H2 : après calage sur 2005--2014, le modèle GR4J atteint un critère de Nash--Sutcliffe
+    supérieur à 0,7 en validation sur 2015--2019.
+  \item H3 : une gestion concertée des prélèvements agricoles réduit davantage les jours de rupture
+    que des quotas fixes, pour un volume agricole comparable.
+\end{itemize}
+%%% coherence
+\begin{coherence}
+  \ligneCoherence{QS1 : quel est le régime hydrologique du bassin ?}{OS1 : caractériser le régime
+    hydrologique sur 2005--2019}
+    {H1 : écoulements concentrés de juillet à septembre, forte variabilité interannuelle}{Chapitre
+      3, section 3.1}
+  \ligneCoherence{QS2 : GR4J reproduit-il les débits observés ?}{OS2 : caler et valider le modèle
+    GR4J sur les débits observés}
+    {H2 : critère de Nash--Sutcliffe supérieur à 0,7 en validation}{Chapitre 3, section 3.2}
+  \ligneCoherence{QS3 : quel scénario réduit le plus les ruptures en saison sèche ?}{OS3 : comparer
+    trois scénarios d'allocation en saison sèche}
+    {H3 : la gestion concertée réduit davantage les ruptures que des quotas fixes}{Chapitre 3,
+      section 3.3}
+\end{coherence}
+%%% plan-detaille
+\begin{itemize}[label={}, leftmargin=1em]
+  \item Introduction générale
+  \item Chapitre 1 : Cadre de l'étude
+    \begin{itemize}
+      \item 1.1 Le bassin versant et les usages de l'eau
+      \item 1.2 Bilan hydrologique et modèles pluie-débit
+    \end{itemize}
+  \item Chapitre 2 : Démarche de modélisation
+    \begin{itemize}
+      \item 2.1 Données pluviométriques, hydrométriques et climatiques
+      \item 2.2 Calage et validation du modèle GR4J
+      \item 2.3 Construction des scénarios d'allocation
+    \end{itemize}
+  \item Chapitre 3 : Résultats
+    \begin{itemize}
+      \item 3.1 Régime hydrologique du bassin
+      \item 3.2 Performance du modèle en calage et en validation
+      \item 3.3 Comparaison des scénarios d'allocation
+    \end{itemize}
+  \item Conclusion générale
+\end{itemize}

@@ -1,0 +1,15 @@
+{
+  "style": "integris-cahier",
+  "category": "rapport-projet",
+  "defaultDomain": "gestion",
+  "fields": [
+    "title",
+    "subtitle",
+    "author",
+    "institution",
+    "program",
+    "supervisor",
+    "year",
+    "palette"
+  ]
+}

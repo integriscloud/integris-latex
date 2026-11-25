@@ -1,0 +1,20 @@
+{
+  "style": "integris-registre",
+  "category": "rapport-stage",
+  "defaultDomain": "gestion",
+  "fields": [
+    "title",
+    "subtitle",
+    "author",
+    "institution",
+    "school",
+    "program",
+    "company",
+    "internshipPeriod",
+    "mentor",
+    "mentorRole",
+    "supervisor",
+    "year",
+    "palette"
+  ]
+}

@@ -1,0 +1,250 @@
+% integris-epure.sty — mise en page du modèle « Épure » (mémoire de Licence, style sobre).
+% Page presque blanche, un seul filet vertical qui sépare les libellés du contenu, titres en
+% graisse légère, informations en petites capitales. La couleur ne sert qu'aux filets et aux numéros.
+% Vous pouvez modifier ce fichier librement : il appartient à votre projet.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{integris-epure}[2026/11/24 Integris LaTeX, modele Epure]
+
+% ---------------------------------------------------------------- Polices
+% Le profil d'établissement peut imposer sa police (integris-profil.sty) : celle du modèle n'est
+% alors pas chargée. Sans profil, ces commandes gardent le comportement du modèle.
+\providecommand{\IntegrisSiPoliceDuModele}[1]{#1}
+\providecommand{\IntegrisJury}{\integris@fr{Jury}{Committee}~: \President{} (\integris@fr{président}{chair}) ·
+  \Rapporteur{} (\integris@fr{rapporteur}{examiner}) · \Encadreur{} (\integris@fr{directeur}{supervisor})}
+\RequirePackage[T1]{fontenc}
+% Graisses légères (Source Serif 4 et Source Sans 3) : seulement avec les polices du modèle.
+\newcommand{\integris@leger}{}
+\newcommand{\integris@tresleger}{}
+\newcommand{\integris@demigras}{\bfseries}
+\IntegrisSiPoliceDuModele{%
+  \RequirePackage[lining,proportional]{sourceserifpro}   % Source Serif 4 : texte et titres
+  \RequirePackage[lining,proportional]{sourcesanspro}    % Source Sans 3 : libellés et légendes
+  \RequirePackage[varqu,varl,scaled=0.95]{inconsolata}
+  \RequirePackage{amsmath}
+  \RequirePackage[varbb]{newtxmath}                      % mathématiques assorties (romain)
+  \renewcommand{\integris@leger}{\fontseries{l}\selectfont}
+  \renewcommand{\integris@tresleger}{\fontseries{el}\selectfont}
+  \renewcommand{\integris@demigras}{\fontseries{sb}\selectfont}}
+\RequirePackage[letterspace=160]{microtype}
+\setlength{\emergencystretch}{1.5em}
+
+% ---------------------------------------------------------------- Page
+\RequirePackage[a4paper,top=2.8cm,bottom=3cm,inner=3cm,outer=2.5cm,headheight=14pt,headsep=0.8cm,
+  footskip=1.4cm]{geometry}
+\RequirePackage{setspace}
+\setstretch{1.2}
+\setlength{\parskip}{0.3em}
+\RequirePackage{xcolor}
+\RequirePackage{graphicx}
+\RequirePackage{tikz}
+\usetikzlibrary{calc,positioning,arrows.meta,babel}
+\RequirePackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\RequirePackage{amsmath}
+% newtxmath fournit déjà les symboles d'amssymb.
+\@ifpackageloaded{newtxmath}{}{\RequirePackage{amssymb}}
+\RequirePackage{booktabs,tabularx,array,colortbl}
+\RequirePackage{caption}
+\RequirePackage{enumitem}
+\RequirePackage{titlesec,titletoc}
+\RequirePackage{fancyhdr}
+\RequirePackage{etoolbox}
+
+% ---------------------------------------------------------------- Palettes
+% \IntegrisPalette : vertor (vert et or), nuit (bleu nuit), bordeaux, noiretblanc.
+% Style sobre : Primaire pour le filet et les titres, Accent pour quelques numéros.
+\providecommand{\IntegrisPalette}{vertor}
+\def\integris@nuit{nuit}\def\integris@bordeaux{bordeaux}\def\integris@noiretblanc{noiretblanc}
+\ifx\IntegrisPalette\integris@nuit
+  \definecolor{Primaire}{HTML}{22355C}\definecolor{PrimaireFonce}{HTML}{131F38}
+  \definecolor{Accent}{HTML}{4A78AD}\definecolor{AccentClair}{HTML}{E3EAF3}
+  \definecolor{Doux}{HTML}{F3F5F9}
+\else\ifx\IntegrisPalette\integris@bordeaux
+  \definecolor{Primaire}{HTML}{6A2131}\definecolor{PrimaireFonce}{HTML}{3F111C}
+  \definecolor{Accent}{HTML}{A9713F}\definecolor{AccentClair}{HTML}{F2E8DE}
+  \definecolor{Doux}{HTML}{F8F3F1}
+\else\ifx\IntegrisPalette\integris@noiretblanc
+  \definecolor{Primaire}{HTML}{1E1E1E}\definecolor{PrimaireFonce}{HTML}{000000}
+  \definecolor{Accent}{HTML}{6F6F6F}\definecolor{AccentClair}{HTML}{E8E8E8}
+  \definecolor{Doux}{HTML}{F4F4F4}
+\else
+  \definecolor{Primaire}{HTML}{1D4A37}\definecolor{PrimaireFonce}{HTML}{0F2A1F}
+  \definecolor{Accent}{HTML}{A47E2E}\definecolor{AccentClair}{HTML}{F1E8D2}
+  \definecolor{Doux}{HTML}{F3F6F2}
+\fi\fi\fi
+\definecolor{Texte}{HTML}{202020}
+\definecolor{Gris}{HTML}{6C6C6A}
+\definecolor{Filet}{HTML}{C9C9C5}
+\color{Texte}
+
+\RequirePackage[hidelinks]{hyperref}
+\def\frenchtablename{Tableau}
+
+% ---------------------------------------------------------------- Libellés
+\newcommand{\integris@fr}[2]{\iflanguage{english}{#2}{#1}}
+\newcommand{\LabelDocument}{\integris@fr{Mémoire de Licence}{Bachelor's thesis}}
+\newcommand{\LabelAuteur}{\integris@fr{Présenté par}{Presented by}}
+\newcommand{\LabelDirection}{\integris@fr{Sous la direction de}{Supervised by}}
+\newcommand{\LabelEtablissement}{\integris@fr{Établissement}{Institution}}
+\newcommand{\LabelDepartement}{\integris@fr{Département}{Department}}
+\newcommand{\LabelFiliere}{\integris@fr{Filière}{Programme}}
+\newcommand{\LabelAnnee}{\integris@fr{Année universitaire}{Academic year}}
+\newcommand{\LabelChapitre}{\integris@fr{Chapitre}{Chapter}}
+\newcommand{\nohyphens}{\hyphenpenalty=10000\exhyphenpenalty=10000\raggedright}
+\newcommand{\integris@sanscoupure}{\hyphenpenalty=10000 \exhyphenpenalty=10000 }
+% Petit libellé : Source Sans en capitales espacées, gris.
+\newcommand{\integris@libelle}[1]{\leavevmode{\sffamily\fontsize{6.8}{9}\selectfont\color{Gris}%
+  \textls[180]{\MakeUppercase{#1}}}}
+
+% ---------------------------------------------------------------- Emplacement du logo
+% Remplacez le contenu de \IntegrisLogo par \includegraphics[height=1.6cm]{logo.png}.
+\newcommand{\IntegrisLogo}{%
+  \begin{tikzpicture}
+    \node[anchor=center, draw=Filet, line width=0.5pt, dash pattern=on 1.5pt off 1.5pt,
+      minimum width=1.8cm, minimum height=1.8cm, align=center, text=Gris,
+      font=\sffamily\fontsize{5.5}{7}\selectfont] {\integris@fr{LOGO DE}{INSTITUTION}\\
+      \integris@fr{L'ÉTABLISSEMENT}{LOGO}};
+  \end{tikzpicture}}
+
+% ---------------------------------------------------------------- Couverture
+% Tout est placé en coordonnées absolues depuis le filet vertical (x = 5,2 cm) : à gauche les
+% libellés, alignés à droite ; à droite le contenu. Le filet s'épaissit le long du titre.
+\newlength{\integris@filet}\setlength{\integris@filet}{5.2cm}
+\newlength{\integris@colonne}\setlength{\integris@colonne}{12.4cm}
+\newsavebox{\integris@titrebox}
+% Une ligne d'informations du pied de couverture, omise si la valeur est vide.
+\newcommand{\integris@pied}{}
+\newcommand{\integris@ligne}[2]{%
+  \ifx#2\empty\else\appto\integris@pied{\integris@libelle{#1} &
+    \leavevmode{\fontsize{10.5}{13}\selectfont\scshape\textls[40]{#2}}\\}\fi}
+\newcommand{\integris@titre}[1]{%
+  \parbox[t]{\integris@colonne}{\leavevmode\integris@sanscoupure\raggedright
+    {\integris@leger\color{PrimaireFonce}#1\Titre\par}%
+    \ifx\SousTitre\empty\else
+      \vspace{14pt}{\integris@leger\itshape\color{Gris}\fontsize{14.5}{19}\selectfont\SousTitre\par}\fi}}
+\newcommand{\IntegrisCouverture}{%
+  \begin{titlepage}
+  \singlespacing
+  % Titre en 30 pt ; un titre très long passe en 24 pt pour rester sur la page.
+  \sbox{\integris@titrebox}{\integris@titre{\fontsize{30}{37}\selectfont}}%
+  \ifdim\dimexpr\ht\integris@titrebox+\dp\integris@titrebox\relax>10.5cm
+    \sbox{\integris@titrebox}{\integris@titre{\fontsize{24}{30}\selectfont}}\fi
+  \renewcommand{\integris@pied}{}%
+  \integris@ligne{\LabelAuteur}{\Auteur}%
+  \integris@ligne{\LabelDirection}{\Encadreur}%
+  \appto\integris@pied{\noalign{\vspace{8pt}}}%
+  \integris@ligne{\LabelEtablissement}{\Etablissement}%
+  \integris@ligne{\LabelDepartement}{\Departement}%
+  \integris@ligne{\LabelFiliere}{\Filiere}%
+  \integris@ligne{\LabelAnnee}{\Annee}%
+  \noindent\begin{tikzpicture}[remember picture, overlay]
+    \coordinate (F) at ([xshift=\integris@filet]current page.north west);
+    % Le filet, sur presque toute la hauteur de la page
+    \draw[Filet, line width=0.5pt] ([yshift=-2.4cm]F) -- ([yshift=2.4cm]F |- current page.south);
+    % Logo
+    \node[anchor=north west, inner sep=0pt] at ([xshift=0.6cm,yshift=-2.4cm]F) {\IntegrisLogo};
+    % Type de document (à gauche du filet) et titre (à droite)
+    % (la boîte du titre a pour ligne de base celle de sa première ligne)
+    \node[anchor=base west, inner sep=0pt] (T) at ([xshift=0.6cm,yshift=-10cm]F)
+      {\usebox{\integris@titrebox}};
+    \draw[Primaire, line width=1.6pt] (F |- T.north) -- ([yshift=-0.1cm]F |- T.south);
+    \node[anchor=base east, inner sep=0pt] at ([xshift=-0.6cm,yshift=-10cm]F)
+      {\sffamily\fontsize{6.8}{9}\selectfont\color{Accent}\textls[180]{\MakeUppercase{\LabelDocument}}};
+    % Informations en petites capitales, en pied de page
+    \node[anchor=south west, inner sep=0pt] at ([xshift=-0.6cm-3.6cm,yshift=2.4cm]F |- current page.south)
+      {\begin{tabular}{@{}>{\raggedleft\arraybackslash}p{3.6cm}@{\hspace{1.2cm}}
+           >{\raggedright\arraybackslash}p{\integris@colonne}@{}}
+         \integris@pied
+       \end{tabular}};
+  \end{tikzpicture}
+  \end{titlepage}}
+
+% ---------------------------------------------------------------- Titres
+% Ouverture de chapitre : comme sur la couverture, un filet vertical fin dans la marge, qui
+% s'épaissit le long du titre. En haut, le libellé à gauche et le numéro en très grand, à droite ;
+% en bas, le titre en graisse légère. Les chapitres non numérotés gardent la même hauteur.
+\newsavebox{\integris@chapbox}
+\newsavebox{\integris@tetebox}
+\newlength{\integris@ecart}\setlength{\integris@ecart}{0.9cm}
+\newcommand{\integris@chapitre}[2]{% #1 numéro (vide : chapitre non numéroté), #2 titre
+  \sbox{\integris@chapbox}{\parbox[b]{\linewidth}{\leavevmode\nohyphens\integris@leger
+    \color{PrimaireFonce}\fontsize{27}{33}\selectfont #2}}%
+  \sbox{\integris@tetebox}{\parbox[b]{\linewidth}{\leavevmode
+    \ifx\relax#1\relax\else{\sffamily\fontsize{7.6}{9}\selectfont\color{Gris}%
+      \textls[200]{\MakeUppercase{\LabelChapitre}}}\fi\hfill
+    {\integris@tresleger\color{Accent}\fontsize{64}{64}\selectfont\strut#1}}}%
+  \noindent\llap{%
+    \rlap{\color{Filet}\vrule width 0.5pt height \dimexpr\ht\integris@tetebox+\dp\integris@tetebox
+      +\integris@ecart+\ht\integris@chapbox\relax depth \dp\integris@chapbox}%
+    \kern-0.55pt{\color{Primaire}\vrule width 1.6pt height \ht\integris@chapbox depth \dp\integris@chapbox}%
+    \hspace{0.65cm}}%
+  \parbox[b]{\linewidth}{\usebox{\integris@tetebox}\par\nointerlineskip\vspace{\integris@ecart}%
+    \usebox{\integris@chapbox}}}
+\titleformat{\chapter}[block]
+  {\normalfont\singlespacing}{}{0pt}{\integris@chapitre{\IntegrisNumeroChapitre}}
+\titleformat{name=\chapter,numberless}[block]
+  {\normalfont\singlespacing}{}{0pt}{\integris@chapitre{}}
+\titlespacing*{\chapter}{0pt}{20pt}{40pt}
+\titleformat{\section}
+  {\normalfont\fontsize{15}{19}\selectfont\color{Primaire}\nohyphens}
+  {\llap{{\sffamily\small\color{Accent}\thesection}\hspace{0.55cm}}}{0pt}{}
+\titleformat{\subsection}
+  {\normalfont\sffamily\integris@demigras\large\color{Texte}\nohyphens}
+  {\llap{{\sffamily\mdseries\small\color{Gris}\thesubsection}\hspace{0.55cm}}}{0pt}{}
+\titleformat{\subsubsection}
+  {\normalfont\itshape\color{Texte}\nohyphens}
+  {\thesubsubsection\enspace}{0pt}{}
+\titlespacing*{\section}{0pt}{24pt}{8pt}
+\titlespacing*{\subsection}{0pt}{16pt}{4pt}
+\titlespacing*{\subsubsection}{0pt}{12pt}{2pt}
+
+% Table des matières : les titres de chapitre partent tous du même bord, leurs numéros sont
+% suspendus dans la marge ; les numéros de section s'alignent sur ce bord. Pas de points de conduite.
+\titlecontents{chapter}[0pt]
+  {\addvspace{8pt}\color{PrimaireFonce}}
+  {\llap{{\sffamily\small\color{Accent}\IntegrisEtiquetteTdm{\thecontentslabel}}\hspace{0.65cm}}}
+  {}
+  {\hfill{\sffamily\small\color{Primaire}\contentspage}}
+\titlecontents{section}[2.8em]
+  {\addvspace{1pt}\small}
+  {\contentslabel[{\sffamily\footnotesize\color{Gris}\thecontentslabel}]{2.8em}}{}
+  {\hfill{\sffamily\footnotesize\color{Gris}\contentspage}}
+\titlecontents{subsection}[5.6em]
+  {\footnotesize\color{Gris}}
+  {\contentslabel[{\sffamily\thecontentslabel}]{2.8em}}{}
+  {\hfill{\sffamily\contentspage}}
+
+% ---------------------------------------------------------------- En-têtes et pieds de page
+% Pas d'en-tête : le titre du chapitre en petites capitales et le numéro, séparés par un filet.
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\chaptermark}[1]{\markboth{#1}{}}
+\newsavebox{\integris@marque}
+\newcommand{\integris@numero}{{\sffamily\small\color{Primaire}\thepage}}
+\fancyfoot[R]{{\sffamily\fontsize{7.5}{9}\selectfont\color{Gris}\textls[100]{\MakeUppercase{\leftmark}}}%
+  \sbox{\integris@marque}{\leftmark}%
+  \ifdim\wd\integris@marque>0pt\hspace{0.8em}{\color{Filet}\vrule width 0.5pt height 1.6ex depth 0.5ex}\hspace{0.8em}\fi
+  \integris@numero}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[R]{\integris@numero}}
+
+% ---------------------------------------------------------------- Tableaux, figures, listes
+\captionsetup{font={small}, labelfont={sf,color=Primaire}, textfont={color=Texte}, labelsep=quad,
+  justification=centering}
+\DeclareCaptionLabelFormat{integris}{\textls[80]{\MakeUppercase{#1}}~#2}
+\captionsetup{labelformat=integris}
+% Tableaux : filets fins, haut et bas dans la couleur du modèle.
+\setlength{\heavyrulewidth}{0.7pt}
+\setlength{\lightrulewidth}{0.35pt}
+\setlength{\cmidrulewidth}{0.35pt}
+% Tableaux flottants en petit corps : ils tiennent dans la largeur même en 14 pt (profil ESI).
+\AtBeginEnvironment{table}{\small}
+\AtBeginEnvironment{tabular}{\renewcommand{\arraystretch}{1.3}\arrayrulecolor{Primaire}}
+\AtBeginEnvironment{tabularx}{\renewcommand{\arraystretch}{1.3}\arrayrulecolor{Primaire}\small}
+\setlist[itemize]{label={\color{Accent}\raisebox{0.15em}{\rule{0.5em}{0.6pt}}}, itemsep=1pt, topsep=3pt}
+\setlist[enumerate]{label={\sffamily\small\color{Accent}\arabic*.}, itemsep=1pt, topsep=3pt}
+\pgfplotsset{integris/.style={width=\linewidth, height=6cm, axis lines=left,
+  axis line style={Gris!80}, tick style={Gris!80}, tick label style={font=\sffamily\scriptsize},
+  label style={font=\sffamily\small}, /pgf/number format/assume math mode=true,
+  legend cell align=left, legend style={font=\sffamily\scriptsize, draw=none, fill=none},
+  ymajorgrids, grid style={Gris!15}, every axis plot/.append style={line width=1pt}}}

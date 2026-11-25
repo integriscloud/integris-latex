@@ -146,7 +146,7 @@ export async function AppFrame({
           current: section === 'projects',
         },
         {
-          href: `${href('/app/new')}?tab=template`,
+          href: href('/app/templates'),
           label: t('nav.templates'),
           icon: <LayoutTemplate {...ICON} />,
           current: section === 'templates',

@@ -1,0 +1,16 @@
+{
+  "style": "integris-monogramme",
+  "category": "page-de-garde",
+  "defaultDomain": "informatique",
+  "fields": [
+    "title",
+    "subtitle",
+    "author",
+    "institution",
+    "department",
+    "program",
+    "supervisor",
+    "year",
+    "palette"
+  ]
+}

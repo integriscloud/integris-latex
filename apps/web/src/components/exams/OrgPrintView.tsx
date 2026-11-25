@@ -1,6 +1,13 @@
 'use client';
 
-import type { OrgPrintOverview, OrgTemplateView } from '@integris/shared';
+import {
+  type OrgPrintOverview,
+  type OrgTemplateView,
+  TEMPLATE_LANGUAGES,
+  TEMPLATE_STYLES,
+  type TemplateField,
+  type TemplateLanguage,
+} from '@integris/shared';
 import {
   Alert,
   Badge,
@@ -8,6 +15,7 @@ import {
   EmptyState,
   FileDrop,
   Panel,
+  SelectField,
   TextAreaField,
   TextField,
 } from '@integris/ui';
@@ -16,6 +24,7 @@ import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import { type FormEvent, useState } from 'react';
 import { apiRequest, apiUpload, type ClientError } from '../../lib/api-client';
 import { formatBytes } from '../../lib/format';
+import { TemplatePreviewStatus } from '../templates/TemplatePreviewStatus';
 import styles from './exams.module.css';
 import { PrintJournal, useExamErrorMessage } from './print-shared';
 import { PrintRequestRows } from './SecretariatQueueView';
@@ -53,12 +62,15 @@ export function OrgTemplatesView({
   maxArchiveBytes: number;
 }) {
   const t = useTranslations('OrgTemplates');
+  const tt = useTranslations('Templates');
   const locale = useLocale();
   const format = useFormatter();
   const errorMessage = useExamErrorMessage();
   const [templates, setTemplates] = useState(initial);
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
+  const [language, setLanguage] = useState<TemplateLanguage>('fr');
+  const [style, setStyle] = useState('');
   const [archive, setArchive] = useState<File | null>(null);
   const [progress, setProgress] = useState<number | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -75,7 +87,8 @@ export function OrgTemplatesView({
     setBusy('add');
     setError(null);
     setAdded(false);
-    const query = new URLSearchParams({ name: name.trim() });
+    const query = new URLSearchParams({ name: name.trim(), language });
+    if (style) query.set('style', style);
     if (description.trim()) query.set('description', description.trim());
     const result = await apiUpload<OrgTemplateView[]>(
       'POST',
@@ -129,6 +142,25 @@ export function OrgTemplatesView({
             rows={2}
             onChange={(event) => setDescription(event.target.value)}
           />
+          <SelectField
+            label={t('add.language')}
+            help={t('add.languageHelp')}
+            value={language}
+            options={TEMPLATE_LANGUAGES.map((value) => ({
+              value,
+              label: tt(`languages.${value}`),
+            }))}
+            onChange={(event) => setLanguage(event.target.value as TemplateLanguage)}
+          />
+          <SelectField
+            label={tt('gallery.style')}
+            value={style}
+            options={[
+              { value: '', label: tt('gallery.noStyle') },
+              ...TEMPLATE_STYLES.map((value) => ({ value, label: tt(`styles.${value}`) })),
+            ]}
+            onChange={(event) => setStyle(event.target.value)}
+          />
           <FileDrop
             label={archive ? archive.name : t('add.choose')}
             hint={
@@ -181,6 +213,21 @@ export function OrgTemplatesView({
                   </div>
                   {template.description && <p className={styles.muted}>{template.description}</p>}
                   <p className={styles.muted}>
+                    {template.languages.map((item) => tt(`languages.${item}`)).join(', ')} ·{' '}
+                    {template.fields.length
+                      ? t('list.fields', {
+                          fields: template.fields
+                            .map((field) => tt(`fields.${field as TemplateField}`))
+                            .join(', '),
+                        })
+                      : t('list.noFields')}
+                  </p>
+                  <TemplatePreviewStatus
+                    state={template.preview}
+                    problem={template.previewProblem}
+                    draft={!template.published}
+                  />
+                  <p className={styles.muted}>
                     {t('list.added', {
                       date: format.dateTime(new Date(template.createdAt), { dateStyle: 'medium' }),
                     })}
@@ -190,6 +237,7 @@ export function OrgTemplatesView({
                   <Button
                     variant={template.published ? 'secondary' : 'primary'}
                     busy={busy === `publish-${template.id}`}
+                    disabled={!template.published && template.preview !== 'ready'}
                     onClick={() =>
                       void change(`publish-${template.id}`, 'PATCH', template.id, {
                         published: !template.published,

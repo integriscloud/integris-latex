@@ -1,0 +1,138 @@
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  gap: var(--espace-6);
+}
+
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-3);
+  padding: var(--espace-3);
+  border: 1px solid var(--bordure);
+  border-radius: var(--r-xl);
+  background: var(--surface);
+  transition:
+    border-color var(--duree-rapide) var(--courbe),
+    transform var(--duree-base) var(--courbe);
+}
+
+.card:hover {
+  border-color: var(--action);
+  transform: translateY(-2px);
+}
+
+.card:has(.link:focus-visible) {
+  outline: 2px solid var(--action);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .card:hover {
+    transition: none;
+    transform: none;
+  }
+}
+
+.sheet {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 210 / 297;
+  overflow: hidden;
+  border: 1px solid var(--bordure);
+  border-radius: var(--r-md);
+  background: var(--surface-creuse);
+}
+
+.sheetLandscape {
+  aspect-ratio: 16 / 9;
+}
+
+.sheetLarge {
+  width: 100%;
+  max-width: 420px;
+  box-shadow: var(--ombre-1);
+}
+
+.sheetLarge.sheetLandscape {
+  max-width: 640px;
+}
+
+.image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  /* The page itself is white paper, in dark mode too. */
+  background: var(--neutre-0);
+}
+
+.placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  color: var(--texte-3);
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-1);
+  min-width: 0;
+  padding: 0 var(--espace-1) var(--espace-1);
+}
+
+.category {
+  margin: 0;
+  font: var(--t-legende);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent-survol);
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-doc);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 24px;
+}
+
+.link {
+  color: var(--texte);
+  text-decoration: none;
+}
+
+/* The whole card is the link's target area. */
+.link::after {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--r-xl);
+  content: '';
+}
+
+.link:focus-visible {
+  outline: none;
+}
+
+.description {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  font: var(--t-texte-sm);
+  color: var(--texte-3);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-2);
+  margin-top: var(--espace-1);
+}

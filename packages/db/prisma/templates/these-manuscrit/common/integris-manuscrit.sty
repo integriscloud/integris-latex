@@ -1,0 +1,331 @@
+% integris-manuscrit.sty — mise en page du modèle « Manuscrit » (thèse de doctorat, style sobre).
+% Esprit « manuscrit savant » : de la typographie seule, posée sur une grille stricte. Une colonne
+% de libellés à gauche (petites capitales espacées, alignées à droite) et une colonne de texte ;
+% le titre en grand italique. Aucune forme, aucun filet décoratif : la couleur ne touche que
+% quelques détails (numéros de chapitre et de section, libellés des légendes, type de document).
+% Dans le corps, les numéros de section, de page et de table des matières se placent dans la
+% marge de gauche, hors de la colonne de texte : tous les titres partent du même bord.
+%
+% À personnaliser (avec \renewcommand dans main.tex, après \usepackage{integris-manuscrit}) :
+%   \JuryMembres   les autres membres du jury (examinateurs), entre le rapporteur et la direction
+%                  de thèse. Une ligne par membre : \MembreJury{Nom}{Rôle}. Par exemple :
+%                    \renewcommand{\JuryMembres}{%
+%                      \MembreJury{Pr Prénom NOM}{Examinateur}%
+%                      \MembreJury{Dr Prénom NOM}{Examinatrice}}
+%                  Vide (\renewcommand{\JuryMembres}{}) : aucune ligne de plus.
+%   Les rôles du président, du rapporteur et de la direction se changent avec \LabelPresident,
+%   \LabelRapporteur, \LabelCodirection (et \IntegrisLabelDirecteur, écrit dans main.tex).
+% Vous pouvez modifier ce fichier librement : il appartient à votre projet.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{integris-manuscrit}[2026/11/24 Integris LaTeX, modele Manuscrit]
+
+% ---------------------------------------------------------------- Polices
+% Le profil d'établissement peut imposer sa police (integris-profil.sty) : celle du modèle n'est
+% alors pas chargée. Sans profil, ces commandes gardent le comportement du modèle.
+\providecommand{\IntegrisSiPoliceDuModele}[1]{#1}
+\providecommand{\IntegrisJury}{\integris@fr{Jury}{Committee}~: \President{} (\integris@fr{président}{chair}) ·
+  \Rapporteur{} (\integris@fr{rapporteur}{reviewer}) · \Encadreur{} (\integris@fr{directeur}{supervisor})}
+\RequirePackage[T1]{fontenc}
+% Chiffres des tableaux : alignés et de chasse fixe (le texte garde les chiffres elzéviriens).
+\newcommand{\integris@chiffrestab}{}
+\newcommand{\integris@demigras}{\bfseries}
+\newcommand{\integris@leger}{\mdseries}
+\newcommand{\integris@chiffresalignes}{}
+\IntegrisSiPoliceDuModele{%
+  \RequirePackage[osf]{CrimsonPro}                 % Crimson Pro : une seule famille pour tout
+  \renewcommand{\sfdefault}{\rmdefault}
+  \RequirePackage[varqu,varl,scaled=0.92]{inconsolata}
+  \RequirePackage{amsmath}
+  \RequirePackage[cochineal,varbb]{newtxmath}     % Cochineal dérive de Crimson : maths assorties
+  \renewcommand{\integris@chiffrestab}{\fontfamily{CrimsonPro-TLF}\selectfont}
+  \renewcommand{\integris@demigras}{\fontseries{sb}\selectfont}
+  \renewcommand{\integris@leger}{\fontseries{l}\selectfont}
+  \renewcommand{\integris@chiffresalignes}{\fontfamily{CrimsonPro-LF}\selectfont}
+  % Crimson Pro n'a pas de petites capitales : \textsc (noms d'auteurs de biblatex en français)
+  % retombe sans avertissement sur le romain ou l'italique.
+  \@for\integris@f:={CrimsonPro-OsF,CrimsonPro-TOsF,CrimsonPro-LF,CrimsonPro-TLF}\do{%
+    \begingroup\fontencoding{T1}\fontfamily{\integris@f}\fontseries{m}\fontshape{n}\selectfont\endgroup
+    \@for\integris@s:={m,sb,b,bx}\do{%
+      \edef\integris@tmp{%
+        \noexpand\DeclareFontShape{T1}{\integris@f}{\integris@s}{sc}{<->ssub*\integris@f/\integris@s/n}{}%
+        \noexpand\DeclareFontShape{T1}{\integris@f}{\integris@s}{scit}{<->ssub*\integris@f/\integris@s/it}{}}%
+      \integris@tmp}}}
+\RequirePackage[letterspace=140]{microtype}
+\setlength{\emergencystretch}{1.5em}
+
+% ---------------------------------------------------------------- Page
+% Grande marge à gauche : elle reçoit les numéros de section et de page. Un profil
+% d'établissement peut imposer ses propres marges (2,5 cm) : la grille reste la même, les
+% numéros débordent simplement moins loin.
+\RequirePackage[a4paper,top=2.8cm,bottom=3cm,left=5.2cm,right=2.3cm,headheight=15pt,
+  headsep=0.9cm,footskip=1.3cm]{geometry}
+\RequirePackage{setspace}
+\setstretch{1.22}
+\setlength{\parindent}{1.4em}
+\setlength{\parskip}{0pt plus 1pt}
+\RequirePackage{xcolor}
+\RequirePackage{graphicx}
+\RequirePackage{tikz}
+\usetikzlibrary{calc,positioning,arrows.meta,babel}
+\RequirePackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\RequirePackage{amsmath}
+% newtxmath fournit déjà les symboles d'amssymb.
+\@ifpackageloaded{newtxmath}{}{\RequirePackage{amssymb}}
+\RequirePackage{booktabs,tabularx,array,colortbl}
+\RequirePackage{caption}
+\RequirePackage{enumitem}
+\RequirePackage{titlesec,titletoc}
+\RequirePackage{fancyhdr}
+\RequirePackage{etoolbox}
+
+% ---------------------------------------------------------------- Palettes
+% \IntegrisPalette : vertor (vert et or), nuit (bleu nuit), bordeaux, noiretblanc.
+% Style sobre : l'encre presque noire domine ; Primaire et PrimaireFonce pour les titres, Accent
+% pour les numéros et les libellés.
+\providecommand{\IntegrisPalette}{vertor}
+\def\integris@nuit{nuit}\def\integris@bordeaux{bordeaux}\def\integris@noiretblanc{noiretblanc}
+\ifx\IntegrisPalette\integris@nuit
+  \definecolor{Primaire}{HTML}{223A5E}\definecolor{PrimaireFonce}{HTML}{152540}
+  \definecolor{Accent}{HTML}{4A6FA0}\definecolor{AccentClair}{HTML}{E1E8F2}
+  \definecolor{Doux}{HTML}{F3F5F9}
+\else\ifx\IntegrisPalette\integris@bordeaux
+  \definecolor{Primaire}{HTML}{6A2131}\definecolor{PrimaireFonce}{HTML}{42141E}
+  \definecolor{Accent}{HTML}{A0522D}\definecolor{AccentClair}{HTML}{F3E6DE}
+  \definecolor{Doux}{HTML}{F8F3F1}
+\else\ifx\IntegrisPalette\integris@noiretblanc
+  \definecolor{Primaire}{HTML}{222222}\definecolor{PrimaireFonce}{HTML}{000000}
+  \definecolor{Accent}{HTML}{6A6A6A}\definecolor{AccentClair}{HTML}{E8E8E8}
+  \definecolor{Doux}{HTML}{F4F4F4}
+\else
+  \definecolor{Primaire}{HTML}{24513D}\definecolor{PrimaireFonce}{HTML}{15301F}
+  \definecolor{Accent}{HTML}{9B7426}\definecolor{AccentClair}{HTML}{F1E8D2}
+  \definecolor{Doux}{HTML}{F4F6F2}
+\fi\fi\fi
+\definecolor{Texte}{HTML}{1E1E1C}
+\definecolor{Gris}{HTML}{68686A}
+\definecolor{Filet}{HTML}{BDBDB8}
+\color{Texte}
+
+\RequirePackage[hidelinks]{hyperref}
+\def\frenchtablename{Tableau}
+
+% ---------------------------------------------------------------- Libellés
+\newcommand{\integris@fr}[2]{\iflanguage{english}{#2}{#1}}
+% Type de document et rôle du directeur : écrits par l'assistant dans main.tex.
+\providecommand{\IntegrisTypeDocument}{\integris@fr{Thèse de doctorat}{Doctoral thesis}}
+\providecommand{\IntegrisLabelDirecteur}{\integris@fr{Directeur de thèse}{Doctoral supervisor}}
+\newcommand{\LabelOrdre}{\integris@fr{N° d'ordre}{Order no.}}
+\newcommand{\LabelEcoleDoctorale}{\integris@fr{École doctorale}{Doctoral school}}
+\newcommand{\LabelLaboratoire}{\integris@fr{Laboratoire}{Laboratory}}
+\newcommand{\LabelSpecialite}{\integris@fr{Spécialité}{Speciality}}
+\newcommand{\LabelSoutenance}{\integris@fr{Soutenance}{Defence}}
+\newcommand{\LabelAuteur}{\integris@fr{Présentée par}{Presented by}}
+\newcommand{\LabelCodirection}{\integris@fr{Codirecteur de thèse}{Co-supervisor}}
+\newcommand{\LabelJury}{\integris@fr{Jury}{Committee}}
+\newcommand{\LabelPresident}{\integris@fr{Président}{Chair}}
+\newcommand{\LabelRapporteur}{\integris@fr{Rapporteur}{Reviewer}}
+\newcommand{\LabelAnnee}{\integris@fr{Année universitaire}{Academic year}}
+\newcommand{\nohyphens}{\hyphenpenalty=10000\exhyphenpenalty=10000\raggedright}
+\newcommand{\integris@sanscoupure}{\hyphenpenalty=10000 \exhyphenpenalty=10000 }
+% Petites capitales simulées (Crimson Pro n'en a pas) : capitales réduites et espacées.
+\newcommand{\integris@pc}[1]{{\fontsize{7.8}{10}\selectfont\textls[160]{\MakeUppercase{#1}}}}
+
+% ---------------------------------------------------------------- Jury
+% Une ligne du jury : nom, puis rôle en italique. Les membres de plus vont dans \JuryMembres.
+\newcommand{\MembreJury}[2]{%
+  \noindent\parbox[t]{6.6cm}{\leavevmode\raggedright\integris@sanscoupure#1}%
+  \hspace{0.4cm}\parbox[t]{5.6cm}{\leavevmode\raggedright\itshape\color{Gris}#2}\par
+  \vspace{2.5pt}}
+\providecommand{\JuryMembres}{%
+  \MembreJury{\integris@fr{Dr Prénom NOM}{Dr First LAST}}{\integris@fr{Examinateur}{Examiner}}}
+
+% ---------------------------------------------------------------- Emplacement du logo
+% Remplacez le contenu de \IntegrisLogo par \includegraphics[height=1.7cm]{logo.png}.
+\newcommand{\IntegrisLogo}{%
+  \begin{tikzpicture}
+    \node[anchor=center, draw=Filet, line width=0.5pt, dash pattern=on 1.5pt off 1.5pt,
+      minimum width=1.7cm, minimum height=1.7cm, align=center, text=Gris,
+      font=\fontsize{5.5}{7}\selectfont] {\integris@fr{LOGO DE}{INSTITUTION}\\
+      \integris@fr{L'ÉTABLISSEMENT}{LOGO}};
+  \end{tikzpicture}}
+
+% ---------------------------------------------------------------- Couverture
+% Grille de la couverture, depuis le bord gauche de la page : colonne des libellés de 1,6 à
+% 5,4 cm (alignés à droite), blanc de 0,6 cm, colonne de texte de 6 à 18,9 cm : avec les marges
+% de 2,5 cm d'un profil, c'est aussi la colonne des titres de chapitre (voir \integris@grille).
+% Chaque ligne met son libellé et sa valeur sur la même ligne de base ; un champ vide retire sa
+% ligne.
+\newlength{\integris@colg}\setlength{\integris@colg}{3.8cm}
+\newlength{\integris@goutte}\setlength{\integris@goutte}{0.6cm}
+\newlength{\integris@cold}\setlength{\integris@cold}{12.9cm}
+\newcommand{\integris@rang}[2]{% #1 libellé, #2 valeur
+  \par\noindent\parbox[t]{\integris@colg}{\leavevmode\raggedleft\color{Gris}\integris@pc{#1}}%
+  \hspace{\integris@goutte}%
+  \parbox[t]{\integris@cold}{\leavevmode\raggedright\integris@sanscoupure#2}\par}
+% « Présentée par » seulement dans la version finale quand le profil le prévoit
+% (\IntegrisVersionFinalefalse avant la soutenance : le nom seul).
+\newcommand{\integris@siversion}{\csname ifIntegrisVersionFinale\endcsname\LabelAuteur\fi}
+\newcommand{\integris@labelauteur}{%
+  \ifdefined\IntegrisVersionFinaletrue\integris@siversion\else\LabelAuteur\fi}
+\newsavebox{\integris@titrebox}
+\newcommand{\integris@titre}[1]{% #1 corps du titre
+  \parbox[t]{\integris@cold}{\leavevmode\integris@sanscoupure\raggedright
+    {#1\itshape\color{PrimaireFonce}\Titre\par}}}
+\newcommand{\IntegrisCouverture}{%
+  \begin{titlepage}
+  \singlespacing\frenchspacing
+  % Titre en 32 pt ; un titre long passe en 24 pt, puis en 19 pt.
+  \sbox{\integris@titrebox}{\integris@titre{\fontsize{32}{37}\selectfont}}%
+  \ifdim\dimexpr\ht\integris@titrebox+\dp\integris@titrebox\relax>4.4cm
+    \sbox{\integris@titrebox}{\integris@titre{\fontsize{24}{28.5}\selectfont}}\fi
+  \ifdim\dimexpr\ht\integris@titrebox+\dp\integris@titrebox\relax>4.6cm
+    \sbox{\integris@titrebox}{\integris@titre{\fontsize{19}{23}\selectfont}}\fi
+  \noindent\begin{tikzpicture}[remember picture, overlay]
+    \coordinate (O) at (current page.north west);
+    \coordinate (B) at (current page.south west);
+    % Établissement : logo dans la colonne des libellés, institution, école doctorale et
+    % laboratoire dans la colonne de texte ; le numéro d'ordre sous le logo.
+    \node[anchor=north east, inner sep=0pt] at ([xshift=5.4cm,yshift=-2.3cm]O) {\IntegrisLogo};
+    \node[anchor=north east, inner sep=0pt, text width=\integris@colg, align=right]
+      at ([xshift=5.4cm,yshift=-4.45cm]O)
+      {\ifx\NumeroOrdre\empty\else{\fontsize{9}{12}\selectfont\color{Gris}\LabelOrdre~: \NumeroOrdre\par}\fi};
+    \node[anchor=north west, inner sep=0pt, text width=\integris@cold, align=left,
+      execute at begin node=\integris@sanscoupure]
+      at ([xshift=6cm,yshift=-2.33cm]O)
+      {{\integris@demigras\fontsize{12}{15}\selectfont\color{PrimaireFonce}\Etablissement\par}%
+       \ifx\EcoleDoctorale\empty\else\vspace{5pt}{\fontsize{10.5}{13.5}\selectfont\EcoleDoctorale\par}\fi
+       \ifx\Laboratoire\empty\else\vspace{2pt}{\fontsize{10.5}{13.5}\selectfont\itshape\color{Gris}\Laboratoire\par}\fi};
+    % Titre : type de document en libellé, sur la ligne de base de la première ligne du titre
+    \node[anchor=north west, inner sep=0pt, text width=\dimexpr\integris@colg+\integris@goutte+\integris@cold\relax,
+      align=left] (T) at ([xshift=1.6cm,yshift=-10.2cm]O)
+      {\noindent\parbox[t]{\integris@colg}{\leavevmode\raggedleft\color{Accent}\integris@pc{\IntegrisTypeDocument}}%
+       \hspace{\integris@goutte}\usebox{\integris@titrebox}\par
+       \ifx\SousTitre\empty\else\vspace{12pt}%
+         \integris@rang{}{{\fontsize{14}{18.5}\selectfont\color{Texte}\SousTitre\par}}\fi
+       \vspace{26pt}%
+       \ifx\Filiere\empty\else\integris@rang{\LabelSpecialite}{{\fontsize{11.5}{15}\selectfont\Filiere}}\vspace{5pt}\fi
+       \ifx\LieuDate\empty\else\integris@rang{\LabelSoutenance}{{\fontsize{11.5}{15}\selectfont\LieuDate}}\fi};
+    % Candidat et direction de thèse
+    \node[anchor=north west, inner sep=0pt, text width=\dimexpr\integris@colg+\integris@goutte+\integris@cold\relax,
+      align=left] at ([yshift=-1.2cm]T.south west)
+      {\ifx\Auteur\empty\else
+         \integris@rang{\integris@labelauteur}{{\integris@demigras\fontsize{16}{20}\selectfont\color{PrimaireFonce}\Auteur}}%
+         \vspace{14pt}\fi
+       \ifx\Encadreur\empty\else
+         \integris@rang{\IntegrisLabelDirecteur}{{\fontsize{11.5}{15}\selectfont\Encadreur
+           \ifx\FonctionEncadreur\empty\else{\color{Gris}, \itshape\FonctionEncadreur}\fi}}\vspace{5pt}\fi
+       \ifx\CoEncadreur\empty\else
+         \integris@rang{\LabelCodirection}{{\fontsize{11.5}{15}\selectfont\CoEncadreur}}\fi};
+    % Jury et année, en bas de page
+    \node[anchor=south west, inner sep=0pt, text width=\dimexpr\integris@colg+\integris@goutte+\integris@cold\relax,
+      align=left] at ([xshift=1.6cm,yshift=2.2cm]B)
+      {\integris@rang{\LabelJury}{\fontsize{10.5}{13.5}\selectfont
+         \ifx\President\empty\else\MembreJury{\President}{\LabelPresident}\fi
+         \ifx\Rapporteur\empty\else\MembreJury{\Rapporteur}{\LabelRapporteur}\fi
+         \JuryMembres
+         \ifx\Encadreur\empty\else\MembreJury{\Encadreur}{\IntegrisLabelDirecteur}\fi
+         \ifx\CoEncadreur\empty\else\MembreJury{\CoEncadreur}{\LabelCodirection}\fi}%
+       \ifx\Annee\empty\else\vspace{16pt}%
+         \integris@rang{\LabelAnnee}{{\fontsize{10.5}{13.5}\selectfont\Annee}}\fi};
+  \end{tikzpicture}
+  \end{titlepage}}
+
+% ---------------------------------------------------------------- Titres
+% Grille du corps : une colonne de numéros (22 % de la largeur du texte) et la colonne des
+% titres. Les ouvertures de chapitre et la table des matières s'y alignent.
+\newlength{\integris@grille}
+\newlength{\integris@grilleb}
+\newlength{\integris@gouttiere}\setlength{\integris@gouttiere}{0.6cm}
+\AtBeginDocument{\setlength{\integris@grille}{0.22\textwidth}%
+  \setlength{\integris@grilleb}{\dimexpr\integris@grille+2.6em\relax}}
+% Ouverture de chapitre : le numéro en grand italique léger dans la colonne de gauche, sur la
+% ligne de base de la première ligne du titre, « Chapitre » en petites capitales dessous ; le
+% titre en italique dans la colonne de droite. Un chapitre non numéroté garde le même
+% emplacement de titre.
+\newcommand{\integris@chapitre}[2]{% #1 numéro (vide : non numéroté), #2 titre
+  \parbox[t]{\dimexpr\integris@grille-\integris@gouttiere}{\leavevmode\raggedleft
+    \ifx\relax#1\relax\strut\else
+      {\integris@chiffresalignes\integris@leger\itshape\fontsize{60}{52}\selectfont\color{Accent}#1}\par\vspace{7pt}%
+      {\color{Gris}\integris@pc{\chaptertitlename}}\fi}%
+  \hspace{\integris@gouttiere}%
+  \parbox[t]{\dimexpr\linewidth-\integris@grille}{\leavevmode\nohyphens
+    {\itshape\fontsize{28}{33}\selectfont\color{PrimaireFonce}#2\par}}}
+\titleformat{\chapter}[block]
+  {\normalfont\singlespacing}{}{0pt}{\integris@chapitre{\thechapter}}
+\titleformat{name=\chapter,numberless}[block]
+  {\normalfont\singlespacing}{}{0pt}{\integris@chapitre{}}
+\titlespacing*{\chapter}{0pt}{70pt}{48pt}
+% Sections : numéro dans la marge de gauche, titre sur le bord du texte.
+\newcommand{\integris@marge}[1]{\llap{#1\hspace{1em}}}
+\titleformat{\section}
+  {\normalfont\integris@demigras\fontsize{14.5}{18.5}\selectfont\color{PrimaireFonce}\nohyphens}
+  {\integris@marge{\mdseries\color{Accent}\thesection}}{0pt}{}
+\titleformat{\subsection}
+  {\normalfont\itshape\fontsize{12.5}{16}\selectfont\color{Texte}\nohyphens}
+  {\integris@marge{\upshape\color{Gris}\thesubsection}}{0pt}{}
+\titleformat{\subsubsection}[runin]
+  {\normalfont\color{Texte}}
+  {}{0pt}{\integris@pc}[.\enspace]
+\titlespacing*{\section}{0pt}{24pt}{8pt}
+\titlespacing*{\subsection}{0pt}{16pt}{4pt}
+\titlespacing*{\subsubsection}{0pt}{10pt}{0pt}
+
+% Table des matières sur la grille : numéros alignés à droite dans la colonne de gauche,
+% titres alignés sur la colonne des titres de chapitre, numéros de page sans points de conduite.
+\newcommand{\integris@tdmnum}[1]{%
+  \hspace*{-\integris@grille}\makebox[\dimexpr\integris@grille-\integris@gouttiere][r]{#1}%
+  \hspace*{\integris@gouttiere}}
+\titlecontents{chapter}[\integris@grille]
+  {\addvspace{9pt}\itshape\fontsize{12.5}{15.5}\selectfont\color{PrimaireFonce}}
+  {\integris@tdmnum{\upshape\color{Accent}\thecontentslabel}}
+  {}
+  {\hfill{\upshape\normalsize\color{Gris}\contentspage}}
+\titlecontents{section}[\integris@grille]
+  {\addvspace{1pt}}
+  {\integris@tdmnum{\small\color{Gris}\thecontentslabel}}{}
+  {\hfill{\small\color{Gris}\contentspage}}
+\titlecontents{subsection}[\integris@grilleb]
+  {\small\color{Gris}}
+  {\hspace*{-2.6em}\makebox[2.6em][l]{\thecontentslabel}}{}
+  {\hfill\contentspage}
+\titlecontents{figure}[\integris@grille]
+  {\addvspace{1.5pt}}
+  {\integris@tdmnum{\small\color{Gris}\thecontentslabel}}{}
+  {\hfill{\small\color{Gris}\contentspage}}
+\titlecontents{table}[\integris@grille]
+  {\addvspace{1.5pt}}
+  {\integris@tdmnum{\small\color{Gris}\thecontentslabel}}{}
+  {\hfill{\small\color{Gris}\contentspage}}
+
+% ---------------------------------------------------------------- En-têtes et pieds de page
+% En-tête : numéro de page dans la marge de gauche, puis le titre du chapitre en italique. Les
+% pages d'ouverture portent leur numéro au même endroit, en pied. Aucun filet.
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0pt}
+\renewcommand{\chaptermark}[1]{\markboth{#1}{}}
+\newcommand{\integris@folio}{\integris@marge{{\small\color{Accent}\thepage}}}
+\fancyhead[L]{\integris@folio{\small\itshape\color{Gris}\nouppercase{\leftmark}}}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[L]{\integris@folio}}
+
+% ---------------------------------------------------------------- Tableaux, figures, listes
+\captionsetup{font={small}, labelfont={it,color=Accent}, textfont={color=Texte}, labelsep=quad,
+  justification=centering}
+\setlength{\heavyrulewidth}{0.6pt}
+\setlength{\lightrulewidth}{0.3pt}
+\setlength{\cmidrulewidth}{0.3pt}
+% Tableaux flottants en petit corps, chiffres alignés.
+\AtBeginEnvironment{table}{\small}
+\setlength{\@fptop}{0pt}
+\AtBeginEnvironment{tabular}{\renewcommand{\arraystretch}{1.28}\integris@chiffrestab}
+\AtBeginEnvironment{tabularx}{\renewcommand{\arraystretch}{1.28}\small\integris@chiffrestab}
+\setlist{itemsep=1pt, topsep=3pt, parsep=0pt}
+\setlist[itemize]{label={\color{Gris}\textendash}}
+\setlist[enumerate]{label={\itshape\color{Accent}\arabic*.}}
+\pgfplotsset{integris/.style={width=\linewidth, height=6cm, axis lines=left,
+  axis line style={Gris!80}, tick style={Gris!80}, tick label style={font=\scriptsize},
+  label style={font=\small}, /pgf/number format/assume math mode=true,
+  legend cell align=left, legend style={font=\scriptsize, draw=none, fill=none},
+  ymajorgrids, grid style={Gris!15}, every axis plot/.append style={line width=1pt}}}

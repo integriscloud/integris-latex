@@ -1,0 +1,275 @@
+% integris-officielle.sty — mise en page du modèle « Officielle » (page de garde, style
+% institutionnel) : format administratif courant en Afrique de l'Ouest. Ministère et
+% établissement à gauche, pays et devise à droite, sceau de l'établissement sur un double filet,
+% titre dans un cartouche à pans coupés posé sur une rosace guillochée, bandes guillochées en
+% haut et en bas de page.
+% Vous pouvez modifier ce fichier librement : il appartient à votre projet.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{integris-officielle}[2026/11/23 Integris LaTeX, modele Officielle]
+
+% ---------------------------------------------------------------- Polices
+% Le profil d'établissement peut imposer sa police (integris-profil.sty) : celle du modèle n'est
+% alors pas chargée. Sans profil, ces commandes gardent le comportement du modèle.
+\providecommand{\IntegrisSiPoliceDuModele}[1]{#1}
+\providecommand{\IntegrisJury}{\integris@fr{Jury}{Committee}~: \President{} (\integris@fr{président}{chair}) ·
+  \Rapporteur{} (\integris@fr{rapporteur}{examiner}) · \Encadreur{} (\integris@fr{directeur}{supervisor})}
+\RequirePackage[T1]{fontenc}
+\IntegrisSiPoliceDuModele{%
+  \RequirePackage{libertinus}          % Libertinus Serif, Sans et Mono
+  \RequirePackage{libertinust1math}}   % mathématiques assorties
+\RequirePackage[letterspace=120]{microtype}
+
+% ---------------------------------------------------------------- Page
+% Une page de garde seule : marges sobres pour le texte que vous ajouteriez ensuite.
+\RequirePackage[a4paper,top=2.5cm,bottom=2.5cm,left=2.5cm,right=2.5cm]{geometry}
+\RequirePackage{setspace}
+\setstretch{1.25}
+\RequirePackage{xcolor}
+\RequirePackage{graphicx}
+\RequirePackage{tikz}
+\usetikzlibrary{calc,babel}
+\RequirePackage{amsmath,amssymb}
+\RequirePackage{booktabs,tabularx,array,colortbl}
+\RequirePackage{caption}
+\RequirePackage{enumitem}
+\RequirePackage{titlesec}
+\RequirePackage{fancyhdr}
+\RequirePackage{etoolbox}
+
+% ---------------------------------------------------------------- Palettes
+% \IntegrisPalette : vertor (vert et or), nuit (bleu nuit), bordeaux, noiretblanc.
+\providecommand{\IntegrisPalette}{vertor}
+\def\integris@nuit{nuit}\def\integris@bordeaux{bordeaux}\def\integris@noiretblanc{noiretblanc}
+\ifx\IntegrisPalette\integris@nuit
+  \definecolor{Primaire}{HTML}{1E3354}\definecolor{PrimaireFonce}{HTML}{101D33}
+  \definecolor{Accent}{HTML}{A8813A}\definecolor{AccentClair}{HTML}{EFE6D2}
+  \definecolor{Doux}{HTML}{E9EEF5}
+\else\ifx\IntegrisPalette\integris@bordeaux
+  \definecolor{Primaire}{HTML}{6C1E31}\definecolor{PrimaireFonce}{HTML}{3F0F1B}
+  \definecolor{Accent}{HTML}{A8813A}\definecolor{AccentClair}{HTML}{F2E8D6}
+  \definecolor{Doux}{HTML}{F5ECEE}
+\else\ifx\IntegrisPalette\integris@noiretblanc
+  \definecolor{Primaire}{HTML}{1C1C1C}\definecolor{PrimaireFonce}{HTML}{000000}
+  \definecolor{Accent}{HTML}{6A6A6A}\definecolor{AccentClair}{HTML}{E2E2E2}
+  \definecolor{Doux}{HTML}{EFEFEF}
+\else
+  \definecolor{Primaire}{HTML}{17483A}\definecolor{PrimaireFonce}{HTML}{0C2B22}
+  \definecolor{Accent}{HTML}{AA8231}\definecolor{AccentClair}{HTML}{F0E5CA}
+  \definecolor{Doux}{HTML}{E8F0EC}
+\fi\fi\fi
+\definecolor{Texte}{HTML}{1E1F1D}
+\definecolor{Gris}{HTML}{5D5C58}
+\color{Texte}
+
+% ---------------------------------------------------------------- Liens
+\RequirePackage[hidelinks]{hyperref}
+% En français, « Tableau » plutôt que « Table ».
+\def\frenchtablename{Tableau}
+
+% ---------------------------------------------------------------- Libellés (français ou anglais)
+\newcommand{\integris@fr}[2]{\iflanguage{english}{#2}{#1}}
+% Nature du document : écrite par l'assistant dans main.tex ; à défaut, un mémoire.
+\providecommand{\IntegrisTypeDocument}{\integris@fr{Mémoire de fin de cycle}{Thesis}}
+\newcommand{\LabelFiliere}{\integris@fr{Filière}{Programme}}
+\newcommand{\LabelTheme}{\integris@fr{Thème}{Topic}}
+\newcommand{\LabelPresente}{\integris@fr{Présenté par}{Presented by}}
+\newcommand{\LabelDirection}{\integris@fr{Sous la direction de}{Under the supervision of}}
+\newcommand{\LabelAnnee}{\integris@fr{Année académique}{Academic year}}
+% Ligne facultative sous le ministère (« Secrétariat général », « Cabinet »…) : écrivez-la ici.
+\providecommand{\SecretariatGeneral}{}
+
+% Titres jamais coupés en fin de ligne.
+\newcommand{\integris@sanscoupure}{\hyphenpenalty=10000 \exhyphenpenalty=10000 }
+% Tailles fixes : la couverture reste identique en 12 pt et en 14 pt (profils).
+\newcommand{\integris@taille}[2]{\fontsize{#1}{#2}\selectfont}
+% Séparateur administratif : trois étoiles entre deux filets tiretés (sans TikZ : un dessin
+% imbriqué dans la couverture coûterait une passe de plus).
+\newcommand{\integris@etoile}{\raisebox{0.15ex}{$\scriptscriptstyle\bigstar$}}
+\newcommand{\integris@etoiles}{\integris@etoile\hspace{2.2pt}\integris@etoile\hspace{2.2pt}\integris@etoile}
+\newcommand{\integris@tirets}{\raisebox{0.62ex}{\hbox to 0.9cm{\xleaders\hbox to 3.4pt{\hss\rule{2pt}{0.45pt}\hss}\hfill}}}
+\newcommand{\integris@separateur}{\par\vspace{3pt}{\color{Accent}\integris@tirets\hspace{4pt}%
+  \integris@etoiles\hspace{4pt}\integris@tirets}\par\vspace{3pt}}
+
+% ---------------------------------------------------------------- Emplacement du logo
+% Remplacez le contenu de \IntegrisLogo par \includegraphics[height=2.4cm]{logo.png} après avoir
+% ajouté le logo de votre établissement au projet.
+\newcommand{\IntegrisLogo}{%
+  \begin{tikzpicture}
+    % anchor=center : la couverture place ce dessin dans un nœud.
+    \node[anchor=center, circle, draw=Primaire!65, line width=0.55pt, dash pattern=on 2.2pt off 1.8pt,
+      minimum size=2.9cm, fill=white] (l) {};
+    \draw[Accent, line width=0.35pt] (l.center) circle (1.29cm);
+    \node[anchor=center, text=Gris, align=flush center, font=\integris@taille{8.5}{10}\scshape]
+      at (l.center) {\integris@fr{logo de}{institution}\\\integris@fr{l'établissement}{logo}};
+  \end{tikzpicture}}
+
+% ---------------------------------------------------------------- Dessins guillochés
+% Calculés une fois par couverture (boîtes) : bande ondulée du haut et du bas, rosace derrière le titre.
+% Onde : #1 couleur, #2 départ (cm), #3 quart de période (cm), #4 amplitude (cm), #5 périodes - 1.
+\newcommand{\integris@onde}[5]{%
+  \draw[#1, line width=0.3pt] (#2,0) \foreach \integris@i in {0,...,#5}{%
+    sin ++(#3,#4) cos ++(#3,-#4) sin ++(#3,-#4) cos ++(#3,#4)};}
+\newsavebox{\integris@bande}
+\newsavebox{\integris@rosace}
+\newsavebox{\integris@logobox}
+\newcommand{\integris@dessins}{%
+  \sbox{\integris@logobox}{\IntegrisLogo}%
+  \global\sbox{\integris@bande}{\begin{tikzpicture}
+    % Six sinusoïdes déphasées entre deux filets : motif des documents officiels. Chaque onde
+    % est faite de quarts de sinusoïde (opérations sin et cos de TikZ) : aucun calcul de points.
+    \foreach \integris@k in {0,...,5}{%
+      \integris@onde{Primaire!28}{-\integris@k*0.4375}{1.3125}{0.2}{4}}
+    \foreach \integris@k in {0,1,2}{%
+      \integris@onde{Accent!70}{-0.1094-\integris@k*0.4375}{0.65625}{0.11}{8}}
+    \draw[Primaire, line width=0.6pt] (0,0.32) -- (21,0.32);
+    \draw[Primaire, line width=0.6pt] (0,-0.32) -- (21,-0.32);
+    \pgfresetboundingbox\path (0,-0.32) rectangle (21,0.32);
+  \end{tikzpicture}}%
+  \global\sbox{\integris@rosace}{\begin{tikzpicture}
+    % Rosace : ellipses tournées autour du centre, dans des teintes pleines très claires.
+    \foreach \integris@a in {0,7.5,...,172.5}{%
+      \draw[Primaire!10, line width=0.3pt, rotate=\integris@a] (0,0) ellipse (3.5cm and 1.2cm);}
+    \foreach \integris@a in {3.75,11.25,...,176.25}{%
+      \draw[Accent!15, line width=0.3pt, rotate=\integris@a] (0,0) ellipse (2.2cm and 0.7cm);}
+    \draw[Primaire!10, line width=0.3pt] (0,0) circle (3.5cm);
+  \end{tikzpicture}}}
+
+% ---------------------------------------------------------------- Couverture
+% Taille du titre : la plus grande qui fait tenir le titre et le sous-titre dans le cartouche
+% (trois lignes à 25 pt, puis 21, 18 et 16 pt pour un titre plus long).
+\newsavebox{\integris@titrebox}
+\newcommand{\integris@essai}[4]{% #1, #2 titre ; #3, #4 sous-titre
+  \sbox{\integris@titrebox}{\parbox{13.6cm}{\centering\integris@sanscoupure
+    {\integris@taille{#1}{#2}\bfseries\color{Primaire}\Titre\par}%
+    \ifx\SousTitre\empty\else\vspace{8pt}
+      {\integris@taille{#3}{#4}\itshape\color{Gris}\SousTitre\par}\fi}}}
+\newcommand{\integris@haut}{\dimexpr\ht\integris@titrebox+\dp\integris@titrebox\relax}
+\newcommand{\integris@titrecouverture}{%
+  \integris@essai{25}{30}{13}{16}%
+  \ifdim\integris@haut>4.2cm \integris@essai{21}{25.5}{12.5}{15}%
+    \ifdim\integris@haut>4.3cm \integris@essai{18}{22}{12}{14.5}%
+      \ifdim\integris@haut>4.4cm \integris@essai{16}{19.5}{11}{13.5}\fi\fi\fi
+  \usebox{\integris@titrebox}}
+
+% Ligne de formulaire : libellé, points de conduite, nom. Un nom trop long passe à la ligne
+% suivante, aligné à droite.
+\newsavebox{\integris@libbox}
+\newsavebox{\integris@nombox}
+\newcommand{\integris@ligne}[2]{%
+  \sbox{\integris@libbox}{\textsc{\color{Gris}#1}}%
+  \sbox{\integris@nombox}{\textbf{\color{PrimaireFonce}#2}}%
+  \ifdim\dimexpr\wd\integris@libbox+\wd\integris@nombox+1.5cm\relax>\linewidth
+    \noindent\usebox{\integris@libbox}\enspace{\color{Accent}\dotfill}\par
+    {\raggedleft\integris@sanscoupure\textbf{\color{PrimaireFonce}#2}\par}%
+  \else
+    \noindent\usebox{\integris@libbox}\enspace{\color{Accent}\dotfill}\enspace\usebox{\integris@nombox}\par
+  \fi}
+
+% Cartouche à pans coupés : double filet fin, coins biseautés de 0,45 cm.
+\newcommand{\integris@pans}[3]{% #1 nœud, #2 retrait, #3 style
+  \draw[#3] ([shift={(#2+0.45cm,-#2)}]#1.north west) -- ([shift={(-#2-0.45cm,-#2)}]#1.north east)
+    -- ([shift={(-#2,-#2-0.45cm)}]#1.north east) -- ([shift={(-#2,#2+0.45cm)}]#1.south east)
+    -- ([shift={(-#2-0.45cm,#2)}]#1.south east) -- ([shift={(#2+0.45cm,#2)}]#1.south west)
+    -- ([shift={(#2,#2+0.45cm)}]#1.south west) -- ([shift={(#2,-#2-0.45cm)}]#1.north west) -- cycle;}
+
+% Tout est placé en coordonnées absolues : la couverture ne dépend pas des marges.
+\newcommand{\IntegrisCouverture}{%
+  \begin{titlepage}
+  \thispagestyle{empty}
+  % Interligne simple : le profil peut imposer 1,5 au document, pas à la couverture.
+  \setstretch{1}%
+  \integris@dessins
+  \noindent\begin{tikzpicture}[remember picture, overlay]
+    \coordinate (N) at (current page.north);
+    \coordinate (NO) at (current page.north west);
+    \coordinate (NE) at (current page.north east);
+    \coordinate (S) at (current page.south);
+    \coordinate (SO) at (current page.south west);
+    % Bandes guillochées du haut et du bas
+    \node[anchor=north west, inner sep=0pt, outer sep=0pt] at ([yshift=-0.55cm]NO) {\usebox{\integris@bande}};
+    \node[anchor=south west, inner sep=0pt, outer sep=0pt] at ([yshift=0.55cm]SO) {\usebox{\integris@bande}};
+    % En-tête officiel. À gauche : ministère, secrétariat, établissement, école.
+    \node[anchor=north, text width=9cm, align=flush center, inner sep=0pt,
+      execute at begin node=\integris@sanscoupure] (gauche)
+      at ([xshift=6.6cm,yshift=-2.25cm]NO)
+      {\ifx\Ministere\empty\else
+         {\integris@taille{10}{12.4}\bfseries\color{PrimaireFonce}\MakeUppercase{\Ministere}\par}\fi
+       \ifx\SecretariatGeneral\empty\else
+         \ifx\Ministere\empty\else\integris@separateur\fi
+         {\integris@taille{8.5}{10.5}\scshape\color{Texte}\SecretariatGeneral\par}\fi
+       \ifx\Etablissement\empty\else
+         \ifx\Ministere\empty\ifx\SecretariatGeneral\empty\else\integris@separateur\fi\else\integris@separateur\fi
+         {\integris@taille{10}{12.4}\bfseries\color{Primaire}\MakeUppercase{\Etablissement}\par}\fi
+       \ifx\Ecole\empty\else
+         \ifx\Ministere\empty\ifx\SecretariatGeneral\empty\ifx\Etablissement\empty\else
+           \integris@separateur\fi\else\integris@separateur\fi\else\integris@separateur\fi
+         {\integris@taille{10.5}{12.6}\scshape\color{Texte}\Ecole\par}\fi};
+    % À droite : pays et devise.
+    \node[anchor=north, text width=5.6cm, align=flush center, inner sep=0pt,
+      execute at begin node=\integris@sanscoupure] (droite)
+      at ([xshift=-4.1cm,yshift=-2.25cm]NE)
+      {\ifx\Pays\empty\else
+         {\integris@taille{12}{14.5}\bfseries\color{Primaire}\textls[110]{\MakeUppercase{\Pays}}\par}\fi
+       \ifx\Devise\empty\else
+         \vspace{3pt}{\integris@taille{10}{12.4}\itshape\color{Gris}\Devise\par}\fi
+       \ifx\Pays\empty\ifx\Devise\empty\else\integris@separateur\fi\else\integris@separateur\fi};
+    % Filet vertical entre les deux blocs, jusqu'au bas du plus long. Un en-tête très long
+    % abaisse le sceau, puis la nature du document et le cartouche.
+    \path let \p1=(gauche.south), \p2=(droite.south), \p4=(N) in
+      coordinate (basentete) at (\x4, {min(\y1,\y2)})
+      coordinate (sceau) at (\x4, {min(min(\y1,\y2)-1.75cm, \y4-7.85cm)});
+    \coordinate (filet) at ([xshift=12.85cm,yshift=-2.3cm]NO);
+    \draw[Accent!80, line width=0.4pt] (filet) -- ([yshift=0.15cm]basentete -| filet);
+    % Sceau : emplacement du logo sur un double filet, entre l'en-tête et la nature du document
+    \draw[Primaire, line width=0.7pt] ([xshift=2cm,yshift=0.05cm]sceau -| NO) -- ([xshift=-1.6cm,yshift=0.05cm]sceau);
+    \draw[Accent, line width=0.35pt] ([xshift=2cm,yshift=-0.06cm]sceau -| NO) -- ([xshift=-1.6cm,yshift=-0.06cm]sceau);
+    \draw[Primaire, line width=0.7pt] ([xshift=-2cm,yshift=0.05cm]sceau -| NE) -- ([xshift=1.6cm,yshift=0.05cm]sceau);
+    \draw[Accent, line width=0.35pt] ([xshift=-2cm,yshift=-0.06cm]sceau -| NE) -- ([xshift=1.6cm,yshift=-0.06cm]sceau);
+    \node[inner sep=0pt] at (sceau) {\usebox{\integris@logobox}};
+    \path let \p1=(sceau), \p4=(N) in coordinate (hautnature) at (\x4, {min(\y1-2.2cm, \y4-10.05cm)});
+    % Nature du document et filière
+    \node[anchor=north, text width=16cm, align=flush center, inner sep=0pt,
+      execute at begin node=\integris@sanscoupure] (nature) at (hautnature)
+      {{\integris@taille{15}{18}\bfseries\color{Primaire}\textls[160]{\MakeUppercase{\IntegrisTypeDocument}}\par}
+       \ifx\Filiere\empty\else\vspace{6pt}
+         {\integris@taille{12}{14.5}\color{Texte}\textsc{\LabelFiliere}\integris@fr{~:}{:} \textit{\Filiere}\par}\fi};
+    % Rosace guillochée et cartouche du titre
+    \path let \p1=(nature.south), \p4=(N) in coordinate (centre) at (\x4, {min(\y1-3.65cm, \y4-15.05cm)});
+    \node[inner sep=0pt] at (centre) {\usebox{\integris@rosace}};
+    \node[anchor=center, inner sep=0pt, minimum width=15.8cm, minimum height=6.1cm] (cartouche) at (centre) {};
+    \integris@pans{cartouche}{0pt}{Primaire, line width=1pt}
+    \integris@pans{cartouche}{3.5pt}{Accent, line width=0.4pt}
+    \node[anchor=center, inner sep=0pt, text width=13.6cm, align=flush center] at (centre)
+      {\integris@titrecouverture};
+    \node[fill=white, inner xsep=9pt, inner ysep=3pt, text=Accent!85!black,
+      font=\integris@taille{9}{11}\bfseries] at (cartouche.north)
+      {\integris@etoiles\hspace{6pt}\textls[260]{\MakeUppercase{\LabelTheme}}\hspace{6pt}\integris@etoiles};
+    % Pied : année académique entre deux filets
+    \node[anchor=center, inner sep=0pt, inner xsep=12pt, font=\integris@taille{11.5}{13.5}, text=Primaire]
+      (annee) at ([yshift=2.45cm]S)
+      {\ifx\Annee\empty\color{Accent}\integris@etoiles
+       \else\textls[140]{\MakeUppercase{\LabelAnnee}}\enspace\textbf{\Annee}\fi};
+    \draw[Primaire, line width=0.5pt] ([xshift=2cm]annee.west -| SO) -- (annee.west);
+    \draw[Primaire, line width=0.5pt] (annee.east) -- ([xshift=-2cm]annee.east -| current page.south east);
+    % Auteur et direction : lignes de formulaire administratif avec points de conduite, à
+    % mi-chemin entre le cartouche et le pied.
+    \node[anchor=center, text width=13.4cm, inner sep=0pt]
+      at ($(cartouche.south)!0.48!(annee.north)$)
+      {\integris@taille{13}{16}%
+       \ifx\Auteur\empty\else\integris@ligne{\LabelPresente}{\Auteur}\fi
+       \ifx\Encadreur\empty\else\ifx\Auteur\empty\else\vspace{12pt}\fi
+         \integris@ligne{\LabelDirection}{\Encadreur}\fi};
+  \end{tikzpicture}
+  \end{titlepage}}
+
+% ---------------------------------------------------------------- Texte ajouté ensuite
+% Réglages sobres si vous complétez le document après la page de garde.
+\titleformat{\section}
+  {\normalfont\Large\bfseries\color{Primaire}\integris@sanscoupure\raggedright}
+  {\thesection}{0.7em}{}
+\titleformat{\subsection}
+  {\normalfont\large\bfseries\color{Texte}\integris@sanscoupure\raggedright}
+  {\thesubsection}{0.7em}{}
+\pagestyle{plain}
+\captionsetup{font=small, labelfont={bf,color=Primaire}, labelsep=period}
+\setlist[itemize]{label={\color{Accent}$\star$}, itemsep=2pt, topsep=4pt}

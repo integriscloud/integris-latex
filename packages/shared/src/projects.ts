@@ -1,3 +1,4 @@
+import { TEMPLATE_LANGUAGES, templateFieldValuesSchema } from './templates.js';
 import { z } from 'zod';
 import { PLAN_CODES } from './plans.js';
 import { ALLOWED_PROJECT_EXTENSIONS, allowedExtensionOf, extensionOf } from './storage.js';
@@ -260,7 +261,16 @@ export function projectRights(
 const name = z.string().trim().min(1).max(120);
 const id = z.string().min(1).max(64);
 
-export const createProjectSchema = z.object({ name, templateId: id.optional() });
+/**
+ * New project: empty, or from a template with the start wizard's language and field values
+ * (docs/spec.md, "Lot Perfectionnement V1").
+ */
+export const createProjectSchema = z.object({
+  name,
+  templateId: id.optional(),
+  language: z.enum(TEMPLATE_LANGUAGES).optional(),
+  fields: templateFieldValuesSchema.optional(),
+});
 export type CreateProjectRequest = z.infer<typeof createProjectSchema>;
 
 export const duplicateProjectSchema = z.object({ name });
@@ -400,16 +410,3 @@ export const archiveGrantSchema = z.object({
 });
 export type ArchiveGrant = z.infer<typeof archiveGrantSchema>;
 export const archiveQuerySchema = z.object({ t: z.string().min(1).max(128) });
-
-export const templateSummarySchema = z.object({
-  id,
-  name: z.string(),
-  description: z.string().nullable(),
-  category: z.string(),
-  scope: z.enum(['PUBLIC', 'ORGANIZATION']),
-  /** Organization of an official template. */
-  organizationName: z.string().nullable(),
-});
-export type TemplateSummary = z.infer<typeof templateSummarySchema>;
-
-export const templateListSchema = z.array(templateSummarySchema);

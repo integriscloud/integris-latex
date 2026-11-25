@@ -1,0 +1,238 @@
+% integris-lettrine.sty — mise en page du modèle « Lettrine » (page de garde seule, style classique).
+% Composition centrée sur page blanche : établissement en petites capitales, ornement à rinceaux
+% dessiné en TikZ, titre entre deux doubles filets, ouvert par une grande lettrine dans la couleur
+% d'accent (le reste du premier mot en petites capitales), auteur et direction en bas de page.
+% Vous pouvez modifier ce fichier librement : il appartient à votre projet.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{integris-lettrine}[2026/11/23 Integris LaTeX, modele Lettrine]
+
+% ---------------------------------------------------------------- Polices
+% Le profil d'établissement peut imposer sa police (integris-profil.sty) : celle du modèle n'est
+% alors pas chargée. Sans profil, ces commandes gardent le comportement du modèle.
+\providecommand{\IntegrisSiPoliceDuModele}[1]{#1}
+\providecommand{\IntegrisJury}{\integris@fr{Jury}{Committee}~: \President{} (\integris@fr{président}{chair}) ·
+  \Rapporteur{} (\integris@fr{rapporteur}{examiner}) · \Encadreur{} (\integris@fr{directeur}{supervisor})}
+\RequirePackage[T1]{fontenc}
+\IntegrisSiPoliceDuModele{%
+  % amssymb avant newtxmath, qui redéfinit \Bbbk.
+  \RequirePackage{amsmath,amssymb}\let\Bbbk\relax
+  \RequirePackage[lining]{ebgaramond}               % texte : EB Garamond
+  \RequirePackage[ebgaramond]{newtxmath}            % mathématiques assorties
+}
+\RequirePackage[letterspace=120]{microtype}
+\RequirePackage{lettrine}
+
+% ---------------------------------------------------------------- Page
+% Une page de garde seule : marges sobres pour le texte qu'on ajouterait ensuite.
+\RequirePackage[a4paper,top=3cm,bottom=3cm,left=3cm,right=2.6cm]{geometry}
+\RequirePackage{setspace}
+\setstretch{1.15}
+\RequirePackage{xcolor}
+\RequirePackage{graphicx}
+\RequirePackage{tikz}
+\usetikzlibrary{calc,positioning,arrows.meta,babel}
+\RequirePackage{amsmath,amssymb}
+\RequirePackage{booktabs,tabularx,array}
+% Paquets dont le moteur de profils règle les options (légendes, titres, en-têtes).
+\RequirePackage{caption}
+\RequirePackage{enumitem}
+\RequirePackage{titlesec,titletoc}
+\RequirePackage{fancyhdr}
+\RequirePackage{etoolbox}
+
+% ---------------------------------------------------------------- Palettes
+% \IntegrisPalette : vertor (vert et or), nuit (bleu nuit), bordeaux, noiretblanc.
+% Accent colore la lettrine et l'ornement ; Primaire, les filets et le titre.
+\providecommand{\IntegrisPalette}{vertor}
+\def\integris@nuit{nuit}\def\integris@bordeaux{bordeaux}\def\integris@noiretblanc{noiretblanc}
+\ifx\IntegrisPalette\integris@nuit
+  \definecolor{Primaire}{HTML}{1A2948}\definecolor{PrimaireFonce}{HTML}{0D172B}
+  \definecolor{Accent}{HTML}{9A6F22}\definecolor{AccentClair}{HTML}{EADDBE}
+  \definecolor{Doux}{HTML}{F4F2EC}
+\else\ifx\IntegrisPalette\integris@bordeaux
+  \definecolor{Primaire}{HTML}{6B1B2B}\definecolor{PrimaireFonce}{HTML}{410D18}
+  \definecolor{Accent}{HTML}{A0732E}\definecolor{AccentClair}{HTML}{EFDFC4}
+  \definecolor{Doux}{HTML}{FAF3EC}
+\else\ifx\IntegrisPalette\integris@noiretblanc
+  \definecolor{Primaire}{HTML}{1A1A1A}\definecolor{PrimaireFonce}{HTML}{000000}
+  \definecolor{Accent}{HTML}{555555}\definecolor{AccentClair}{HTML}{DADADA}
+  \definecolor{Doux}{HTML}{F5F5F5}
+\else
+  \definecolor{Primaire}{HTML}{1C4733}\definecolor{PrimaireFonce}{HTML}{102C1F}
+  \definecolor{Accent}{HTML}{9C7221}\definecolor{AccentClair}{HTML}{EDE0BE}
+  \definecolor{Doux}{HTML}{F7F4EA}
+\fi\fi\fi
+\definecolor{Texte}{HTML}{211D18}
+\definecolor{Gris}{HTML}{5C564D}
+\color{Texte}
+
+\RequirePackage[hidelinks]{hyperref}
+% Réglages par défaut pour le texte qu'on ajouterait après la page de garde.
+\captionsetup{font=small, labelfont={color=Primaire}, labelsep=period}
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyfoot[C]{\small\color{Gris}\thepage}
+\fancypagestyle{plain}{\fancyhf{}\renewcommand{\headrulewidth}{0pt}\fancyfoot[C]{\small\color{Gris}\thepage}}
+% En français, « Tableau » plutôt que « Table ».
+\def\frenchtablename{Tableau}
+
+% ---------------------------------------------------------------- Libellés (français ou anglais)
+\newcommand{\integris@fr}[2]{\iflanguage{english}{#2}{#1}}
+% Type de document : défini par main.tex (assistant) ; valeur de secours sinon.
+\providecommand{\IntegrisTypeDocument}{\integris@fr{Mémoire de fin de cycle}{Thesis}}
+\newcommand{\LabelPresente}{\integris@fr{présenté par}{presented by}}
+\newcommand{\LabelDirection}{\integris@fr{sous la direction de}{under the supervision of}}
+\newcommand{\LabelAnnee}{\integris@fr{Année universitaire}{Academic year}}
+\newcommand{\nohyphens}{\hyphenpenalty=10000\exhyphenpenalty=10000}
+
+% ---------------------------------------------------------------- Ornements (TikZ)
+% Rinceau : une volute qui s'enroule vers l'extérieur, une feuille et une baie ; côté droit,
+% l'origine au centre de l'ornement.
+\newcommand{\integris@rinceau}{%
+  % Tige en S terminée par une spirale (demi-cercles de rayons décroissants).
+  \draw[line width=0.85pt, line cap=round]
+    (0.3,0) .. controls (0.75,0.42) and (1.45,0.42) .. (1.9,0.05)
+    .. controls (2.3,-0.3) and (3.0,-0.45) .. (3.0,0)
+    arc[start angle=0, end angle=180, radius=0.28]
+    arc[start angle=180, end angle=360, radius=0.16]
+    arc[start angle=0, end angle=180, radius=0.08];
+  % Rameau supérieur et sa feuille, rameau inférieur et sa baie.
+  \draw[line width=0.55pt, line cap=round]
+    (1.22,0.31) .. controls (1.42,0.6) and (1.78,0.68) .. (2.05,0.6);
+  \fill (2.05,0.6) .. controls (2.2,0.74) and (2.45,0.72) .. (2.6,0.56)
+    .. controls (2.42,0.47) and (2.18,0.48) .. cycle;
+  \draw[line width=0.5pt, line cap=round]
+    (2.12,-0.14) .. controls (2.08,-0.3) and (1.98,-0.38) .. (1.86,-0.4);
+  \fill (1.8,-0.4) circle (0.06) (3.42,0) circle (0.045) (0.62,0.36) circle (0.035);}
+\newcommand{\integris@ornementdessin}{%
+  \begin{tikzpicture}[baseline=-0.6ex, scale=1.25]
+    \begin{scope}[Accent]
+      \integris@rinceau
+      \begin{scope}[xscale=-1]\integris@rinceau\end{scope}
+    \end{scope}
+    \fill[Primaire] (0,0.2) -- (0.17,0) -- (0,-0.2) -- (-0.17,0) -- cycle;
+    \fill[white] (0,0.08) -- (0.07,0) -- (0,-0.08) -- (-0.07,0) -- cycle;
+  \end{tikzpicture}}
+% Calculés une fois : l'ornement et un petit fleuron (losange entre deux points).
+\newsavebox{\integris@ornement}
+\sbox{\integris@ornement}{\integris@ornementdessin}
+\newsavebox{\integris@fleuron}
+\sbox{\integris@fleuron}{\begin{tikzpicture}[baseline=-0.6ex]
+    \fill[Accent] (-0.5,0) circle (0.035) (0.5,0) circle (0.035);
+    \draw[Accent, line width=0.4pt] (-0.38,0) -- (-0.16,0) (0.16,0) -- (0.38,0);
+    \fill[Primaire] (0,0.1) -- (0.09,0) -- (0,-0.1) -- (-0.09,0) -- cycle;
+  \end{tikzpicture}}
+% Double filet (épais puis fin, ou l'inverse) sur la largeur #2 ; #1 : haut ou bas.
+\newcommand{\integris@doublefilet}[2]{%
+  \begin{tikzpicture}
+    \ifstrequal{#1}{haut}%
+      {\fill[Primaire] (0,0) rectangle (#2,1.3pt);\fill[Primaire] (0,-2.2pt) rectangle (#2,-2.6pt);}%
+      {\fill[Primaire] (0,0) rectangle (#2,0.4pt);\fill[Primaire] (0,-2.2pt) rectangle (#2,-3.5pt);}%
+  \end{tikzpicture}}
+
+% ---------------------------------------------------------------- Emplacement du logo
+% Remplacez le contenu de \IntegrisLogo par \includegraphics[height=2.2cm]{logo.png} après avoir
+% ajouté le logo de votre établissement au projet.
+\newcommand{\IntegrisLogo}{%
+  \begin{tikzpicture}
+    % anchor=center : la couverture place ce dessin dans un nœud.
+    \draw[Gris, line width=0.5pt, dash pattern=on 2pt off 1.6pt, rounded corners=3pt]
+      (-1.5,-1.1) rectangle (1.5,1.1);
+    \node[anchor=center, text=Gris, font=\scriptsize\scshape, align=center] at (0,0)
+      {\integris@fr{logo de}{institution}\\\integris@fr{l'établissement}{logo}};
+  \end{tikzpicture}}
+
+% ---------------------------------------------------------------- Lettrine du titre
+% Le titre est découpé en trois morceaux : la première lettre (lettrine), la fin du premier mot
+% (petites capitales) et la suite. Lettres accentuées comprises (« É », « À ») ; un titre qui
+% commence par un guillemet, un chiffre ou une commande est composé sans lettrine.
+\newcommand{\integris@tete}{}\newcommand{\integris@mot}{}\newcommand{\integris@suite}{}
+\newif\ifintegris@lettrine
+\def\integris@mots#1 #2\@nil{\def\integris@mot{#1}\def\integris@suite{#2}}
+\def\integris@deuxoctets#1#2\@nil{\edef\integris@tete{\unexpanded\expandafter{\integris@tete#1}}%
+  \integris@mots#2 \@nil}
+\def\integris@decouper#1#2\@nil{%
+  \integris@lettrinefalse
+  \ifcat\noexpand#1a%
+    \integris@lettrinetrue\def\integris@tete{#1}\integris@mots#2 \@nil
+  \else\ifcat\noexpand#1\noexpand~%
+    % Octet de tête UTF-8 d'une lettre latine accentuée (C3 à DF : pas les symboles de C2).
+    \ifnum`#1>"C2 \ifnum`#1<"E0
+      \integris@lettrinetrue\def\integris@tete{#1}\integris@deuxoctets#2\@nil
+    \fi\fi
+  \fi\fi}
+\newcommand{\integris@preparerlettrine}{%
+  \ifx\Titre\empty\integris@lettrinefalse\else
+    \expandafter\integris@decouper\Titre\@nil\fi}
+\renewcommand{\LettrineFontHook}{\color{Accent}}
+\renewcommand{\LettrineTextFont}{\scshape}
+\setcounter{DefaultLines}{3}
+% Titre composé à la taille #1/#2 (corps/interligne), sous-titre à #3/#4.
+\newsavebox{\integris@titre}
+\newsavebox{\integris@logo}
+\newcommand{\integris@composertitre}[4]{%
+  \sbox{\integris@titre}{\parbox{13.6cm}{\nohyphens\setstretch{1}%
+    \integris@doublefilet{haut}{13.6cm}\par
+    \vspace{18pt}%
+    {\raggedright\color{Primaire}\fontsize{#1}{#2}\selectfont
+     \ifintegris@lettrine
+       \lettrine[findent=0.12em, nindent=0.05em]{\integris@tete}{\integris@mot}%
+       \ifx\integris@suite\empty\else\space\integris@suite\fi
+     \else\Titre\fi
+     \par
+     % Un titre plus court que la lettrine garde la place de celle-ci.
+     \ifintegris@lettrine\ifnum\prevgraf<3 \vspace*{\numexpr3-\prevgraf\relax\baselineskip}\fi\fi}%
+    \ifx\SousTitre\empty\else
+      \vspace{12pt}{\centering\color{Gris}\itshape\fontsize{#3}{#4}\selectfont\SousTitre\par}\fi
+    \vspace{14pt}%
+    \integris@doublefilet{bas}{13.6cm}}}}
+
+% ---------------------------------------------------------------- Couverture
+\newcommand{\IntegrisCouverture}{%
+  \begin{titlepage}
+  \thispagestyle{empty}
+  \integris@preparerlettrine
+  % Un titre très long passe en corps plus petit pour que la couverture tienne sur une page.
+  \integris@composertitre{28}{33}{15}{18.5}%
+  \ifdim\dimexpr\ht\integris@titre+\dp\integris@titre\relax>8.6cm
+    \integris@composertitre{22}{26.5}{13}{16}\fi
+  % Logo composé hors du dessin : un tikzpicture imbriqué dans « remember picture » serait mémorisé
+  % lui aussi et coûterait une passe de plus.
+  \sbox{\integris@logo}{\IntegrisLogo}%
+  \begin{tikzpicture}[remember picture, overlay]
+    \node[anchor=north, inner sep=0pt] at ([yshift=-1.9cm]current page.north)
+      {\parbox[t][25.9cm][t]{15.2cm}{\centering\nohyphens\setstretch{1}%
+        \usebox{\integris@logo}\par
+        \vspace{14pt}
+        \ifx\Etablissement\empty\else
+          {\color{Primaire}\scshape\fontsize{15.5}{19}\selectfont\textls[60]{\Etablissement}\par}\fi
+        \ifx\Departement\empty\else
+          \vspace{4pt}{\color{Gris}\itshape\fontsize{12}{15}\selectfont\Departement\par}\fi
+        \vspace{20pt}
+        \usebox{\integris@ornement}\par
+        \vspace{18pt}
+        {\color{Accent}\scshape\fontsize{11.5}{14}\selectfont\textls[180]{\MakeLowercase{\IntegrisTypeDocument}}\par}
+        \ifx\Filiere\empty\else
+          \vspace{4pt}{\color{Texte}\itshape\fontsize{12.5}{15}\selectfont\Filiere\par}\fi
+        \vfill
+        \usebox{\integris@titre}\par
+        \vfill
+        \ifx\Auteur\empty\else
+          {\color{Gris}\itshape\fontsize{11.5}{14}\selectfont\LabelPresente\par}
+          \vspace{4pt}
+          {\color{Texte}\scshape\fontsize{18}{22}\selectfont\textls[40]{\Auteur}\par}
+          \vspace{14pt}\fi
+        \ifx\Encadreur\empty\else
+          {\color{Gris}\itshape\fontsize{11.5}{14}\selectfont\LabelDirection\par}
+          \vspace{4pt}
+          {\color{Texte}\scshape\fontsize{14}{17}\selectfont\textls[40]{\Encadreur}\par}\fi
+        \vspace{26pt}
+        \usebox{\integris@fleuron}\par
+        \vspace{10pt}
+        {\color{Primaire}\scshape\fontsize{12}{15}\selectfont
+          \textls[80]{\MakeLowercase{\LabelAnnee}}\enspace\Annee\par}
+        \ifx\LieuDate\empty\else\vspace{3pt}{\color{Gris}\itshape\fontsize{11}{13}\selectfont\LieuDate\par}\fi
+      }};
+  \end{tikzpicture}
+  \end{titlepage}}

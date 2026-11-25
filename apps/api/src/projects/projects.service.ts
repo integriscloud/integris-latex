@@ -1,8 +1,10 @@
-import type { Engine, Prisma, Project, ProjectRole } from '@integris/db';
+import type { Engine, Prisma, Project, ProjectRole, Template } from '@integris/db';
 import {
   type ApiErrorCode,
   COMPILE_CACHE_BUCKET,
   COMPILE_OUTPUT_BUCKET,
+  compileCacheKey,
+  TEMPLATE_LIBRARY_KEY,
   type ImportResult,
   MAX_PROJECT_FILE_BYTES,
   normalizeFilePath,
@@ -14,6 +16,8 @@ import {
   type ProjectRights,
   projectStoragePrefix,
   type ProjectSummary,
+  type TemplateFieldValues,
+  type TemplateLanguage,
   TRASH_RETENTION_DAYS,
 } from '@integris/shared';
 import { HttpStatus, Injectable, Logger } from '@nestjs/common';
@@ -27,7 +31,13 @@ import { OwnerLockService, Slots } from './owner-lock.service.js';
 import { ProjectEventsService } from './project-events.service.js';
 import { QuotaService } from './quota.service.js';
 import { UsageAlertsService } from './usage-alerts.service.js';
-import { TemplatesService } from './templates.service.js';
+import {
+  assembleVariant,
+  fillFields,
+  keepsDefaultAssembly,
+  variantOf,
+} from './template-sources.js';
+import { storedPreviews, TemplatesService } from './templates.service.js';
 import { type ExtractedFile, guessMainFile, readProjectZip, ZipError } from './zip-import.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -294,15 +304,79 @@ export class ProjectsService {
     );
   }
 
+  /**
+   * New project from a template: the variant in the chosen language (else the template's first
+   * one), with the start wizard's values put in its marked lines (docs/spec.md, "Lot
+   * Perfectionnement V1").
+   */
   async createFromTemplate(
     owner: { id: string; displayName: string },
     name: string,
     templateId: string,
+    wizard: { language?: TemplateLanguage; fields?: TemplateFieldValues } = {},
   ): Promise<ProjectSummary> {
     const template = await this.templates.visible(owner.id, templateId);
     const archive = await this.storage.get(this.templates.bucket, template.storageKey);
-    const { files, folders } = await this.extract(archive, Number.MAX_SAFE_INTEGER);
-    return this.createWithFiles(owner, name, files, { templateId: template.id, folders });
+    const content = await this.extract(archive, Number.MAX_SAFE_INTEGER);
+    const language =
+      wizard.language && template.languages.includes(wizard.language)
+        ? wizard.language
+        : ((template.languages[0] ?? 'fr') as TemplateLanguage);
+    const variant = variantOf(content, template.languages, language);
+    if (!variant.files.length) fail(HttpStatus.UNPROCESSABLE_ENTITY, 'template_empty');
+    const values = wizard.fields ?? {};
+    const assembled = assembleVariant(
+      variant.files,
+      await this.templateLibrary(),
+      values,
+      language,
+      template.name,
+    );
+    const project = await this.createWithFiles(
+      owner,
+      name,
+      assembled ?? fillFields(variant.files, values),
+      { templateId: template.id, folders: variant.folders },
+    );
+    // The preview's cache (aux, toc, bbl) matches the gallery's assembly only.
+    if (keepsDefaultAssembly(variant.files, values)) {
+      await this.seedTemplateCache(template, language, project.id);
+    }
+    return project;
+  }
+
+  /**
+   * Files of the common library of assembled templates (TEMPLATE_LIBRARY_KEY). Without it (seed not
+   * run yet), a project is the gallery's assembly with its fields filled in place.
+   */
+  private async templateLibrary(): Promise<ExtractedFile[]> {
+    try {
+      const archive = await this.storage.get(this.templates.bucket, TEMPLATE_LIBRARY_KEY);
+      return (await this.extract(archive, Number.MAX_SAFE_INTEGER)).files;
+    } catch (error) {
+      this.logger.warn({ err: (error as Error).message }, 'Template library not read');
+      return [];
+    }
+  }
+
+  /**
+   * Gives a project created from a template the compile cache of the template's preview (aux,
+   * toc, bbl…): its first compilation then needs one pass instead of three. Best effort: without
+   * it the first compilation is only slower.
+   */
+  private async seedTemplateCache(
+    template: Template,
+    language: TemplateLanguage,
+    projectId: string,
+  ): Promise<void> {
+    const cache = storedPreviews(template.previews)[language]?.cache;
+    if (!cache || template.previewHash !== template.sourceHash) return;
+    try {
+      const archive = await this.storage.get(COMPILE_OUTPUT_BUCKET, cache);
+      await this.storage.put(COMPILE_CACHE_BUCKET, compileCacheKey(projectId), archive);
+    } catch (error) {
+      this.logger.warn({ projectId, err: (error as Error).message }, 'Template cache not copied');
+    }
   }
 
   /**

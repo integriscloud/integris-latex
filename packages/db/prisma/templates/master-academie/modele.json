@@ -1,0 +1,20 @@
+{
+  "style": "integris-academie",
+  "category": "memoire-master",
+  "defaultDomain": "droit-lettres",
+  "fields": [
+    "title",
+    "subtitle",
+    "author",
+    "institution",
+    "department",
+    "program",
+    "supervisor",
+    "cosupervisor",
+    "president",
+    "examiner",
+    "year",
+    "date",
+    "palette"
+  ]
+}

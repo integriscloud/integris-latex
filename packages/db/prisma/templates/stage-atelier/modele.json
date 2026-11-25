@@ -1,0 +1,18 @@
+{
+  "style": "integris-atelier",
+  "category": "rapport-stage",
+  "defaultDomain": "informatique",
+  "fields": [
+    "title",
+    "subtitle",
+    "author",
+    "institution",
+    "program",
+    "company",
+    "internshipPeriod",
+    "mentor",
+    "supervisor",
+    "year",
+    "palette"
+  ]
+}

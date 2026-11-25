@@ -1,0 +1,18 @@
+{
+  "style": "integris-jalon",
+  "category": "protocole",
+  "defaultDomain": "informatique",
+  "fields": [
+    "title",
+    "subtitle",
+    "author",
+    "institution",
+    "department",
+    "program",
+    "supervisor",
+    "supervisorRole",
+    "year",
+    "date",
+    "palette"
+  ]
+}

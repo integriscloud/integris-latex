@@ -767,6 +767,11 @@ export function ProjectEditor({
     </>
   );
 
+  // A compilation without intermediate files runs every LaTeX pass (docs/spec.md, "Lot
+  // Perfectionnement V1"): the student is told why it takes longer.
+  const firstRunNotice = (running || queued) && compilation?.firstRun && (
+    <Alert tone="info">{t('compileFirstRun')}</Alert>
+  );
   const requestError = compiler.requestError;
   const compileNotice = requestError && (
     <Alert tone="error">
@@ -1298,9 +1303,16 @@ export function ProjectEditor({
           </>
         }
         notice={
-          (mobileNotice || offline || failed || readOnlyReason || compileNotice || quotaNotice) && (
+          (mobileNotice ||
+            offline ||
+            failed ||
+            readOnlyReason ||
+            firstRunNotice ||
+            compileNotice ||
+            quotaNotice) && (
             <div className={styles.notices}>
               {notices}
+              {firstRunNotice}
               {compileNotice}
               {quotaNotice}
               {readOnlyReason && activeSession && <Alert tone="info">{readOnlyReason}</Alert>}

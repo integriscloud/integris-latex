@@ -1,0 +1,88 @@
+% Modèle « CV » d'Integris LaTeX — pdfLaTeX, une page.
+% Les lignes marquées « @field » sont remplies par l'assistant de démarrage ; vous pouvez
+% aussi les modifier ici. La mise en page est dans integris-cv.sty.
+% @preview-pages 1
+\documentclass[10pt,a4paper]{article}
+
+% Couleurs : vertor (vert et or), nuit (bleu nuit), bordeaux ou noiretblanc
+\newcommand{\IntegrisPalette}{vertor} % @field palette
+
+\usepackage[french]{babel}
+\usepackage{integris-cv}
+
+\newcommand{\Nom}{Fatoumata Coulibaly} % @field author
+\newcommand{\Poste}{Ingénieure des données} % @field subtitle
+\newcommand{\Telephone}{+225 07 08 09 10 11} % @field phone
+\newcommand{\Courriel}{fatoumata.coulibaly@exemple.ci} % @field email
+\newcommand{\Ville}{Abidjan, Côte d'Ivoire}
+
+\barre{%
+  \titrebarre{Contact}
+  \contact{\faPhone*}{\Telephone}
+  \contact{\faEnvelope[regular]}{\Courriel}
+  \contact{\faMapMarker*}{\Ville}
+  \contact{\faLinkedin}{linkedin.com/in/fcoulibaly}
+  \titrebarre{Compétences}
+  \jauge{Python, pandas, scikit-learn}{0.92}
+  \jauge{SQL et entrepôts de données}{0.85}
+  \jauge{Visualisation (Power BI, Plotly)}{0.8}
+  \jauge{Cloud et Docker}{0.65}
+  \titrebarre{Langues}
+  \langue{Français}{Langue maternelle}{5}
+  \langue{Anglais}{Courant (C1)}{4}
+  \langue{Dioula}{Courant}{4}
+  \titrebarre{Centres d'intérêt}
+  \etiquette{Basket-ball} \etiquette{Mentorat} \etiquette{Photographie}
+}
+
+\begin{document}
+
+\entete{\Nom}{\Poste}{Ingénieure des données avec cinq ans d'expérience dans la banque et les
+télécommunications. Je conçois des chaînes de données fiables et des tableaux de bord qui
+aident les équipes à décider vite, et j'accompagne de jeunes analystes dans leur montée en
+compétences.}
+
+\rubrique{\faBriefcase}{Expérience professionnelle}
+
+\poste{2023 -- aujourd'hui}{Ingénieure des données senior}{Banque régionale de l'Ouest, Abidjan}{%
+\begin{itemize}
+  \item Conception de l'entrepôt de données clients (40 millions de transactions par mois).
+  \item Modèle de détection de fraude réduisant les pertes de 22\,\% en un an.
+  \item Encadrement d'une équipe de quatre analystes.
+\end{itemize}}
+
+\poste{2021 -- 2023}{Analyste des données}{Opérateur de télécommunications, Abidjan}{%
+\begin{itemize}
+  \item Tableaux de bord de suivi du réseau mobile utilisés par 12 directions régionales.
+  \item Prévision de la demande de recharge mobile money par agence.
+\end{itemize}}
+
+\poste{2020}{Stagiaire en science des données}{Start-up d'agritech, Bouaké}{%
+Analyse d'images satellitaires pour estimer les rendements de cacao par parcelle.}
+
+\rubrique{\faGraduationCap}{Formation}
+
+\poste{2018 -- 2020}{Master Statistique et science des données}{ENSEA, Abidjan}{%
+Mention très bien. Mémoire : prévision de la consommation électrique par réseaux de neurones.}
+
+\poste{2015 -- 2018}{Licence Mathématiques appliquées}{Université Félix Houphouët-Boigny}{%
+Major de promotion.}
+
+\rubrique{\faProjectDiagram}{Projets}
+
+\poste{2024}{Plateforme ouverte de prix agricoles}{Projet personnel}{%
+Collecte quotidienne des prix de 30 marchés et publication d'une carte interactive consultée
+par plus de 5\,000 producteurs.}
+
+\poste{2022}{Tableau de bord des inscriptions scolaires}{Bénévolat, association de parents}{%
+Suivi des effectifs de huit écoles primaires pour anticiper les besoins en enseignants.}
+
+\rubrique{\faAward}{Distinctions et engagements}
+
+\begin{itemize}
+  \item Lauréate du hackathon « Données pour l'agriculture » (2022).
+  \item Mentore bénévole d'un programme d'initiation au code pour lycéennes (depuis 2021).
+  \item Certification professionnelle en ingénierie des données sur le cloud (2023).
+\end{itemize}
+
+\end{document}

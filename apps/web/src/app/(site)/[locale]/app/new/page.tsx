@@ -1,4 +1,4 @@
-import { projectLimitsSchema, projectListSchema, templateListSchema } from '@integris/shared';
+import { projectLimitsSchema, projectListSchema } from '@integris/shared';
 import { PageHeader } from '@integris/ui';
 import { ArrowLeft } from 'lucide-react';
 import type { Locale } from 'next-intl';
@@ -18,7 +18,7 @@ interface PageProps {
   searchParams: Promise<{ tab?: string }>;
 }
 
-const TABS: readonly NewProjectTab[] = ['blank', 'template', 'zip'];
+const TABS: readonly NewProjectTab[] = ['blank', 'zip'];
 
 export async function generateMetadata({ params }: PageProps) {
   const { locale } = await params;
@@ -26,30 +26,26 @@ export async function generateMetadata({ params }: PageProps) {
   return authMetadata(t('metaTitle'));
 }
 
-/** New project: empty, from a template or from a ZIP archive (screen without mockup). */
+/** New project: empty or from a ZIP archive; templates link to their gallery (screen without mockup). */
 export default async function NewProjectPage({ params, searchParams }: PageProps) {
   const { locale } = await params;
   setRequestLocale(locale);
   const me = await requireMe(locale);
   if (!me.currentSpaceId) return redirect({ href: '/spaces', locale });
-  const [list, templates, limits] = await Promise.all([
+  const requested = (await searchParams).tab;
+  // Templates have their own gallery (docs/spec.md, "Lot Perfectionnement V1").
+  if (requested === 'template') return redirect({ href: '/app/templates', locale });
+  const [list, limits] = await Promise.all([
     serverGet('projects', projectListSchema),
-    serverGet('templates', templateListSchema),
     serverGet('projects/limits', projectLimitsSchema),
   ]);
-  if (!list || !templates || !limits) return redirect({ href: '/login', locale });
+  if (!list || !limits) return redirect({ href: '/login', locale });
 
   const t = await getTranslations('NewProject');
-  const requested = (await searchParams).tab;
   const tab = TABS.find((item) => item === requested) ?? 'blank';
 
   return (
-    <AppFrame
-      me={me}
-      locale={locale}
-      section={tab === 'template' ? 'templates' : 'projects'}
-      path="/app/new"
-    >
+    <AppFrame me={me} locale={locale} section="projects" path="/app/new">
       <PageHeader
         back={
           <a className={styles.back} href={getPathname({ href: '/app', locale })}>
@@ -62,7 +58,7 @@ export default async function NewProjectPage({ params, searchParams }: PageProps
       {atProjectLimit(list.usage) ? (
         <UsageBanner usage={list.usage} />
       ) : (
-        <NewProject tab={tab} templates={templates} limits={limits} />
+        <NewProject tab={tab} limits={limits} />
       )}
     </AppFrame>
   );

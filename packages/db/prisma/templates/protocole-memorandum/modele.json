@@ -1,0 +1,19 @@
+{
+  "style": "integris-memorandum",
+  "category": "protocole",
+  "defaultDomain": "droit-lettres",
+  "fields": [
+    "title",
+    "subtitle",
+    "author",
+    "institution",
+    "school",
+    "department",
+    "program",
+    "supervisor",
+    "supervisorRole",
+    "year",
+    "date",
+    "palette"
+  ]
+}

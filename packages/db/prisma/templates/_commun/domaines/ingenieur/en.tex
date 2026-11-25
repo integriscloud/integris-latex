@@ -1,0 +1,229 @@
+% Domain "Engineering sciences and environment": fictive sample texts (illustrative data), real
+% references. Each item starts with a line "%%% name".
+%%% titre
+Rainfall-runoff modelling and water resource management in a Sahelian catchment
+%%% departement
+Department of Hydraulics and Environment
+%%% ecole
+Faculty of Science and Technology
+%%% filiere
+Hydrology and water resource management
+%%% option
+Water resources and environment
+%%% laboratoire
+Laboratory of hydrology and water resources
+%%% ecole-doctorale
+Doctoral school of Science and Technology
+%%% entreprise
+Regional directorate for water and sanitation
+%%% periode
+from March to July 2026
+%%% fonction-maitre
+Head of the water resources department
+%%% resume
+Dans les bassins versants sahéliens, la forte variabilité des pluies rend la planification de la
+ressource en eau particulièrement délicate. Ce travail évalue la capacité d'un modèle pluie-débit
+parcimonieux, GR4J, à reproduire les écoulements d'un bassin de 4600\,km\textsuperscript{2}, puis
+l'utilise pour comparer trois scénarios d'allocation de l'eau pendant la saison sèche. Après calage
+sur la période 2005--2014, le modèle atteint un critère de Nash--Sutcliffe de 0,78 en validation.
+Une gestion concertée des prélèvements agricoles réduit de 35\,\% le nombre de jours de rupture
+d'approvisionnement en eau potable.
+%%% mots-cles
+hydrologie sahélienne, modélisation pluie-débit, GR4J, allocation de l'eau, saison sèche
+%%% abstract
+In Sahelian catchments, the high variability of rainfall makes water resource planning particularly
+difficult. This work assesses how well a parsimonious rainfall-runoff model, GR4J, reproduces the
+flows of a 4600\,km\textsuperscript{2} catchment, then uses it to compare three water allocation
+scenarios for the dry season. Calibrated over 2005--2014, the model reaches a Nash--Sutcliffe
+efficiency of 0.78 in validation. Concerted management of agricultural withdrawals cuts the number of
+drinking-water shortage days by 35\,\%.
+%%% keywords
+Sahelian hydrology, rainfall-runoff modelling, GR4J, water allocation, dry season
+%%% sigles
+\noindent\begin{tabular}{@{}>{\bfseries}l l@{}}
+  GR4J & Four-parameter daily rainfall-runoff model (Génie Rural) \\
+  IWRM & Integrated water resources management \\
+  NSE & Nash--Sutcliffe efficiency \\
+  PET & Potential evapotranspiration \\
+\end{tabular}
+%%% contexte
+In the Sahel, fresh water is both scarce and unevenly distributed over time: most of the rain falls
+within three to four months, while demand for drinking water, irrigation and livestock remains
+throughout the year. Reservoirs and seasonal rivers therefore play a central role in the water
+security of the population \parencite{ipcc2021}.
+%%% problematique
+Planning this resource requires knowing the available flows, including in catchments where
+measurements are incomplete. How can reliable flows be reconstructed and used to share water
+between uses during the dry season?
+%%% objectifs
+The general objective is to provide tools for managing the catchment's water. The specific
+objectives are to characterise the hydrological regime over 2005--2019, to calibrate and validate the
+GR4J model on observed flows, then to compare three allocation scenarios for the dry season.
+%%% annonce
+The first chapter presents the study setting, the second the modelling approach and the third the
+results, before a conclusion that leads to operational recommendations.
+%%% structure
+The regional directorate for water and sanitation monitors the region's water resources: rainfall
+and flow gauging network, withdrawal permits and support to local water committees. The internship
+took place in its water resources department, in charge of monitoring reservoirs and water balances.
+%%% terrain
+The catchment studied covers about 4,600\,km\textsuperscript{2} in the Sahelian zone, with an annual
+rainfall of 600 to 800\,mm concentrated between June and September. It has a gauging station at the
+outlet and twelve rain gauges; three reservoirs supply most dry-season uses.
+%%% revue
+A catchment is the area whose runoff converges towards a single outlet. Its water balance links, over
+a given period, inputs to outputs and to the change in water storage:
+\begin{equation}
+  P = Q + ET + \Delta S
+\end{equation}
+where $P$ is precipitation, $Q$ the flow at the outlet, $ET$ actual evapotranspiration and
+$\Delta S$ the change in storage. Lumped conceptual models such as GR4J offer a good compromise
+between performance and data requirements \parencite{beven2012}.
+%%% existant
+Current monitoring relies on weekly manual readings of the reservoirs and on flows measured at a
+single gauging station, with gaps during the rainy season. No tool currently makes it possible to
+anticipate the volumes available in the dry season.
+%%% methode
+The model is calibrated over 2005--2014 by maximising the efficiency criterion of \textcite{nash1970},
+then validated over 2015--2019:
+\begin{equation}
+  \mathrm{NSE} = 1 - \frac{\sum_{t}\left(Q_{\mathrm{obs},t} - Q_{\mathrm{sim},t}\right)^2}
+                         {\sum_{t}\left(Q_{\mathrm{obs},t} - \overline{Q}_{\mathrm{obs}}\right)^2}
+\end{equation}
+Potential evapotranspiration is estimated with the Penman--Monteith method \parencite{allen1998}.
+%%% solutions
+Three families of models were compared against four weighted criteria: data requirements (40\,\%),
+ease of calibration (25\,\%), expected performance (25\,\%) and implementation cost (10\,\%). Lumped
+conceptual models score best, ahead of empirical and physically based models.
+%%% conception
+\begin{figure}[ht]
+  \centering
+  \begin{tikzpicture}[box/.style={draw=Primaire, fill=Primaire!8, rounded corners=3pt,
+      minimum width=3.1cm, minimum height=0.9cm, font=\small, align=center},
+      fl/.style={-{Stealth[length=7pt]}, line width=1pt, color=Primaire}]
+    \node[box] (p) {Rain and PET};
+    \node[box, below=0.6cm of p] (prod) {Production store};
+    \node[box, below=0.6cm of prod] (rout) {Routing store};
+    \node[box, right=1.2cm of rout] (q) {Simulated flow};
+    \draw[fl] (p) -- (prod); \draw[fl] (prod) -- (rout); \draw[fl] (rout) -- (q);
+  \end{tikzpicture}
+  \caption{Simplified structure of the GR4J model}
+  \source{after \textcite{beven2012}}
+\end{figure}
+%%% realisation
+Rainfall series from twelve stations and flow series at the outlet were checked, gap-filled by
+interpolation from neighbouring stations (less than 5\,\% missing data), then aggregated to a daily
+time step before the automatic calibration of the model's four parameters.
+%%% resultats
+The model reproduces the seasonal dynamics of the flows well: the Nash--Sutcliffe efficiency reaches
+0.84 in calibration and 0.78 in validation.
+
+\begin{figure}[ht]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[width=0.9\linewidth, height=5.6cm, axis lines=left, ymin=0, grid=major,
+        grid style={black!10}, xlabel={Month}, ylabel={Mean flow (m\textsuperscript{3}/s)},
+        xtick={1,...,12}, xticklabels={J,F,M,A,M,J,J,A,S,O,N,D}, legend pos=north west,
+        legend style={draw=none, font=\small}, tick label style={font=\small}]
+      \addplot[color=Primaire, line width=1.2pt, mark=*, mark size=1.5pt] coordinates
+        {(1,0.4) (2,0.2) (3,0.1) (4,0.1) (5,0.6) (6,4.8) (7,18.5) (8,41.2) (9,33.6) (10,9.1) (11,2.3) (12,0.9)};
+      \addplot[color=Accent, line width=1.2pt, dashed] coordinates
+        {(1,0.5) (2,0.3) (3,0.2) (4,0.2) (5,0.9) (6,5.9) (7,16.2) (8,38.4) (9,35.1) (10,10.4) (11,2.9) (12,1.1)};
+      \legend{Observed, Simulated}
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Observed and simulated mean monthly flows}
+  \source{illustrative data}
+\end{figure}
+
+\begin{table}[ht]
+  \centering
+  \caption{Comparison of dry-season allocation scenarios}
+  \begin{tabular}{l r r r}
+    \toprule
+    Scenario & Agricultural volume & Shortage days & Satisfaction \\
+    \midrule
+    Current situation & 12.4\,hm\textsuperscript{3} & 46 & 71\,\% \\
+    Fixed quotas & 9.8\,hm\textsuperscript{3} & 34 & 79\,\% \\
+    Concerted management & 10.6\,hm\textsuperscript{3} & 30 & 86\,\% \\
+    \bottomrule
+  \end{tabular}
+  \source{author's simulations, illustrative data}
+\end{table}
+%%% discussion
+August flood peaks are slightly underestimated, a common bias of lumped models when storm intensity
+varies strongly in space \parencite{beven2012}. Concerted management cuts shortage days by 35\,\%
+while preserving most agricultural volumes.
+%%% bilan
+The internship kept to the planned schedule, except for the collection of withdrawal data, which took
+longer than expected. It made it possible to master the calibration of a hydrological model and to
+conduct a scenario study; the main limitation is the short measurement period available.
+%%% propositions
+It is recommended to install a second flow gauging station, to monitor reservoir levels weekly
+during the dry season and to convene the local water committee before each irrigation campaign to
+set the volumes that may be withdrawn.
+%%% conclusion
+This work has shown that a parsimonious rainfall-runoff model, calibrated and validated over
+independent periods, satisfactorily reproduces the flows of a Sahelian catchment. Used in simulation,
+it makes it possible to compare dry-season management rules objectively. Its limitations stem from
+the density of the gauging network; adding satellite rainfall estimates and climate projections for
+2050 would usefully extend this study.
+%%% questions
+\textbf{Main question:} how can reliable flows be reconstructed in a Sahelian catchment with
+incomplete measurements and used to share water between uses during the dry season?
+
+\textbf{Specific questions:}
+\begin{itemize}
+  \item SQ1: what are the characteristics of the catchment's hydrological regime over 2005--2019?
+  \item SQ2: does the GR4J model correctly reproduce the flows observed at the catchment outlet?
+  \item SQ3: which allocation scenario most reduces drinking water supply failures in the dry season
+    while preserving agricultural uses?
+\end{itemize}
+%%% hypotheses
+\textbf{Main hypothesis:} a parsimonious rainfall-runoff model, calibrated on the available flows,
+provides volumes reliable enough to compare dry-season allocation rules.
+
+\textbf{Specific hypotheses:}
+\begin{itemize}
+  \item H1: runoff is concentrated from July to September and varies strongly from one year to the
+    next.
+  \item H2: after calibration over 2005--2014, the GR4J model reaches a Nash--Sutcliffe efficiency
+    above 0.7 in validation over 2015--2019.
+  \item H3: concerted management of agricultural withdrawals reduces supply-failure days more than
+    fixed quotas, for a comparable agricultural volume.
+\end{itemize}
+%%% coherence
+\begin{coherence}
+  \ligneCoherence{SQ1: what is the catchment's hydrological regime?}{SO1: characterise the
+    hydrological regime over 2005--2019}
+    {H1: runoff concentrated from July to September, strong year-to-year variability}{Chapter 3,
+      section 3.1}
+  \ligneCoherence{SQ2: does GR4J reproduce the observed flows?}{SO2: calibrate and validate the GR4J
+    model on observed flows}
+    {H2: Nash--Sutcliffe efficiency above 0.7 in validation}{Chapter 3, section 3.2}
+  \ligneCoherence{SQ3: which scenario most reduces dry-season failures?}{SO3: compare three
+    dry-season allocation scenarios}
+    {H3: concerted management reduces failures more than fixed quotas}{Chapter 3, section 3.3}
+\end{coherence}
+%%% plan-detaille
+\begin{itemize}[label={}, leftmargin=1em]
+  \item General introduction
+  \item Chapter 1: Study setting
+    \begin{itemize}
+      \item 1.1 The catchment and its water uses
+      \item 1.2 Water balance and rainfall-runoff models
+    \end{itemize}
+  \item Chapter 2: Modelling approach
+    \begin{itemize}
+      \item 2.1 Rainfall, streamflow and climate data
+      \item 2.2 Calibration and validation of the GR4J model
+      \item 2.3 Design of the allocation scenarios
+    \end{itemize}
+  \item Chapter 3: Results
+    \begin{itemize}
+      \item 3.1 Hydrological regime of the catchment
+      \item 3.2 Model performance in calibration and validation
+      \item 3.3 Comparison of the allocation scenarios
+    \end{itemize}
+  \item General conclusion
+\end{itemize}

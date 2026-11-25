@@ -18,7 +18,15 @@ const GRACE_SECONDS = 20;
 const LABEL = 'integris.compile=1';
 
 export type SandboxRun =
-  | { kind: 'finished'; exitCode: number; durationMs: number; freeKb: number; files: TarEntry[] }
+  | {
+      kind: 'finished';
+      exitCode: number;
+      durationMs: number;
+      freeKb: number;
+      files: TarEntry[];
+      /** First pages drawn in preview mode (cover, then page 2 if any), when there was a PDF. */
+      previews: Uint8Array[];
+    }
   | { kind: 'timeout'; durationMs: number }
   | { kind: 'memory'; durationMs: number }
   | { kind: 'output_too_large'; durationMs: number }
@@ -32,8 +40,15 @@ export interface SandboxRequest {
   engine: EngineValue;
   mainFile: string;
   seconds: number;
-  /** Tar of the project files and the cache. */
+  /** Tar of the project files and the cache, or of `template.zip` alone in preview mode. */
   input: Buffer;
+  /**
+   * Template preview (docs/spec.md, "Lot Perfectionnement V1"): the sandbox unpacks the template,
+   * compiles this variant folder ("-" for the root) and draws two of its pages (cover and an
+   * inside page, 1 and 2 by default).
+   */
+  preview?: '-' | 'fr' | 'en';
+  previewPages?: readonly number[];
 }
 
 export type SandboxLimits = Pick<
@@ -91,6 +106,11 @@ export function sandboxArgs(
     ENGINE_FLAGS[request.engine],
     request.mainFile,
     String(request.seconds),
+    ...(request.preview
+      ? [
+          `preview:${request.preview}${request.previewPages?.length ? `:${request.previewPages.join(',')}` : ''}`,
+        ]
+      : []),
   ];
 }
 
@@ -240,6 +260,10 @@ export async function runSandbox(
       durationMs: status.durationMs,
       freeKb: status.freeKb,
       files: files.filter((entry) => entry.name.startsWith('work/')),
+      previews: ['preview-1.jpg', 'preview-2.jpg'].flatMap((name) => {
+        const entry = files.find((item) => item.name === name);
+        return entry ? [entry.data] : [];
+      }),
     };
   } finally {
     await docker(['rm', '--force', name]);

@@ -1,0 +1,22 @@
+{
+  "style": "integris-manuscrit",
+  "category": "these",
+  "defaultDomain": "sante",
+  "fields": [
+    "title",
+    "subtitle",
+    "author",
+    "institution",
+    "doctoralSchool",
+    "laboratory",
+    "program",
+    "orderNumber",
+    "supervisor",
+    "cosupervisor",
+    "president",
+    "examiner",
+    "year",
+    "date",
+    "palette"
+  ]
+}

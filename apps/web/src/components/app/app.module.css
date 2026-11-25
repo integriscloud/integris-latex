@@ -185,3 +185,16 @@
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
+
+.fromTemplate {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-3) var(--espace-4);
+  align-items: center;
+  padding: var(--espace-4);
+  color: var(--action);
+}
+
+.fromTemplate p {
+  flex: 1 1 240px;
+}

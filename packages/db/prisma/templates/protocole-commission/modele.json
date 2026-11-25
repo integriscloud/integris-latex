@@ -1,0 +1,20 @@
+{
+  "style": "integris-commission",
+  "category": "protocole",
+  "defaultDomain": "gestion",
+  "fields": [
+    "title",
+    "subtitle",
+    "author",
+    "country",
+    "motto",
+    "ministry",
+    "institution",
+    "school",
+    "program",
+    "supervisor",
+    "year",
+    "date",
+    "palette"
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "style": "integris-epure",
+  "category": "memoire-licence",
+  "defaultDomain": "ingenieur",
+  "fields": [
+    "title",
+    "subtitle",
+    "author",
+    "institution",
+    "department",
+    "program",
+    "supervisor",
+    "year",
+    "palette"
+  ]
+}

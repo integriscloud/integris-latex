@@ -1,0 +1,395 @@
+% integris-tissage.sty — mise en page du modèle « Tissage » (mémoire de Licence, style coloré).
+% Colonne de bandes tissées (losanges, chevrons, rayures, damiers) inspirée des pagnes tissés
+% d'Afrique de l'Ouest, titre en blanc sur un bloc de couleur, fanion tissé aux chapitres.
+% Vous pouvez modifier ce fichier librement : il appartient à votre projet.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{integris-tissage}[2026/11/23 Integris LaTeX, modele Tissage]
+
+% ---------------------------------------------------------------- Polices
+% Le profil d'établissement peut imposer sa police (integris-profil.sty) : celle du modèle n'est
+% alors pas chargée. Sans profil, ces commandes gardent le comportement du modèle.
+\providecommand{\IntegrisSiPoliceDuModele}[1]{#1}
+\providecommand{\IntegrisNumeroChapitre}{\two@digits{\value{chapter}}}
+\providecommand{\IntegrisEtiquetteTdm}[1]{\two@digits{#1}}
+\providecommand{\IntegrisJury}{\integris@fr{Jury}{Committee}~: \President{} (\integris@fr{président}{chair}) ·
+  \Rapporteur{} (\integris@fr{rapporteur}{examiner}) · \Encadreur{} (\integris@fr{directeur}{supervisor})}
+% Graisses des titres : Raleway extra-grasse et demi-grasse ; gras ordinaire avec la police
+% d'un profil.
+\newcommand{\integris@extragras}{\bfseries}
+\newcommand{\integris@demigras}{\bfseries}
+\RequirePackage[T1]{fontenc}
+\IntegrisSiPoliceDuModele{%
+  \RequirePackage[lining]{sourceserifpro}            % texte : Source Serif
+  \RequirePackage[lining,scaled=0.96]{raleway}       % titres : Raleway
+  \renewcommand{\familydefault}{\rmdefault}
+  \RequirePackage{amsmath,amssymb}\let\Bbbk\relax
+  \RequirePackage[charter]{newtxmath}                % mathématiques assorties (XCharter)
+  \renewcommand{\integris@extragras}{\fontseries{eb}\selectfont}
+  \renewcommand{\integris@demigras}{\fontseries{sb}\selectfont}
+}
+\RequirePackage[letterspace=150]{microtype}
+
+% ---------------------------------------------------------------- Page
+\RequirePackage[a4paper,top=2.8cm,bottom=2.6cm,inner=3cm,outer=2.4cm,headheight=15pt,headsep=0.9cm]{geometry}
+\RequirePackage{setspace}
+\setstretch{1.18}
+\setlength{\parskip}{0.3em}
+\setlength{\emergencystretch}{1.5em}
+\RequirePackage{xcolor}
+\RequirePackage{graphicx}
+\RequirePackage{tikz}
+\usetikzlibrary{calc,positioning,shapes.geometric,arrows.meta,babel}
+\RequirePackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\RequirePackage{amsmath,amssymb}
+\RequirePackage{booktabs,tabularx,array,colortbl}
+\RequirePackage{caption}
+\RequirePackage{enumitem}
+\RequirePackage[skins,breakable]{tcolorbox}
+\RequirePackage{titlesec,titletoc}
+\RequirePackage{fancyhdr}
+\RequirePackage{etoolbox}
+
+% ---------------------------------------------------------------- Palettes
+% \IntegrisPalette : vertor (vert et or), nuit (bleu nuit), bordeaux, noiretblanc.
+% Fil est la troisième couleur du tissage (terre cuite, or, sarcelle ou gris).
+\providecommand{\IntegrisPalette}{vertor}
+\def\integris@nuit{nuit}\def\integris@bordeaux{bordeaux}\def\integris@noiretblanc{noiretblanc}
+\ifx\IntegrisPalette\integris@nuit
+  \definecolor{Primaire}{HTML}{1D3461}\definecolor{PrimaireFonce}{HTML}{0E1C38}
+  \definecolor{Accent}{HTML}{2F86C4}\definecolor{AccentClair}{HTML}{DCEAF6}
+  \definecolor{Doux}{HTML}{EEF3F9}\definecolor{Fil}{HTML}{D9A23A}
+\else\ifx\IntegrisPalette\integris@bordeaux
+  \definecolor{Primaire}{HTML}{74213A}\definecolor{PrimaireFonce}{HTML}{40101F}
+  \definecolor{Accent}{HTML}{B98935}\definecolor{AccentClair}{HTML}{F4E9D6}
+  \definecolor{Doux}{HTML}{FAF2F2}\definecolor{Fil}{HTML}{2F6B62}
+\else\ifx\IntegrisPalette\integris@noiretblanc
+  \definecolor{Primaire}{HTML}{262626}\definecolor{PrimaireFonce}{HTML}{0A0A0A}
+  \definecolor{Accent}{HTML}{858585}\definecolor{AccentClair}{HTML}{E4E4E4}
+  \definecolor{Doux}{HTML}{F3F3F3}\definecolor{Fil}{HTML}{B5B5B5}
+\else
+  \definecolor{Primaire}{HTML}{1C5A3D}\definecolor{PrimaireFonce}{HTML}{0D3322}
+  \definecolor{Accent}{HTML}{C38B22}\definecolor{AccentClair}{HTML}{F5E8C6}
+  \definecolor{Doux}{HTML}{EFF6F1}\definecolor{Fil}{HTML}{B4472A}
+\fi\fi\fi
+\definecolor{Texte}{HTML}{23221F}
+\definecolor{Gris}{HTML}{65625C}
+\color{Texte}
+
+\RequirePackage[hidelinks]{hyperref}
+% En français, « Tableau » plutôt que « Table ».
+\def\frenchtablename{Tableau}
+
+% ---------------------------------------------------------------- Libellés (français ou anglais)
+\newcommand{\integris@fr}[2]{\iflanguage{english}{#2}{#1}}
+\newcommand{\LabelDocument}{\integris@fr{Mémoire de Licence}{Bachelor's thesis}}
+\newcommand{\LabelPresente}{\integris@fr{Présenté par}{Presented by}}
+\newcommand{\LabelDirection}{\integris@fr{Sous la direction de}{Supervised by}}
+\newcommand{\LabelAnnee}{\integris@fr{Année universitaire}{Academic year}}
+\newcommand{\LabelFiliere}{\integris@fr{Filière~:}{Programme:}}
+\newcommand{\LabelChapitre}{\integris@fr{Chapitre}{Chapter}}
+\newcommand{\LabelRetenir}{\integris@fr{À retenir}{Key points}}
+\newcommand{\integris@sanscoupure}{\hyphenpenalty=10000 \exhyphenpenalty=10000 }
+\newcommand{\nohyphens}{\hyphenpenalty=10000\exhyphenpenalty=10000\raggedright}
+
+% ---------------------------------------------------------------- Motifs tissés
+% Chaque motif est dessiné dans le carré unité : la portée qui l'appelle le place et l'agrandit.
+% 0 losanges emboîtés, 1 chevrons, 2 rayures de chaîne, 3 damier de petits losanges.
+\newcommand{\integris@losange}[3]{% centre x, centre y, demi-diagonale
+  (#1,#2-#3) -- (#1+#3,#2) -- (#1,#2+#3) -- (#1-#3,#2) -- cycle}
+\newcommand{\integris@motif}[1]{%
+  \ifcase#1\relax
+    \fill[Primaire] (0,0) rectangle (1,1);
+    \fill[Fil] (0,0) -- (0.3,0) -- (0,0.3) -- cycle;
+    \fill[Fil] (1,0) -- (0.7,0) -- (1,0.3) -- cycle;
+    \fill[Fil] (0,1) -- (0.3,1) -- (0,0.7) -- cycle;
+    \fill[Fil] (1,1) -- (0.7,1) -- (1,0.7) -- cycle;
+    \fill[Accent] \integris@losange{0.5}{0.5}{0.4};
+    \fill[Primaire] \integris@losange{0.5}{0.5}{0.28};
+    \fill[AccentClair] \integris@losange{0.5}{0.5}{0.17};
+    \fill[Fil] \integris@losange{0.5}{0.5}{0.075};
+  \or
+    \fill[PrimaireFonce] (0,0) rectangle (1,1);
+    \begin{scope}
+      \clip (0,0) rectangle (1,1);
+      \foreach \integris@y/\integris@c in {0/Accent, 0.25/AccentClair, 0.5/Fil, 0.75/Accent, 1/AccentClair, 1.25/Fil}
+        \fill[\integris@c] (0,\integris@y) -- (0.5,\integris@y-0.3) -- (1,\integris@y) -- (1,\integris@y+0.11)
+          -- (0.5,\integris@y-0.19) -- (0,\integris@y+0.11) -- cycle;
+    \end{scope}
+  \or
+    \fill[Primaire] (0,0) rectangle (1,1);
+    \foreach \integris@a/\integris@b/\integris@c in {0.05/0.15/Accent, 0.19/0.23/AccentClair, 0.27/0.4/PrimaireFonce}{
+      \fill[\integris@c] (\integris@a,0) rectangle (\integris@b,1);
+      \fill[\integris@c] (1-\integris@b,0) rectangle (1-\integris@a,1);}
+    \fill[Fil] (0.45,0) rectangle (0.55,1);
+  \or
+    \fill[AccentClair] (0,0) rectangle (1,1);
+    \foreach \integris@i in {1,3,5} \foreach \integris@j in {1,3,5}
+      \fill[Primaire] \integris@losange{\integris@i/6}{\integris@j/6}{0.135};
+    \foreach \integris@i in {1,2} \foreach \integris@j in {1,2}
+      \fill[Fil] \integris@losange{\integris@i/3}{\integris@j/3}{0.06};
+  \fi}
+% Bande de trame (rayures horizontales) entre deux motifs, sur une largeur #1 cm.
+\newcommand{\integris@trame}[1]{%
+  \fill[PrimaireFonce] (0,0) rectangle (#1,0.42);
+  \fill[Accent] (0,0.06) rectangle (#1,0.13);
+  \fill[AccentClair] (0,0.18) rectangle (#1,0.24);
+  \fill[Accent] (0,0.29) rectangle (#1,0.36);}
+
+% Colonne de la couverture : deux bandes tissées cousues (5,45 cm de large, toute la hauteur),
+% motifs décalés d'une bande à l'autre comme sur un pagne.
+\newcommand{\integris@colonne}{%
+  \begin{tikzpicture}
+    \clip (0,0) rectangle (5.45,29.7);
+    \fill[PrimaireFonce] (0,0) rectangle (5.45,29.7);
+    \foreach \integris@k in {0,...,9} {
+      \pgfmathsetmacro{\integris@y}{29.7-\integris@k*3.02-2.6}
+      \pgfmathtruncatemacro{\integris@ma}{mod(\integris@k,4)}
+      \pgfmathtruncatemacro{\integris@mb}{mod(\integris@k+2,4)}
+      \begin{scope}[shift={(0,\integris@y)}, scale=2.6]\integris@motif{\integris@ma}\end{scope}
+      \begin{scope}[shift={(2.75,\integris@y)}, scale=2.6]\integris@motif{\integris@mb}\end{scope}
+      \begin{scope}[shift={(0,\integris@y-0.42)}]\integris@trame{5.45}\end{scope}
+    }
+    % Couture entre les deux bandes et lisière dorée
+    \fill[PrimaireFonce] (2.6,0) rectangle (2.75,29.7);
+    \draw[AccentClair, line width=0.6pt, dash pattern=on 2.5pt off 2.5pt] (2.675,0) -- (2.675,29.7);
+    \fill[Accent] (5.35,0) rectangle (5.45,29.7);
+  \end{tikzpicture}}
+
+% Bande tissée horizontale (1 cm de haut, toute la largeur de la page) : couverture et chapitres.
+\newcommand{\integris@bandeh}{%
+  \begin{tikzpicture}
+    \clip (0,0) rectangle (\paperwidth,1);
+    \fill[PrimaireFonce] (0,0) rectangle (22,1);
+    \foreach \integris@k in {0,...,25} {
+      \pgfmathtruncatemacro{\integris@m}{mod(\integris@k,4)}
+      \begin{scope}[shift={(\integris@k*0.84,0.08)}, scale=0.84]\integris@motif{\integris@m}\end{scope}
+    }
+    \fill[Accent] (0,0) rectangle (22,0.07);
+    \fill[Accent] (0,0.93) rectangle (22,1);
+  \end{tikzpicture}}
+
+% Les dessins tissés sont calculés une seule fois (boîtes globales) puis réutilisés.
+\newsavebox{\integris@boitecolonne}
+\newsavebox{\integris@boitebande}
+\newcommand{\integris@preparer}{%
+  \ifvoid\integris@boitebande\global\setbox\integris@boitebande=\hbox{\integris@bandeh}\fi}
+\newcommand{\integris@preparercolonne}{%
+  \ifvoid\integris@boitecolonne\global\setbox\integris@boitecolonne=\hbox{\integris@colonne}\fi}
+
+% Petit losange en ligne (titres, listes, sommaire) et trois losanges (couverture, en-tête). Ce
+% sont des caractères, pas des dessins TikZ : un dessin dans la table des matières ou l'en-tête
+% décalerait les repères des dessins de la page d'une compilation à l'autre (passes en plus).
+\newcommand{\integris@puce}[1][Accent]{\textcolor{#1}{\raisebox{0.06ex}{\scalebox{0.72}{$\blacklozenge$}}}}
+\newcommand{\integris@trio}{\mbox{\integris@puce[Accent]\integris@puce[Fil]\integris@puce[Primaire]}}
+
+% ---------------------------------------------------------------- Emplacement du logo
+% Remplacez le contenu de \IntegrisLogo par \includegraphics[height=2cm]{logo.png}
+% après avoir ajouté le logo de votre établissement au projet.
+\newcommand{\IntegrisLogo}{%
+  \begin{tikzpicture}[remember picture=false]
+    % anchor=center : la couverture place ce dessin dans un nœud ancré au nord-est.
+    \node[anchor=center, draw=Primaire, line width=0.7pt, rounded corners=4pt, dash pattern=on 3pt off 2pt,
+      minimum width=3.1cm, minimum height=2.1cm] (logo) {};
+    \fill[Accent] \integris@losange{0}{0.42}{0.14};
+    \node[anchor=center, text=Primaire, font=\sffamily\fontsize{6.5}{8}\selectfont, align=center]
+      at ([yshift=-8pt]logo.center) {\integris@fr{LOGO DE}{INSTITUTION}\\\integris@fr{L'ÉTABLISSEMENT}{LOGO}};
+  \end{tikzpicture}}
+
+% ---------------------------------------------------------------- Couverture
+% Tout est placé en coordonnées absolues : la couverture ne dépend pas des marges. Le corps du
+% titre diminue pour un titre très long, afin que la couverture tienne sur une page.
+\newsavebox{\integris@boitetitre}
+\newcommand{\integris@taille}{}
+\newcommand{\integris@mesurertitre}[1]{%
+  \def\integris@taille{#1}%
+  \sbox{\integris@boitetitre}{\parbox{13cm}{\sffamily\integris@extragras\integris@taille
+    \integris@sanscoupure\raggedright\Titre}}}
+\newcommand{\integris@choisirtaille}{%
+  \integris@mesurertitre{\fontsize{30}{35}\selectfont}%
+  \ifdim\dimexpr\ht\integris@boitetitre+\dp\integris@boitetitre\relax>4.6cm
+    \integris@mesurertitre{\fontsize{24}{29}\selectfont}%
+    \ifdim\dimexpr\ht\integris@boitetitre+\dp\integris@boitetitre\relax>5.5cm
+      \integris@mesurertitre{\fontsize{19.5}{24}\selectfont}%
+    \fi
+  \fi}
+\newcommand{\IntegrisCouverture}{%
+  \begin{titlepage}
+  \thispagestyle{empty}\setstretch{1}%
+  \integris@preparer\integris@preparercolonne\integris@choisirtaille
+  \noindent\begin{tikzpicture}[remember picture, overlay]
+    \coordinate (NO) at (current page.north west);
+    \coordinate (NE) at (current page.north east);
+    \coordinate (SO) at (current page.south west);
+    \coordinate (SE) at (current page.south east);
+    % Colonne tissée
+    \node[anchor=south west, inner sep=0pt] at (SO) {\usebox{\integris@boitecolonne}};
+    % Établissement et logo
+    \node[anchor=north west, inner sep=0pt] at ([xshift=6.6cm,yshift=-1.7cm]NO) {\IntegrisLogo};
+    \node[anchor=north west, text width=12.8cm, align=left, inner sep=0pt,
+      execute at begin node=\integris@sanscoupure]
+      at ([xshift=6.6cm,yshift=-4.55cm]NO)
+      {{\sffamily\integris@extragras\color{Primaire}\fontsize{15}{19}\selectfont \Etablissement\par}
+       \ifx\Departement\empty\else\vspace{7pt}
+         {\sffamily\integris@demigras\color{Texte}\fontsize{11}{14}\selectfont \Departement\par}\fi
+       \ifx\Filiere\empty\else\vspace{5pt}
+         {\color{Gris}\fontsize{10.5}{13.5}\selectfont\LabelFiliere{} \Filiere\par}\fi};
+    % Bloc de couleur et titre en blanc
+    \node[anchor=north west, fill=Primaire, outer sep=0pt, text width=13cm, minimum height=10.4cm, inner xsep=1.15cm,
+      inner ysep=1.1cm, align=left, text=white, execute at begin node=\integris@sanscoupure]
+      (bloc) at ([xshift=5.45cm,yshift=-8.4cm]NO)
+      {{\sffamily\integris@demigras\color{AccentClair}\fontsize{9.5}{12}\selectfont
+        {\Large\integris@puce[Accent]}\enspace\textls[220]{\MakeUppercase{\LabelDocument}}\par}
+       \vspace{16pt}
+       {\sffamily\integris@extragras\integris@taille\raggedright \Titre\par}
+       \ifx\SousTitre\empty\else\vspace{12pt}
+         {\itshape\color{white!85!Primaire}\fontsize{14}{18}\selectfont \SousTitre\par}\fi};
+    \fill[Primaire] ([xshift=-1pt]bloc.north east) rectangle ([xshift=2mm]bloc.south -| NE);
+    % Lisière tissée sous le bloc
+    \begin{scope}
+      \clip (bloc.south west) rectangle ([yshift=-0.75cm]bloc.south -| NE);
+      \node[anchor=north west, inner sep=0pt] at ([yshift=0.12cm]bloc.south west) {\usebox{\integris@boitebande}};
+    \end{scope}
+    \fill[Accent] ([yshift=-0.75cm]bloc.south west) rectangle ([yshift=-0.82cm]bloc.south -| NE);
+    % Auteur et direction
+    \node[anchor=north west, text width=5.6cm, inner sep=0pt, align=left,
+      execute at begin node=\integris@sanscoupure]
+      (auteur) at ([xshift=6.6cm,yshift=-22cm]NO)
+      {{\sffamily\integris@demigras\color{Gris}\fontsize{8}{10}\selectfont
+        \textls[150]{\MakeUppercase{\LabelPresente}}\par}\vspace{5pt}
+       {\sffamily\integris@extragras\color{Primaire}\fontsize{15}{19}\selectfont \Auteur\par}};
+    \ifx\Encadreur\empty\else
+    \node[anchor=north west, text width=6.6cm, inner sep=0pt, align=left,
+      execute at begin node=\integris@sanscoupure]
+      at ([xshift=12.8cm,yshift=-22cm]NO)
+      {{\sffamily\integris@demigras\color{Gris}\fontsize{8}{10}\selectfont
+        \textls[150]{\MakeUppercase{\LabelDirection}}\par}\vspace{5pt}
+       {\sffamily\integris@extragras\color{Primaire}\fontsize{15}{19}\selectfont \Encadreur\par}};
+    \fi
+    \draw[Accent, line width=1.4pt] ([xshift=6.6cm,yshift=-21.45cm]NO) -- ++(1.6cm,0);
+    % Pied : année universitaire
+    \draw[Primaire!22, line width=0.6pt] ([xshift=6.6cm,yshift=2.75cm]SO) -- ([xshift=-1.6cm,yshift=2.75cm]SE);
+    \node[anchor=base west, inner sep=0pt, font=\sffamily\fontsize{10.5}{13}\selectfont]
+      at ([xshift=6.6cm,yshift=1.85cm]SO)
+      {{\color{Gris}\LabelAnnee}\enspace{\integris@extragras\color{Primaire}\Annee}};
+    \node[anchor=base east, inner sep=0pt] at ([xshift=-1.6cm,yshift=1.85cm]SE) {\Large\integris@trio};
+  \end{tikzpicture}
+  \end{titlepage}}
+
+% ---------------------------------------------------------------- Titres
+% Les chapitres numérotés s'ouvrent sur la bande tissée en haut de page, d'où pend un fanion
+% portant le numéro ; les titres ne sont jamais coupés en fin de ligne.
+\newcommand{\integris@margegauche}{\dimexpr1in+\hoffset+\oddsidemargin\relax}
+\newcommand{\integris@hauttexte}{\dimexpr1in+\voffset+\topmargin+\headheight+\headsep\relax}
+\newcommand{\integris@bandehaut}{%
+  \integris@preparer
+  \begin{tikzpicture}[remember picture, overlay]
+    \node[anchor=north west, inner sep=0pt] at (current page.north west) {\usebox{\integris@boitebande}};
+  \end{tikzpicture}}
+% Les dessins en surimpression sont placés au début du paragraphe du titre (titlesec compose le
+% titre dans un paragraphe : un \vspace y serait reporté après la première ligne). La première
+% ligne est descendue par un étai invisible, pour que la ligne de base tombe à #1 du haut de la
+% page quelles que soient les marges du profil.
+\newcommand{\integris@descente}[1]{%
+  \rule{0pt}{\ifdim\integris@hauttexte<#1 \dimexpr#1-\integris@hauttexte\relax\else 0pt\fi}}
+\newcommand{\integris@fanion}{%
+  \begin{tikzpicture}[remember picture, overlay]
+    \coordinate (f) at ([xshift=\integris@margegauche, yshift=-1cm]current page.north west);
+    \fill[Primaire] (f) -- ++(2.1,0) -- ++(0,-2.9) -- ++(-1.05,-0.55) -- ++(-1.05,0.55) -- cycle;
+    \fill[Accent] ([yshift=-0.18cm]f) rectangle ([xshift=2.1cm,yshift=-0.27cm]f);
+    \fill[AccentClair] ([yshift=-0.34cm]f) rectangle ([xshift=2.1cm,yshift=-0.38cm]f);
+    \node[anchor=base, inner sep=0pt, text=white, font=\sffamily\integris@extragras\fontsize{34}{34}\selectfont]
+      at ([xshift=1.05cm,yshift=-2.55cm]f) {\IntegrisNumeroChapitre};
+    \node[anchor=base west, inner sep=0pt, text=Gris,
+      font=\sffamily\integris@demigras\fontsize{9.5}{12}\selectfont]
+      at ([xshift=2.55cm,yshift=-2.55cm]f) {\integris@puce\enspace\textls[220]{\MakeUppercase{\LabelChapitre}}};
+  \end{tikzpicture}}
+\newcommand{\integris@filet}{%
+  {\color{Accent}\rule{2.1cm}{1.6pt}}\hspace{4pt}{\color{Fil}\rule{0.5cm}{1.6pt}}}
+\newcommand{\integris@chapitre}[1]{%
+  {\noindent\integris@bandehaut\integris@fanion\integris@descente{6.15cm}%
+   \setstretch{1}\color{Primaire}\integris@extragras\fontsize{24}{29}\selectfont\integris@sanscoupure\raggedright #1\par}
+  \nointerlineskip\vspace{12pt}\noindent\integris@filet\par}
+\newcommand{\integris@chapitresansnumero}[1]{%
+  {\noindent\integris@bandehaut\integris@descente{3.45cm}%
+   \setstretch{1}\color{Primaire}\integris@extragras\fontsize{22}{27}\selectfont\integris@sanscoupure\raggedright #1\par}
+  \nointerlineskip\vspace{10pt}\noindent\integris@filet\par}
+\titleformat{\chapter}[block]{\normalfont\sffamily}{}{0pt}{\integris@chapitre}
+\titleformat{name=\chapter,numberless}[block]{\normalfont\sffamily}{}{0pt}{\integris@chapitresansnumero}
+\titlespacing*{\chapter}{0pt}{0pt}{6pt}
+\titleformat{\section}
+  {\normalfont\sffamily\Large\integris@extragras\color{Primaire}\nohyphens}
+  {\integris@puce[Fil]\hspace{0.35em}{\color{Accent}\thesection}}{0.6em}{}
+\titleformat{\subsection}
+  {\normalfont\sffamily\large\integris@demigras\color{Texte}\nohyphens}
+  {\color{Accent}\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}
+  {\normalfont\sffamily\normalsize\integris@demigras\color{Primaire}\nohyphens}
+  {\color{Accent}\thesubsubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{18pt}{7pt}
+\titlespacing*{\subsection}{0pt}{13pt}{5pt}
+\titlespacing*{\subsubsection}{0pt}{10pt}{4pt}
+
+% Table des matières : numéro de chapitre en blanc dans un carré de couleur.
+\titlecontents{chapter}[0pt]
+  {\addvspace{9pt}\sffamily\integris@demigras\color{Primaire}}
+  {\colorbox{Primaire}{\makebox[1.5em]{\color{white}\IntegrisEtiquetteTdm{\thecontentslabel}}}\hspace{0.7em}}
+  {\integris@puce\hspace{0.7em}}
+  {\hfill\contentspage}
+\titlecontents{section}[5.3em]
+  {\addvspace{1pt}}
+  {\contentslabel{2.6em}}{}
+  {\titlerule*[0.6pc]{.}\contentspage}
+\titlecontents{subsection}[8.5em]
+  {\small}
+  {\contentslabel{3.2em}}{}
+  {\titlerule*[0.6pc]{.}\contentspage}
+
+% ---------------------------------------------------------------- En-têtes et pieds de page
+% Numéro de page dans un losange (carré tourné, sans TikZ pour la même raison), entre deux fils.
+\newcommand{\integris@numero}{%
+  \mbox{\integris@puce[Fil]\hspace{1pt}{\color{Accent}\rule[0.8ex]{1.4cm}{0.7pt}}\hspace{0.32cm}%
+    \makebox[0.5cm]{\makebox[0pt]{\raisebox{-0.3cm}{\color{Primaire}\rotatebox{45}{\rule{0.68cm}{0.68cm}}}}%
+      \makebox[0pt]{\sffamily\integris@extragras\fontsize{8.5}{10}\selectfont\color{white}\thepage}}%
+    \hspace{0.32cm}{\color{Accent}\rule[0.8ex]{1.4cm}{0.7pt}}\hspace{1pt}\integris@puce[Fil]}}
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{{\color{Primaire!25}\hrule height\headrulewidth width\headwidth}}
+\renewcommand{\chaptermark}[1]{\markboth{#1}{}}
+\fancyhead[L]{\sffamily\integris@demigras\fontsize{8}{10}\selectfont\color{Primaire}%
+  \textls[80]{\MakeUppercase{\leftmark}}}
+\fancyhead[R]{\sffamily\fontsize{8}{10}\selectfont\color{Gris}\AuteurCourt\enspace\integris@trio}
+\fancyfoot[C]{\integris@numero}
+\fancypagestyle{plain}{\fancyhf{}\renewcommand{\headrulewidth}{0pt}\fancyfoot[C]{\integris@numero}}
+
+% ---------------------------------------------------------------- Encadrés
+\newtcolorbox{aretenir}[1][]{enhanced, breakable, colback=Doux, colframe=Primaire, boxrule=0pt,
+  sharp corners, left=14pt, right=10pt, top=8pt, bottom=8pt, fontupper=\small,
+  borderline west={4pt}{0pt}{Accent}, borderline west={1.5pt}{5pt}{Fil},
+  title={\LabelRetenir}, attach title to upper={\par\smallskip}, coltitle=Primaire,
+  fonttitle=\sffamily\integris@extragras, #1}
+
+% ---------------------------------------------------------------- Tableaux, figures, listes
+\captionsetup{font={small}, labelfont={sf,bf,color=Primaire}, labelsep=period}
+% Filets booktabs dans la couleur du document.
+\arrayrulecolor{Primaire}
+\setlength{\heavyrulewidth}{1pt}
+\setlength{\lightrulewidth}{0.45pt}
+% En-tête de tableau : \entete en début de ligne, \tete{…} dans chaque cellule ; \bande pour une
+% ligne sur fond doux. Les couleurs débordent légèrement : aucun liseré blanc entre les cellules.
+\newcommand{\entete}{\rowcolor{Primaire}[\dimexpr\tabcolsep+0.5pt\relax][\dimexpr\tabcolsep+0.5pt\relax]}
+\newcommand{\bande}{\rowcolor{Doux}[\dimexpr\tabcolsep+0.5pt\relax][\dimexpr\tabcolsep+0.5pt\relax]}
+\newcommand{\tete}[1]{\textcolor{white}{\sffamily\bfseries #1}}
+\AtBeginEnvironment{tabularx}{\renewcommand{\arraystretch}{1.35}}
+\AtBeginEnvironment{tabular}{\renewcommand{\arraystretch}{1.3}}
+\setlist[itemize]{label={\textcolor{Accent}{\scriptsize$\blacklozenge$}}, itemsep=2pt, topsep=4pt}
+\setlist[enumerate]{label={\color{Primaire}\sffamily\bfseries\arabic*.}, itemsep=2pt}
+\pgfplotsset{integris/.style={width=\linewidth, height=6cm, axis lines=left, grid=major,
+  grid style={Gris!18}, tick label style={font=\sffamily\scriptsize},
+  label style={font=\sffamily\small}, axis line style={Gris!60},
+  legend cell align=left, legend style={font=\sffamily\scriptsize, draw=none, fill=none},
+  cycle list={{Primaire, line width=1.2pt}, {Accent, line width=1.2pt}, {Fil, line width=1.2pt}}}}
+
+% Chiffres sur deux positions dans les numéros de chapitre (01, 02…)
+\def\two@digits#1{\ifnum#1<10 0\fi\number#1}

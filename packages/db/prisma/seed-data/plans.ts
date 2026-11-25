@@ -19,7 +19,7 @@ export const PLANS = [
     maxSeats: 1,
     maxProjects: 3,
     maxCollaboratorsPerProject: 1,
-    maxCompileSeconds: 20,
+    maxCompileSeconds: 45,
     maxCompilesPerHour: 30,
     storageBytes: 100n * MIB,
     historyDays: 1,

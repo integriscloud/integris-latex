@@ -1396,6 +1396,9 @@ export class FakeStorage {
   async exists(bucket: string, key: string): Promise<boolean> {
     return this.objects.has(`${bucket}/${key}`);
   }
+  async listed(bucket: string, key: string): Promise<boolean> {
+    return this.objects.has(`${bucket}/${key}`);
+  }
   async get(bucket: string, key: string): Promise<Uint8Array> {
     const body = this.objects.get(`${bucket}/${key}`);
     if (!body) throw new Error('NoSuchKey');

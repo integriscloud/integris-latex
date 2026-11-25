@@ -1,0 +1,65 @@
+% Couverture conforme au profil « Norme générale Burkina » (docs/spec.md, point 7).
+% À gauche : ministère, université ou institut, école ; à droite : pays et devise. Deux
+% emplacements de logo (établissement et structure d'accueil) : remplacez \IntegrisLogoConforme{…}
+% par \includegraphics[height=2cm]{logo.png} après avoir ajouté vos logos au projet.
+% Avant la soutenance, mettez \IntegrisVersionFinalefalse : la couverture porte alors le nom seul.
+\newif\ifIntegrisVersionFinale
+\IntegrisVersionFinaletrue
+\providecommand{\IntegrisLogoConforme}[1]{%
+  \begin{tikzpicture}
+    \node[anchor=center, draw=black!45, dash pattern=on 2pt off 1.5pt, rounded corners=2pt,
+      minimum width=2.4cm, minimum height=2cm, font=\scriptsize, align=center, text=black!55] {#1};
+  \end{tikzpicture}}
+\makeatletter
+\newcommand{\IntegrisSeparateurConforme}{\par\vspace{2pt}{\small\foreach\integris@i in {1,...,10}{\textasteriskcentered}}\par\vspace{2pt}}
+\makeatother
+% Type de document et rôle de l'encadreur : écrits par l'assistant dans main.tex.
+\providecommand{\IntegrisTypeDocument}{\iflanguage{english}{Thesis}{Mémoire de fin de cycle}}
+\providecommand{\IntegrisLabelDirecteur}{\iflanguage{english}{Thesis supervisor}{Directeur de mémoire}}
+\newcommand{\IntegrisCouvertureConforme}{%
+  \begin{titlepage}
+  % Its own margins: the cover does not depend on the template's page layout.
+  \newgeometry{top=2cm,bottom=2cm,left=2.2cm,right=2.2cm}%
+  \centering\small\setstretch{1.1}%
+  \begin{minipage}[t]{0.56\linewidth}\centering
+    {\bfseries\MakeUppercase{\Ministere}}\IntegrisSeparateurConforme
+    {\bfseries\MakeUppercase{\Etablissement}}\IntegrisSeparateurConforme
+    {\bfseries\MakeUppercase{\Ecole}}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.38\linewidth}\centering
+    {\bfseries\Pays}\par\vspace{2pt}{\itshape\Devise}\IntegrisSeparateurConforme
+  \end{minipage}
+  \par\vspace{0.8cm}
+  \IntegrisLogoConforme{\iflanguage{english}{Institution\\logo}{Logo de\\l'établissement}}\hfill
+  \ifx\Entreprise\empty\else
+  \IntegrisLogoConforme{\iflanguage{english}{Host organisation\\logo}{Logo de la structure\\d'accueil}}
+  \fi
+  \par\vspace{1cm}
+  {\large\bfseries\MakeUppercase{\IntegrisTypeDocument}\par}
+  \vspace{4pt}
+  {\normalsize\Filiere\par}
+  \vspace{0.8cm}
+  \fcolorbox{Primaire}{white}{\parbox{0.86\linewidth}{\centering\vspace{8pt}
+    {\bfseries\iflanguage{english}{TOPIC:}{THÈME :}\par}\vspace{6pt}
+    {\Large\bfseries\Titre\par}
+    \ifx\SousTitre\empty\else\vspace{4pt}{\itshape\SousTitre\par}\fi
+    \vspace{8pt}}}
+  \par\vspace{1cm}
+  {\ifIntegrisVersionFinale\iflanguage{english}{Presented by}{Présenté par}\par\vspace{2pt}\fi
+   {\large\bfseries\Auteur\par}}
+  \vfill
+  % Sans maître de stage (rapport de projet, thèse…), le bloc disparaît.
+  \ifx\MaitreStage\empty\hfill\else
+  \begin{minipage}[t]{0.47\linewidth}\raggedright
+    {\bfseries\iflanguage{english}{Internship supervisor}{Maître de stage}\par}
+    \MaitreStage\par{\itshape\FonctionMaitreStage\par}
+  \end{minipage}\hfill
+  \fi
+  \begin{minipage}[t]{0.47\linewidth}\raggedleft
+    {\bfseries\IntegrisLabelDirecteur\par}
+    \Encadreur\par{\itshape\FonctionEncadreur\par}
+  \end{minipage}
+  \par\vspace{1cm}
+  {\bfseries\iflanguage{english}{Academic year}{Année académique} \Annee\par}
+  \end{titlepage}
+  \restoregeometry}

@@ -1,0 +1,252 @@
+% Domain "Public health and health sciences": fictive sample texts (illustrative data),
+% real references. Each slot starts with a line "%%% name".
+%%% titre
+Full vaccination coverage among children aged 12 to 23 months and associated factors in a health district
+%%% departement
+Department of Public Health
+%%% ecole
+Faculty of Health Sciences
+%%% filiere
+Public health
+%%% option
+Epidemiology and community health
+%%% laboratoire
+Epidemiology and public health laboratory
+%%% ecole-doctorale
+Doctoral school of health sciences
+%%% entreprise
+Health district of a central region
+%%% periode
+from March to July 2026
+%%% fonction-maitre
+District chief medical officer
+%%% resume
+Malgré les progrès du Programme élargi de vaccination, une partie des enfants ne reçoit pas toutes les
+doses prévues avant leur premier anniversaire. Ce travail estime la couverture vaccinale complète des
+enfants de 12 à 23 mois d'un district sanitaire et en identifie les facteurs associés. Une enquête
+transversale par sondage en grappes à deux degrés a porté sur 768 enfants répartis dans 30 villages
+et quartiers. La couverture vaccinale complète atteint 68,2\,\%, avec une forte déperdition entre la
+première et la troisième dose de vaccin pentavalent. La possession d'un carnet de vaccination, une
+distance au centre de santé inférieure à 5\,km et le suivi d'au moins quatre consultations
+prénatales sont associés à une vaccination complète. Un rappel des rendez-vous par les relais
+communautaires apparaît comme la stratégie la plus efficiente pour réduire les abandons.
+%%% mots-cles
+couverture vaccinale, Programme élargi de vaccination, enquête en grappes, déperdition, santé de l'enfant
+%%% abstract
+Despite the progress of the Expanded Programme on Immunization, some children do not receive all
+scheduled doses before their first birthday. This work estimates full vaccination coverage among
+children aged 12 to 23 months in a health district and identifies associated factors. A two-stage
+cluster cross-sectional survey covered 768 children in 30 villages and neighbourhoods. Full
+vaccination coverage reaches 68.2\,\%, with a high dropout rate between the first and third doses of
+pentavalent vaccine. Holding a vaccination card, living less than 5\,km from a health centre and
+attending at least four antenatal visits are associated with full vaccination. Appointment reminders
+by community health workers appear to be the most cost-effective strategy to reduce dropouts.
+%%% keywords
+vaccination coverage, Expanded Programme on Immunization, cluster survey, dropout, child health
+%%% sigles
+\noindent\begin{tabular}{@{}>{\bfseries}l l@{}}
+  aOR & Adjusted odds ratio \\
+  CI & Confidence interval \\
+  EPI & Expanded Programme on Immunization \\
+  MCV & Measles-containing vaccine \\
+  Penta & Pentavalent vaccine \\
+  WHO & World Health Organization \\
+\end{tabular}
+%%% contexte
+Vaccination is one of the most effective public health interventions for reducing mortality among
+children under five. The Expanded Programme on Immunization provides the antigens of the national
+schedule free of charge, but coverage remains uneven from one district to another and many children
+remain partially vaccinated, or even never vaccinated \parencite{oms2020ia2030}.
+%%% problematique
+The district's administrative data report coverage above 90\,\%, yet measles outbreaks have been
+notified there in recent years. What is the actual vaccination coverage of young children, and which
+factors explain why some of them do not complete their vaccination schedule?
+%%% objectifs
+The general objective is to help improve vaccination coverage in the district. The specific
+objectives are to estimate full vaccination coverage among children aged 12 to 23 months and the
+dropout rate between doses, to identify the factors associated with full vaccination, and then to
+compare suitable intervention strategies.
+%%% annonce
+The first chapter presents the study setting, the second the survey methodology and the third the
+results and their discussion, followed by a conclusion that leads to recommendations for the district
+health management team.
+%%% structure
+The health district coordinates first-level care for a population of about 300,000 inhabitants:
+health centres, a district hospital and a network of community health workers. The internship took
+place within the district health management team, in the unit in charge of the immunization
+programme and epidemiological surveillance.
+%%% terrain
+The study takes place in a health district of about 300,000 inhabitants, served by some twenty
+health centres and a district hospital. The target population comprises children aged 12 to 23
+months living in the district and their mothers or caregivers, interviewed at home through a cluster
+survey.
+%%% revue
+A child is considered fully vaccinated when, before the age of 12 months, he or she has received BCG,
+three doses of pentavalent vaccine, three doses of oral polio vaccine and one dose of measles vaccine.
+The cluster surveys recommended by WHO are the reference method for estimating this coverage in a
+population \parencite{oms2018enquete}. The use of vaccination services depends on predisposing
+factors, on enabling factors such as distance or the information received, and on the needs
+perceived by families, according to the behavioral model of \textcite{andersen1995}.
+%%% existant
+Current monitoring relies on the monthly reports of health centres, which relate the number of doses
+administered to a target population estimated from an old census. Children lost to follow-up are not
+traced systematically, and no coverage survey has been carried out in the district for several years.
+%%% methode
+A descriptive and analytical cross-sectional survey was conducted using two-stage cluster sampling.
+The minimum sample size was computed following \textcite{lwanga1991}:
+\begin{equation}
+  n = \mathrm{deff} \times \frac{z_{1-\alpha/2}^{2}\, p\,(1-p)}{d^{2}}
+\end{equation}
+with an expected coverage $p = 0.65$, a precision $d = 0.05$, $z_{1-\alpha/2} = 1.96$ and a design
+effect $\mathrm{deff} = 2$, giving 700 children, increased to 780 to allow for non-response. Associated
+factors were investigated with multivariable logistic regression \parencite{hosmer2013}.
+%%% solutions
+Three intervention strategies were compared against four weighted criteria: expected effect on
+dropout (40\,\%), cost per additional child vaccinated (30\,\%), feasibility with the district's
+resources (20\,\%) and acceptability to communities (10\,\%). Appointment reminders by community
+health workers obtain the best score, ahead of outreach vaccination sessions and SMS reminders, the
+latter being limited by low phone ownership in rural areas.
+%%% conception
+\begin{figure}[ht]
+  \centering
+  \begin{tikzpicture}[box/.style={draw=Primaire, fill=Primaire!8, rounded corners=3pt,
+      minimum width=3.6cm, minimum height=0.9cm, font=\small, align=center},
+      fl/.style={-{Stealth[length=7pt]}, line width=1pt, color=Primaire}]
+    \node[box] (g) {30 clusters drawn};
+    \node[box, below=0.6cm of g] (m) {812 eligible households};
+    \node[box, below=0.6cm of m] (e) {790 children surveyed};
+    \node[box, below=0.6cm of e] (a) {768 children analysed};
+    \node[box, right=1.2cm of e, draw=Accent, fill=Accent!10] (x) {22 excluded};
+    \draw[fl] (g) -- (m); \draw[fl] (m) -- (e); \draw[fl] (e) -- (a); \draw[fl] (e) -- (x);
+  \end{tikzpicture}
+  \caption{Participant selection flow diagram}
+  \source{adapted from \textcite{oms2018enquete}, illustrative data}
+\end{figure}
+%%% realisation
+Data were collected by eight trained interviewers using a tablet-based questionnaire administered to
+the children's mothers or caregivers. Vaccination status was taken from the vaccination card or,
+failing that, from the mother's recall. Data were checked every evening and then analysed taking the
+sampling design into account; measures of association were interpreted following the principles set
+out by \textcite{rothman2008}.
+%%% resultats
+Of the 768 children analysed, 68.2\,\% (95\,\% CI: 63.9--72.5) are fully vaccinated. Coverage
+decreases along the vaccination schedule, with a dropout rate of 12.0\,\% between the first and third
+doses of pentavalent vaccine.
+
+\begin{figure}[ht]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[width=0.9\linewidth, height=5.6cm, ybar, bar width=16pt, axis lines=left,
+        ymin=0, ymax=100, enlarge x limits=0.12, grid=major, grid style={black!10},
+        ylabel={Coverage (\%)}, xtick={1,...,6},
+        xticklabels={BCG, Penta1, Penta3, OPV3, MCV1, Full},
+        nodes near coords, nodes near coords style={font=\scriptsize},
+        tick label style={font=\small}]
+      \addplot[draw=Primaire, fill=Primaire!70] coordinates
+        {(1,94) (2,92) (3,81) (4,80) (5,74) (6,68)};
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Vaccination coverage by antigen among children aged 12 to 23 months}
+  \source{illustrative data}
+\end{figure}
+
+\begin{table}[ht]
+  \centering
+  \caption{Factors associated with full vaccination (logistic regression)}
+  \begin{tabular}{l r r r}
+    \toprule
+    Factor & Coverage & aOR & 95\,\% CI \\
+    \midrule
+    Vaccination card present & 74.6\,\% & 2.41 & 1.62--3.58 \\
+    Distance under 5\,km & 73.1\,\% & 1.87 & 1.30--2.69 \\
+    At least four antenatal visits & 72.4\,\% & 1.63 & 1.14--2.33 \\
+    Mother ever attended school & 71.8\,\% & 1.29 & 0.91--1.83 \\
+    \bottomrule
+  \end{tabular}
+  \source{author's survey, illustrative data}
+\end{table}
+%%% discussion
+The measured coverage is clearly lower than the administrative figures, a common gap when the target
+population is poorly estimated \parencite{oms2018enquete}. The role of distance and antenatal
+follow-up confirms the importance of the enabling factors described by \textcite{andersen1995}.
+Relying on the mother's recall when no card is available may, however, introduce recall bias, which
+tends to overestimate coverage.
+%%% bilan
+The internship kept to the planned schedule, except for data collection in two clusters made hard to
+reach by the first rains. It provided hands-on experience in conducting a vaccination coverage survey
+and analysing data from a complex sample; the main limitation lies in the cross-sectional design,
+which does not allow causal relationships to be established.
+%%% propositions
+It is recommended to give every newborn a vaccination card, to entrust community health workers with
+appointment reminders and the tracing of children lost to follow-up, and to organise outreach
+vaccination sessions in villages located more than 5\,km from a health centre.
+%%% conclusion
+This work has shown that full vaccination coverage among children aged 12 to 23 months in the district
+remains insufficient and clearly lower than administrative estimates. Dropout between doses, distance
+from health centres and incomplete antenatal follow-up are its main determinants. A repeat survey after
+implementing the proposed interventions would make it possible to measure their effect and to extend
+the analysis to never-vaccinated children.
+%%% questions
+\textbf{Main question:} what is the actual full vaccination coverage of children aged 12 to 23
+months in the district, and which factors explain why some of them do not complete their vaccination
+schedule?
+
+\textbf{Specific questions:}
+\begin{itemize}
+  \item SQ1: what is the full vaccination coverage of children aged 12 to 23 months, and how large
+    is the dropout between doses?
+  \item SQ2: which factors related to the child, the mother and access to services are associated
+    with full vaccination?
+  \item SQ3: which intervention strategy would reduce dropouts most efficiently with the district's
+    resources?
+\end{itemize}
+%%% hypotheses
+\textbf{Main hypothesis:} actual vaccination coverage is markedly lower than administrative data
+suggest, because of dropouts during the schedule linked to access to services and to the follow-up
+of families.
+
+\textbf{Specific hypotheses:}
+\begin{itemize}
+  \item H1: full vaccination coverage is below 80\,\%, with a dropout of more than 10\,\% between
+    the first and third doses of pentavalent vaccine.
+  \item H2: holding a vaccination card, living less than 5\,km from the health centre and attending
+    at least four antenatal visits are associated with full vaccination.
+  \item H3: appointment reminders by community health workers are more efficient than outreach
+    vaccination sessions and SMS reminders.
+\end{itemize}
+%%% coherence
+\begin{coherence}
+  \ligneCoherence{SQ1: what is full coverage and how large is the dropout?}{SO1: estimate full
+    vaccination coverage and the dropout rate between doses}
+    {H1: coverage below 80\,\%, Penta1--Penta3 dropout above 10\,\%}{Chapter 3, section 3.1}
+  \ligneCoherence{SQ2: which factors are associated with full vaccination?}{SO2: identify the
+    factors associated with full vaccination}
+    {H2: the card, proximity to the health centre and antenatal care favour full
+      vaccination}{Chapter 3, section 3.2}
+  \ligneCoherence{SQ3: which strategy would best reduce dropouts?}{SO3: compare suitable
+    intervention strategies}
+    {H3: reminders by community health workers are the most efficient strategy}{Chapter 3, section
+      3.3}
+\end{coherence}
+%%% plan-detaille
+\begin{itemize}[label={}, leftmargin=1em]
+  \item General introduction
+  \item Chapter 1: Study setting
+    \begin{itemize}
+      \item 1.1 The Expanded Programme on Immunization and the health district
+      \item 1.2 Determinants of the use of vaccination services
+    \end{itemize}
+  \item Chapter 2: Survey methodology
+    \begin{itemize}
+      \item 2.1 Study design and target population
+      \item 2.2 Cluster sampling and sample size
+      \item 2.3 Data collection and analysis
+    \end{itemize}
+  \item Chapter 3: Results and discussion
+    \begin{itemize}
+      \item 3.1 Vaccination coverage and dropout between doses
+      \item 3.2 Factors associated with full vaccination
+      \item 3.3 Comparison of intervention strategies
+    \end{itemize}
+  \item General conclusion
+\end{itemize}

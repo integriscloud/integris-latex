@@ -1,16 +1,21 @@
 import {
+  COMPILE_CACHE_BUCKET,
   COMPILE_OUTPUT_BUCKET,
+  compileCacheKey,
   EXAM_PAPERS_BUCKET,
   PRINT_LINK_TTL_SECONDS,
   TEMPLATES_BUCKET,
 } from '@integris/shared';
 import { zipSync } from 'fflate';
+import { createServer } from 'node:http';
 import { PDFDocument } from 'pdf-lib';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { CompileQueueService } from '../compile/compile-queue.service.js';
 import { ApiConfig } from '../config/api-config.js';
 import { CompileService, type FrozenHooks } from '../compile/compile.service.js';
+import { TemplatePreviewsService } from '../compile/template-previews.service.js';
+import { FilesServer } from '../files/files-server.js';
 import { examLinkKey, verifyExamLink } from '../files/file-links.js';
 import { HistoryService } from '../history/history.service.js';
 import { OrganizationsModule } from '../organizations/organizations.module.js';
@@ -623,6 +628,13 @@ describe('secretariat members', () => {
   });
 });
 
+/** The preview of a template's current sources is ready (TemplatePreviewsService, faked). */
+const previewReady = (templateId: string) => {
+  const row = t.db.rows('template', { id: templateId })[0]!;
+  row.previewHash = row.sourceHash;
+  row.previewError = null;
+};
+
 describe('official templates', () => {
   it('are added by managers and offered to the members once published', async () => {
     const archive = zipSync({ 'main.tex': new TextEncoder().encode('\\documentclass{article}') });
@@ -635,6 +647,11 @@ describe('official templates', () => {
     expect(t.storage.objects.has(`${TEMPLATES_BUCKET}/org/${org.id}/${templateId}.zip`)).toBe(true);
     const templates = t.app.get(TemplatesService);
     expect(await templates.list(student.id as string)).toEqual([]);
+    // Published only once its preview is ready.
+    await as(admin)
+      .patch(`/organizations/${org.id}/templates/${templateId}`, { published: true })
+      .expect(409, { code: 'template_preview_not_ready' });
+    previewReady(templateId);
     await as(admin)
       .patch(`/organizations/${org.id}/templates/${templateId}`, { published: true })
       .expect(200);
@@ -644,5 +661,274 @@ describe('official templates', () => {
     expect(t.db.rows('auditLog', { action: 'ORG_TEMPLATE_PUBLISHED' })).toHaveLength(1);
     await as(admin).delete(`/organizations/${org.id}/templates/${templateId}`).expect(200);
     expect(t.db.tables.template).toEqual([]);
+  });
+});
+
+describe('gallery and start wizard', () => {
+  const encoder = new TextEncoder();
+  /** One GET to the files domain server. */
+  const serve = (files: FilesServer, path: string) =>
+    request(createServer((req, res) => void files.handle(req, res))).get(path);
+  const variant = (word: string) =>
+    encoder.encode(
+      [
+        '\\documentclass{article}',
+        `\\newcommand{\\Titre}{${word}} % @field title`,
+        '\\newcommand{\\Auteur}{Name} % @field author',
+        '\\begin{document}\\Titre\\end{document}',
+      ].join('\n'),
+    );
+
+  it('fills the chosen language variant of a template with escaped values', async () => {
+    const archive = zipSync({
+      'fr/main.tex': variant('Titre'),
+      'fr/chapitres/un.tex': encoder.encode('Un'),
+      'en/main.tex': variant('Title'),
+    });
+    const added = await as(admin)
+      .zip(`/organizations/${org.id}/templates?name=Bilingue`, archive)
+      .expect(201);
+    const view = (added.body as Row[]).find((row) => row.name === 'Bilingue')!;
+    expect(view).toMatchObject({
+      languages: ['fr', 'en'],
+      fields: ['title', 'author'],
+      preview: 'pending',
+    });
+    const templateId = view.id as string;
+    previewReady(templateId);
+    await as(admin)
+      .patch(`/organizations/${org.id}/templates/${templateId}`, { published: true })
+      .expect(200);
+
+    // Members only: the template page, and never in the public gallery.
+    const page = await as(student).get(`/templates/${templateId}`).expect(200);
+    expect(page.body).toMatchObject({ scope: 'ORGANIZATION', group: null, previews: {} });
+    await as(person('Ailleurs')).get(`/templates/${templateId}`).expect(404);
+    const gallery = await request(t.app.getHttpServer()).get('/api/gallery').expect(200);
+    expect((gallery.body as Row[]).map((row) => row.id)).not.toContain(templateId);
+    await request(t.app.getHttpServer()).get(`/api/gallery/${templateId}`).expect(404);
+
+    await as(student)
+      .post('/projects', { name: 'x', templateId, fields: { colour: 'red' } })
+      .expect(400);
+    const created = await as(student)
+      .post('/projects', {
+        name: 'Mon mémoire',
+        templateId,
+        language: 'en',
+        fields: { title: 'Sols & eaux \\input{x} 100 %', author: '' },
+      })
+      .expect(201);
+    const files = t.db.rows('projectFile', { projectId: created.body.id });
+    expect(files.map((file) => file.path)).toEqual(['main.tex']);
+    const content = await as(student)
+      .get(`/projects/${created.body.id}/files/${files[0]!.id}/content`)
+      .expect(200);
+    expect(content.text).toContain(
+      '\\newcommand{\\Titre}{Sols \\& eaux \\textbackslash{}input\\{x\\} 100 \\%} % @field title',
+    );
+    // An empty value keeps the sample.
+    expect(content.text).toContain('\\newcommand{\\Auteur}{Name} % @field author');
+
+    // A language the template lacks falls back to its first variant, with its folders.
+    const french = await as(student)
+      .post('/projects', { name: 'Fr', templateId, language: 'en', fields: {} })
+      .expect(201);
+    expect(french.body.id).toBeTruthy();
+    const frenchOnly = await as(student)
+      .post('/projects', { name: 'Fr2', templateId, language: 'fr' })
+      .expect(201);
+    expect(
+      t.db
+        .rows('projectFile', { projectId: frenchOnly.body.id })
+        .map((file) => file.path)
+        .sort(),
+    ).toEqual(['chapitres/un.tex', 'main.tex']);
+  });
+
+  it('queues the previews of changed sources and stores their images', async () => {
+    const queue = t.app.get(CompileQueueService) as unknown as Record<string, unknown>;
+    const added: { jobId: string; data: Row }[] = [];
+    queue.previewStatus = async () => ({ state: 'missing' });
+    queue.addPreview = async (jobId: string, data: Row) => {
+      added.push({ jobId, data });
+    };
+    queue.forget = async () => undefined;
+    const archive = zipSync({ 'main.tex': variant('Titre') });
+    const list = await as(admin)
+      .zip(`/organizations/${org.id}/templates?name=Aperçu`, archive)
+      .expect(201);
+    const templateId = (list.body as Row[]).find((row) => row.name === 'Aperçu')!.id as string;
+    const previews = t.app.get(TemplatePreviewsService);
+    await previews.sweep();
+    const job = added.find((item) => item.data.templateId === templateId)!;
+    expect(job.jobId).toMatch(new RegExp(`^tpl-${templateId}-[0-9a-f]{16}$`));
+    expect(job.data).toMatchObject({
+      variants: [{ language: 'fr', folder: '-', mainFile: 'main.tex' }],
+    });
+    const [key, inside] = (job.data.variants as Row[])[0]!.outputKeys as string[];
+    const cache = (job.data.variants as Row[])[0]!.cacheKey as string;
+    expect(cache).toBe(key!.replace(/\.jpg$/, '.cache.tar'));
+    expect(inside).toBe(key!.replace(/\.jpg$/, '-2.jpg'));
+
+    // An expired archive link is retried, not recorded as a failure.
+    await previews.finish(job.jobId, { previews: {}, failures: { fr: 'sources_unavailable' } });
+    expect(t.db.rows('template', { id: templateId })[0]!.previewHash ?? null).toBeNull();
+
+    // A key the API did not choose is ignored (the worker is the less trusted side).
+    await previews.finish(job.jobId, {
+      previews: {
+        fr: {
+          pages: [key!, 'template-previews/other/fr-0000000000000000.jpg'],
+          width: 9,
+          height: 9,
+        },
+      },
+      failures: {},
+    });
+    expect(t.db.rows('template', { id: templateId })[0]!.previews).toEqual({});
+    t.db.rows('template', { id: templateId })[0]!.previewHash = null;
+
+    t.storage.objects.set(`${COMPILE_OUTPUT_BUCKET}/${key}`, new Uint8Array([0xff, 0xd8, 0xff]));
+    t.storage.objects.set(`${COMPILE_OUTPUT_BUCKET}/${inside}`, new Uint8Array([0xff, 0xd8, 0xff]));
+    t.storage.objects.set(`${COMPILE_OUTPUT_BUCKET}/${cache}`, new Uint8Array([1, 2, 3]));
+    await previews.finish(job.jobId, {
+      previews: { fr: { pages: [key!, inside!], width: 600, height: 849, cache } },
+      failures: {},
+    });
+    const views = await as(admin).get(`/organizations/${org.id}/templates`).expect(200);
+    expect((views.body as Row[]).find((row) => row.id === templateId)).toMatchObject({
+      preview: 'ready',
+    });
+    await as(admin)
+      .patch(`/organizations/${org.id}/templates/${templateId}`, { published: true })
+      .expect(200);
+    const page = await as(student).get(`/templates/${templateId}`).expect(200);
+    expect(page.body.previews.fr).toMatchObject({ width: 600, height: 849 });
+
+    // A project created from the template starts with its compile cache (one pass to compile).
+    const fromTemplate = await as(student)
+      .post('/projects', { name: 'Depuis le modèle', templateId })
+      .expect(201);
+    expect(
+      t.storage.objects.get(`${COMPILE_CACHE_BUCKET}/${compileCacheKey(fromTemplate.body.id)}`),
+    ).toEqual(new Uint8Array([1, 2, 3]));
+    expect(page.body.previews.fr.pages).toHaveLength(2);
+    const link = new URL(page.body.previews.fr.pages[0] as string);
+    expect(link.pathname).toMatch(/^\/preview\/[^/]+\/preview\.jpg$/);
+
+    // The files domain serves it as an image, and refuses a PDF token for it.
+    const files = t.app.get(FilesServer);
+    const served = await serve(files, link.pathname);
+    expect(served.status).toBe(200);
+    expect(served.headers['content-type']).toBe('image/jpeg');
+    expect(served.headers['x-content-type-options']).toBe('nosniff');
+    const forged = link.pathname.replace('/preview/', '/pdf/').replace('preview.jpg', 'x.pdf');
+    expect((await serve(files, forged)).status).toBe(404);
+
+    // Official template: a short link, like the PDFs.
+    const payload = JSON.parse(
+      Buffer.from(link.pathname.split('/')[2]!.split('.')[0]!, 'base64url').toString(),
+    ) as { e: number };
+    expect(payload.e - Date.now() / 1000).toBeLessThanOrEqual(15 * 60 + 1);
+
+    // Nothing more to do until the sources change.
+    added.length = 0;
+    await previews.sweep();
+    expect(added.filter((item) => item.data.templateId === templateId)).toEqual([]);
+
+    // Deleting the template deletes its image: links already given stop working.
+    await as(admin).delete(`/organizations/${org.id}/templates/${templateId}`).expect(200);
+    expect(t.storage.objects.has(`${COMPILE_OUTPUT_BUCKET}/${key}`)).toBe(false);
+    expect(t.storage.objects.has(`${COMPILE_OUTPUT_BUCKET}/${inside}`)).toBe(false);
+    expect(t.storage.objects.has(`${COMPILE_OUTPUT_BUCKET}/${cache}`)).toBe(false);
+    expect((await serve(files, link.pathname)).status).toBe(404);
+  });
+
+  it('refuses archives without a main file and keeps failed templates as drafts', async () => {
+    const queue = t.app.get(CompileQueueService) as unknown as Record<string, unknown>;
+    const added: { jobId: string; data: Row }[] = [];
+    queue.previewStatus = async () => ({ state: 'missing' });
+    queue.addPreview = async (jobId: string, data: Row) => {
+      added.push({ jobId, data });
+    };
+    const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]);
+    const viewOf = async (templateId: string) =>
+      ((await as(admin).get(`/organizations/${org.id}/templates`).expect(200)).body as Row[]).find(
+        (row) => row.id === templateId,
+      );
+    const zip = (name: string, files: Record<string, Uint8Array>) =>
+      as(admin).zip(`/organizations/${org.id}/templates?name=${name}`, zipSync(files));
+
+    // Images only, a .tex without \documentclass, a language folder without one: refused.
+    await zip('Images', { 'cachet.png': png, 'signature.png': png }).expect(422, {
+      code: 'template_no_main',
+    });
+    await zip('Chapitre', { 'chapitre.tex': encoder.encode('\\section{Un}') }).expect(422, {
+      code: 'template_no_main',
+    });
+    await zip('Bilingue', {
+      'fr/main.tex': variant('Titre'),
+      'en/logo.png': png,
+    }).expect(422, { code: 'template_no_main' });
+    // The main file may have any name; a commented \documentclass does not count.
+    await zip('Commenté', { 'main.tex': encoder.encode('% \\documentclass{article}') }).expect(
+      422,
+      { code: 'template_no_main' },
+    );
+
+    const list = await zip('Cassé', { 'these.tex': variant('Titre') }).expect(201);
+    const broken = (list.body as Row[]).find((row) => row.name === 'Cassé')!.id as string;
+    const previews = t.app.get(TemplatePreviewsService);
+    await previews.sweep();
+    const job = added.find((item) => item.data.templateId === broken)!;
+
+    // TeX errors: the first ones are kept, with the main file, and it cannot be published.
+    const issue = {
+      id: 'undefined_control_sequence' as const,
+      file: 'these.tex',
+      line: 3,
+      args: {},
+    };
+    await previews.finish(job.jobId, {
+      previews: {},
+      failures: { fr: 'compile_error' },
+      issues: { fr: [issue] },
+    });
+    expect(await viewOf(broken)).toMatchObject({
+      published: false,
+      preview: 'failed',
+      previewProblem: {
+        error: 'compile_error',
+        detail: { language: null, mainFile: 'these.tex', issues: [issue] },
+      },
+    });
+    await as(admin)
+      .patch(`/organizations/${org.id}/templates/${broken}`, { published: true })
+      .expect(409, { code: 'template_preview_not_ready' });
+
+    // A published template whose new preview fails goes back to the drafts, out of the gallery.
+    const row = t.db.rows('template', { id: broken })[0]!;
+    row.isPublished = true;
+    row.previewHash = null;
+    await previews.finish(job.jobId, { previews: {}, failures: { fr: 'compile_error' } });
+    expect(await viewOf(broken)).toMatchObject({ published: false, preview: 'failed' });
+
+    // A success clears the explanation; publishing is then allowed.
+    await previews.finish(job.jobId, { previews: {}, failures: {} });
+    expect(await viewOf(broken)).toMatchObject({ preview: 'ready', previewProblem: null });
+    await as(admin)
+      .patch(`/organizations/${org.id}/templates/${broken}`, { published: true })
+      .expect(200);
+    expect(
+      (await t.app.get(TemplatesService).list(student.id as string)).map((tpl) => tpl.id),
+    ).toContain(broken);
+
+    // Sources being previewed again (seed): out of the gallery until the new preview is ready.
+    row.previewHash = null;
+    expect(
+      (await t.app.get(TemplatesService).list(student.id as string)).map((tpl) => tpl.id),
+    ).not.toContain(broken);
+    await as(student).get(`/templates/${broken}`).expect(404);
   });
 });

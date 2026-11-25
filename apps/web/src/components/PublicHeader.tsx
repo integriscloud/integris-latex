@@ -29,6 +29,7 @@ export async function PublicHeader({ locale, path }: PublicHeaderProps) {
       menuLabel={t('nav.menu')}
       links={[
         { href: `${home}#features`, label: t('nav.features') },
+        { href: getPathname({ href: '/templates', locale }), label: t('nav.templates') },
         { href: `${home}#supervision`, label: t('nav.supervision') },
         { href: `${home}#pricing`, label: t('nav.pricing') },
         { href: `${home}#faq`, label: t('nav.faq') },

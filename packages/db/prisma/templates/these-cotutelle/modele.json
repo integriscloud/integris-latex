@@ -1,0 +1,22 @@
+{
+  "style": "integris-cotutelle",
+  "category": "these",
+  "defaultDomain": "gestion",
+  "fields": [
+    "title",
+    "subtitle",
+    "author",
+    "institution",
+    "doctoralSchool",
+    "laboratory",
+    "program",
+    "orderNumber",
+    "supervisor",
+    "cosupervisor",
+    "president",
+    "examiner",
+    "year",
+    "date",
+    "palette"
+  ]
+}

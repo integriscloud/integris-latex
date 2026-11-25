@@ -9,6 +9,13 @@ export function publicTemplateKey(slug: string): string {
   return `public/${slug}.zip`;
 }
 
+/**
+ * Object key of the common library of assembled templates (profiles, conforming covers, domains,
+ * texts), written by the seed and read by the API when it creates a project from the wizard's
+ * choices (docs/spec.md, "Lot Perfectionnement V1", point 7).
+ */
+export const TEMPLATE_LIBRARY_KEY = 'library/commun.zip';
+
 /** Object key of an official template ZIP of an organization (docs/spec.md, "Modèles"). */
 export function orgTemplateKey(organizationId: string, templateId: string): string {
   return `org/${organizationId}/${templateId}.zip`;

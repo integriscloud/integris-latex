@@ -1,0 +1,455 @@
+% integris-boussole.sty — mise en page du modèle « Boussole » (protocole de recherche, style coloré).
+% Une rose des vents en couverture ; chaque partie (I à IV) a son cap et sa couleur : bloc de
+% couleur à l'ouverture, aiguille de boussole tournée vers la partie, repère de progression ;
+% tableau de cohérence en bandes colorées, une bande par question.
+% Vous pouvez modifier ce fichier librement : il appartient à votre projet.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{integris-boussole}[2026/11/24 Integris LaTeX, modele Boussole]
+
+% ---------------------------------------------------------------- Polices
+% Le profil d'établissement peut imposer sa police (integris-profil.sty) : celle du modèle n'est
+% alors pas chargée. Sans profil, ces commandes gardent le comportement du modèle.
+\providecommand{\IntegrisSiPoliceDuModele}[1]{#1}
+\providecommand{\IntegrisJury}{\integris@fr{Jury}{Committee}~: \President{} (\integris@fr{président}{chair}) ·
+  \Rapporteur{} (\integris@fr{rapporteur}{examiner}) · \Encadreur{} (\integris@fr{directeur}{supervisor})}
+% Nom du type de document (main.tex le définit ; valeur par défaut sinon).
+\providecommand{\IntegrisTypeDocument}{\integris@fr{Protocole de recherche}{Research proposal}}
+% Graisses : Fira Sans extra-grasse, demi-grasse et légère ; gras et maigre ordinaires avec la
+% police d'un profil.
+\newcommand{\integris@lourd}{\bfseries}
+\newcommand{\integris@demi}{\bfseries}
+\newcommand{\integris@leger}{\mdseries}
+\RequirePackage[T1]{fontenc}
+\IntegrisSiPoliceDuModele{%
+  \RequirePackage[sfdefault,lining]{FiraSans}       % tout le document : Fira Sans
+  \RequirePackage{amsmath,amssymb}\let\Bbbk\relax
+  \RequirePackage{newtxsf}                          % mathématiques sans empattement assorties
+  \renewcommand{\integris@lourd}{\fontseries{eb}\selectfont}
+  \renewcommand{\integris@demi}{\fontseries{sb}\selectfont}
+  \renewcommand{\integris@leger}{\fontseries{l}\selectfont}
+}
+\RequirePackage[letterspace=150]{microtype}
+
+% ---------------------------------------------------------------- Page
+\RequirePackage[a4paper,top=2.7cm,bottom=2.6cm,left=2.7cm,right=2.5cm,headheight=15pt,headsep=0.8cm]{geometry}
+\RequirePackage{setspace}
+\setstretch{1.15}
+\setlength{\parskip}{0.35em}
+\setlength{\emergencystretch}{1.5em}
+\RequirePackage{xcolor}
+\RequirePackage{graphicx}
+\RequirePackage{tikz}
+\usetikzlibrary{calc,positioning,arrows.meta,babel}
+\RequirePackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\RequirePackage{amsmath,amssymb}
+\RequirePackage{booktabs,tabularx,array,colortbl,longtable}
+\RequirePackage{caption}
+\RequirePackage{enumitem}
+\RequirePackage{titlesec,titletoc}
+\RequirePackage{fancyhdr}
+\RequirePackage{etoolbox}
+
+% ---------------------------------------------------------------- Palettes
+% \IntegrisPalette : vertor (vert et or), nuit (bleu nuit), bordeaux, noiretblanc.
+% Cap1 à Cap4 sont les couleurs des quatre parties (nord, est, sud, ouest de la rose des vents) ;
+% toutes portent un texte blanc lisible. En noir et blanc, quatre gris de valeurs différentes.
+\providecommand{\IntegrisPalette}{vertor}
+\def\integris@nuit{nuit}\def\integris@bordeaux{bordeaux}\def\integris@noiretblanc{noiretblanc}
+\ifx\IntegrisPalette\integris@nuit
+  \definecolor{Primaire}{HTML}{1E3A6E}\definecolor{PrimaireFonce}{HTML}{0E1D3C}
+  \definecolor{Accent}{HTML}{D99A2B}\definecolor{AccentClair}{HTML}{F8E8C6}
+  \definecolor{Doux}{HTML}{ECF1F8}
+  \definecolor{Cap1}{HTML}{1E3A6E}\definecolor{Cap2}{HTML}{25708F}
+  \definecolor{Cap3}{HTML}{94600C}\definecolor{Cap4}{HTML}{633C86}
+\else\ifx\IntegrisPalette\integris@bordeaux
+  \definecolor{Primaire}{HTML}{7B1E36}\definecolor{PrimaireFonce}{HTML}{3E0E1B}
+  \definecolor{Accent}{HTML}{C48A2C}\definecolor{AccentClair}{HTML}{F5E6CC}
+  \definecolor{Doux}{HTML}{F9EFF0}
+  \definecolor{Cap1}{HTML}{7B1E36}\definecolor{Cap2}{HTML}{A2452A}
+  \definecolor{Cap3}{HTML}{86661A}\definecolor{Cap4}{HTML}{2B655E}
+\else\ifx\IntegrisPalette\integris@noiretblanc
+  \definecolor{Primaire}{HTML}{2A2A2A}\definecolor{PrimaireFonce}{HTML}{0F0F0F}
+  \definecolor{Accent}{HTML}{7A7A7A}\definecolor{AccentClair}{HTML}{E6E6E6}
+  \definecolor{Doux}{HTML}{F2F2F2}
+  \definecolor{Cap1}{HTML}{1C1C1C}\definecolor{Cap2}{HTML}{3E3E3E}
+  \definecolor{Cap3}{HTML}{575757}\definecolor{Cap4}{HTML}{6C6C6C}
+\else
+  \definecolor{Primaire}{HTML}{1C6B47}\definecolor{PrimaireFonce}{HTML}{0D3A26}
+  \definecolor{Accent}{HTML}{C8961E}\definecolor{AccentClair}{HTML}{F5E7C1}
+  \definecolor{Doux}{HTML}{EEF5F0}
+  \definecolor{Cap1}{HTML}{1C6B47}\definecolor{Cap2}{HTML}{1A6878}
+  \definecolor{Cap3}{HTML}{9A6A0C}\definecolor{Cap4}{HTML}{A3412A}
+\fi\fi\fi
+\definecolor{Texte}{HTML}{1F2124}
+\definecolor{Gris}{HTML}{5F6268}
+\color{Texte}
+
+\RequirePackage[hidelinks]{hyperref}
+% En français, « Tableau » plutôt que « Table ».
+\def\frenchtablename{Tableau}
+
+% ---------------------------------------------------------------- Libellés (français ou anglais)
+\newcommand{\integris@fr}[2]{\iflanguage{english}{#2}{#1}}
+\newcommand{\LabelPresente}{\integris@fr{Présenté par}{Presented by}}
+\newcommand{\LabelDirection}{\integris@fr{Sous la direction de}{Supervised by}}
+\newcommand{\LabelAnnee}{\integris@fr{Année universitaire}{Academic year}}
+\newcommand{\LabelChapitre}{\integris@fr{Partie}{Part}}
+\newcommand{\LabelParcours}{\integris@fr{Le parcours du protocole}{The proposal at a glance}}
+\newcommand{\LabelPartieI}{\integris@fr{Problématique}{Research problem}}
+\newcommand{\LabelPartieII}{\integris@fr{Démarche méthodologique}{Methodology}}
+\newcommand{\LabelPartieIII}{\integris@fr{Tableau de cohérence}{Coherence table}}
+\newcommand{\LabelPartieIV}{\integris@fr{Plan détaillé}{Detailed outline}}
+\newcommand{\integris@nord}{N}
+\newcommand{\integris@est}{E}
+\newcommand{\integris@sud}{S}
+\newcommand{\integris@ouest}{\integris@fr{O}{W}}
+\newcommand{\integris@sanscoupure}{\hyphenpenalty=10000 \exhyphenpenalty=10000 }
+\newcommand{\nohyphens}{\hyphenpenalty=10000\exhyphenpenalty=10000\raggedright}
+
+% ---------------------------------------------------------------- Numérotation du modèle
+% Parties en chiffres romains (I à IV), sections « I.1 ». Un profil qui impose la numérotation
+% décimale ou française la remplace (integris-profil.sty, appliqué après ce fichier).
+\renewcommand{\thechapter}{\Roman{chapter}}
+\renewcommand{\thesection}{\thechapter.\arabic{section}}
+
+% ---------------------------------------------------------------- Couleur de la partie courante
+% Cap1 pour la partie I, Cap2 pour la II… puis on recommence (annexes, chapitres ajoutés). Avant
+% la première partie (table des matières), la couleur principale.
+\newcommand{\integris@numcap}[1]{\ifcase#1 0\or1\or2\or3\or4\or1\or2\or3\or4\or1\or2\or3\or4\or1\or2\or3\or4\else1\fi}
+\newcommand{\integris@cap}{\ifnum\value{chapter}=0 Primaire\else Cap\integris@numcap{\value{chapter}}\fi}
+\colorlet{Cap0}{Primaire}
+
+% ---------------------------------------------------------------- Rose des vents
+% Dessinée une seule fois dans une boîte globale (\integris@preparerrose) puis réutilisée.
+% Pointe de la rose : moitié foncée et moitié claire, comme sur un compas de marine.
+\newcommand{\integris@pointe}[4]{% angle, longueur, demi-largeur, couleur
+  \fill[#4] (0,0) -- (#1:#2) -- (#1+90:#3) -- cycle;
+  \fill[#4!38!white] (0,0) -- (#1:#2) -- (#1-90:#3) -- cycle;}
+\newcommand{\integris@rose}{%
+  \begin{tikzpicture}[line cap=round]
+    % Couronne graduée : un trait tous les 5°, plus long tous les 15° et tous les 45°.
+    \draw[Primaire!30, line width=1.1pt] (0,0) circle (5.4);
+    \draw[Primaire!30, line width=0.4pt] (0,0) circle (5.0);
+    \foreach \integris@a in {0,5,...,355} {
+      \pgfmathtruncatemacro{\integris@m}{mod(\integris@a,45)==0 ? 2 : (mod(\integris@a,15)==0 ? 1 : 0)}
+      \ifcase\integris@m
+        \draw[Primaire!30, line width=0.4pt] (\integris@a:5.0) -- (\integris@a:5.14);
+      \or
+        \draw[Primaire!45, line width=0.6pt] (\integris@a:5.0) -- (\integris@a:5.26);
+      \else
+        \draw[PrimaireFonce, line width=0.9pt] (\integris@a:5.0) -- (\integris@a:5.4);
+      \fi}
+    % Anneau des quatre parties : un secteur par cap, numéro de la partie en blanc.
+    \foreach \integris@k/\integris@d/\integris@n in {1/90/I, 2/0/II, 3/-90/III, 4/180/IV} {
+      \fill[Cap\integris@k] (\integris@d-44:4.25) arc[start angle=\integris@d-44, end angle=\integris@d+44, radius=4.25]
+        -- (\integris@d+44:4.8) arc[start angle=\integris@d+44, end angle=\integris@d-44, radius=4.8] -- cycle;
+      \node[text=white, font=\sffamily\integris@lourd\footnotesize, inner sep=0pt] at (\integris@d+22:4.525) {\integris@n};}
+    \draw[Primaire!20, line width=0.5pt, dash pattern=on 1.5pt off 2pt] (0,0) circle (3.1);
+    % Pointes intermédiaires (nord-est…), puis les quatre caps dans la couleur de leur partie.
+    \colorlet{integris@gris}{Gris!75}%
+    \foreach \integris@a in {45,135,225,315} {\integris@pointe{\integris@a}{2.7}{0.36}{integris@gris}}
+    \integris@pointe{90}{4.05}{0.55}{Cap1}
+    \integris@pointe{0}{4.05}{0.55}{Cap2}
+    \integris@pointe{-90}{4.05}{0.55}{Cap3}
+    \integris@pointe{180}{4.05}{0.55}{Cap4}
+    \fill[white] (0,0) circle (0.42);
+    \draw[PrimaireFonce, line width=1pt] (0,0) circle (0.42);
+    \fill[Accent] (0,0) circle (0.16);
+    % Lettres des points cardinaux
+    \foreach \integris@a/\integris@l in {90/\integris@nord, 0/\integris@est, -90/\integris@sud, 180/\integris@ouest}
+      \node[text=PrimaireFonce, font=\sffamily\integris@lourd\large, inner sep=0pt] at (\integris@a:5.95) {\integris@l};
+  \end{tikzpicture}}
+% Petite rose des chapitres, en traits blancs : l'aiguille de la partie est ajoutée par-dessus.
+\newcommand{\integris@petiterose}{%
+  \begin{tikzpicture}[line cap=round]
+    \draw[white, line width=0.8pt] (0,0) circle (1.55);
+    \draw[white, line width=0.35pt] (0,0) circle (1.38);
+    \foreach \integris@a in {0,15,...,345}
+      \draw[white, line width=0.35pt] (\integris@a:1.38) -- (\integris@a:1.47);
+    \foreach \integris@a in {0,90,180,270}
+      \draw[white, line width=0.5pt, line join=round] (0,0) -- (\integris@a+12:0.42) -- (\integris@a:1.3) -- (\integris@a-12:0.42) -- cycle;
+    \foreach \integris@a in {45,135,225,315}
+      \draw[white, line width=0.35pt, line join=round] (0,0) -- (\integris@a+14:0.3) -- (\integris@a:0.85) -- (\integris@a-14:0.3) -- cycle;
+  \end{tikzpicture}}
+\newsavebox{\integris@boiterose}
+\newsavebox{\integris@boitepetiterose}
+\newcommand{\integris@preparerrose}{%
+  \ifvoid\integris@boiterose\global\setbox\integris@boiterose=\hbox{\integris@rose}\fi}
+\newcommand{\integris@preparerpetiterose}{%
+  \ifvoid\integris@boitepetiterose\global\setbox\integris@boitepetiterose=\hbox{\integris@petiterose}\fi}
+
+% Filet des quatre caps (sans TikZ : utilisable dans les en-têtes et la table des matières).
+\newcommand{\integris@filetcaps}[2]{% largeur totale, épaisseur
+  \mbox{\color{Cap1}\rule{\dimexpr#1/4\relax}{#2}\color{Cap2}\rule{\dimexpr#1/4\relax}{#2}%
+    \color{Cap3}\rule{\dimexpr#1/4\relax}{#2}\color{Cap4}\rule{\dimexpr#1/4\relax}{#2}}}
+% Carré de couleur (puces, en-têtes) : un caractère, pas un dessin.
+\newcommand{\integris@carre}[2][0.42em]{\textcolor{#2}{\rule[0.16em]{#1}{#1}}}
+
+% ---------------------------------------------------------------- Emplacement du logo
+% Remplacez le contenu de \IntegrisLogo par \includegraphics[height=1.6cm]{logo.png}
+% après avoir ajouté le logo de votre établissement au projet.
+\newcommand{\IntegrisLogo}{%
+  \begin{tikzpicture}
+    % anchor=center : la couverture place ce dessin dans un nœud ancré au nord-ouest.
+    \node[anchor=center, draw=Primaire, line width=0.7pt, rounded corners=3pt,
+      dash pattern=on 3pt off 2pt, minimum width=3.4cm, minimum height=1.6cm] (l) {};
+    \node[anchor=center, text=Primaire, font=\sffamily\fontsize{6.5}{8}\selectfont, align=center]
+      at (l.center) {\integris@fr{LOGO DE}{INSTITUTION}\\\integris@fr{L'ÉTABLISSEMENT}{LOGO}};
+  \end{tikzpicture}}
+
+% ---------------------------------------------------------------- Couverture
+% Tout est placé en coordonnées absolues : la couverture ne dépend pas des marges. Le corps du
+% titre diminue pour un titre très long, afin que la couverture tienne sur une page.
+\newsavebox{\integris@boitetitre}
+\newcommand{\integris@taille}{}
+\newcommand{\integris@mesurertitre}[1]{%
+  \def\integris@taille{#1}%
+  \sbox{\integris@boitetitre}{\parbox{17.2cm}{\sffamily\integris@lourd\integris@taille
+    \integris@sanscoupure\raggedright\Titre}}}
+\newcommand{\integris@choisirtaille}{%
+  \integris@mesurertitre{\fontsize{28}{33}\selectfont}%
+  \ifdim\dimexpr\ht\integris@boitetitre+\dp\integris@boitetitre\relax>4.3cm
+    \integris@mesurertitre{\fontsize{23}{27.5}\selectfont}%
+    \ifdim\dimexpr\ht\integris@boitetitre+\dp\integris@boitetitre\relax>4.2cm
+      \integris@mesurertitre{\fontsize{19}{23}\selectfont}%
+    \fi
+  \fi}
+% Une case colorée par partie, au pied de la couverture.
+\newcommand{\integris@case}[4]{% numéro de cap, position x (cm), numéro romain, libellé
+  \fill[Cap#1] ([xshift=#2cm]current page.south west) rectangle ([xshift=#2cm+5.25cm,yshift=2.9cm]current page.south west);
+  \node[anchor=north west, inner sep=0pt, text=white, font=\sffamily\integris@lourd\fontsize{22}{22}\selectfont]
+    at ([xshift=#2cm+0.6cm,yshift=2.35cm]current page.south west) {#3};
+  \node[anchor=north west, inner sep=0pt, text width=4.2cm, align=left, text=white,
+    font=\sffamily\integris@demi\fontsize{9}{11}\selectfont, execute at begin node=\integris@sanscoupure]
+    at ([xshift=#2cm+0.6cm,yshift=1.25cm]current page.south west) {#4};}
+\newcommand{\IntegrisCouverture}{%
+  \begin{titlepage}
+  \thispagestyle{empty}\setstretch{1}%
+  \integris@preparerrose\integris@choisirtaille
+  \noindent\begin{tikzpicture}[remember picture, overlay]
+    \coordinate (NO) at (current page.north west);
+    \coordinate (NE) at (current page.north east);
+    % Rose des vents, en haut à droite
+    \node[inner sep=0pt, anchor=center] at ([xshift=14.3cm,yshift=-8.4cm]NO) {\usebox{\integris@boiterose}};
+    % Logo et établissement, en haut à gauche
+    \node[anchor=north west, inner sep=0pt] at ([xshift=1.9cm,yshift=-1.8cm]NO) {\IntegrisLogo};
+    \node[anchor=north west, text width=6.4cm, align=left, inner sep=0pt,
+      execute at begin node=\integris@sanscoupure]
+      at ([xshift=1.9cm,yshift=-4.1cm]NO)
+      {{\sffamily\integris@lourd\color{PrimaireFonce}\fontsize{13}{16}\selectfont \Etablissement\par}
+       \ifx\Ecole\empty\else\vspace{6pt}
+         {\sffamily\integris@demi\color{Texte}\fontsize{10}{12.5}\selectfont \Ecole\par}\fi
+       \ifx\Departement\empty\else\vspace{3pt}
+         {\sffamily\color{Gris}\fontsize{10}{12.5}\selectfont \Departement\par}\fi
+       \ifx\Filiere\empty\else\vspace{3pt}
+         {\sffamily\color{Gris}\fontsize{10}{12.5}\selectfont \Filiere\par}\fi};
+    % Type de document sur le filet des quatre caps
+    \node[anchor=base west, inner sep=0pt, text=PrimaireFonce,
+      font=\sffamily\integris@demi\fontsize{10}{12}\selectfont]
+      at ([xshift=1.9cm,yshift=-12.7cm]NO) {\textls[200]{\MakeUppercase{\IntegrisTypeDocument}}};
+    \node[anchor=north west, inner sep=0pt] at ([xshift=1.9cm,yshift=-13.05cm]NO) {\integris@filetcaps{6.4cm}{3pt}};
+    % Titre et sous-titre
+    \node[anchor=north west, text width=17.2cm, align=left, inner sep=0pt, text=PrimaireFonce,
+      execute at begin node=\integris@sanscoupure]
+      at ([xshift=1.9cm,yshift=-15.1cm]NO)
+      {\usebox{\integris@boitetitre}\par
+       \ifx\SousTitre\empty\else\vspace{10pt}
+         {\sffamily\integris@leger\color{Gris}\fontsize{14}{18}\selectfont \SousTitre\par}\fi};
+    % Auteur, direction, année
+    \draw[Primaire!20, line width=0.6pt] ([xshift=1.9cm,yshift=-21.4cm]NO) -- ([xshift=-1.9cm,yshift=-21.4cm]NE);
+    \node[anchor=north west, text width=6cm, inner sep=0pt, align=left,
+      execute at begin node=\integris@sanscoupure]
+      at ([xshift=1.9cm,yshift=-22cm]NO)
+      {{\sffamily\integris@demi\color{Gris}\fontsize{8}{10}\selectfont\textls[150]{\MakeUppercase{\LabelPresente}}\par}\vspace{5pt}
+       {\sffamily\integris@lourd\color{PrimaireFonce}\fontsize{14}{17}\selectfont \Auteur\par}};
+    \ifx\Encadreur\empty\else
+    \node[anchor=north west, text width=5.6cm, inner sep=0pt, align=left,
+      execute at begin node=\integris@sanscoupure]
+      at ([xshift=8.4cm,yshift=-22cm]NO)
+      {{\sffamily\integris@demi\color{Gris}\fontsize{8}{10}\selectfont\textls[150]{\MakeUppercase{\LabelDirection}}\par}\vspace{5pt}
+       {\sffamily\integris@lourd\color{PrimaireFonce}\fontsize{14}{17}\selectfont \Encadreur\par}
+       \ifx\FonctionEncadreur\empty\else\vspace{2pt}{\sffamily\color{Gris}\fontsize{9.5}{12}\selectfont \FonctionEncadreur\par}\fi};
+    \fi
+    \node[anchor=north east, text width=4.8cm, inner sep=0pt, align=right]
+      at ([xshift=-1.9cm,yshift=-22cm]NE)
+      {{\sffamily\integris@demi\color{Gris}\fontsize{8}{10}\selectfont\textls[150]{\MakeUppercase{\LabelAnnee}}\par}\vspace{5pt}
+       {\sffamily\integris@lourd\color{Primaire}\fontsize{14}{17}\selectfont \Annee\par}
+       \ifx\LieuDate\empty\else\vspace{2pt}{\sffamily\color{Gris}\fontsize{9.5}{12}\selectfont \LieuDate\par}\fi};
+    % Pied : les quatre parties du protocole, une case de couleur chacune
+    \node[anchor=base west, inner sep=0pt, text=Gris, font=\sffamily\integris@demi\fontsize{7.5}{9}\selectfont]
+      at ([xshift=1.9cm,yshift=3.35cm]current page.south west) {\textls[150]{\MakeUppercase{\LabelParcours}}};
+    \integris@case{1}{0}{I}{\LabelPartieI}
+    \integris@case{2}{5.25}{II}{\LabelPartieII}
+    \integris@case{3}{10.5}{III}{\LabelPartieIII}
+    \integris@case{4}{15.75}{IV}{\LabelPartieIV}
+  \end{tikzpicture}
+  \end{titlepage}}
+
+% ---------------------------------------------------------------- Ouvertures de partie
+% Chaque partie s'ouvre sur un bloc de sa couleur, de toute la largeur de la page : « PARTIE », le
+% numéro, le titre en blanc et une petite rose dont l'aiguille pointe vers le cap de la partie
+% (I au nord, II à l'est, III au sud, IV à l'ouest). Sous le bloc, le filet des quatre caps marque
+% la partie courante. Le bloc suit la hauteur du titre, mesurée avant le dessin.
+\newcommand{\integris@margegauche}{\dimexpr1in+\hoffset+\oddsidemargin\relax}
+\newcommand{\integris@hauttexte}{\dimexpr1in+\voffset+\topmargin+\headheight+\headsep\relax}
+\newsavebox{\integris@boitechapitre}
+\newlength{\integris@base}
+\newlength{\integris@bas}
+% Ligne de base du titre à #1 du haut de la page (ou plus bas si le texte commence plus bas).
+\newcommand{\integris@placer}[1]{%
+  \setlength{\integris@base}{#1}%
+  \ifdim\integris@base<\dimexpr\integris@hauttexte+1cm\relax
+    \setlength{\integris@base}{\dimexpr\integris@hauttexte+1cm\relax}\fi
+  \setlength{\integris@bas}{\dimexpr\integris@base+\dp\integris@boitechapitre+1cm\relax}}
+\newcommand{\integris@mesurerchapitre}[1]{%
+  \sbox{\integris@boitechapitre}{\parbox[t]{\textwidth}{\setstretch{1}\color{white}%
+    \integris@lourd\fontsize{24}{29}\selectfont\integris@sanscoupure\raggedright #1}}}
+% Repère sous le bloc : quatre segments, celui de la partie courante plus épais (#1 = 0 : aucun).
+\newcommand{\integris@repere}[1]{%
+  \foreach \integris@j in {1,2,3,4} {
+    \ifnum\integris@j=#1\relax
+      \fill[Cap\integris@j] ([xshift=(\integris@j-1)*\paperwidth/4, yshift=-\integris@bas]current page.north west)
+        rectangle ([xshift=\integris@j*\paperwidth/4, yshift=-\integris@bas-0.5cm]current page.north west);
+    \else
+      \fill[Cap\integris@j!45!white] ([xshift=(\integris@j-1)*\paperwidth/4, yshift=-\integris@bas]current page.north west)
+        rectangle ([xshift=\integris@j*\paperwidth/4, yshift=-\integris@bas-0.16cm]current page.north west);
+    \fi}}
+\newcommand{\integris@chapitre}[1]{%
+  \integris@mesurerchapitre{#1}\integris@placer{6.1cm}\integris@preparerpetiterose
+  \edef\integris@k{\integris@numcap{\value{chapter}}}%
+  {\noindent\begin{tikzpicture}[remember picture, overlay]
+    \coordinate (h) at ([xshift=\integris@margegauche]current page.north west);
+    \fill[Cap\integris@k] (current page.north west) rectangle ([yshift=-\integris@bas]current page.north east);
+    \integris@repere{\integris@k}
+    \node[anchor=base west, inner sep=0pt, text=white, font=\sffamily\integris@demi\fontsize{9.5}{12}\selectfont]
+      at ([yshift=-2.15cm]h) {\textls[260]{\MakeUppercase{\LabelChapitre}}};
+    \node[anchor=base west, inner sep=0pt, text=white, font=\sffamily\integris@lourd\fontsize{56}{56}\selectfont]
+      at ([yshift=-4.3cm]h) {\thechapter};
+    % Petite rose à droite, aiguille blanche tournée vers le cap de la partie
+    \coordinate (r) at ([xshift=\integris@margegauche+\textwidth-1.6cm, yshift=-3.25cm]current page.north west);
+    \node[inner sep=0pt, anchor=center] at (r) {\usebox{\integris@boitepetiterose}};
+    \pgfmathsetmacro{\integris@angle}{90-90*(\integris@k-1)}
+    \fill[white] ($(r)+(\integris@angle+90:0.17)$) -- ($(r)+(\integris@angle:1.32)$)
+      -- ($(r)+(\integris@angle-90:0.17)$) -- ($(r)+(\integris@angle+180:0.35)$) -- cycle;
+    \fill[white] (r) circle (0.12);
+  \end{tikzpicture}%
+  \rule{0pt}{\dimexpr\integris@base-\integris@hauttexte\relax}\usebox{\integris@boitechapitre}\par}
+  \nointerlineskip\vspace{\dimexpr\integris@bas-\integris@base-\dp\integris@boitechapitre+0.55cm\relax}}
+\newcommand{\integris@chapitresansnumero}[1]{%
+  \integris@mesurerchapitre{#1}\integris@placer{3.3cm}%
+  {\noindent\begin{tikzpicture}[remember picture, overlay]
+    \fill[PrimaireFonce] (current page.north west) rectangle ([yshift=-\integris@bas]current page.north east);
+    \integris@repere{0}
+  \end{tikzpicture}%
+  \rule{0pt}{\dimexpr\integris@base-\integris@hauttexte\relax}\usebox{\integris@boitechapitre}\par}
+  \nointerlineskip\vspace{\dimexpr\integris@bas-\integris@base-\dp\integris@boitechapitre+0.5cm\relax}}
+\titleformat{\chapter}[block]{\normalfont\sffamily}{}{0pt}{\integris@chapitre}
+\titleformat{name=\chapter,numberless}[block]{\normalfont\sffamily}{}{0pt}{\integris@chapitresansnumero}
+\titlespacing*{\chapter}{0pt}{0pt}{0pt}
+% Sections : numéro dans la couleur de la partie, séparé du titre par un filet vertical.
+\titleformat{\section}
+  {\normalfont\sffamily\Large\integris@lourd\color{PrimaireFonce}\nohyphens}
+  {\textcolor{\integris@cap}{\thesection}\hspace{0.45em}\textcolor{\integris@cap!45!white}{\rule[-0.2em]{1.2pt}{1.05em}}}{0.45em}{}
+\titleformat{name=\section,numberless}
+  {\normalfont\sffamily\Large\integris@lourd\color{PrimaireFonce}\nohyphens}
+  {}{0pt}{\integris@carre[0.55em]{\integris@cap}\hspace{0.5em}}
+\titleformat{\subsection}
+  {\normalfont\sffamily\large\integris@demi\color{Texte}\nohyphens}
+  {\textcolor{\integris@cap}{\thesubsection}}{0.6em}{}
+\titleformat{\subsubsection}
+  {\normalfont\sffamily\normalsize\integris@demi\color{\integris@cap}\nohyphens}
+  {\thesubsubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{18pt}{8pt}
+\titlespacing*{\subsection}{0pt}{13pt}{5pt}
+\titlespacing*{\subsubsection}{0pt}{10pt}{4pt}
+
+% Table des matières : numéro de partie en blanc sur la couleur de son cap (compteur d'entrées).
+\newcounter{integris@tdm}
+\newcommand{\integris@etiquettetdm}[1]{%
+  \stepcounter{integris@tdm}%
+  \colorbox{Cap\integris@numcap{\value{integris@tdm}}}{\makebox[1.7em]{\color{white}\integris@lourd #1}}\hspace{0.8em}}
+\titlecontents{chapter}[0pt]
+  {\addvspace{10pt}\sffamily\integris@demi\color{PrimaireFonce}}
+  {\integris@etiquettetdm{\thecontentslabel}}
+  {\integris@carre{Primaire}\hspace{0.8em}}
+  {\hfill\contentspage}
+\titlecontents{section}[4.2em]
+  {\addvspace{1pt}}
+  {\contentslabel{2.6em}}{}
+  {\titlerule*[0.6pc]{.}\contentspage}
+\titlecontents{subsection}[7.4em]
+  {\small}
+  {\contentslabel{3.2em}}{}
+  {\titlerule*[0.6pc]{.}\contentspage}
+
+% ---------------------------------------------------------------- En-têtes et pieds de page
+% Filet d'en-tête aux quatre couleurs ; numéro de page dans la couleur de la partie.
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{1.2pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\integris@filetcaps{\headwidth}{\headrulewidth}}}
+\renewcommand{\chaptermark}[1]{\markboth{\thechapter\quad #1}{}}
+\fancyhead[L]{\sffamily\integris@demi\fontsize{8.5}{10}\selectfont\color{PrimaireFonce}%
+  \integris@carre{\integris@cap}\hspace{0.6em}\nouppercase{\leftmark}}
+\fancyhead[R]{\sffamily\fontsize{8.5}{10}\selectfont\color{Gris}\IntegrisTypeDocument}
+\fancyfoot[R]{\sffamily\integris@lourd\small\textcolor{\integris@cap}{\thepage}}
+\fancyfoot[L]{\sffamily\fontsize{8.5}{10}\selectfont\color{Gris}\AuteurCourt}
+\fancypagestyle{plain}{\fancyhf{}\renewcommand{\headrulewidth}{0pt}%
+  \fancyfoot[R]{\sffamily\integris@lourd\small\textcolor{\integris@cap}{\thepage}}}
+
+% ---------------------------------------------------------------- Tableau de cohérence
+% Même structure que celle du moteur (quatre colonnes QS / OS / H / vérification, longtable dont
+% l'en-tête est répété à chaque page) : chaque question est une bande de couleur, d'un cap à
+% l'autre, la question sur une teinte plus soutenue. Les bandes sont séparées par un blanc, ce qui
+% les garde distinctes à l'impression en noir et blanc.
+\newcounter{integris@ligne}
+\newlength{\integris@colonnes}
+\newcommand{\integris@cohtete}{%
+  \rowcolor{PrimaireFonce}\integris@cohcase{\LabelQS} & \integris@cohcase{\LabelOS} &
+  \integris@cohcase{\LabelH} & \integris@cohcase{\LabelVerif} \\}
+\newcommand{\integris@cohcase}[1]{\textcolor{white}{\sffamily\integris@demi\small #1}}
+\newcommand{\integris@teintes}{%
+  \stepcounter{integris@ligne}%
+  \edef\integris@c{Cap\integris@numcap{\value{integris@ligne}}}%
+  \ifodd\value{integris@ligne}
+    \xglobal\colorlet{integris@bande}{\integris@c!10!white}\xglobal\colorlet{integris@fort}{\integris@c!24!white}%
+  \else
+    \xglobal\colorlet{integris@bande}{\integris@c!15!white}\xglobal\colorlet{integris@fort}{\integris@c!31!white}%
+  \fi
+  \xglobal\colorlet{integris@trait}{\integris@c!85!black}}
+\renewenvironment{coherence}{%
+  \par\small\setstretch{1.05}\renewcommand{\arraystretch}{1.3}%
+  \setcounter{integris@ligne}{0}%
+  \setlength{\LTpre}{8pt}\setlength{\LTpost}{8pt}\setlength{\tabcolsep}{5pt}%
+  \setlength{\integris@colonnes}{\dimexpr\linewidth-8\tabcolsep-1pt\relax}%
+  \begin{longtable}{>{\raggedright\arraybackslash}p{0.27\integris@colonnes}>{\raggedright\arraybackslash}p{0.26\integris@colonnes}%
+      >{\raggedright\arraybackslash}p{0.27\integris@colonnes}>{\raggedright\arraybackslash}p{0.20\integris@colonnes}}
+    \integris@cohtete\endfirsthead
+    \integris@cohtete\endhead}
+  {\end{longtable}}
+\renewcommand{\ligneCoherence}[4]{%
+  \noalign{\integris@teintes\vskip3pt}%
+  \rowcolor{integris@bande}\cellcolor{integris@fort}\integris@demi #1 & #2 & #3 &
+  \textcolor{integris@trait}{\integris@demi #4} \\}
+
+% ---------------------------------------------------------------- Tableaux, figures, listes
+\captionsetup{font={small,sf}, labelfont={bf,color=PrimaireFonce}, labelsep=period}
+\arrayrulecolor{PrimaireFonce}
+\setlength{\heavyrulewidth}{1pt}
+\setlength{\lightrulewidth}{0.45pt}
+% En-tête de tableau : \entete en début de ligne, \tete{…} dans chaque cellule ; \bande pour une
+% ligne sur fond doux.
+\newcommand{\entete}{\rowcolor{Primaire}[\dimexpr\tabcolsep+0.5pt\relax][\dimexpr\tabcolsep+0.5pt\relax]}
+\newcommand{\bande}{\rowcolor{Doux}[\dimexpr\tabcolsep+0.5pt\relax][\dimexpr\tabcolsep+0.5pt\relax]}
+\newcommand{\tete}[1]{\textcolor{white}{\sffamily\bfseries #1}}
+\AtBeginEnvironment{tabularx}{\renewcommand{\arraystretch}{1.35}}
+\AtBeginEnvironment{tabular}{\renewcommand{\arraystretch}{1.3}}
+\setlist[itemize,1]{label={\integris@carre{\integris@cap}}, itemsep=2pt, topsep=4pt}
+\setlist[itemize,2]{label={\integris@carre[0.32em]{\integris@cap!55!white}}, itemsep=1pt, topsep=2pt}
+\setlist[enumerate]{label={\color{\integris@cap}\sffamily\integris@lourd\arabic*.}, itemsep=2pt}
+\pgfplotsset{integris/.style={width=\linewidth, height=6cm, axis lines=left, grid=major,
+  grid style={Gris!18}, tick label style={font=\sffamily\scriptsize},
+  label style={font=\sffamily\small}, axis line style={Gris!60},
+  legend cell align=left, legend style={font=\sffamily\scriptsize, draw=none, fill=none},
+  cycle list={{Cap1, line width=1.2pt}, {Cap3, line width=1.2pt}, {Cap4, line width=1.2pt}, {Cap2, line width=1.2pt}}}}

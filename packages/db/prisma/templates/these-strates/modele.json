@@ -1,0 +1,22 @@
+{
+  "style": "integris-strates",
+  "category": "these",
+  "defaultDomain": "ingenieur",
+  "fields": [
+    "title",
+    "subtitle",
+    "author",
+    "institution",
+    "doctoralSchool",
+    "laboratory",
+    "program",
+    "orderNumber",
+    "supervisor",
+    "cosupervisor",
+    "president",
+    "examiner",
+    "year",
+    "date",
+    "palette"
+  ]
+}

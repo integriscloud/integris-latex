@@ -1,0 +1,22 @@
+{
+  "style": "integris-faculte",
+  "category": "memoire-licence",
+  "defaultDomain": "sante",
+  "fields": [
+    "title",
+    "subtitle",
+    "author",
+    "country",
+    "motto",
+    "ministry",
+    "institution",
+    "department",
+    "program",
+    "supervisor",
+    "president",
+    "examiner",
+    "year",
+    "date",
+    "palette"
+  ]
+}

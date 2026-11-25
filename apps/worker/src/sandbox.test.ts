@@ -46,4 +46,27 @@ describe('sandboxArgs', () => {
   it('passes the engine, the main file and the duration last, after the image', () => {
     expect(args.slice(-4)).toEqual(['integris/texlive:2026', 'lua', 'chapitres/main.tex', '120']);
   });
+
+  it('adds the preview mode of a template, with the same isolation', () => {
+    const preview = sandboxArgs('integris-compile-tpl', env, {
+      id: 'tpl',
+      worker: 'compile-1',
+      engine: 'PDFLATEX',
+      mainFile: 'main.tex',
+      seconds: 120,
+      input: Buffer.alloc(0),
+      preview: 'en',
+      previewPages: [1, 7],
+    });
+    expect(preview.slice(-5)).toEqual([
+      'integris/texlive:2026',
+      'pdf',
+      'main.tex',
+      '120',
+      'preview:en:1,7',
+    ]);
+    expect(preview).toEqual(
+      expect.arrayContaining(['--runtime=runsc', '--network=none', '--read-only']),
+    );
+  });
 });

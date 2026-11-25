@@ -1,0 +1,16 @@
+{
+  "style": "integris-sprint",
+  "category": "rapport-projet",
+  "defaultDomain": "informatique",
+  "fields": [
+    "title",
+    "subtitle",
+    "author",
+    "institution",
+    "program",
+    "supervisor",
+    "year",
+    "date",
+    "palette"
+  ]
+}

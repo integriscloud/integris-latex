@@ -1,0 +1,313 @@
+% integris-carnet.sty — mise en page du modèle « Carnet » (rapport de stage, style sobre).
+% L'esprit d'un carnet de bord : grille de points très claire, titre aligné à gauche, frise de la
+% période du stage dès la couverture, puces carrées. Une seule couleur pour les titres et la frise.
+% Vous pouvez modifier ce fichier librement : il appartient à votre projet.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{integris-carnet}[2026/11/24 Integris LaTeX, modele Carnet]
+
+% ---------------------------------------------------------------- Polices
+% Le profil d'établissement peut imposer sa police (integris-profil.sty) : celle du modèle n'est
+% alors pas chargée. Sans profil, ces commandes gardent le comportement du modèle.
+\providecommand{\IntegrisSiPoliceDuModele}[1]{#1}
+\providecommand{\IntegrisJury}{\integris@fr{Jury}{Committee}~: \President{} (\integris@fr{président}{chair}) ·
+  \Rapporteur{} (\integris@fr{rapporteur}{examiner}) · \Encadreur{} (\integris@fr{directeur}{supervisor})}
+\RequirePackage[T1]{fontenc}
+% Graisses de Source Sans 3 : seulement avec les polices du modèle.
+\newcommand{\integris@leger}{}
+\newcommand{\integris@demigras}{\bfseries}
+\IntegrisSiPoliceDuModele{%
+  \RequirePackage[default,lining,proportional]{sourcesanspro}  % Source Sans 3 pour tout le texte
+  \RequirePackage[varqu,varl,scaled=0.95]{inconsolata}
+  \RequirePackage{amsmath}
+  \RequirePackage{newtxsf}                                      % mathématiques sans empattement
+  \renewcommand{\integris@leger}{\fontseries{l}\selectfont}
+  \renewcommand{\integris@demigras}{\fontseries{sb}\selectfont}}
+\RequirePackage[letterspace=150]{microtype}
+\setlength{\emergencystretch}{1.5em}
+
+% ---------------------------------------------------------------- Page
+\RequirePackage[a4paper,top=2.8cm,bottom=2.8cm,inner=2.8cm,outer=2.5cm,headheight=14pt,headsep=0.8cm,
+  footskip=1.3cm]{geometry}
+\RequirePackage{setspace}
+\setstretch{1.25}
+\setlength{\parskip}{0.35em}
+\RequirePackage{xcolor}
+\RequirePackage{graphicx}
+\RequirePackage{tikz}
+\usetikzlibrary{calc,positioning,arrows.meta,babel}
+\RequirePackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\RequirePackage{amsmath}
+\@ifpackageloaded{newtxsf}{}{\RequirePackage{amssymb}}
+\RequirePackage{booktabs,tabularx,array,colortbl}
+\RequirePackage{caption}
+\RequirePackage{enumitem}
+\RequirePackage{titlesec,titletoc}
+\RequirePackage{fancyhdr}
+\RequirePackage{etoolbox}
+
+% ---------------------------------------------------------------- Palettes
+% \IntegrisPalette : vertor (vert et or), nuit (bleu nuit), bordeaux, noiretblanc.
+% Style sobre : Primaire pour les titres et la frise, Accent pour les puces et les numéros.
+\providecommand{\IntegrisPalette}{vertor}
+\def\integris@nuit{nuit}\def\integris@bordeaux{bordeaux}\def\integris@noiretblanc{noiretblanc}
+\ifx\IntegrisPalette\integris@nuit
+  \definecolor{Primaire}{HTML}{233A63}\definecolor{PrimaireFonce}{HTML}{14223D}
+  \definecolor{Accent}{HTML}{3F79B5}\definecolor{AccentClair}{HTML}{E2EAF4}
+  \definecolor{Doux}{HTML}{F2F5F9}
+\else\ifx\IntegrisPalette\integris@bordeaux
+  \definecolor{Primaire}{HTML}{6B2234}\definecolor{PrimaireFonce}{HTML}{40121E}
+  \definecolor{Accent}{HTML}{A56A38}\definecolor{AccentClair}{HTML}{F3E7DC}
+  \definecolor{Doux}{HTML}{F9F3F1}
+\else\ifx\IntegrisPalette\integris@noiretblanc
+  \definecolor{Primaire}{HTML}{1E1E1E}\definecolor{PrimaireFonce}{HTML}{000000}
+  \definecolor{Accent}{HTML}{6A6A6A}\definecolor{AccentClair}{HTML}{E9E9E9}
+  \definecolor{Doux}{HTML}{F4F4F4}
+\else
+  \definecolor{Primaire}{HTML}{1F5039}\definecolor{PrimaireFonce}{HTML}{112D20}
+  \definecolor{Accent}{HTML}{A27A28}\definecolor{AccentClair}{HTML}{F1E8D3}
+  \definecolor{Doux}{HTML}{F2F6F2}
+\fi\fi\fi
+\definecolor{Texte}{HTML}{1F2124}
+\definecolor{Gris}{HTML}{676B70}
+% Points de la grille : assez clairs pour disparaître à l'impression, visibles à l'écran.
+\definecolor{Point}{HTML}{B4B8BC}
+\definecolor{Filet}{HTML}{C8CBCE}
+\color{Texte}
+
+\RequirePackage[hidelinks]{hyperref}
+\def\frenchtablename{Tableau}
+
+% ---------------------------------------------------------------- Libellés
+\newcommand{\integris@fr}[2]{\iflanguage{english}{#2}{#1}}
+\newcommand{\LabelDocument}{\integris@fr{Rapport de stage}{Internship report}}
+\newcommand{\LabelAuteur}{\integris@fr{Stagiaire}{Intern}}
+\newcommand{\LabelMaitre}{\integris@fr{Maître de stage}{Company supervisor}}
+\newcommand{\LabelEncadreur}{\integris@fr{Encadreur pédagogique}{Academic supervisor}}
+\newcommand{\LabelPeriode}{\integris@fr{Période du stage}{Internship period}}
+\newcommand{\LabelStructure}{\integris@fr{Structure d'accueil}{Host organisation}}
+\newcommand{\LabelDebut}{\integris@fr{Début}{Start}}
+\newcommand{\LabelFin}{\integris@fr{Fin}{End}}
+\newcommand{\LabelChapitre}{\integris@fr{Chapitre}{Chapter}}
+\newcommand{\nohyphens}{\hyphenpenalty=10000\exhyphenpenalty=10000\raggedright}
+\newcommand{\integris@sanscoupure}{\hyphenpenalty=10000 \exhyphenpenalty=10000 }
+% Puce carrée du carnet (« tâche » d'un bullet journal), sans TikZ.
+\newcommand{\integris@puce}[1][Accent]{{\color{#1}\rule[0.08em]{0.42em}{0.42em}}}
+% Petit libellé en capitales espacées, précédé d'une puce.
+\newcommand{\integris@libelle}[1]{\leavevmode{\sffamily\integris@demigras\fontsize{7}{9}\selectfont
+  \integris@puce\hspace{0.6em}{\color{Gris}\textls[160]{\MakeUppercase{#1}}}}}
+
+% ---------------------------------------------------------------- Grille de points
+% Pas de la grille : 5 mm, comme un carnet pointillé. La grille de la couverture (toute la page)
+% et le bandeau des chapitres sont dessinés une seule fois, dans des boîtes réutilisées.
+\newlength{\integris@pas}\setlength{\integris@pas}{5mm}
+\newsavebox{\integris@grille}
+\newsavebox{\integris@bandeau}
+% #1 colonnes, #2 lignes, ancrées en bas à gauche : une seule rangée est dessinée par TikZ, puis
+% recopiée (des milliers de cercles TikZ coûteraient plusieurs secondes par passe).
+\newsavebox{\integris@rang}
+\newcommand{\integris@points}[2]{%
+  \sbox{\integris@rang}{\begin{tikzpicture}
+    \useasboundingbox (0,0) rectangle (#1\integris@pas-\integris@pas,0);
+    \fill[Point] foreach \i in {1,...,#1} { (\i\integris@pas-\integris@pas,0) circle (0.42pt) };
+  \end{tikzpicture}}%
+  \vbox{\offinterlineskip\@tempcnta=#2\relax
+    \loop\copy\integris@rang\advance\@tempcnta\m@ne\ifnum\@tempcnta>\z@\vskip\integris@pas\repeat}}
+\newcommand{\integris@preparergrille}{%
+  \ifvoid\integris@grille
+    \global\setbox\integris@grille\hbox{\integris@points{41}{59}}\fi}
+% Le bandeau occupe la largeur du texte : calculé au premier chapitre (marges du profil connues).
+\newcommand{\integris@preparerbandeau}{%
+  \ifvoid\integris@bandeau
+    \edef\integris@n{\the\numexpr(\linewidth-\integris@pas/2)/\integris@pas+1\relax}%
+    \global\setbox\integris@bandeau\hbox{\integris@points{\integris@n}{4}}\fi}
+
+% ---------------------------------------------------------------- Emplacement du logo
+% Remplacez le contenu de \IntegrisLogo par \includegraphics[height=2cm]{logo.png}.
+\newcommand{\IntegrisLogo}{%
+  \begin{tikzpicture}
+    \node[anchor=center, fill=white, draw=Gris!70, line width=0.5pt, dash pattern=on 1.5pt off 1.5pt,
+      minimum width=2cm, minimum height=2cm, align=center, text=Gris,
+      font=\sffamily\fontsize{5.5}{7}\selectfont] {\integris@fr{LOGO DE}{INSTITUTION}\\
+      \integris@fr{L'ÉTABLISSEMENT}{LOGO}};
+  \end{tikzpicture}}
+
+% ---------------------------------------------------------------- Couverture
+% Coordonnées absolues sur la grille de 5 mm, depuis le coin haut gauche de la page : marge de
+% gauche à 2,5 cm. En haut le logo, l'établissement et l'année ; au milieu le titre, aligné à
+% gauche ; plus bas la frise du stage (la période telle qu'elle est saisie, et la structure
+% d'accueil) ; en pied les trois personnes du stage. Un champ vide disparaît avec son libellé.
+\newlength{\integris@largeur}\setlength{\integris@largeur}{16cm}
+\newsavebox{\integris@titrebox}
+\newcommand{\integris@titre}[1]{%
+  \parbox[t]{15cm}{\leavevmode\integris@sanscoupure\raggedright
+    {\integris@demigras\color{PrimaireFonce}#1\Titre\par}%
+    \ifx\SousTitre\empty\else
+      \vspace{12pt}{\integris@leger\color{Gris}\fontsize{15}{20}\selectfont\SousTitre\par}\fi}}
+% Une colonne du pied : libellé, nom et, éventuellement, une ligne secondaire.
+\newcommand{\integris@personne}[3]{%
+  \parbox[t]{5cm}{\leavevmode\integris@sanscoupure\raggedright\integris@libelle{#1}\par
+    \vspace{5pt}{\integris@demigras\fontsize{11}{14}\selectfont #2\par}%
+    \ifx#3\empty\else\vspace{2pt}{\fontsize{8.5}{11}\selectfont\color{Gris}#3\par}\fi}}
+\newcommand{\integris@pied}{}
+\newcommand{\integris@colonne}[3]{%
+  \ifx#2\empty\else\appto\integris@pied{\integris@personne{#1}{#2}{#3}\hspace{0.5cm}}\fi}
+\newcommand{\IntegrisCouverture}{%
+  \begin{titlepage}
+  \singlespacing
+  \integris@preparergrille
+  % Titre en 32 pt ; un titre long passe en 26 pt, puis en 22 pt.
+  \sbox{\integris@titrebox}{\integris@titre{\fontsize{32}{38}\selectfont}}%
+  \ifdim\dimexpr\ht\integris@titrebox+\dp\integris@titrebox\relax>7.5cm
+    \sbox{\integris@titrebox}{\integris@titre{\fontsize{26}{31}\selectfont}}\fi
+  \ifdim\dimexpr\ht\integris@titrebox+\dp\integris@titrebox\relax>7.5cm
+    \sbox{\integris@titrebox}{\integris@titre{\fontsize{22}{26}\selectfont}}\fi
+  \renewcommand{\integris@pied}{}%
+  \integris@colonne{\LabelAuteur}{\Auteur}{\Filiere}%
+  \integris@colonne{\LabelMaitre}{\MaitreStage}{\empty}%
+  \integris@colonne{\LabelEncadreur}{\Encadreur}{\empty}%
+  \noindent\begin{tikzpicture}[remember picture, overlay]
+    \coordinate (O) at (current page.north west);
+    % Grille de points sur toute la page (dessinée une fois)
+    \node[anchor=north west, inner sep=0pt] at ([xshift=0.5cm,yshift=-0.5cm]O) {\usebox{\integris@grille}};
+    % En-tête : logo, établissement, année dans une étiquette
+    \node[anchor=north west, inner sep=0pt] at ([xshift=2.5cm,yshift=-2.5cm]O) {\IntegrisLogo};
+    \ifx\Etablissement\empty\else
+      \node[anchor=north west, inner sep=0pt, text width=9.5cm, align=left, fill=white,
+        font=\sffamily\fontsize{10.5}{13.5}\selectfont, execute at begin node=\integris@sanscoupure]
+        at ([xshift=5cm,yshift=-2.55cm]O) {{\integris@demigras\Etablissement}};\fi
+    \ifx\Annee\empty\else
+      \node[anchor=north east, inner sep=0pt, minimum height=0.5cm, inner xsep=6pt, fill=white,
+        draw=Primaire, line width=0.6pt, text=Primaire, font=\sffamily\integris@demigras\fontsize{9}{10}\selectfont]
+        at ([xshift=18.5cm,yshift=-2.5cm]O) {\Annee};\fi
+    % Type de document et titre
+    \node[anchor=base west, inner sep=0pt] at ([xshift=2.5cm,yshift=-8cm]O)
+      {\sffamily\integris@demigras\fontsize{9}{11}\selectfont\integris@puce\hspace{0.7em}%
+       {\color{Accent}\textls[180]{\MakeUppercase{\LabelDocument}}}};
+    \node[anchor=north west, inner sep=0pt] at ([xshift=2.5cm,yshift=-8.8cm]O) {\usebox{\integris@titrebox}};
+    % Frise du stage : une barre de 16 cm posée sur une ligne de la grille
+    \ifx\PeriodeStage\empty\ifx\Entreprise\empty\def\integris@frise{}\else\def\integris@frise{1}\fi
+    \else\def\integris@frise{1}\fi
+    \ifx\integris@frise\empty\else
+      \coordinate (D) at ([xshift=2.5cm,yshift=-19cm]O);
+      \coordinate (F) at ([xshift=18.5cm,yshift=-19cm]O);
+      \node[anchor=base west, inner sep=0pt] at ([yshift=1.1cm]D) {\integris@libelle{\LabelPeriode}};
+      \fill[white] ([yshift=0.35cm]D) rectangle ([yshift=-0.35cm]F);
+      \foreach \k in {1,...,7}
+        \draw[Primaire!45, line width=0.5pt] ($(D)!\k/8!(F)$) ++(0,-0.12cm) -- ++(0,0.24cm);
+      \draw[Primaire, line width=1.2pt] (D) -- (F);
+      \fill[Primaire] (D) circle (3.2pt);
+      \filldraw[fill=white, draw=Primaire, line width=1.2pt] (F) circle (3pt);
+      \node[anchor=south west, inner sep=0pt, font=\sffamily\fontsize{7}{9}\selectfont, text=Gris]
+        at ([yshift=0.25cm]D) {\textls[120]{\MakeUppercase{\LabelDebut}}};
+      \node[anchor=south east, inner sep=0pt, font=\sffamily\fontsize{7}{9}\selectfont, text=Gris]
+        at ([yshift=0.25cm]F) {\textls[120]{\MakeUppercase{\LabelFin}}};
+      \ifx\PeriodeStage\empty\else
+        \node[anchor=center, fill=white, inner xsep=8pt, inner ysep=3pt, text=PrimaireFonce,
+          font=\sffamily\integris@demigras\fontsize{11}{13}\selectfont]
+          at ($(D)!0.5!(F)$) {\PeriodeStage};\fi
+      \ifx\Entreprise\empty\else
+        \node[anchor=north west, inner sep=0pt, text width=\integris@largeur, align=left,
+          execute at begin node=\integris@sanscoupure]
+          at ([yshift=-0.65cm]D)
+          {{\fontsize{7}{9}\selectfont\color{Gris}\textls[120]{\MakeUppercase{\LabelStructure}}}\par
+           \vspace{3pt}{\fontsize{12}{15}\selectfont\Entreprise\par}};\fi
+    \fi
+    % Pied : filet et personnes du stage
+    \draw[Filet, line width=0.5pt] ([xshift=2.5cm,yshift=-23.5cm]O) -- ([xshift=18.5cm,yshift=-23.5cm]O);
+    \node[anchor=north west, inner sep=0pt, text width=\integris@largeur+1cm, align=left]
+      at ([xshift=2.5cm,yshift=-24.1cm]O) {\integris@pied};
+  \end{tikzpicture}
+  \end{titlepage}}
+
+% ---------------------------------------------------------------- Titres
+% Ouverture de chapitre : un bandeau de quatre lignes de points, comme le haut d'une page de
+% carnet ; le numéro dans un carré plein posé sur la grille, le libellé à côté, puis le titre en
+% semi-gras, aligné à gauche, souligné d'une ligne de points dans la couleur du modèle.
+\newsavebox{\integris@chapbox}
+\newcommand{\integris@tete}[1]{% #1 numéro (vide : chapitre non numéroté)
+  \integris@preparerbandeau
+  \begin{tikzpicture}
+    \node[anchor=south west, inner sep=0pt] at (0,0) {\usebox{\integris@bandeau}};
+    \ifx\relax#1\relax\else
+      \node[anchor=south west, inner sep=0pt, minimum width=2\integris@pas, minimum height=2\integris@pas,
+        fill=Primaire, text=white, font=\sffamily\integris@demigras\fontsize{17}{17}\selectfont]
+        (n) at (0,\integris@pas) {#1};
+      \node[anchor=west, inner sep=0pt, fill=white, inner xsep=4pt, inner ysep=2pt]
+        at ([xshift=0.25cm]n.east)
+        {\sffamily\integris@demigras\fontsize{7.6}{9}\selectfont\color{Gris}\textls[200]{\MakeUppercase{\LabelChapitre}}};
+    \fi
+  \end{tikzpicture}}
+\newcommand{\integris@chapitre}[2]{% #1 numéro, #2 titre
+  \sbox{\integris@chapbox}{\parbox[b]{\linewidth}{\leavevmode\nohyphens\integris@demigras
+    \color{PrimaireFonce}\fontsize{25}{31}\selectfont #2}}%
+  \parbox[b]{\linewidth}{\leavevmode\integris@tete{#1}\par\nointerlineskip\vspace{0.7cm}%
+    \usebox{\integris@chapbox}\par\nointerlineskip\vspace{0.35cm}%
+    \leavevmode{\color{Primaire}\leaders\hbox to 5mm{\hss\rule{1.6pt}{1.6pt}\hss}\hskip 3cm\relax}}}
+\titleformat{\chapter}[block]
+  {\normalfont\singlespacing}{}{0pt}{\integris@chapitre{\IntegrisNumeroChapitre}}
+\titleformat{name=\chapter,numberless}[block]
+  {\normalfont\singlespacing}{}{0pt}{\integris@chapitre{}}
+\titlespacing*{\chapter}{0pt}{0pt}{26pt}
+\titleformat{\section}
+  {\normalfont\sffamily\integris@demigras\fontsize{15}{19}\selectfont\color{Primaire}\nohyphens}
+  {{\color{Accent}\thesection}}{0.8em}{}
+\titleformat{\subsection}
+  {\normalfont\sffamily\integris@demigras\large\color{Texte}\nohyphens}
+  {{\mdseries\color{Gris}\thesubsection}}{0.8em}{}
+\titleformat{\subsubsection}
+  {\normalfont\sffamily\itshape\color{Texte}\nohyphens}
+  {\thesubsubsection\enspace}{0pt}{}
+\titlespacing*{\section}{0pt}{22pt}{7pt}
+\titlespacing*{\subsection}{0pt}{15pt}{4pt}
+\titlespacing*{\subsubsection}{0pt}{11pt}{2pt}
+
+% Table des matières : numéros de chapitre en couleur, points de conduite espacés comme la grille.
+\newcommand{\integris@conduite}{\leaders\hbox to 7pt{\hss{\color{Filet}\rule{0.9pt}{0.9pt}}\hss}\hfill}
+\titlecontents{chapter}[2.4em]
+  {\addvspace{9pt}\bfseries\color{PrimaireFonce}}
+  {\contentslabel[{\color{Accent}\IntegrisEtiquetteTdm{\thecontentslabel}}]{2.4em}}
+  {\hspace*{-2.4em}}
+  {\hfill{\color{Primaire}\contentspage}}
+\titlecontents{section}[4.8em]
+  {\addvspace{1pt}\small}
+  {\contentslabel[{\color{Gris}\thecontentslabel}]{2.4em}}{}
+  {\integris@conduite\contentspage}
+\titlecontents{subsection}[7.6em]
+  {\footnotesize\color{Gris}}
+  {\contentslabel[{\thecontentslabel}]{2.8em}}{}
+  {\integris@conduite\contentspage}
+
+% ---------------------------------------------------------------- En-têtes et pieds de page
+% En-tête : titre du chapitre et filet pointillé ; pied : puce et numéro de page à droite.
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\chaptermark}[1]{\markboth{#1}{}}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\headrule}{\vskip 3pt\hbox to \headwidth{\color{Point}\leaders\hbox to 5mm{\hss\rule{1pt}{1pt}\hss}\hfill}}
+\newcommand{\integris@numero}{{\sffamily\integris@demigras\small\integris@puce\hspace{0.5em}{\color{Primaire}\thepage}}}
+\fancyhead[L]{{\sffamily\fontsize{8}{10}\selectfont\color{Gris}\leftmark}}
+\fancyhead[R]{{\sffamily\fontsize{7}{10}\selectfont\color{Gris}\textls[140]{\MakeUppercase{\LabelDocument}}}}
+\fancyfoot[R]{\integris@numero}
+\fancypagestyle{plain}{\fancyhf{}\renewcommand{\headrule}{}\fancyfoot[R]{\integris@numero}}
+
+% ---------------------------------------------------------------- Tableaux, figures, listes
+\captionsetup{font={small}, labelfont={sf,color=Primaire}, textfont={color=Texte}, labelsep=quad,
+  justification=centering}
+\DeclareCaptionLabelFormat{integris}{{\integris@demigras#1~#2}}
+\captionsetup{labelformat=integris}
+\setlength{\heavyrulewidth}{0.8pt}
+\setlength{\lightrulewidth}{0.35pt}
+\setlength{\cmidrulewidth}{0.35pt}
+% Tableaux flottants en petit corps : ils tiennent dans la largeur même en 14 pt (profil ESI).
+\AtBeginEnvironment{table}{\small}
+\AtBeginEnvironment{tabular}{\renewcommand{\arraystretch}{1.3}\arrayrulecolor{Primaire}}
+\AtBeginEnvironment{tabularx}{\renewcommand{\arraystretch}{1.3}\arrayrulecolor{Primaire}\small}
+\setlist[itemize]{label={\integris@puce}, itemsep=1pt, topsep=3pt}
+\setlist[itemize,2]{label={\color{Accent}\rule[0.25em]{0.45em}{0.6pt}}}
+\setlist[enumerate]{label={\integris@demigras\color{Accent}\arabic*.}, itemsep=1pt, topsep=3pt}
+\pgfplotsset{integris/.style={width=\linewidth, height=6cm, axis lines=left,
+  axis line style={Gris!80}, tick style={Gris!80}, tick label style={font=\sffamily\scriptsize},
+  label style={font=\sffamily\small}, /pgf/number format/assume math mode=true,
+  legend cell align=left, legend style={font=\sffamily\scriptsize, draw=none, fill=none},
+  ymajorgrids, grid style={Gris!15, dotted}, every axis plot/.append style={line width=1pt}}}

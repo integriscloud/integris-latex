@@ -1,0 +1,409 @@
+% integris-monogramme.sty — mise en page du modèle « Monogramme » (page de garde, style moderne).
+% Les initiales des deux premiers mots importants du titre, en filigrane géant et en teinte claire,
+% débordent du bord droit de la page ; titre très gras posé sous le monogramme et bloc
+% d'informations net en bas de page. Vous pouvez modifier ce fichier librement : il appartient à
+% votre projet.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{integris-monogramme}[2026/11/23 Integris LaTeX, modele Monogramme]
+
+% ---------------------------------------------------------------- Polices
+% Le profil d'établissement peut imposer sa police (integris-profil.sty) : celle du modèle n'est
+% alors pas chargée. Sans profil, ces commandes gardent le comportement du modèle.
+\providecommand{\IntegrisSiPoliceDuModele}[1]{#1}
+\providecommand{\IntegrisNumeroChapitre}{\two@digits{\value{chapter}}}
+\providecommand{\IntegrisEtiquetteTdm}[1]{\two@digits{#1}}
+\providecommand{\IntegrisJury}{\integris@fr{Jury}{Committee}~: \President{} (\integris@fr{président}{chair}) ·
+  \Rapporteur{} (\integris@fr{rapporteur}{examiner}) · \Encadreur{} (\integris@fr{directeur}{supervisor})}
+\RequirePackage[T1]{fontenc}
+% Graisses : noire (\integris@noir, monogramme et titre), extra-grasse (\integris@gras),
+% demi-grasse (\integris@demi) et moyenne (\integris@moyen). Avec une police imposée par le
+% profil, elles reviennent au gras et au maigre habituels.
+\newcommand{\integris@noir}{\bfseries}
+\newcommand{\integris@gras}{\bfseries}
+\newcommand{\integris@demi}{\bfseries}
+\newcommand{\integris@moyen}{\mdseries}
+\IntegrisSiPoliceDuModele{%
+  % Tout le document en Montserrat : la page de garde n'a pas de long texte courant.
+  \RequirePackage[lining,defaultfam]{montserrat}
+  \RequirePackage{amsmath,amssymb}
+  \renewcommand{\integris@noir}{\fontseries{ub}\selectfont}
+  \renewcommand{\integris@gras}{\fontseries{eb}\selectfont}
+  \renewcommand{\integris@demi}{\fontseries{sb}\selectfont}
+  \renewcommand{\integris@moyen}{\fontseries{medium}\selectfont}}
+\RequirePackage[letterspace=150]{microtype}
+
+% ---------------------------------------------------------------- Page
+% Une page de garde seule : les paquets ci-dessous suffisent au moteur de profils et à un texte
+% ajouté ensuite (titres, en-têtes et légendes gardent alors leur forme habituelle).
+\RequirePackage[a4paper,top=2.5cm,bottom=2.5cm,left=2.5cm,right=2.5cm]{geometry}
+\RequirePackage{setspace}
+\RequirePackage{xcolor}
+\RequirePackage{graphicx}
+\RequirePackage{tikz}
+\usetikzlibrary{calc,positioning,arrows.meta,babel}
+\RequirePackage{amsmath,amssymb}
+\RequirePackage{booktabs,tabularx,array,colortbl}
+\RequirePackage{caption}
+\RequirePackage{enumitem}
+\RequirePackage{titlesec,titletoc}
+\RequirePackage{fancyhdr}
+\RequirePackage{etoolbox}
+
+% ---------------------------------------------------------------- Palettes
+% \IntegrisPalette : vertor (vert et or), nuit (bleu nuit), bordeaux, noiretblanc.
+% Le monogramme utilise des teintes pleines (pas de transparence) : Primaire!10 et Accent!26.
+\providecommand{\IntegrisPalette}{vertor}
+\def\integris@nuit{nuit}\def\integris@bordeaux{bordeaux}\def\integris@noiretblanc{noiretblanc}
+\ifx\IntegrisPalette\integris@nuit
+  \definecolor{Primaire}{HTML}{1B3A6B}\definecolor{PrimaireFonce}{HTML}{0C1C3A}
+  \definecolor{Accent}{HTML}{E0663A}\definecolor{AccentClair}{HTML}{F9DED3}
+  \definecolor{Doux}{HTML}{EEF2F8}
+\else\ifx\IntegrisPalette\integris@bordeaux
+  \definecolor{Primaire}{HTML}{7A1C33}\definecolor{PrimaireFonce}{HTML}{3F0A18}
+  \definecolor{Accent}{HTML}{C8892B}\definecolor{AccentClair}{HTML}{F4E3C6}
+  \definecolor{Doux}{HTML}{FAF0F0}
+\else\ifx\IntegrisPalette\integris@noiretblanc
+  \definecolor{Primaire}{HTML}{1A1A1A}\definecolor{PrimaireFonce}{HTML}{000000}
+  \definecolor{Accent}{HTML}{6E6E6E}\definecolor{AccentClair}{HTML}{E4E4E4}
+  \definecolor{Doux}{HTML}{F2F2F2}
+\else
+  \definecolor{Primaire}{HTML}{12603F}\definecolor{PrimaireFonce}{HTML}{083321}
+  \definecolor{Accent}{HTML}{CF9B26}\definecolor{AccentClair}{HTML}{F5E6BF}
+  \definecolor{Doux}{HTML}{ECF5F0}
+\fi\fi\fi
+\definecolor{Texte}{HTML}{1D2023}
+\definecolor{Gris}{HTML}{5F646B}
+% Teintes du monogramme : première et seconde initiale.
+\colorlet{integris@teinteA}{Primaire!10}
+\colorlet{integris@teinteB}{Accent!26}
+\color{Texte}
+
+\RequirePackage[hidelinks]{hyperref}
+% En français, « Tableau » plutôt que « Table ».
+\def\frenchtablename{Tableau}
+
+% ---------------------------------------------------------------- Libellés (français ou anglais)
+\newcommand{\integris@fr}[2]{\iflanguage{english}{#2}{#1}}
+% Type de document : main.tex le définit selon le document (« Mémoire de fin de cycle »…).
+\providecommand{\IntegrisTypeDocument}{\integris@fr{Mémoire de fin de cycle}{Thesis}}
+\newcommand{\LabelPresente}{\integris@fr{Présenté par}{Presented by}}
+\newcommand{\LabelDirection}{\integris@fr{Sous la direction de}{Supervised by}}
+\newcommand{\LabelAnnee}{\integris@fr{Année universitaire}{Academic year}}
+\newcommand{\LabelFiliere}{\integris@fr{Filière}{Programme}}
+\newcommand{\integris@sanscoupure}{\hyphenpenalty=10000 \exhyphenpenalty=10000 }
+
+% ---------------------------------------------------------------- Initiales du titre
+% \integris@initiales calcule \integris@initialeA et \integris@initialeB : la première lettre des
+% deux premiers mots importants de \Titre. Les petits mots (le, la, les, de, du, des, d', l',
+% et, un, une, à, au, aux, en, pour, par, sur, dans, avec, the, of, a, an, and…) sont sautés,
+% l'élision (« L'analyse », « d'une ») est retirée, la ponctuation d'ouverture (« ( " …) et
+% les commandes (\textbf…) sont ignorées. Une lettre accentuée est gardée telle quelle.
+% Sans mot important, la première lettre du titre ; titre vide : pas de monogramme.
+% Pour choisir vous-même : \IntegrisInitiales{A}{B} dans main.tex (second argument vide
+% pour une seule lettre).
+\newif\ifintegris@initialesimposees
+\newcommand{\integris@initialeA}{}
+\newcommand{\integris@initialeB}{}
+\newcommand{\IntegrisInitiales}[2]{%
+  \integris@initialesimposeestrue
+  \renewcommand{\integris@initialeA}{#1}\renewcommand{\integris@initialeB}{#2}}
+
+\ExplSyntaxOn
+\tl_new:N \l__integris_mot_tl
+\tl_new:N \l__integris_tete_tl
+\tl_new:N \l__integris_lettre_tl
+\tl_new:N \l__integris_premiere_tl
+\tl_new:N \l__integris_ia_tl
+\tl_new:N \l__integris_ib_tl
+\str_new:N \l__integris_mot_str
+\str_new:N \l__integris_tmp_str
+\int_new:N \l__integris_nombre_int
+\int_new:N \l__integris_tour_int
+\int_new:N \l__integris_octets_int
+\seq_new:N \l__integris_mots_seq
+\seq_new:N \l__integris_elision_seq
+% Petits mots sautés (comparés en minuscules).
+\seq_new:N \g__integris_vides_seq
+\clist_map_inline:nn
+  {
+    le, la, les, l, de, du, des, d, et, un, une, à, À, au, aux, en, ou, pour, par, sur, dans,
+    avec, sans, vers, chez, entre, the, of, a, an, and, or, in, on, for, to, with, by, at, from
+  }
+  { \seq_gput_right:Ne \g__integris_vides_seq { \tl_to_str:n {#1} } }
+% Ponctuation qui peut précéder un mot : guillemets, tirets, apostrophes, espace insécable.
+\seq_new:N \g__integris_ponctuation_seq
+\clist_map_inline:nn { «, », “, ”, ‘, ’, –, —, …, ¿, ¡, ^^c2^^a0 }
+  { \seq_gput_right:Ne \g__integris_ponctuation_seq { \tl_to_str:n {#1} } }
+\str_const:Nn \c__integris_ponctuation_str { "'`([<*-.,;:!?/|+=_ }
+\regex_const:Nn \c__integris_elision_regex
+  { \A (?: qu | jusqu | lorsqu | puisqu | [ldjmnstc] ) (?: ' | \x{E2}\x{80}\x{99} ) }
+\regex_const:Nn \c__integris_fin_regex { [\,\;\:\.\!\?\)\"]+ \Z }
+\prg_generate_conditional_variant:Nnn \tl_if_head_is_N_type:n { V } { TF }
+\prg_generate_conditional_variant:Nnn \tl_if_head_is_group:n { V } { TF }
+
+% Nombre d'octets d'un caractère UTF-8 dont #1 est le premier octet (pdfTeX lit des octets).
+\cs_new:Npn \__integris_octets:n #1
+  {
+    \int_compare:nNnTF {#1} > { "EF } { 4 }
+      { \int_compare:nNnTF {#1} > { "DF } { 3 } { \int_compare:nNnTF {#1} > { "BF } { 2 } { 1 } } }
+  }
+\cs_new_protected:Npn \__integris_retirer:n #1
+  { \tl_set:Ne \l__integris_mot_tl { \tl_range:Nnn \l__integris_mot_tl { #1 + 1 } { -1 } } }
+
+% Retire du début de \l__integris_mot_tl les commandes, groupes et ponctuations ; laisse dans
+% \l__integris_lettre_tl le premier caractère restant (vide s'il n'y en a pas).
+\cs_new_protected:Npn \__integris_nettoyer:
+  {
+    \tl_clear:N \l__integris_lettre_tl
+    \int_zero:N \l__integris_tour_int
+    \bool_until_do:nn
+      {
+        \tl_if_empty_p:N \l__integris_mot_tl
+        || ! \tl_if_empty_p:N \l__integris_lettre_tl
+        || \int_compare_p:nNn \l__integris_tour_int > { 40 }
+      }
+      {
+        \int_incr:N \l__integris_tour_int
+        \tl_if_head_is_N_type:VTF \l__integris_mot_tl
+          {
+            \tl_set:Ne \l__integris_tete_tl { \tl_head:N \l__integris_mot_tl }
+            \exp_after:wN \__integris_jeton:N \l__integris_tete_tl
+          }
+          {
+            % Un groupe {…} est ouvert ; une espace est retirée.
+            \tl_if_head_is_group:VTF \l__integris_mot_tl
+              {
+                \tl_set:Ne \l__integris_mot_tl
+                  { \tl_head:N \l__integris_mot_tl \tl_tail:N \l__integris_mot_tl }
+              }
+              { \tl_set:Ne \l__integris_mot_tl { \tl_tail:N \l__integris_mot_tl } }
+          }
+      }
+  }
+\cs_new_protected:Npn \__integris_jeton:N #1
+  {
+    \token_if_cs:NTF #1
+      { \__integris_retirer:n { 1 } } % commande : \textbf, \og, \'…
+      {
+        \int_compare:nNnTF { `#1 } > { 127 }
+          {
+            % Premier octet d'un caractère UTF-8 : le caractère entier.
+            \int_set:Nn \l__integris_octets_int { \__integris_octets:n { `#1 } }
+            \tl_set:Ne \l__integris_tete_tl
+              { \tl_range:Nnn \l__integris_mot_tl { 1 } { \l__integris_octets_int } }
+            \str_set:Ne \l__integris_tmp_str { \tl_to_str:N \l__integris_tete_tl }
+            \seq_if_in:NVTF \g__integris_ponctuation_seq \l__integris_tmp_str
+              { \__integris_retirer:n { \l__integris_octets_int } }
+              { \tl_set_eq:NN \l__integris_lettre_tl \l__integris_tete_tl }
+          }
+          {
+            \token_if_active:NTF #1
+              { \__integris_retirer:n { 1 } } % ~ et autres caractères actifs
+              {
+                \str_if_in:NnTF \c__integris_ponctuation_str {#1}
+                  { \__integris_retirer:n { 1 } }
+                  { \tl_set:Nn \l__integris_lettre_tl {#1} }
+              }
+          }
+      }
+  }
+
+% Un mot du titre : retient son initiale s'il est important.
+\cs_new_protected:Npn \__integris_mot:n #1
+  {
+    \tl_set:Nn \l__integris_mot_tl {#1}
+    \__integris_nettoyer:
+    \tl_if_empty:NF \l__integris_lettre_tl
+      {
+        \tl_if_empty:NT \l__integris_premiere_tl
+          { \tl_set_eq:NN \l__integris_premiere_tl \l__integris_lettre_tl }
+        \str_set:Ne \l__integris_mot_str { \str_lowercase:f { \tl_to_str:N \l__integris_mot_tl } }
+        % Élision : « l'analyse » devient « analyse ».
+        \exp_args:NNV \regex_extract_once:NnNT \c__integris_elision_regex \l__integris_mot_str
+          \l__integris_elision_seq
+          {
+            \str_set:Ne \l__integris_tmp_str { \seq_item:Nn \l__integris_elision_seq { 1 } }
+            \__integris_retirer:n { \str_count:N \l__integris_tmp_str }
+            \__integris_nettoyer:
+            \str_set:Ne \l__integris_mot_str
+              { \str_lowercase:f { \tl_to_str:N \l__integris_mot_tl } }
+          }
+        \regex_replace_once:NnN \c__integris_fin_regex { } \l__integris_mot_str
+        \tl_if_empty:NF \l__integris_lettre_tl
+          {
+            \seq_if_in:NVF \g__integris_vides_seq \l__integris_mot_str
+              {
+                \int_incr:N \l__integris_nombre_int
+                \int_compare:nNnTF \l__integris_nombre_int = { 1 }
+                  { \tl_set_eq:NN \l__integris_ia_tl \l__integris_lettre_tl }
+                  { \tl_set_eq:NN \l__integris_ib_tl \l__integris_lettre_tl \seq_map_break: }
+              }
+          }
+      }
+  }
+\cs_new_protected:Npn \__integris_initiales:
+  {
+    \tl_clear:N \l__integris_premiere_tl
+    \tl_clear:N \l__integris_ia_tl
+    \tl_clear:N \l__integris_ib_tl
+    \int_zero:N \l__integris_nombre_int
+    \tl_set:No \l_tmpa_tl { \Titre }
+    \seq_set_split:NnV \l__integris_mots_seq { ~ } \l_tmpa_tl
+    \seq_map_function:NN \l__integris_mots_seq \__integris_mot:n
+    \tl_if_empty:NT \l__integris_ia_tl
+      { \tl_set_eq:NN \l__integris_ia_tl \l__integris_premiere_tl }
+    \cs_set:Npe \integris@initialeA { \exp_not:V \l__integris_ia_tl }
+    \cs_set:Npe \integris@initialeB { \exp_not:V \l__integris_ib_tl }
+  }
+\cs_new_protected:Npn \integris@initiales
+  { \legacy_if:nF { integris@initialesimposees } { \__integris_initiales: } }
+\ExplSyntaxOff
+
+% ---------------------------------------------------------------- Emplacement du logo
+% Remplacez le contenu de \IntegrisLogo par \includegraphics[height=2cm]{logo.png}
+% après avoir ajouté le logo de votre établissement au projet.
+\newcommand{\IntegrisLogo}{%
+  \begin{tikzpicture}
+    % anchor=center : la couverture place ce dessin dans un nœud ancré au nord-ouest.
+    \node[anchor=center, draw=Gris!70, line width=0.7pt, rounded corners=3pt,
+      dash pattern=on 3pt off 2pt, minimum width=3cm, minimum height=2cm] (l) {};
+    \node[anchor=center, text=Gris, font=\sffamily\fontsize{6.5}{8.5}\selectfont, align=center]
+      at (l.center) {\integris@fr{LOGO DE}{INSTITUTION}\\\integris@fr{L'ÉTABLISSEMENT}{LOGO}};
+  \end{tikzpicture}}
+
+% ---------------------------------------------------------------- Monogramme
+% Les initiales en très grand (Montserrat Black, 440 pt) : la seconde chevauche la première.
+% Un monogramme plus large que 22 cm (deux lettres larges, M et W) est réduit.
+\newsavebox{\integris@mono}
+\newsavebox{\integris@monotmp}
+\newsavebox{\integris@logo}
+\newcommand{\integris@monogramme}{%
+  \sbox{\integris@monotmp}{\sffamily\integris@noir\fontsize{440}{440}\selectfont
+    \textcolor{integris@teinteA}{\MakeUppercase{\integris@initialeA}}%
+    \ifx\integris@initialeB\empty\else
+      \kern-0.06em\textcolor{integris@teinteB}{\MakeUppercase{\integris@initialeB}}\fi}%
+  \ifdim\wd\integris@monotmp>22cm
+    \resizebox{22cm}{!}{\usebox{\integris@monotmp}}\else\usebox{\integris@monotmp}\fi}
+
+% ---------------------------------------------------------------- Couverture
+% Taille du titre : la plus grande qui fait tenir le titre et le sous-titre dans 6,4 cm
+% (quatre lignes à 40 pt pour un titre court, jusqu'à 19 pt pour un titre de 25 mots).
+\newsavebox{\integris@boite}
+\newcommand{\integris@taille}{}
+\newcommand{\integris@titre}[1]{% #1 largeur
+  \parbox[t]{#1}{\raggedright\integris@sanscoupure
+    {\sffamily\integris@noir\integris@taille\color{PrimaireFonce}\Titre\par}%
+    \ifx\SousTitre\empty\else
+      \vspace{12pt}{\sffamily\integris@moyen\color{Gris}\fontsize{14}{18}\selectfont\SousTitre\par}\fi}}
+\newcommand{\integris@essai}[3]{% #1 taille, #2 interligne, #3 largeur
+  \def\integris@taille{\fontsize{#1}{#2}\selectfont}%
+  \sbox{\integris@boite}{\integris@titre{#3}}}
+% \integris@reessai{taille}{interligne}{largeur} : nouvel essai si le précédent dépasse 6,4 cm.
+\newcommand{\integris@reessai}[3]{%
+  \ifdim\dimexpr\ht\integris@boite+\dp\integris@boite\relax>6.4cm\integris@essai{#1}{#2}{#3}\fi}
+\newcommand{\integris@titrecouverture}[1]{%
+  \integris@essai{40}{42}{#1}%
+  \integris@reessai{32}{34.5}{#1}%
+  \integris@reessai{26}{28.5}{#1}%
+  \integris@reessai{22}{24.5}{#1}%
+  \integris@reessai{19}{21.5}{#1}%
+  \usebox{\integris@boite}}
+
+% Libellé de rubrique (capitales espacées) ; le filet invisible aligne les rubriques entre
+% elles, avec ou sans accent sur la première ligne.
+\newcommand{\integris@rubrique}[1]{%
+  {\sffamily\integris@gras\fontsize{7}{9}\selectfont\color{Accent!85!black}%
+   \rule{0pt}{7.5pt}\textls[200]{\MakeUppercase{#1}}\par}\vspace{4pt}}
+\newif\ifintegris@pied
+
+% Tout est placé en coordonnées absolues : la couverture ne dépend pas des marges.
+\newcommand{\IntegrisCouverture}{%
+  \begin{titlepage}
+  \thispagestyle{empty}
+  % Interligne simple sur la couverture, quel que soit celui du profil.
+  \linespread{1}\selectfont
+  \integris@initiales
+  % Logo et monogramme préparés hors du dessin mémorisé : un dessin TikZ imbriqué dans
+  % « remember picture » demanderait une passe de plus.
+  \sbox{\integris@logo}{\IntegrisLogo}%
+  \sbox{\integris@mono}{\integris@monogramme}%
+  \integris@piedfalse
+  \ifx\Etablissement\empty\else\integris@piedtrue\fi
+  \ifx\Departement\empty\else\integris@piedtrue\fi
+  \begin{tikzpicture}[remember picture, overlay]
+    \coordinate (NO) at (current page.north west);
+    \coordinate (NE) at (current page.north east);
+    \coordinate (SO) at (current page.south west);
+    \coordinate (SE) at (current page.south east);
+    % Monogramme : ligne de base à 14,6 cm du haut, débordant de 2,4 cm à droite.
+    \ifx\integris@initialeA\empty\else
+      \node[anchor=base east, inner sep=0pt, outer sep=0pt]
+        at ([xshift=2.4cm,yshift=-14.6cm]NE) {\usebox{\integris@mono}};
+    \fi
+    % Logo
+    \node[anchor=north west, inner sep=0pt] at ([xshift=2.2cm,yshift=-1.8cm]NO) {\usebox{\integris@logo}};
+    % Onglet d'accent depuis le bord gauche, type de document et filière
+    \fill[Accent] ([yshift=-15.38cm]NO) rectangle ([xshift=1.75cm,yshift=-15.62cm]NO);
+    \node[anchor=west, inner sep=0pt, text=Primaire, execute at begin node=\integris@sanscoupure]
+      at ([xshift=2.2cm,yshift=-15.5cm]NO)
+      {\sffamily\integris@gras\fontsize{9.5}{11}\selectfont
+       \textls[200]{\MakeUppercase{\IntegrisTypeDocument}}%
+       \ifx\Filiere\empty\else
+         \hspace{8pt}{\color{Accent}\rule[-0.5pt]{1.2pt}{9pt}}\hspace{8pt}%
+         {\color{Gris}\textls[160]{\MakeUppercase{\Filiere}}}\fi};
+    % Titre et sous-titre (6,4 cm au plus)
+    \node[anchor=north west, inner sep=0pt]
+      at ([xshift=2.2cm,yshift=-16.35cm]NO) {\integris@titrecouverture{16.6cm}};
+    % Bloc d'informations : filet épais, trois colonnes (l'encadreur prend la première sans
+    % auteur), puis l'établissement en pied de page.
+    \fill[PrimaireFonce] ([xshift=2.2cm,yshift=6.25cm]SO) rectangle ([xshift=-2.2cm,yshift=6.34cm]SE);
+    \ifx\Auteur\empty\else
+      \node[anchor=north west, text width=6.4cm, align=left, inner sep=0pt,
+        execute at begin node=\integris@sanscoupure]
+        at ([xshift=2.2cm,yshift=5.7cm]SO)
+        {\integris@rubrique{\LabelPresente}%
+         {\sffamily\integris@noir\fontsize{14.5}{17.5}\selectfont\color{PrimaireFonce}\Auteur\par}};
+    \fi
+    \ifx\Encadreur\empty\else
+      \node[anchor=north west, text width=5.6cm, align=left, inner sep=0pt,
+        execute at begin node=\integris@sanscoupure]
+        at ([xshift=\ifx\Auteur\empty 2.2cm\else 9cm\fi,yshift=5.7cm]SO)
+        {\integris@rubrique{\LabelDirection}%
+         {\sffamily\integris@demi\fontsize{12}{15}\selectfont\color{Texte}\Encadreur\par}};
+    \fi
+    \ifx\Annee\empty\else
+      \node[anchor=north east, text width=4cm, align=right, inner sep=0pt]
+        at ([xshift=-2.2cm,yshift=5.7cm]SE)
+        {\integris@rubrique{\LabelAnnee}%
+         {\sffamily\integris@noir\fontsize{18}{20}\selectfont\color{Primaire}\Annee\par}};
+    \fi
+    % Établissement et département, posés à 1,6 cm du bas ; le filet suit leur hauteur.
+    \ifintegris@pied
+      \node[anchor=south west, text width=16.6cm, align=left, inner sep=0pt, outer sep=0pt,
+        execute at begin node=\integris@sanscoupure]
+        (pied) at ([xshift=2.2cm,yshift=1.6cm]SO)
+        {\ifx\Etablissement\empty\else
+           {\sffamily\integris@gras\fontsize{10}{12.5}\selectfont\color{PrimaireFonce}%
+            \rule{0pt}{8pt}\textls[80]{\MakeUppercase{\Etablissement}}\par}\fi
+         \ifx\Departement\empty\else
+           \ifx\Etablissement\empty\else\vspace{3pt}\fi
+           {\sffamily\integris@moyen\fontsize{9.5}{12}\selectfont\color{Gris}\Departement\par}\fi};
+      \draw[Gris!45, line width=0.5pt] ([yshift=0.4cm]pied.north west) -- ++(16.6cm,0);
+    \fi
+  \end{tikzpicture}
+  \end{titlepage}}
+
+% ---------------------------------------------------------------- Texte ajouté ensuite
+% La page de garde n'utilise pas les titres ni les en-têtes : un texte ajouté garde des titres
+% simples aux couleurs du modèle.
+\titleformat{\chapter}[display]{\normalfont\sffamily\integris@noir\huge\color{PrimaireFonce}}
+  {\large\color{Accent}\thechapter}{6pt}{}
+\titleformat{\section}{\normalfont\sffamily\Large\integris@gras\color{PrimaireFonce}}
+  {\color{Accent}\thesection}{0.7em}{}
+\titleformat{\subsection}{\normalfont\sffamily\large\integris@demi\color{Primaire}}
+  {\color{Accent}\thesubsection}{0.7em}{}
+\captionsetup{font={small}, labelfont={bf,color=Primaire}, labelsep=period}
+\pagestyle{plain}
+
+% Chiffres sur deux positions dans les numéros de chapitre (01, 02…)
+\def\two@digits#1{\ifnum#1<10 0\fi\number#1}

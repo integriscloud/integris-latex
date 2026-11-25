@@ -1,0 +1,241 @@
+% integris-memoire.sty — mise en page du modèle « Mémoire » d'Integris LaTeX.
+% Couleurs, polices, couverture, titres de chapitres, en-têtes et encadrés.
+% Vous pouvez modifier ce fichier librement : il appartient à votre projet.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{integris-memoire}[2026/11/23 Integris LaTeX, modele Memoire]
+
+% ---------------------------------------------------------------- Polices
+% Le profil d'établissement peut imposer sa police (integris-profil.sty) : celle du modèle n'est
+% alors pas chargée.
+\providecommand{\IntegrisSiPoliceDuModele}[1]{#1}
+\providecommand{\IntegrisNumeroChapitre}{\two@digits{\value{chapter}}}
+\providecommand{\IntegrisEtiquetteTdm}[1]{\two@digits{#1}}
+\RequirePackage[T1]{fontenc}
+\IntegrisSiPoliceDuModele{%
+  \RequirePackage{libertinus}          % Libertinus Serif (texte) et Libertinus Sans (titres)
+  \RequirePackage{libertinust1math}    % mathématiques assorties
+  \RequirePackage[scaled=0.85]{beramono}}
+\RequirePackage[letterspace=150]{microtype}
+
+% ---------------------------------------------------------------- Page
+\RequirePackage[a4paper,top=2.8cm,bottom=2.6cm,inner=3cm,outer=2.4cm,headheight=15pt,headsep=0.9cm]{geometry}
+\RequirePackage{setspace}
+\setstretch{1.2}
+\setlength{\parskip}{0.35em}
+\RequirePackage{xcolor}
+\RequirePackage{graphicx}
+\RequirePackage{tikz}
+\usetikzlibrary{calc,positioning,shapes.geometric,arrows.meta,babel}
+\RequirePackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\RequirePackage{amsmath,amssymb}
+\RequirePackage{booktabs,tabularx,array,colortbl}
+\RequirePackage{caption}
+\RequirePackage{enumitem}
+\RequirePackage[skins,breakable]{tcolorbox}
+\RequirePackage{fontawesome5}
+\RequirePackage{titlesec,titletoc}
+\RequirePackage{fancyhdr}
+\RequirePackage{etoolbox}
+
+% ---------------------------------------------------------------- Palettes
+% \IntegrisPalette : vertor (vert et or), nuit (bleu nuit), bordeaux, noiretblanc.
+\providecommand{\IntegrisPalette}{vertor}
+\def\integris@vertor{vertor}\def\integris@nuit{nuit}\def\integris@bordeaux{bordeaux}
+\def\integris@noiretblanc{noiretblanc}
+\ifx\IntegrisPalette\integris@nuit
+  \definecolor{Primaire}{HTML}{1C2B4B}\definecolor{PrimaireFonce}{HTML}{0F1830}
+  \definecolor{Accent}{HTML}{4F8CC9}\definecolor{AccentClair}{HTML}{DCE8F5}
+  \definecolor{Doux}{HTML}{EEF2F8}
+\else\ifx\IntegrisPalette\integris@bordeaux
+  \definecolor{Primaire}{HTML}{6B1D2F}\definecolor{PrimaireFonce}{HTML}{3E0F1A}
+  \definecolor{Accent}{HTML}{C9A66B}\definecolor{AccentClair}{HTML}{F3EBDD}
+  \definecolor{Doux}{HTML}{F8EFF1}
+\else\ifx\IntegrisPalette\integris@noiretblanc
+  \definecolor{Primaire}{HTML}{1A1A1A}\definecolor{PrimaireFonce}{HTML}{000000}
+  \definecolor{Accent}{HTML}{8A8A8A}\definecolor{AccentClair}{HTML}{E6E6E6}
+  \definecolor{Doux}{HTML}{F3F3F3}
+\else
+  \definecolor{Primaire}{HTML}{184A34}\definecolor{PrimaireFonce}{HTML}{0C261C}
+  \definecolor{Accent}{HTML}{B38A30}\definecolor{AccentClair}{HTML}{F2E6C8}
+  \definecolor{Doux}{HTML}{EDF5F0}
+\fi\fi\fi
+\definecolor{Texte}{HTML}{22211F}
+\definecolor{Gris}{HTML}{6B6863}
+\color{Texte}
+
+% ---------------------------------------------------------------- Liens
+\RequirePackage[hidelinks]{hyperref}
+% En français, « Tableau » plutôt que « Table ».
+\def\frenchtablename{Tableau}
+
+% ---------------------------------------------------------------- Libellés (français ou anglais)
+\newcommand{\integris@fr}[2]{\iflanguage{english}{#2}{#1}}
+\newcommand{\LabelDocument}{\integris@fr{Mémoire de fin d'études}{Master's thesis}}
+\newcommand{\LabelPresente}{\integris@fr{Présenté par}{Presented by}}
+\newcommand{\LabelDirection}{\integris@fr{Sous la direction de}{Supervised by}}
+\newcommand{\LabelAnnee}{\integris@fr{Année universitaire}{Academic year}}
+\newcommand{\LabelChapitre}{\integris@fr{Chapitre}{Chapter}}
+\newcommand{\LabelRetenir}{\integris@fr{À retenir}{Key points}}
+\newcommand{\LabelDefinition}{\integris@fr{Définition}{Definition}}
+\newcommand{\LabelMotsCles}{\integris@fr{Mots-clés}{Keywords}}
+
+% ---------------------------------------------------------------- Emplacement du logo
+% Remplacez le contenu de \IntegrisLogo par \includegraphics[height=2.2cm]{logo.png}
+% après avoir ajouté le logo de votre établissement au projet.
+\newcommand{\IntegrisLogo}{%
+  \begin{tikzpicture}
+    % anchor=center : la couverture place ce dessin dans un nœud ancré au nord-ouest.
+    \node[anchor=center, draw=white, line width=0.8pt, rounded corners=6pt, dash pattern=on 3pt off 2pt,
+      minimum width=3cm, minimum height=2.3cm] (logo) {};
+    \node[anchor=center, text=white, font=\Large] at ([yshift=9pt]logo.center) {\faUniversity};
+    \node[anchor=center, text=white, font=\sffamily\fontsize{6}{7.5}\selectfont, align=center]
+      at ([yshift=-13pt]logo.center) {\integris@fr{LOGO DE}{INSTITUTION}\\\integris@fr{L'ÉTABLISSEMENT}{LOGO}};
+  \end{tikzpicture}}
+
+% ---------------------------------------------------------------- Couverture
+% Tout est placé en coordonnées absolues : la couverture ne dépend pas des marges.
+\newcommand{\IntegrisCouverture}{%
+  \begin{titlepage}
+  \thispagestyle{empty}
+  \begin{tikzpicture}[remember picture, overlay]
+    \coordinate (NO) at (current page.north west);
+    \coordinate (NE) at (current page.north east);
+    \coordinate (SO) at (current page.south west);
+    \coordinate (SE) at (current page.south east);
+    % Bandeau supérieur et formes géométriques
+    \fill[Primaire] (NO) rectangle ([yshift=-9.6cm]NE);
+    \fill[PrimaireFonce] ([xshift=-7.8cm]NE) -- (NE) -- ([yshift=-9.6cm]NE)
+      -- ([xshift=-3.4cm,yshift=-9.6cm]NE) -- cycle;
+    \fill[Accent] ([xshift=-4.9cm,yshift=-9.6cm]NE) -- ([xshift=-1.5cm,yshift=-9.6cm]NE)
+      -- ([xshift=-3.2cm,yshift=-6.7cm]NE) -- cycle;
+    \draw[Accent, line width=1.4pt] ([xshift=-3.6cm,yshift=-3.3cm]NE) circle (1.55cm);
+    \draw[white, line width=0.5pt, opacity=0.35] ([xshift=-3.6cm,yshift=-3.3cm]NE) circle (2.25cm);
+    \fill[Accent] ([xshift=-3.6cm,yshift=-3.3cm]NE) circle (0.16cm);
+    \fill[Accent] ([yshift=-9.6cm]NO) rectangle ([xshift=8.6cm,yshift=-9.9cm]NO);
+    % Logo et établissement
+    \node[anchor=north west, inner sep=0pt] at ([xshift=2.2cm,yshift=-1.5cm]NO) {\IntegrisLogo};
+    \node[anchor=north west, text width=10.2cm, align=left, inner sep=0pt, text=white]
+      at ([xshift=2.2cm,yshift=-4.6cm]NO)
+      {{\sffamily\bfseries\fontsize{17}{21}\selectfont \Etablissement\par}\vspace{7pt}
+       {\sffamily\color{AccentClair}\large \Departement\par}\vspace{3pt}
+       {\sffamily\color{white!82!Primaire}\normalsize \Filiere\par}};
+    % Titre, auteur et encadrement
+    \node[anchor=north west, text width=\paperwidth-4.6cm, align=left, inner sep=0pt]
+      at ([xshift=2.2cm,yshift=-11.4cm]NO)
+      {{\sffamily\bfseries\color{Accent}\fontsize{10}{12}\selectfont
+        \textls[200]{\MakeUppercase{\LabelDocument}}\par}
+       \vspace{12pt}
+       {\sffamily\bfseries\color{Primaire}\fontsize{25}{30.5}\selectfont\nohyphens \Titre\par}
+       \vspace{10pt}
+       \ifx\SousTitre\empty\else{\itshape\color{Gris}\fontsize{14}{18}\selectfont \SousTitre\par}\fi
+       \vspace{16pt}
+       {\color{Accent}\rule{2.8cm}{2.2pt}\par}
+       \vspace{26pt}
+       \begin{minipage}[t]{0.46\linewidth}
+         {\sffamily\scriptsize\color{Gris}\textls[120]{\MakeUppercase{\LabelPresente}}\par}\vspace{4pt}
+         {\sffamily\bfseries\Large\color{Texte}\Auteur\par}
+       \end{minipage}\hfill
+       \begin{minipage}[t]{0.5\linewidth}
+         {\sffamily\scriptsize\color{Gris}\textls[120]{\MakeUppercase{\LabelDirection}}\par}\vspace{4pt}
+         {\sffamily\bfseries\Large\color{Texte}\Encadreur\par}\vspace{2pt}
+         {\sffamily\small\color{Gris}\integris@fr{Co-encadrement :}{Co-supervisor:} \CoEncadreur\par}
+       \end{minipage}\par
+       \vspace{22pt}
+       {\color{AccentClair}\rule{\linewidth}{0.6pt}\par}\vspace{8pt}
+       {\sffamily\small\color{Gris}\IntegrisJury\par}};
+    % Pied de couverture
+    \fill[Doux] (SO) rectangle ([yshift=3cm]SE);
+    \fill[Primaire] ([xshift=-5.2cm]SE) -- (SE) -- ([yshift=3cm]SE) -- ([xshift=-3.4cm,yshift=3cm]SE) -- cycle;
+    \fill[Accent] ([xshift=-6.2cm]SE) -- ([xshift=-5.5cm]SE) -- ([xshift=-3.7cm,yshift=3cm]SE)
+      -- ([xshift=-4.4cm,yshift=3cm]SE) -- cycle;
+    \node[anchor=west, text=Primaire, font=\sffamily] at ([xshift=2.2cm,yshift=1.75cm]SO)
+      {\textbf{\LabelAnnee}\enspace\Annee};
+    \node[anchor=west, text=Gris, font=\sffamily\small] at ([xshift=2.2cm,yshift=1.15cm]SO) {\LieuDate};
+  \end{tikzpicture}
+  \end{titlepage}}
+
+% ---------------------------------------------------------------- Titres
+% Les titres ne sont jamais coupés en fin de ligne.
+\newcommand{\nohyphens}{\hyphenpenalty=10000\exhyphenpenalty=10000\raggedright}
+\titleformat{\chapter}[display]
+  {\normalfont\sffamily}
+  {\begin{tikzpicture}[baseline]
+     \node[anchor=base west, inner sep=0pt, text=Accent, font=\sffamily\bfseries\fontsize{64}{64}\selectfont]
+       (n) {\IntegrisNumeroChapitre};
+     \node[anchor=south west, inner sep=0pt, text=Gris, font=\sffamily\small] at ([xshift=8pt,yshift=8pt]n.south east)
+       {\MakeUppercase{\LabelChapitre}};
+   \end{tikzpicture}}
+  {6pt}
+  {\color{Primaire}\bfseries\fontsize{24}{29}\selectfont\nohyphens}
+  [\vspace{0pt}{\color{Accent}\titlerule[1.2pt]}]
+\titleformat{name=\chapter,numberless}[display]
+  {\normalfont\sffamily}{}{0pt}
+  {\color{Primaire}\bfseries\fontsize{24}{29}\selectfont\nohyphens}
+  [\vspace{0pt}{\color{Accent}\titlerule[1.2pt]}]
+\titlespacing*{\chapter}{0pt}{-20pt}{14pt}
+\titleformat{\section}
+  {\normalfont\sffamily\Large\bfseries\color{Primaire}\nohyphens}
+  {\color{Accent}\thesection}{0.8em}{}
+\titleformat{\subsection}
+  {\normalfont\sffamily\large\bfseries\color{Texte}\nohyphens}
+  {\color{Accent}\thesubsection}{0.8em}{}
+\titlespacing*{\section}{0pt}{18pt}{8pt}
+\titlespacing*{\subsection}{0pt}{14pt}{6pt}
+
+% Table des matières
+\titlecontents{chapter}[0pt]
+  {\addvspace{10pt}\sffamily\bfseries\color{Primaire}}
+  {\contentslabel[\color{Accent}\IntegrisEtiquetteTdm{\thecontentslabel}]{2.3em}}{}
+  {\hfill\contentspage}
+\titlecontents{section}[2.3em]
+  {\addvspace{2pt}}
+  {\contentslabel{2.6em}}{}
+  {\titlerule*[0.6pc]{.}\contentspage}
+
+% ---------------------------------------------------------------- En-têtes et pieds de page
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\chaptermark}[1]{\markboth{#1}{}}
+\fancyhead[L]{\sffamily\footnotesize\color{Gris}\MakeUppercase{\leftmark}}
+\fancyhead[R]{\sffamily\footnotesize\color{Gris}\AuteurCourt}
+\fancyfoot[C]{%
+  \begin{tikzpicture}[baseline=(p.base)]
+    \node[fill=Primaire, text=white, font=\sffamily\footnotesize\bfseries, rounded corners=2pt,
+          minimum width=0.9cm, minimum height=0.5cm, inner sep=2pt] (p) {\thepage};
+    \draw[Accent, line width=0.8pt] ([xshift=-2.2cm]p.west) -- ([xshift=-0.3cm]p.west);
+    \draw[Accent, line width=0.8pt] ([xshift=0.3cm]p.east) -- ([xshift=2.2cm]p.east);
+  \end{tikzpicture}}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\sffamily\footnotesize\color{Gris}\thepage}}
+
+% ---------------------------------------------------------------- Encadrés
+\tcbset{integris/.style={enhanced, breakable, sharp corners, boxrule=0pt, frame hidden,
+  left=12pt, right=10pt, top=8pt, bottom=8pt, fontupper=\small}}
+\newtcolorbox{aretenir}[1][]{integris, colback=Doux,
+  borderline west={3pt}{0pt}{Accent},
+  title={\faLightbulb[regular]\enspace\LabelRetenir}, attach title to upper={\par\smallskip},
+  coltitle=Primaire, fonttitle=\sffamily\bfseries, #1}
+\newtcolorbox{definition}[1]{integris, colback=white,
+  borderline={0.6pt}{0pt}{Primaire!40}, borderline north={3pt}{0pt}{Primaire},
+  title={\faBookOpen\enspace\LabelDefinition~: #1}, attach title to upper={\par\smallskip},
+  coltitle=Primaire, fonttitle=\sffamily\bfseries}
+
+% ---------------------------------------------------------------- Tableaux, figures, listes
+\captionsetup{font={small,sf}, labelfont={bf,color=Primaire}, labelsep=period}
+% En-tête de tableau : \entete en début de ligne, \tete{…} dans chaque cellule.
+% Les couleurs de ligne débordent légèrement : aucun liseré blanc entre les cellules.
+\newcommand{\entete}{\rowcolor{Primaire}[\dimexpr\tabcolsep+0.5pt\relax][\dimexpr\tabcolsep+0.5pt\relax]}
+\newcommand{\bande}{\rowcolor{Doux}[\dimexpr\tabcolsep+0.5pt\relax][\dimexpr\tabcolsep+0.5pt\relax]}
+\newcommand{\tete}[1]{\textcolor{white}{\bfseries #1}}
+\AtBeginEnvironment{tabularx}{\renewcommand{\arraystretch}{1.4}}
+\AtBeginEnvironment{tabular}{\renewcommand{\arraystretch}{1.4}}
+\setlist[itemize]{label={\color{Accent}\small$\blacktriangleright$}, itemsep=2pt, topsep=4pt}
+\setlist[enumerate]{label={\color{Primaire}\sffamily\bfseries\arabic*.}, itemsep=2pt}
+\pgfplotsset{integris/.style={width=\linewidth, height=6.2cm, axis lines=left,
+  grid=major, grid style={Gris!20}, tick label style={font=\sffamily\scriptsize},
+  label style={font=\sffamily\small}, legend style={font=\sffamily\scriptsize, draw=none, fill=none},
+  every axis plot/.append style={line width=1.2pt}}}
+
+% Chiffres sur deux positions dans les numéros de chapitre (01, 02…)
+\def\two@digits#1{\ifnum#1<10 0\fi\number#1}

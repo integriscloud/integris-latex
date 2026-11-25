@@ -82,6 +82,7 @@ describe('compile', () => {
       name: `work/${name}`,
       data: Buffer.from(data),
     })),
+    previews: [],
   });
 
   it('stores the PDF, the log, the SyncTeX index and the cache of a successful compilation', async () => {

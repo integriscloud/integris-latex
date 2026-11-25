@@ -1,3 +1,9 @@
+import {
+  TEMPLATE_LANGUAGES,
+  TEMPLATE_PREVIEW_STATES,
+  TEMPLATE_STYLES,
+  templatePreviewProblemSchema,
+} from './templates.js';
 import { z } from 'zod';
 import { COMPILE_OUTCOMES, compileIssueSchema } from './compile.js';
 
@@ -34,6 +40,10 @@ export const EXAM_ERROR_CODES = [
   'group_in_use',
   // Official template: ZIP without any accepted file.
   'template_empty',
+  // Template ZIP without a main `.tex` file (with \documentclass) in each language variant.
+  'template_no_main',
+  // A template is published only once its preview is ready (docs/spec.md, "Lot Perfectionnement V1").
+  'template_preview_not_ready',
   'template_not_found',
 ] as const;
 export type ExamErrorCode = (typeof EXAM_ERROR_CODES)[number];
@@ -319,11 +329,16 @@ export const ORG_TEMPLATE_CATEGORY = 'official';
 export const orgTemplateQuerySchema = z.object({
   name,
   description: z.string().trim().max(280).optional(),
+  /** Language of a template without `fr/` and `en/` folders (docs/spec.md, "Lot Perfectionnement V1"). */
+  language: z.enum(TEMPLATE_LANGUAGES).default('fr'),
+  /** Style tag of the gallery (moderne, classique, coloré, sobre, institutionnel). */
+  style: z.enum(TEMPLATE_STYLES).optional(),
 });
 export const updateOrgTemplateSchema = z
   .object({
     name: name.optional(),
     description: z.string().trim().max(280).nullable().optional(),
+    style: z.enum(TEMPLATE_STYLES).nullable().optional(),
     published: z.boolean().optional(),
   })
   .strict()
@@ -334,6 +349,12 @@ export const orgTemplateViewSchema = z.object({
   name: z.string(),
   description: z.string().nullable(),
   published: z.boolean(),
+  languages: z.array(z.enum(TEMPLATE_LANGUAGES)),
+  fields: z.array(z.string()),
+  style: z.enum(TEMPLATE_STYLES).nullable(),
+  preview: z.enum(TEMPLATE_PREVIEW_STATES),
+  /** Why the previews failed, when `preview` is "failed". */
+  previewProblem: templatePreviewProblemSchema.nullable(),
   createdAt: date,
 });
 export type OrgTemplateView = z.infer<typeof orgTemplateViewSchema>;

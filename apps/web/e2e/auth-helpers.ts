@@ -134,12 +134,21 @@ export async function enterCode(page: Page, code: string) {
 }
 
 /** Creates an account through the sign-up form and opens its space. */
-export async function signUp(page: Page, phone: { local: string; e164: string }, email?: string) {
+/**
+ * Creates an account through the sign-up page. `from` starts on a page already showing the form
+ * (e.g. `/fr/signup#template=…` reached from the gallery) and leaves the last step to the caller.
+ */
+export async function signUp(
+  page: Page,
+  phone: { local: string; e164: string },
+  email?: string,
+  from?: 'current page',
+) {
   await deleteTestUsers([phone.e164]);
   await forgetMessages(phone.e164);
   await resetLimits([phone.e164]);
 
-  await page.goto('/fr/signup');
+  if (!from) await page.goto('/fr/signup');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Créer un compte');
   await page.getByLabel('Prénom').fill('Awa');
   await page.getByLabel('Nom', { exact: true }).fill('Kaboré');
@@ -152,6 +161,7 @@ export async function signUp(page: Page, phone: { local: string; e164: string },
   await enterCode(page, await lastSmsCode(phone.e164));
   await page.getByRole('button', { name: 'Créer mon compte' }).click();
   await expect(page.getByText('Votre compte est créé.')).toBeVisible();
+  if (from) return;
   await page.getByRole('link', { name: 'Ouvrir mon espace' }).click();
   // A new account only has the personal space: the space chooser is skipped.
   await expect(page).toHaveURL(/\/fr\/app$/);

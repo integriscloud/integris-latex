@@ -1,0 +1,22 @@
+{
+  "style": "integris-doctorale",
+  "category": "these",
+  "defaultDomain": "droit-lettres",
+  "fields": [
+    "title",
+    "subtitle",
+    "author",
+    "institution",
+    "doctoralSchool",
+    "laboratory",
+    "program",
+    "orderNumber",
+    "supervisor",
+    "cosupervisor",
+    "president",
+    "examiner",
+    "year",
+    "date",
+    "palette"
+  ]
+}

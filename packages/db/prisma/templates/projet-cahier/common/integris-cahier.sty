@@ -1,0 +1,367 @@
+% integris-cahier.sty — mise en page du modèle « Cahier » (rapport de projet, style classique).
+% L'esprit d'un beau cahier de laboratoire relié : bande de reliure toilée sur le bord gauche
+% (trame de fils fins, couture), lignes réglées très discrètes, étiquette à coins rentrants au
+% centre de la couverture (titre, auteur, équipe, encadreur, année) ; chaque chapitre s'ouvre sur
+% une étiquette du même dessin, avec un rappel de la reliure au bord de la page.
+% Vous pouvez modifier ce fichier librement : il appartient à votre projet.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{integris-cahier}[2026/11/23 Integris LaTeX, modele Cahier]
+
+% ---------------------------------------------------------------- Données du projet
+% Ces trois informations n'ont pas de champ dans l'assistant. Modifiez-les ici, ou définissez-les
+% dans main.tex avant \usepackage{integris-cahier} (\newcommand{\Equipe}{…}). Une valeur vide
+% ({}) retire la ligne correspondante de la couverture.
+%   \Equipe  : membres de l'équipe du projet (ligne « Équipe » de l'étiquette) ;
+%   \Version : numéro de version du rapport (bas de la couverture et pied de page) ;
+%   \Statut  : état du document (bas de la couverture), par exemple « Version provisoire ».
+\providecommand{\Equipe}{\integris@fr{Prénom NOM, Prénom NOM et Prénom NOM}{First NAME, First NAME and First NAME}}
+\providecommand{\Version}{1.0}
+\providecommand{\Statut}{\integris@fr{Rapport final}{Final report}}
+
+% ---------------------------------------------------------------- Polices
+% Le profil d'établissement peut imposer sa police (integris-profil.sty) : celle du modèle n'est
+% alors pas chargée. Sans profil, ces commandes gardent le comportement du modèle.
+\providecommand{\IntegrisSiPoliceDuModele}[1]{#1}
+\providecommand{\IntegrisJury}{\integris@fr{Jury}{Committee}~: \President{} (\integris@fr{président}{chair}) ·
+  \Rapporteur{} (\integris@fr{rapporteur}{examiner}) · \Encadreur{} (\integris@fr{directeur}{supervisor})}
+% Numéro de chapitre sur deux chiffres (le moteur de profils le fournit ; repli sans profil).
+\providecommand{\IntegrisNumeroChapitre}{\thechapter}
+\providecommand{\IntegrisEtiquetteTdm}[1]{#1}
+\RequirePackage[T1]{fontenc}
+\RequirePackage{amsmath}
+\IntegrisSiPoliceDuModele{%
+  \RequirePackage[p,lf]{cochineal}               % texte : Cochineal, chiffres alignés
+  \RequirePackage[cochineal,vvarbb]{newtxmath}}  % mathématiques assorties
+% newtxmath fournit déjà les symboles d'amssymb (le relire définirait \Bbbk deux fois).
+\@ifpackageloaded{newtxmath}{}{\RequirePackage{amssymb}}
+\RequirePackage[letterspace=120]{microtype}
+
+% ---------------------------------------------------------------- Page
+\RequirePackage[a4paper,top=2.8cm,bottom=2.8cm,inner=3.2cm,outer=2.6cm,headheight=24.5pt,headsep=0.8cm,footskip=1.2cm]{geometry}
+\RequirePackage{setspace}
+\setstretch{1.2}
+\RequirePackage{xcolor}
+\RequirePackage{graphicx}
+\RequirePackage{tikz}
+\usetikzlibrary{calc,positioning,arrows.meta,babel}
+\RequirePackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\RequirePackage{booktabs,tabularx,array,colortbl}
+\RequirePackage{caption}
+\RequirePackage{enumitem}
+\RequirePackage{titlesec,titletoc}
+\RequirePackage{fancyhdr}
+\RequirePackage{etoolbox}
+
+% ---------------------------------------------------------------- Palettes
+% \IntegrisPalette : vertor (vert et or), nuit (bleu nuit), bordeaux, noiretblanc.
+% Primaire : la toile de reliure, le cadre des étiquettes et les titres ; PrimaireFonce : le pli
+% de la reliure ; Accent : la couture, le filet intérieur des étiquettes et les numéros ;
+% AccentClair : les pointillés et les filets fins ; Doux : le papier des étiquettes.
+\providecommand{\IntegrisPalette}{vertor}
+\def\integris@nuit{nuit}\def\integris@bordeaux{bordeaux}\def\integris@noiretblanc{noiretblanc}
+\ifx\IntegrisPalette\integris@nuit
+  \definecolor{Primaire}{HTML}{22345A}\definecolor{PrimaireFonce}{HTML}{131E36}
+  \definecolor{Accent}{HTML}{A0763A}\definecolor{AccentClair}{HTML}{D8C7AC}
+  \definecolor{Doux}{HTML}{F6F3EC}
+\else\ifx\IntegrisPalette\integris@bordeaux
+  \definecolor{Primaire}{HTML}{6A1E2E}\definecolor{PrimaireFonce}{HTML}{3E0F19}
+  \definecolor{Accent}{HTML}{9E7838}\definecolor{AccentClair}{HTML}{DDCCB0}
+  \definecolor{Doux}{HTML}{F8F2EA}
+\else\ifx\IntegrisPalette\integris@noiretblanc
+  \definecolor{Primaire}{HTML}{262626}\definecolor{PrimaireFonce}{HTML}{0D0D0D}
+  \definecolor{Accent}{HTML}{6E6E6E}\definecolor{AccentClair}{HTML}{C8C8C8}
+  \definecolor{Doux}{HTML}{F4F4F4}
+\else
+  \definecolor{Primaire}{HTML}{1D4A37}\definecolor{PrimaireFonce}{HTML}{0F2C20}
+  \definecolor{Accent}{HTML}{A27B2C}\definecolor{AccentClair}{HTML}{DCCFA9}
+  \definecolor{Doux}{HTML}{F7F4EA}
+\fi\fi\fi
+\definecolor{Texte}{HTML}{1E1D1A}
+\definecolor{Gris}{HTML}{5E5A53}
+\color{Texte}
+
+% ---------------------------------------------------------------- Liens
+\RequirePackage[hidelinks]{hyperref}
+% En français, « Tableau » plutôt que « Table ».
+\def\frenchtablename{Tableau}
+
+% ---------------------------------------------------------------- Libellés (français ou anglais)
+\newcommand{\integris@fr}[2]{\iflanguage{english}{#2}{#1}}
+\newcommand{\LabelDocument}{\integris@fr{Rapport de projet}{Project report}}
+\newcommand{\LabelAuteur}{\integris@fr{Auteur}{Author}}
+\newcommand{\LabelEquipe}{\integris@fr{Équipe}{Team}}
+\newcommand{\LabelEncadreur}{\integris@fr{Encadreur}{Supervisor}}
+\newcommand{\LabelAnnee}{\integris@fr{Année}{Year}}
+\newcommand{\LabelVersion}{\integris@fr{Version}{Version}}
+\newcommand{\LabelChapitre}{\integris@fr{Chapitre}{Chapter}}
+
+% Titres jamais coupés en fin de ligne.
+\newcommand{\integris@sanscoupure}{\hyphenpenalty=10000 \exhyphenpenalty=10000 }
+% Tailles fixes : la couverture reste identique en 12 pt et en 14 pt (profils).
+\newcommand{\integris@taille}[2]{\fontsize{#1}{#2}\selectfont}
+% Petit losange plein (puces, ornements) : un glyphe, pas de TikZ.
+\newcommand{\integris@losange}[1][Accent]{\textcolor{#1}{\raisebox{0.12ex}{\scalebox{0.62}{$\blacklozenge$}}}}
+% Ornement : filet, losange, filet.
+\newcommand{\integris@ornement}[1]{{\color{Accent}\rule[0.55ex]{#1}{0.4pt}\hspace{5pt}%
+  \integris@losange\hspace{5pt}\rule[0.55ex]{#1}{0.4pt}}}
+% Ligne pointillée de l'étiquette, sur toute la largeur (ou la largeur donnée).
+\newcommand{\integris@pointilles}[1][\linewidth]{\hbox to#1{\color{Accent}%
+  \xleaders\hbox to 3.2pt{\hss\raisebox{0.2ex}{\scalebox{0.55}{.}}\hss}\hfill}}
+
+% ---------------------------------------------------------------- Dessins
+% Étiquette à coins rentrants (arcs concaves) : \integris@etiquette{x0}{y0}{x1}{y1}{r}{d} construit
+% le contour du rectangle (x0,y0)-(x1,y1) (cm) aux coins de rayon r, en retrait de d. Couche de
+% base de PGF (pas d'analyse TikZ) : le dessin est refait à chaque chapitre.
+\newcommand{\integris@pt}[2]{\pgfpoint{#1cm}{#2cm}}
+\newcommand{\integris@etiquette}[6]{%
+  \pgfmathsetmacro{\integris@R}{#5+#6}%
+  \pgfmathsetmacro{\integris@t}{asin(#6/\integris@R)}%
+  \pgfmathsetmacro{\integris@c}{sqrt(\integris@R*\integris@R-#6*#6)}%
+  \pgfmathsetmacro{\integris@xa}{#1+#6}\pgfmathsetmacro{\integris@xb}{#1+\integris@c}%
+  \pgfmathsetmacro{\integris@xc}{#3-\integris@c}\pgfmathsetmacro{\integris@xd}{#3-#6}%
+  \pgfmathsetmacro{\integris@ya}{#2+#6}\pgfmathsetmacro{\integris@yb}{#2+\integris@c}%
+  \pgfmathsetmacro{\integris@yc}{#4-\integris@c}\pgfmathsetmacro{\integris@yd}{#4-#6}%
+  \pgfpathmoveto{\integris@pt{\integris@xc}{\integris@ya}}%
+  \pgfpatharc{180-\integris@t}{90+\integris@t}{\integris@R cm}%
+  \pgfpathlineto{\integris@pt{\integris@xd}{\integris@yc}}%
+  \pgfpatharc{270-\integris@t}{180+\integris@t}{\integris@R cm}%
+  \pgfpathlineto{\integris@pt{\integris@xb}{\integris@yd}}%
+  \pgfpatharc{-\integris@t}{-90+\integris@t}{\integris@R cm}%
+  \pgfpathlineto{\integris@pt{\integris@xa}{\integris@yb}}%
+  \pgfpatharc{90-\integris@t}{\integris@t}{\integris@R cm}%
+  \pgfpathclose}
+% L'étiquette complète (couleurs pleines : la transparence coûte cher à chaque page) : ombre légère, papier, cadre fort et filet intérieur.
+\newcommand{\integris@etiquettecomplete}[5]{%
+  \pgfmathsetmacro{\integris@xo}{#1}\pgfmathsetmacro{\integris@yo}{#2}%
+  \pgfmathsetmacro{\integris@xf}{#3}\pgfmathsetmacro{\integris@yf}{#4}%
+  \begin{pgfscope}\pgfsetfillcolor{black!7}%
+    \integris@etiquette{\integris@xo+0.07}{\integris@yo-0.07}{\integris@xf+0.07}{\integris@yf-0.07}{#5}{0}%
+    \pgfusepath{fill}\end{pgfscope}%
+  \begin{pgfscope}\pgfsetfillcolor{Doux}\pgfsetstrokecolor{Primaire}\pgfsetlinewidth{1pt}%
+    \integris@etiquette{\integris@xo}{\integris@yo}{\integris@xf}{\integris@yf}{#5}{0}%
+    \pgfusepath{fill,stroke}\end{pgfscope}%
+  \begin{pgfscope}\pgfsetstrokecolor{Accent}\pgfsetlinewidth{0.4pt}%
+    \integris@etiquette{\integris@xo}{\integris@yo}{\integris@xf}{\integris@yf}{#5}{0.16}%
+    \pgfusepath{stroke}\end{pgfscope}}
+% Trame de la toile : un carreau de 3 cm sur 1,5 cm (fils clairs horizontaux, fils sombres
+% verticaux), calculé une fois puis répété le long de la bande.
+\newsavebox{\integris@trame}
+\AtBeginDocument{\global\setbox\integris@trame=\hbox{\begin{tikzpicture}[x=1cm, y=1cm]
+  \path[draw=Primaire!90!white, line width=0.25pt]
+    \foreach \integris@y in {0.0375,0.1125,...,1.5} {(0,\integris@y) -- (3,\integris@y)};
+  \path[draw=PrimaireFonce!35!Primaire, line width=0.25pt]
+    \foreach \integris@x in {0.0375,0.1125,...,3} {(\integris@x,0) -- (\integris@x,1.5)};
+  \pgfresetboundingbox\path (0,0) rectangle (3,1.5);
+  \end{tikzpicture}}}
+% Toile de reliure : bande de largeur #1 (cm, 3 au plus) et de hauteur #2 (cm), dessinée vers le
+% bas depuis l'origine ; trame, pli sombre au bord et couture.
+\newcommand{\integris@toile}[2]{%
+  \fill[Primaire] (0,0) rectangle (#1,-#2);
+  \begin{scope}
+    \clip (0,0) rectangle (#1,-#2);
+    \foreach \integris@k in {0,...,20}
+      \node[anchor=north west, inner sep=0pt, outer sep=0pt] at (0,-1.5*\integris@k) {\usebox{\integris@trame}};
+  \end{scope}
+  \fill[PrimaireFonce] (#1-0.07,0) rectangle (#1,-#2);
+  \fill[Primaire!13] (#1,0) rectangle (#1+0.12,-#2);
+  \draw[AccentClair, line width=0.7pt, dash pattern=on 4pt off 2.6pt]
+    (#1-0.42,0) -- (#1-0.42,-#2);}
+
+% ---------------------------------------------------------------- Emplacement du logo
+% Remplacez le contenu de \IntegrisLogo par \includegraphics[height=2cm]{logo.png} après avoir
+% ajouté le logo de votre établissement au projet.
+\newcommand{\IntegrisLogo}{%
+  \begin{tikzpicture}
+    % anchor=center : la couverture place ce dessin dans un nœud.
+    \node[anchor=center, fill=white, draw=Gris!80, line width=0.5pt, dash pattern=on 2pt off 1.6pt,
+      rounded corners=3pt, minimum width=3.4cm, minimum height=2cm, text=Gris, align=center,
+      font=\integris@taille{8}{9.5}\scshape]
+      {\integris@fr{logo de}{institution}\\\integris@fr{l'établissement}{logo}};
+  \end{tikzpicture}}
+
+% ---------------------------------------------------------------- Couverture
+% Lignes de l'étiquette : une par champ renseigné (aucune ligne vide), libellé à gauche et valeur
+% posée sur une ligne pointillée, comme sur l'étiquette d'un cahier (sous la dernière ligne d'une
+% valeur longue).
+\newlength{\integris@largeuretiquette}
+\setlength{\integris@largeuretiquette}{11cm}
+\newcommand{\integris@ligne}[2]{%
+  \noindent\parbox[t]{2.5cm}{\raggedleft\leavevmode\color{Gris}\integris@taille{9.5}{11.5}%
+    \textls[90]{\MakeLowercase{\textsc{#1}}}}%
+  \hspace{11pt}%
+  \parbox[t]{\dimexpr\linewidth-2.5cm-11pt\relax}{\raggedright\integris@taille{12.5}{15.5}#2}\par
+  \vspace{1pt}\integris@pointilles\par\vspace{8pt}}
+\newsavebox{\integris@boite}
+\newcommand{\integris@composeretiquette}[4]{%
+  \sbox{\integris@boite}{\parbox{\integris@largeuretiquette}{\centering\setstretch{1}\integris@sanscoupure
+    {\color{Accent}\integris@taille{9.5}{12}\textls[300]{\MakeUppercase{\LabelDocument}}\par}
+    \vspace{8pt}\integris@ornement{1.4cm}\par\vspace{14pt}
+    {\color{Primaire}\integris@taille{#1}{#2}\Titre\par}
+    \ifx\SousTitre\empty\else\vspace{9pt}{\color{Gris}\itshape\integris@taille{#3}{#4}\SousTitre\par}\fi
+    \vspace{26pt}
+    \ifx\Auteur\empty\else\integris@ligne{\LabelAuteur}{\textsc{\Auteur}}\fi
+    \ifx\Equipe\empty\else\integris@ligne{\LabelEquipe}{\Equipe}\fi
+    \ifx\Encadreur\empty\else\integris@ligne{\LabelEncadreur}{\Encadreur}\fi
+    \ifx\Annee\empty\else\integris@ligne{\LabelAnnee}{\Annee}\fi
+    \vspace*{-8pt}}}}
+
+\newlength{\integris@hauteuretiquette}
+\newcommand{\IntegrisCouverture}{%
+  \begin{titlepage}
+  \thispagestyle{empty}
+  \setstretch{1}%
+  % Un titre très long passe en corps plus petit pour que l'étiquette garde ses proportions.
+  \integris@composeretiquette{26}{31}{14}{17.5}%
+  \ifdim\dimexpr\ht\integris@boite+\dp\integris@boite\relax>11.2cm
+    \integris@composeretiquette{21}{25}{12.5}{15.5}\fi
+  \setlength{\integris@hauteuretiquette}{\dimexpr\ht\integris@boite+\dp\integris@boite+2.6cm\relax}%
+  \pgfmathsetmacro{\integris@demi}{\integris@hauteuretiquette/2/1cm}%
+  \noindent\begin{tikzpicture}[remember picture, overlay]
+    \begin{scope}[shift={(current page.north west)}, x=1cm, y=1cm]
+      % Lignes réglées du papier, très claires
+      \path[draw=Primaire!9, line width=0.35pt]
+        \foreach \integris@y in {2.2,3.05,...,28.2} {(3.1,-\integris@y) -- (21,-\integris@y)};
+      % Bande de reliure toilée sur le bord gauche
+      \integris@toile{3}{29.7}
+      \node[rotate=90, anchor=center, inner sep=0pt, text=AccentClair,
+        font=\integris@taille{8.5}{10}] at (1.25,-14.85)
+        {\textls[450]{\MakeUppercase{\LabelDocument}}\ifx\Annee\empty\else
+         \hspace{1.2em}\integris@losange[AccentClair]\hspace{1.2em}\textls[300]{\Annee}\fi};
+      % Étiquette, centrée dans la partie papier
+      \integris@etiquettecomplete{5.1}{-16.1-\integris@demi}{18.9}{-16.1+\integris@demi}{0.75}
+      \node[anchor=center, inner sep=0pt] at (12,-16.1) {\usebox{\integris@boite}};
+      % Logo, établissement et filière
+      \node[anchor=north, inner sep=0pt] at (12,-2.1) {\IntegrisLogo};
+      \node[anchor=north, text width=14cm, align=center, inner sep=0pt] at (12,-4.75)
+        {\integris@sanscoupure\setstretch{1}%
+         \ifx\Etablissement\empty\else
+           {\color{Primaire}\integris@taille{14.5}{18}\textsc{\textls[60]{\Etablissement}}\par}\fi
+         \ifx\Filiere\empty\else
+           \vspace{5pt}{\color{Gris}\itshape\integris@taille{12}{14.5}\Filiere\par}\fi};
+      % Version et état du document
+      \node[anchor=south, inner sep=0pt] at (12,-27.9)
+        {\integris@taille{9.5}{12}\color{Gris}%
+         \ifx\Version\empty\else\textls[90]{\MakeLowercase{\textsc{\LabelVersion}}}~\Version\fi
+         \ifx\Version\empty\else\ifx\Statut\empty\else\hspace{0.8em}\integris@losange\hspace{0.8em}\fi\fi
+         \ifx\Statut\empty\else\textit{\Statut}\fi};
+    \end{scope}
+  \end{tikzpicture}
+  \end{titlepage}}
+
+% ---------------------------------------------------------------- Titres
+% Chapitre : une étiquette du même dessin que la couverture (libellé, numéro, titre) et un rappel
+% de la reliure au bord gauche de la page, posé à l'impression (pas de « remember picture »).
+\newsavebox{\integris@reliure}
+\AtBeginDocument{%
+  \pgfmathsetmacro{\integris@hauteurpage}{\paperheight/1cm}%
+  \global\setbox\integris@reliure=\hbox{\begin{tikzpicture}[x=1cm, y=1cm, baseline=0pt]
+    \integris@toile{1.1}{\integris@hauteurpage}
+    \pgfresetboundingbox\path (0,0) rectangle (1.1,-\integris@hauteurpage);
+  \end{tikzpicture}}}
+\newcommand{\integris@posereliure}{%
+  \AddToHookNext{shipout/background}{\put(0,0){\usebox{\integris@reliure}}}}
+
+\newsavebox{\integris@boitechapitre}
+\newlength{\integris@hauteurchapitre}
+% #1 : contenu de l'étiquette (dans une boîte de largeur fixe), dessinée sur toute la largeur.
+\newcommand{\integris@etiquettechapitre}[1]{%
+  \integris@posereliure
+  \sbox{\integris@boitechapitre}{\parbox{\dimexpr\linewidth-3.2cm\relax}{\centering\setstretch{1}%
+    \integris@sanscoupure #1}}%
+  \setlength{\integris@hauteurchapitre}{\dimexpr\ht\integris@boitechapitre+\dp\integris@boitechapitre+1.5cm\relax}%
+  \pgfmathsetmacro{\integris@l}{\linewidth/1cm}%
+  \pgfmathsetmacro{\integris@h}{\integris@hauteurchapitre/1cm}%
+  \noindent\begin{tikzpicture}[x=1cm, y=1cm]
+    \integris@etiquettecomplete{0.1}{0}{\integris@l-0.1}{\integris@h}{0.55}
+    \node[anchor=center, inner sep=0pt] at (\integris@l/2,\integris@h/2) {\usebox{\integris@boitechapitre}};
+    \pgfresetboundingbox\path (0,0) rectangle (\integris@l,\integris@h);
+  \end{tikzpicture}}
+\newcommand{\integris@titrechapitre}[1]{%
+  \integris@etiquettechapitre{%
+    {\color{Accent}\integris@taille{9.5}{12}\textls[300]{\MakeUppercase{\LabelChapitre}}%
+     \hspace{0.7em}{\integris@taille{13}{12}\IntegrisNumeroChapitre}\par}
+    \vspace{6pt}\integris@ornement{1cm}\par\vspace{9pt}
+    {\color{Primaire}\integris@taille{22}{27}#1\par}}}
+\newcommand{\integris@titresansnumero}[1]{%
+  \integris@etiquettechapitre{%
+    \integris@ornement{1cm}\par\vspace{9pt}
+    {\color{Primaire}\integris@taille{22}{27}#1\par}}}
+\titleformat{\chapter}[block]
+  {\normalfont\setstretch{1}}{}{0pt}{\integris@titrechapitre}
+\titleformat{name=\chapter,numberless}[block]
+  {\normalfont\setstretch{1}}{}{0pt}{\integris@titresansnumero}
+\titlespacing*{\chapter}{0pt}{0pt}{28pt}
+\titleformat{\section}
+  {\normalfont\Large\color{Primaire}\integris@sanscoupure\raggedright}
+  {\color{Accent}\thesection}{0.75em}{}
+\titleformat{\subsection}
+  {\normalfont\large\itshape\color{Primaire}\integris@sanscoupure\raggedright}
+  {\upshape\color{Accent}\thesubsection}{0.75em}{}
+\titleformat{\subsubsection}
+  {\normalfont\normalsize\scshape\color{Texte}\integris@sanscoupure\raggedright}
+  {\thesubsubsection}{0.6em}{\textls[40]}
+\titlespacing*{\section}{0pt}{20pt}{8pt}
+\titlespacing*{\subsection}{0pt}{14pt}{5pt}
+\titlespacing*{\subsubsection}{0pt}{10pt}{3pt}
+
+% Table des matières : chapitres en petites capitales précédés d'un losange, sections avec
+% pointillés (ceux de l'étiquette). Uniquement des glyphes et des filets.
+\titlecontents{chapter}[2.8em]
+  {\addvspace{10pt}\color{Primaire}\scshape}
+  {\contentslabel[\color{Accent}\IntegrisEtiquetteTdm{\thecontentslabel}]{2.8em}}
+  {\hspace*{-2.8em}\makebox[2.8em][l]{\integris@losange}}
+  {\hfill\contentspage}
+\titlecontents{section}[5.1em]
+  {\addvspace{1pt}}
+  {\contentslabel[\color{Gris}\thecontentslabel]{2.3em}}{}
+  {\color{AccentClair!70!Gris}\titlerule*[0.75pc]{.}\color{Texte}\contentspage}
+\titlecontents{subsection}[7.9em]
+  {\small}
+  {\contentslabel[\color{Gris}\thecontentslabel]{2.8em}}{}
+  {\color{AccentClair!70!Gris}\titlerule*[0.75pc]{.}\color{Texte}\contentspage}
+\titlecontents{figure}[2.8em]
+  {\addvspace{2pt}}
+  {\contentslabel[\color{Accent}\thecontentslabel]{2.8em}}{}
+  {\color{AccentClair!70!Gris}\titlerule*[0.75pc]{.}\color{Texte}\contentspage}
+\titlecontents{table}[2.8em]
+  {\addvspace{2pt}}
+  {\contentslabel[\color{Accent}\thecontentslabel]{2.8em}}{}
+  {\color{AccentClair!70!Gris}\titlerule*[0.75pc]{.}\color{Texte}\contentspage}
+
+% ---------------------------------------------------------------- En-têtes et pieds de page
+% En-tête : titre du chapitre en petites capitales sur la ligne pointillée de l'étiquette.
+% Pied : nature du document et version à gauche, numéro de page dans un petit cadre à droite.
+\newcommand{\integris@folio}{{\color{Primaire}\setlength{\fboxrule}{0.5pt}\setlength{\fboxsep}{2.5pt}%
+  \fcolorbox{Primaire}{Doux}{\hbox to 2.2em{\hss\color{Texte}\thepage\hss}}}}
+\newcommand{\integris@piedgauche}{\small\color{Gris}\textls[80]{\MakeLowercase{\textsc{\LabelDocument}}}%
+  \ifx\Version\empty\else\hspace{0.6em}\integris@losange[AccentClair]\hspace{0.6em}\textit{v\,\Version}\fi}
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\ifdim\headrulewidth>0pt\vskip 2pt\integris@pointilles[\headwidth]\vskip-2pt\fi}
+% Le profil peut changer les marges après ce paquet : l'en-tête suit la largeur finale du texte.
+\AtBeginDocument{\setlength{\headwidth}{\textwidth}}
+\renewcommand{\chaptermark}[1]{\markboth{#1}{}}
+% (\nouppercase : les titres que LaTeX met en capitales gardent leur casse.)
+\fancyhead[L]{\small\color{Primaire}\textsc{\textls[50]{\nouppercase{\leftmark}}}}
+\fancyfoot[L]{\integris@piedgauche}
+\fancyfoot[R]{\integris@folio}
+\fancypagestyle{plain}{\fancyhf{}\renewcommand{\headrulewidth}{0pt}%
+  \fancyfoot[L]{\integris@piedgauche}\fancyfoot[R]{\integris@folio}}
+
+% ---------------------------------------------------------------- Tableaux, figures, listes
+\captionsetup{font=small, labelfont={sc,color=Primaire}, labelsep=period, justification=centering}
+\setlength{\heavyrulewidth}{0.9pt}
+\setlength{\lightrulewidth}{0.4pt}
+\setlength{\cmidrulewidth}{0.35pt}
+\AtBeginEnvironment{tabular}{\renewcommand{\arraystretch}{1.25}\arrayrulecolor{Primaire}}
+\AtBeginEnvironment{tabularx}{\renewcommand{\arraystretch}{1.25}\arrayrulecolor{Primaire}}
+\setlist[itemize]{label={\integris@losange}, itemsep=2pt, topsep=4pt}
+\setlist[itemize,2]{label={\color{Accent}\textendash}}
+\setlist[enumerate]{label={\color{Primaire}\arabic*.}, itemsep=2pt, topsep=4pt}
+\renewenvironment{quote}{\begin{list}{}{\leftmargin=2.4em\rightmargin=2.4em}\item\relax\small\itshape}{\end{list}}
+\pgfplotsset{integris/.style={width=\linewidth, height=6cm, axis lines=left, ymajorgrids,
+  grid style={Gris!18}, axis line style={Gris}, tick label style={font=\footnotesize},
+  label style={font=\small}, legend style={font=\footnotesize, draw=none, fill=none},
+  every axis plot/.append style={line width=1.1pt}}}

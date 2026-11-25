@@ -75,6 +75,7 @@ export {
   type TextFieldProps,
 } from './field/Field';
 export { FeatureGrid, type Feature } from './feature-grid/FeatureGrid';
+export { FilterChips, type FilterChipsProps } from './filter-chips/FilterChips';
 export { FileDrop, type FileDropProps } from './file-drop/FileDrop';
 export { FileTree, type FileTreeProps } from './file-tree/FileTree';
 export { RowMenu, type RowMenuProps, type TreeMenuItem } from './file-tree/RowMenu';
@@ -129,6 +130,11 @@ export {
 export { Steps, type StepsProps } from './steps/Steps';
 export { StepList, type Step } from './step-list/StepList';
 export { Tabs, type TabItem, type TabsProps } from './tabs/Tabs';
-export { TemplateCard, type TemplateCardProps } from './template-card/TemplateCard';
 export { TrustStrip, type TrustItem, type TrustStripProps } from './trust-strip/TrustStrip';
 export { UsageSummary, type UsageItem, type UsageSummaryProps } from './usage-summary/UsageSummary';
+export {
+  TemplateGalleryCard,
+  type TemplateGalleryCardProps,
+  TemplateGalleryGrid,
+} from './template-gallery/TemplateGalleryCard';
+export { TemplatePreview, type TemplatePreviewProps } from './template-gallery/TemplatePreview';

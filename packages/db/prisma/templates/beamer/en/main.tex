@@ -1,0 +1,178 @@
+% "Presentation" template of Integris LaTeX — Beamer 16:9, pdfLaTeX.
+% Lines marked "@field" are filled in by the start wizard; you can also edit them here.
+% The theme lives in beamerthemeIntegris.sty.
+% @preview-pages 1 8
+\documentclass[aspectratio=169,11pt]{beamer}
+
+% Colours: vertor (green and gold), nuit (midnight blue), bordeaux or noiretblanc
+\newcommand{\IntegrisPalette}{vertor} % @field palette
+
+\usepackage[english]{babel}
+\usetheme{Integris}
+
+\newcommand{\Titre}{Rainfall-runoff modelling and water management in a Sahelian catchment} % @field title
+\newcommand{\SousTitre}{Master's thesis defence} % @field subtitle
+\newcommand{\Auteur}{Aminata Ouédraogo} % @field author
+\newcommand{\Etablissement}{Joseph Ki-Zerbo University} % @field institution
+\newcommand{\DateSoutenance}{14 July 2026} % @field date
+
+\title[Rainfall-runoff modelling]{\Titre}
+\subtitle{\SousTitre}
+\author[\Auteur]{\Auteur}
+\institute{\Etablissement}
+\date{\DateSoutenance}
+
+\begin{document}
+
+\begin{frame}[plain]
+  \titlepage
+\end{frame}
+
+\begin{frame}{Outline}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{enumerate}
+        \item Context and objectives
+        \item Data and methods
+        \item Results
+        \item Conclusion and outlook
+      \end{enumerate}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \begin{alertblock}{Research question}
+        Is a simple rainfall-runoff model enough to guide dry-season water management?
+      \end{alertblock}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\section{Context and objectives}
+
+\begin{frame}{A scarce and highly variable resource}
+  \begin{columns}[c]
+    \begin{column}{0.46\textwidth}
+      \begin{itemize}
+        \item 80\,\% of the rain falls from July to September.
+        \item Water demand lasts all year round.
+        \item Flow records are sparse and incomplete.
+      \end{itemize}
+      \vspace{6pt}
+      \begin{block}{Objective}
+        Reconstruct flows to compare water-sharing rules.
+      \end{block}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \begin{tikzpicture}
+        \begin{axis}[integris, width=\linewidth, height=5cm, ybar, bar width=7pt, ymin=0,
+            ylabel={Rainfall (mm)}, xtick=data, xticklabels={J,F,M,A,M,J,J,A,S,O,N,D}]
+          \addplot[fill=Primaire, draw=none] coordinates
+            {(1,0) (2,1) (3,4) (4,15) (5,48) (6,96) (7,182) (8,231) (9,128) (10,32) (11,2) (12,0)};
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\section{Data and methods}
+
+\begin{frame}{Modelling approach}
+  \centering
+  \begin{tikzpicture}[
+      etape/.style={rounded corners=4pt, minimum width=2.7cm, minimum height=1.25cm,
+        align=center, font=\small\bfseries, text=white, fill=Primaire},
+      fleche/.style={-{Stealth[length=7pt]}, line width=1.4pt, color=Accent}]
+    \node[etape] (d) {Data\\{\scriptsize\mdseries rainfall, PET, flows}};
+    \node[etape, right=0.9cm of d] (c) {Calibration\\{\scriptsize\mdseries 2005--2014}};
+    \node[etape, right=0.9cm of c] (v) {Validation\\{\scriptsize\mdseries 2015--2019}};
+    \node[etape, right=0.9cm of v, fill=Accent, text=PrimaireFonce] (s) {Scenarios\\{\scriptsize\mdseries dry season}};
+    \draw[fleche] (d) -- (c); \draw[fleche] (c) -- (v); \draw[fleche] (v) -- (s);
+  \end{tikzpicture}
+  \vspace{18pt}
+
+  \begin{columns}[T]
+    \begin{column}{0.44\textwidth}
+      \begin{block}{GR4J model}
+        Four parameters, two stores, daily time step.
+      \end{block}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \begin{block}{Nash--Sutcliffe efficiency}
+        \vspace{-6pt}
+        \[ \mathsf{NSE} = 1 - \frac{\sum (Q_{\mathsf{obs}} - Q_{\mathsf{sim}})^2}{\sum (Q_{\mathsf{obs}} - \overline{Q}_{\mathsf{obs}})^2} \]
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\section{Results}
+
+\begin{frame}{The model reproduces the flows well}
+  \begin{columns}[c]
+    \begin{column}{0.6\textwidth}
+      \begin{tikzpicture}
+        \begin{axis}[integris, width=\linewidth, height=5.4cm, ymin=0,
+            xlabel={Month}, ylabel={Flow (m\textsuperscript{3}/s)}, xtick={1,...,12},
+            xticklabels={J,F,M,A,M,J,J,A,S,O,N,D}, legend pos=north west]
+          \addplot[color=Primaire, mark=*, mark size=1.3pt] coordinates
+            {(1,0.4) (2,0.2) (3,0.1) (4,0.1) (5,0.6) (6,4.8) (7,18.5) (8,41.2) (9,33.6) (10,9.1) (11,2.3) (12,0.9)};
+          \addplot[color=Accent, dashed] coordinates
+            {(1,0.5) (2,0.3) (3,0.2) (4,0.2) (5,0.9) (6,5.9) (7,16.2) (8,38.4) (9,35.1) (10,10.4) (11,2.9) (12,1.1)};
+          \legend{Observed, Simulated}
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.34\textwidth}
+      \centering
+      \chiffre{0.78}{NSE in validation}\\[8pt]
+      \chiffre{$-$35\,\%}{shortage days (scenario S3)}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Comparing the scenarios}
+  \centering\small
+  \begin{tabular}{l r r r}
+    \entete \tete{Scenario} & \tete{Farm volume} & \tete{Shortage days} & \tete{Satisfaction} \\
+    S1 --- Current situation & 12.4\,hm\textsuperscript{3} & 46 & 71\,\% \\
+    \bande S2 --- Fixed quotas & 9.8\,hm\textsuperscript{3} & 34 & 79\,\% \\
+    S3 --- Concerted management & 10.6\,hm\textsuperscript{3} & \textbf{30} & \textbf{86\,\%} \\
+    \bottomrule
+  \end{tabular}
+  \vspace{14pt}
+
+  \begin{alertblock}{Key point}
+    Concerted management keeps irrigation going while securing drinking water.
+  \end{alertblock}
+\end{frame}
+
+\section{Conclusion}
+
+\begin{frame}{Conclusion and outlook}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Contributions}
+      \begin{itemize}
+        \item A simple model, validated on an independent period.
+        \item A tool to compare management rules.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \textbf{Outlook}
+      \begin{itemize}
+        \item Satellite rainfall estimates.
+        \item Climate scenarios for 2050.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[plain]
+  \begin{tikzpicture}[remember picture, overlay]
+    \fill[Primaire] (current page.north west) rectangle (current page.south east);
+    \fill[Accent] ([xshift=-3.2cm,yshift=-1.5cm]current page.north east) circle (1.3cm);
+    \node[text=white, font=\bfseries\fontsize{30}{34}\selectfont] at ([yshift=0.4cm]current page.center) {Thank you for your attention};
+    \node[text=AccentClair, font=\normalsize] at ([yshift=-0.6cm]current page.center) {Questions and discussion};
+  \end{tikzpicture}
+\end{frame}
+
+\end{document}

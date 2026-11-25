@@ -1,0 +1,137 @@
+% "Article" template of Integris LaTeX — pdfLaTeX, biblatex (BibTeX).
+% Lines marked "@field" are filled in by the start wizard; you can also edit them here.
+% The layout lives in integris-article.sty.
+% @preview-pages 1 2
+\documentclass[11pt,a4paper]{article}
+
+% Document colours: vertor (green and gold), nuit (midnight blue), bordeaux or noiretblanc
+\newcommand{\IntegrisPalette}{vertor} % @field palette
+
+\usepackage[english]{babel}
+\usepackage{integris-article}
+\usepackage[backend=bibtex, style=numeric-comp, sorting=none, maxbibnames=6]{biblatex}
+\addbibresource{references.bib}
+% Order of appearance: the citation order check is meant for Biber; with BibTeX it would ask for
+% a new run every time.
+\makeatletter\csundef{blx@sortingtemplate@citeorder@relevant@none}\makeatother
+
+% ---------------------------------------------------------------- Article information
+\newcommand{\Titre}{Short-term forecasting of photovoltaic output in a Sahelian climate with machine learning} % @field title
+\newcommand{\AuteurPrincipal}{Awa Diallo} % @field author
+\newcommand{\Etablissement}{Cheikh Anta Diop University, Applied Energy Laboratory, Dakar} % @field institution
+\newcommand{\Auteurs}{\AuteurPrincipal\textsuperscript{1}, Ibrahima Sow\textsuperscript{1} and Clarisse Zongo\textsuperscript{2}}
+\newcommand{\Affiliations}{\textsuperscript{1}\Etablissement{} · \textsuperscript{2}2iE Institute, Ouagadougou}
+\newcommand{\Courriel}{awa.diallo@example.sn} % @field email
+\newcommand{\DateArticle}{Submitted 12 September 2026} % @field date
+\newcommand{\Revue}{African Journal of Engineering Sciences}
+\newcommand{\AuteursCourts}{Diallo, Sow and Zongo}
+\newcommand{\TitreCourt}{Photovoltaic forecasting in a Sahelian climate}
+\newcommand{\Licence}{Published under a CC BY 4.0 licence.}
+\newcommand{\ResumeTexte}{Integrating solar plants into West African power grids requires
+forecasting their output a few hours ahead. We compare three hourly forecasting methods ---
+persistence, random forests and an LSTM recurrent network --- on two years of measurements from
+a 30\,MWp plant. The LSTM network cuts the root mean square error by 38\,\% compared with
+persistence, with a larger gain during Harmattan dust episodes.}
+\newcommand{\MotsCles}{\motcle{solar energy} \motcle{forecasting} \motcle{machine learning} \motcle{LSTM} \motcle{Sahel}}
+
+\begin{document}
+
+\IntegrisTitre
+
+\section{Introduction}
+
+The share of solar energy in West African power grids is growing fast. Its variability, driven
+by cloud cover and aerosols, makes it harder to balance generation and demand
+\parencite{antonanzas2016}. A reliable forecast a few hours ahead lets grid operators schedule
+backup generation and limit load shedding.
+
+Classical statistical methods struggle with Harmattan dust episodes, which reduce irradiance
+abruptly and for long periods. We assess two machine learning methods, random forests
+\parencite{breiman2001} and long short-term memory networks \parencite{hochreiter1997}, against
+the persistence baseline.
+
+\section{Data and methods}
+
+\subsection{Site and measurements}
+
+The data come from a 30\,MWp plant in the Sahel over 2024--2025: output every 10 minutes,
+global horizontal irradiance, temperature and horizontal visibility. The series are aggregated
+to hourly values and night hours are removed.
+
+\subsection{Compared models}
+
+\emph{Persistence} forecasts for hour $t+h$ the output observed at hour $t$, corrected for the
+sun's position. Random forests and the LSTM network use the last 24 hours of measurements. In an
+LSTM cell, the forget gate $f_t$ and the state $c_t$ are
+\begin{align}
+  f_t &= \sigma\left(W_f\,[h_{t-1}, x_t] + b_f\right), \\
+  c_t &= f_t \odot c_{t-1} + i_t \odot \tanh\left(W_c\,[h_{t-1}, x_t] + b_c\right).
+\end{align}
+The models are trained with scikit-learn \parencite{pedregosa2011} and assessed with the root
+mean square error normalised by the peak power $P_p$:
+\begin{equation}
+  \mathrm{nRMSE} = \frac{1}{P_p}\sqrt{\frac{1}{N}\sum_{i=1}^{N}\left(\hat{P}_i - P_i\right)^2}.
+\end{equation}
+
+\section{Results}
+
+Table~\ref{tab:scores} summarises performance over the test year. The LSTM network scores best
+at every horizon; its lead over persistence grows with the horizon.
+
+\begin{table}[ht]
+  \centering
+  \caption{nRMSE (\%) by forecast horizon, test year.}
+  \label{tab:scores}
+  \begin{tabularx}{0.82\linewidth}{X r r r}
+    \entete \tete{Method} & \tete{1 h} & \tete{3 h} & \tete{6 h} \\
+    Persistence & 9.8 & 17.4 & 24.1 \\
+    \bande Random forests & 7.9 & 12.6 & 16.3 \\
+    LSTM network & \textbf{6.7} & \textbf{10.8} & \textbf{14.9} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Figure~\ref{fig:day} shows a Harmattan day: persistence follows the drop in output with a delay,
+which the LSTM network anticipates from the fall in visibility.
+
+\begin{figure}[ht]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[integris, xlabel={Local time}, ylabel={Output (MW)},
+        xmin=7, xmax=19, ymin=0, xtick={7,9,...,19}, legend pos=north east]
+      \addplot[color=Texte!70, line width=1.4pt] coordinates
+        {(7,1.2) (8,6.8) (9,13.5) (10,18.9) (11,17.2) (12,11.4) (13,9.8) (14,12.5) (15,14.1) (16,11.0) (17,6.2) (18,1.9) (19,0.2)};
+      \addplot[color=Accent, line width=1.4pt, dashed] coordinates
+        {(7,1.0) (8,5.9) (9,12.8) (10,19.6) (11,19.4) (12,15.2) (13,10.9) (14,10.6) (15,13.4) (16,13.1) (17,8.1) (18,2.8) (19,0.3)};
+      \addplot[color=Primaire, line width=1.6pt] coordinates
+        {(7,1.3) (8,6.4) (9,13.1) (10,18.2) (11,16.4) (12,12.3) (13,10.4) (14,12.0) (15,13.6) (16,11.5) (17,6.8) (18,2.1) (19,0.2)};
+      \legend{Measured, Persistence, LSTM}
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Measured output and 1-hour forecasts on a Harmattan day.}
+  \label{fig:day}
+\end{figure}
+
+\begin{encadre}{\faLightbulb[regular]\enspace Key points}
+\begin{itemize}
+  \item The LSTM network cuts the error by 38\,\% compared with persistence at 3 hours.
+  \item Horizontal visibility is the most useful input during the Harmattan.
+  \item Monthly retraining is enough to keep the performance.
+\end{itemize}
+\end{encadre}
+
+\section{Discussion}
+
+These results confirm the value of recurrent networks for photovoltaic forecasting
+\parencite{antonanzas2016}, even with only two years of history. The main limitation is how
+representative the test year is: validation on other plants in the region is still needed.
+
+\section{Conclusion}
+
+An LSTM forecast trained on plant measurements and horizontal visibility clearly improves
+short-term solar output forecasting in a Sahelian climate. It is cheap to deploy for a grid
+operator.
+
+\printbibliography[title={References}]
+
+\end{document}

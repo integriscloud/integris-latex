@@ -1,0 +1,202 @@
+% integris-silence.sty — mise en page du modèle « Silence » (page de garde, style sobre).
+% Retenue extrême : une page presque vide. Le titre seul, en bas à gauche, en Crimson Pro léger,
+% puis une seule ligne d'informations (auteur · établissement · année) en capitales réduites et
+% espacées. Ni logo, ni filet, ni cadre : la couleur ne touche que le titre et les séparateurs.
+%
+% Ajouter un logo (si l'établissement l'exige) : déposez l'image dans le projet, puis écrivez dans
+% main.tex, après \usepackage{integris-silence} :
+%   \renewcommand{\IntegrisLogoCouverture}{\includegraphics[height=1.5cm]{logo.png}}
+% Le logo se place alors en haut à gauche, aligné sur le titre ; le reste de la page ne bouge pas.
+% Pour voir l'emplacement avant d'avoir l'image : \renewcommand{\IntegrisLogoCouverture}{\IntegrisLogo}.
+%
+% Ajouter le type de document (« Mémoire de fin de cycle »…) : écrivez
+%   \renewcommand{\IntegrisMention}{\IntegrisTypeDocument}
+% il s'ajoute en tête de la ligne d'informations.
+% Vous pouvez modifier ce fichier librement : il appartient à votre projet.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{integris-silence}[2026/11/24 Integris LaTeX, modele Silence]
+
+% ---------------------------------------------------------------- Polices
+% Le profil d'établissement peut imposer sa police (integris-profil.sty) : celle du modèle n'est
+% alors pas chargée. Sans profil, ces commandes gardent le comportement du modèle.
+\providecommand{\IntegrisSiPoliceDuModele}[1]{#1}
+\providecommand{\IntegrisJury}{\integris@fr{Jury}{Committee}~: \President{} (\integris@fr{président}{chair}) ·
+  \Rapporteur{} (\integris@fr{rapporteur}{examiner}) · \Encadreur{} (\integris@fr{directeur}{supervisor})}
+\RequirePackage[T1]{fontenc}
+% Graisse légère et chiffres alignés : seulement avec la police du modèle.
+\newcommand{\integris@leger}{\mdseries}
+\newcommand{\integris@chiffresalignes}{}
+\IntegrisSiPoliceDuModele{%
+  \RequirePackage[osf]{CrimsonPro}                 % Crimson Pro : une seule famille pour tout
+  \renewcommand{\sfdefault}{\rmdefault}
+  \RequirePackage[varqu,varl,scaled=0.92]{inconsolata}
+  \RequirePackage{amsmath}
+  \RequirePackage[cochineal,varbb]{newtxmath}     % Cochineal dérive de Crimson : maths assorties
+  \renewcommand{\integris@leger}{\fontseries{l}\selectfont}
+  \renewcommand{\integris@chiffresalignes}{\fontfamily{CrimsonPro-LF}\selectfont}
+  % Crimson Pro n'a pas de petites capitales : \textsc retombe sur le romain ou l'italique, sans
+  % avertissement. La couverture utilise des capitales réduites et espacées.
+  \@for\integris@f:={CrimsonPro-OsF,CrimsonPro-LF}\do{%
+    \begingroup\fontencoding{T1}\fontfamily{\integris@f}\fontseries{m}\fontshape{n}\selectfont\endgroup
+    \@for\integris@s:={l,m,sb,b,bx}\do{%
+      \edef\integris@tmp{%
+        \noexpand\DeclareFontShape{T1}{\integris@f}{\integris@s}{sc}{<->ssub*\integris@f/\integris@s/n}{}%
+        \noexpand\DeclareFontShape{T1}{\integris@f}{\integris@s}{scit}{<->ssub*\integris@f/\integris@s/it}{}}%
+      \integris@tmp}}}
+\RequirePackage[letterspace=140]{microtype}
+\setlength{\emergencystretch}{1.5em}
+
+% ---------------------------------------------------------------- Page
+% Une page de garde seule : les marges servent au texte qu'on ajouterait après la couverture.
+\RequirePackage[a4paper,top=2.8cm,bottom=3cm,left=2.8cm,right=2.8cm,headheight=14pt,
+  footskip=1.4cm]{geometry}
+\RequirePackage{setspace}
+\setstretch{1.2}
+\setlength{\parindent}{1.4em}
+\RequirePackage{xcolor}
+\RequirePackage{graphicx}
+\RequirePackage{tikz}
+\usetikzlibrary{calc,positioning,arrows.meta,babel}
+\RequirePackage{amsmath}
+% newtxmath fournit déjà les symboles d'amssymb.
+\@ifpackageloaded{newtxmath}{}{\RequirePackage{amssymb}}
+\RequirePackage{booktabs,tabularx,array}
+\RequirePackage{caption}
+\RequirePackage{enumitem}
+\RequirePackage{titlesec}
+\RequirePackage{fancyhdr}
+\RequirePackage{etoolbox}
+
+% ---------------------------------------------------------------- Palettes
+% \IntegrisPalette : vertor (vert et or), nuit (bleu nuit), bordeaux, noiretblanc.
+% Style sobre : PrimaireFonce pour le titre, Accent pour les seuls séparateurs.
+\providecommand{\IntegrisPalette}{vertor}
+\def\integris@nuit{nuit}\def\integris@bordeaux{bordeaux}\def\integris@noiretblanc{noiretblanc}
+\ifx\IntegrisPalette\integris@nuit
+  \definecolor{Primaire}{HTML}{223A5E}\definecolor{PrimaireFonce}{HTML}{14223D}
+  \definecolor{Accent}{HTML}{5B7FAF}\definecolor{AccentClair}{HTML}{E1E8F2}
+  \definecolor{Doux}{HTML}{F3F5F9}
+\else\ifx\IntegrisPalette\integris@bordeaux
+  \definecolor{Primaire}{HTML}{6A2131}\definecolor{PrimaireFonce}{HTML}{43131E}
+  \definecolor{Accent}{HTML}{A8683C}\definecolor{AccentClair}{HTML}{F3E6DE}
+  \definecolor{Doux}{HTML}{F8F3F1}
+\else\ifx\IntegrisPalette\integris@noiretblanc
+  \definecolor{Primaire}{HTML}{222222}\definecolor{PrimaireFonce}{HTML}{111111}
+  \definecolor{Accent}{HTML}{808080}\definecolor{AccentClair}{HTML}{E8E8E8}
+  \definecolor{Doux}{HTML}{F4F4F4}
+\else
+  \definecolor{Primaire}{HTML}{24513D}\definecolor{PrimaireFonce}{HTML}{16321F}
+  \definecolor{Accent}{HTML}{A47E2E}\definecolor{AccentClair}{HTML}{F1E8D2}
+  \definecolor{Doux}{HTML}{F4F6F2}
+\fi\fi\fi
+\definecolor{Texte}{HTML}{1E1E1C}
+\definecolor{Gris}{HTML}{6A6A68}
+\definecolor{Filet}{HTML}{BDBDB8}
+\color{Texte}
+
+\RequirePackage[hidelinks]{hyperref}
+\AtBeginDocument{\hypersetup{pdftitle={\Titre}, pdfauthor={\Auteur}}}
+\def\frenchtablename{Tableau}
+
+% ---------------------------------------------------------------- Libellés
+\newcommand{\integris@fr}[2]{\iflanguage{english}{#2}{#1}}
+% Type de document : écrit par l'assistant dans main.tex ; il n'est pas affiché par défaut.
+\providecommand{\IntegrisTypeDocument}{\integris@fr{Mémoire de fin de cycle}{Thesis}}
+% Mention en tête de la ligne d'informations : vide par défaut (voir l'en-tête de ce fichier).
+\def\IntegrisMention{}
+\newcommand{\nohyphens}{\hyphenpenalty=10000\exhyphenpenalty=10000\raggedright}
+\newcommand{\integris@sanscoupure}{\hyphenpenalty=10000 \exhyphenpenalty=10000 }
+
+% ---------------------------------------------------------------- Emplacement du logo
+% \IntegrisLogo : cadre pointillé neutre, jamais affiché par défaut. \IntegrisLogoCouverture
+% (vide) est ce que la couverture place en haut à gauche s'il est rempli.
+\newcommand{\IntegrisLogo}{%
+  \begin{tikzpicture}
+    \node[anchor=center, draw=Filet, line width=0.5pt, dash pattern=on 1.5pt off 1.5pt,
+      minimum width=1.8cm, minimum height=1.8cm, align=center, text=Gris,
+      font=\fontsize{5.5}{7}\selectfont] {\integris@fr{LOGO DE}{INSTITUTION}\\
+      \integris@fr{L'ÉTABLISSEMENT}{LOGO}};
+  \end{tikzpicture}}
+\def\IntegrisLogoCouverture{}
+
+% ---------------------------------------------------------------- Couverture
+% Une seule colonne, au bord gauche (x = 2,8 cm) : le bloc s'appuie sur la ligne d'informations,
+% dont la ligne de base est fixe (3,2 cm du bas). Un titre long grandit vers le haut, dans le vide.
+\newlength{\integris@gauche}\setlength{\integris@gauche}{2.8cm}
+\newlength{\integris@mesure}\setlength{\integris@mesure}{12.6cm}
+\newlength{\integris@largeur}  % largeur disponible pour la ligne d'informations
+\newsavebox{\integris@titrebox}
+\newsavebox{\integris@infobox}
+\newsavebox{\integris@logobox}
+% Ligne d'informations : les champs vides sont omis, avec leur séparateur.
+\newcommand{\integris@infos}{}
+% Séparateur : un petit point plein, à mi-hauteur des capitales.
+\newcommand{\integris@sep}{\hspace{0.8em}\raisebox{0.18ex}{\fontsize{6}{6}\selectfont\color{Accent}\textbullet}\hspace{0.8em}}
+\newcommand{\integris@ajoute}[1]{%
+  \ifx#1\empty\else
+    \ifx\integris@infos\empty\else\appto\integris@infos{\integris@sep}\fi
+    \appto\integris@infos{\MakeUppercase{#1}}\fi}
+% Capitales réduites, espacées de #1 (millièmes de cadratin)
+\newcommand{\integris@ligneinfos}[1]{%
+  {\integris@chiffresalignes\fontsize{8.4}{13}\selectfont\color{Texte}%
+    \textls[#1]{\integris@infos}}}
+\newcommand{\integris@titre}[1]{%
+  \parbox[b]{\integris@mesure}{\leavevmode\integris@sanscoupure\raggedright
+    {\integris@leger\color{PrimaireFonce}#1\Titre\par}%
+    \ifx\SousTitre\empty\else
+      \vspace{12pt}{\integris@leger\itshape\color{Gris}\fontsize{13.5}{18}\selectfont\SousTitre\par}\fi}}
+\newcommand{\IntegrisCouverture}{%
+  \begin{titlepage}
+  \singlespacing
+  % Titre en 25 pt ; un titre très long passe en 20 pt pour garder la page silencieuse.
+  \sbox{\integris@titrebox}{\integris@titre{\fontsize{25}{31}\selectfont}}%
+  \ifdim\dimexpr\ht\integris@titrebox+\dp\integris@titrebox\relax>7cm
+    \sbox{\integris@titrebox}{\integris@titre{\fontsize{20}{25}\selectfont}}\fi
+  \renewcommand{\integris@infos}{}%
+  \integris@ajoute{\IntegrisMention}%
+  \integris@ajoute{\Auteur}%
+  \integris@ajoute{\Etablissement}%
+  \integris@ajoute{\Annee}%
+  % Une ligne ; si elle ne tient pas, l'espacement se resserre, puis elle passe sur deux lignes.
+  \setlength{\integris@largeur}{\dimexpr\paperwidth-2\integris@gauche\relax}%
+  \sbox{\integris@infobox}{\integris@ligneinfos{140}}%
+  \ifdim\wd\integris@infobox>\integris@largeur
+    \sbox{\integris@infobox}{\integris@ligneinfos{60}}\fi
+  \ifdim\wd\integris@infobox>\integris@largeur
+    \sbox{\integris@infobox}{\parbox[b]{\integris@largeur}{\leavevmode\raggedright
+      \setlength{\baselineskip}{13pt}\integris@ligneinfos{60}}}\fi
+  % Le logo est composé hors du dessin : un dessin TikZ imbriqué dans un nœud « remember
+  % picture » coûterait une passe de plus.
+  \sbox{\integris@logobox}{\IntegrisLogoCouverture}%
+  \noindent\begin{tikzpicture}[remember picture, overlay]
+    \coordinate (B) at ([xshift=\integris@gauche, yshift=3.2cm]current page.south west);
+    % Ligne d'informations (sa ligne de base est celle de la dernière ligne de la boîte)
+    \node[anchor=base west, inner sep=0pt, outer sep=0pt] (I) at (B) {\usebox{\integris@infobox}};
+    % Titre et sous-titre, 1,7 cm au-dessus du haut de la ligne d'informations
+    \node[anchor=base west, inner sep=0pt, outer sep=0pt] at ([yshift=1.7cm]B |- I.north)
+      {\usebox{\integris@titrebox}};
+    % Logo, s'il est demandé (voir l'en-tête de ce fichier)
+    \ifx\IntegrisLogoCouverture\empty\else
+      \node[anchor=north west, inner sep=0pt] at
+        ([xshift=\integris@gauche, yshift=-2.6cm]current page.north west) {\usebox{\integris@logobox}};
+    \fi
+  \end{tikzpicture}
+  \end{titlepage}}
+
+% ---------------------------------------------------------------- Texte ajouté après la couverture
+% Le modèle ne contient que la couverture ; un texte ajouté ensuite garde une mise en forme
+% simple dans l'esprit du modèle : titres en graisse légère, numéro de page centré.
+\titleformat{\chapter}[display]
+  {\normalfont\singlespacing\integris@leger\color{PrimaireFonce}\fontsize{22}{27}\selectfont\raggedright}
+  {\fontsize{10}{12}\selectfont\color{Gris}\textls[160]{\MakeUppercase{\chaptertitlename}}~\thechapter}
+  {10pt}{}
+\titlespacing*{\chapter}{0pt}{30pt}{30pt}
+\titleformat{\section}{\normalfont\Large\color{PrimaireFonce}\nohyphens}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\normalfont\large\itshape\nohyphens}{\thesubsection}{0.8em}{}
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyfoot[C]{{\small\color{Gris}\thepage}}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{{\small\color{Gris}\thepage}}}
+\captionsetup{font=small, labelfont={color=Primaire}, labelsep=quad}
+\setlist{itemsep=1pt, topsep=3pt}

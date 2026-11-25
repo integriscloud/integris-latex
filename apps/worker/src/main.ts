@@ -1,11 +1,12 @@
 import './load-env.js';
-import { COMPILE_QUEUE, parseEnv, workerEnvSchema } from '@integris/shared';
-import { Worker } from 'bullmq';
+import { COMPILE_QUEUE, parseEnv, TEMPLATE_PREVIEW_JOB, workerEnvSchema } from '@integris/shared';
+import { type Job, Worker } from 'bullmq';
 import { hostname } from 'node:os';
 import { pino } from 'pino';
 import { createCompileProcessor } from './compile.js';
 import { removeLeftoverSandboxes, runSandbox } from './sandbox.js';
 import { WorkerStorage } from './storage.js';
+import { templatePreview } from './template-preview.js';
 
 // Workers only reach Redis and MinIO: load-env.ts copies nothing else from .env.
 const env = parseEnv(workerEnvSchema, process.env);
@@ -16,15 +17,17 @@ const workerName = env.WORKER_NAME ?? hostname();
 const removed = await removeLeftoverSandboxes(workerName);
 if (removed) logger.warn({ removed }, 'removed sandboxes left by a previous run');
 
+const deps = { env, storage, runSandbox, logger, workerName };
+const compileJob = createCompileProcessor(deps);
+
+// Template previews of the gallery share the compile queue, behind every compilation: the worker's
+// Redis user reaches no other queue.
 const worker = new Worker(
   COMPILE_QUEUE,
-  createCompileProcessor({
-    env,
-    storage,
-    runSandbox,
-    logger,
-    workerName,
-  }),
+  (job: Job) =>
+    job.name === TEMPLATE_PREVIEW_JOB
+      ? templatePreview(deps, job.id ?? '', job.data)
+      : compileJob(job),
   {
     connection: { url: env.REDIS_URL, maxRetriesPerRequest: null },
     concurrency: env.COMPILE_CONCURRENCY,

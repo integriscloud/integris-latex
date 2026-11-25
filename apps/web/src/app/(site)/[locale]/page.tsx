@@ -11,6 +11,8 @@ import {
   Pricing,
   Section,
   StepList,
+  TemplateGalleryCard,
+  TemplateGalleryGrid,
   TrustStrip,
 } from '@integris/ui';
 import {
@@ -26,11 +28,19 @@ import {
   Wallet,
   Zap,
 } from 'lucide-react';
+import { isTemplateCategory } from '@integris/shared';
 import type { Locale } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { PublicFooter } from '../../../components/PublicFooter';
 import { PublicHeader } from '../../../components/PublicHeader';
+import templateStyles from '../../../components/templates/templates.module.css';
+import {
+  featuredTemplates,
+  isLandscape,
+  previewOf,
+} from '../../../components/templates/template-display';
 import { getPathname } from '../../../i18n/navigation';
+import { fetchGallery } from '../../../lib/gallery';
 import { toPlanCard } from '../../../lib/plan-display';
 import { fetchPublicPlans } from '../../../lib/plans';
 
@@ -46,7 +56,9 @@ export default async function HomePage({ params }: HomePageProps) {
   const t = await getTranslations('Home');
   const tPlans = await getTranslations('Plans');
   const signup = getPathname({ href: '/signup', locale });
-  const plans = await fetchPublicPlans();
+  const tTemplates = await getTranslations('Templates');
+  const [plans, gallery] = await Promise.all([fetchPublicPlans(), fetchGallery()]);
+  const featured = featuredTemplates(gallery ?? [], 4);
 
   const journey = ['template', 'writing', 'review', 'versions', 'pdf'] as const;
   const features = [
@@ -97,6 +109,43 @@ export default async function HomePage({ params }: HomePageProps) {
             { icon: <ShieldCheck {...icon} />, label: t('trust.isolation') },
           ]}
         />
+
+        {featured.length > 0 && (
+          <Section
+            id="templates"
+            eyebrow={tTemplates('home.eyebrow')}
+            title={tTemplates('home.title')}
+            intro={<p>{tTemplates('home.intro')}</p>}
+          >
+            <TemplateGalleryGrid label={tTemplates('gallery.gridLabel')}>
+              {featured.map((template) => (
+                <TemplateGalleryCard
+                  key={template.id}
+                  href={getPathname({ href: `/templates/${template.id}`, locale })}
+                  title={template.name}
+                  category={
+                    isTemplateCategory(template.category)
+                      ? tTemplates(`categories.${template.category}`)
+                      : template.category
+                  }
+                  description={template.description}
+                  previewSrc={previewOf(template, locale)?.pages[0]}
+                  previewLandscape={isLandscape(previewOf(template, locale))}
+                  previewAlt={tTemplates('gallery.previewAlt', { name: template.name })}
+                />
+              ))}
+            </TemplateGalleryGrid>
+            <p className={templateStyles.more}>
+              <ButtonLink
+                href={getPathname({ href: '/templates', locale })}
+                variant="secondary"
+                arrow
+              >
+                {tTemplates('home.all')}
+              </ButtonLink>
+            </p>
+          </Section>
+        )}
 
         <Section
           id="features"

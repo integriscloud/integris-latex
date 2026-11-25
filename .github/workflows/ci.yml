@@ -55,3 +55,39 @@ jobs:
       # Client build against .browserslistrc (docs/spec.md, "Navigateurs").
       - name: Browser compatibility
         run: pnpm --filter @integris/web check:browsers
+
+  # Every language variant of every public template, each institution profile and the empty plan
+  # compile within the Free plan's compile time, with a clean log (docs/spec.md, "Lot
+  # Perfectionnement V1"), in four shards run in parallel.
+  templates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      # The projects are assembled by packages/db/prisma/assemble.ts, which reads @integris/shared.
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @integris/shared build
+
+      # The full TeX Live image needs about 10 GB: the runner's unused toolchains are removed.
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+
+      - name: TeX Live image
+        run: docker build -t integris/texlive:2026 docker/texlive
+
+      - name: Compile the templates
+        run: node scripts/check-templates.mjs --shard ${{ matrix.shard }}/4

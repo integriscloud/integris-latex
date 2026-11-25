@@ -1,0 +1,203 @@
+% integris-rectorat.sty — mise en page du modèle « Rectorat » (mémoire de Master, style
+% institutionnel) : en-tête officiel (ministère, pays et devise), double cadre, deux logos,
+% cartouche du titre et tableau du jury.
+% Vous pouvez modifier ce fichier librement : il appartient à votre projet.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{integris-rectorat}[2026/11/24 Integris LaTeX, modele Rectorat]
+
+% ---------------------------------------------------------------- Polices
+% Le profil d'établissement peut imposer sa police (integris-profil.sty) : celle du modèle n'est
+% alors pas chargée. Sans profil, ces commandes gardent le comportement du modèle.
+\providecommand{\IntegrisSiPoliceDuModele}[1]{#1}
+\providecommand{\IntegrisJury}{\integris@fr{Jury}{Committee}~: \President{} (\integris@fr{président}{chair}) ·
+  \Rapporteur{} (\integris@fr{rapporteur}{examiner}) · \Encadreur{} (\integris@fr{directeur}{supervisor})}
+\RequirePackage[T1]{fontenc}
+\IntegrisSiPoliceDuModele{%
+  \RequirePackage{kpfonts}   % Kp-Fonts pour le texte et les mathématiques
+}
+\RequirePackage[letterspace=100]{microtype}
+
+% ---------------------------------------------------------------- Page
+\RequirePackage[a4paper,top=2.8cm,bottom=2.8cm,inner=3cm,outer=2.5cm,headheight=14pt,headsep=0.9cm]{geometry}
+\RequirePackage{setspace}
+\onehalfspacing
+\RequirePackage{xcolor}
+\RequirePackage{graphicx}
+\RequirePackage{tikz}
+\usetikzlibrary{calc,babel}
+\RequirePackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\RequirePackage{amsmath}
+\RequirePackage{booktabs,tabularx,array,colortbl,multirow}
+\RequirePackage{caption}
+\RequirePackage{enumitem}
+\RequirePackage[skins,breakable]{tcolorbox}
+\RequirePackage{titlesec,titletoc}
+\RequirePackage{fancyhdr}
+\RequirePackage{etoolbox}
+
+% ---------------------------------------------------------------- Palettes
+% \IntegrisPalette : vertor (vert et or), nuit (bleu nuit), bordeaux, noiretblanc.
+\providecommand{\IntegrisPalette}{vertor}
+\def\integris@nuit{nuit}\def\integris@bordeaux{bordeaux}\def\integris@noiretblanc{noiretblanc}
+\ifx\IntegrisPalette\integris@nuit
+  \definecolor{Primaire}{HTML}{1C2B4B}\definecolor{Accent}{HTML}{B08A3A}\definecolor{Doux}{HTML}{EEF1F6}
+\else\ifx\IntegrisPalette\integris@bordeaux
+  \definecolor{Primaire}{HTML}{6B1D2F}\definecolor{Accent}{HTML}{B08A3A}\definecolor{Doux}{HTML}{F7EEF0}
+\else\ifx\IntegrisPalette\integris@noiretblanc
+  \definecolor{Primaire}{HTML}{1A1A1A}\definecolor{Accent}{HTML}{707070}\definecolor{Doux}{HTML}{F2F2F2}
+\else
+  \definecolor{Primaire}{HTML}{184A34}\definecolor{Accent}{HTML}{B38A30}\definecolor{Doux}{HTML}{EEF4EF}
+\fi\fi\fi
+\definecolor{Texte}{HTML}{1E1E1E}
+\definecolor{Gris}{HTML}{5C5C5C}
+\color{Texte}
+
+\RequirePackage[hidelinks]{hyperref}
+\def\frenchtablename{Tableau}
+
+% ---------------------------------------------------------------- Libellés
+\newcommand{\integris@fr}[2]{\iflanguage{english}{#2}{#1}}
+\newcommand{\LabelDocument}{\integris@fr{Mémoire de fin de cycle}{Master's thesis}}
+\newcommand{\LabelGrade}{\integris@fr{pour l'obtention du diplôme de}{submitted for the degree of}}
+\newcommand{\LabelOrdre}{\integris@fr{N° d'ordre}{Order no.}}
+\newcommand{\LabelSoutenu}{\integris@fr{Présenté et soutenu publiquement par}{Presented and publicly defended by}}
+\newcommand{\LabelDirecteur}{\integris@fr{Directeur de mémoire}{Supervisor}}
+\newcommand{\LabelCoDirecteur}{\integris@fr{Co-encadrant}{Co-supervisor}}
+\newcommand{\LabelJury}{\integris@fr{Composition du jury}{Examination committee}}
+\newcommand{\LabelAnnee}{\integris@fr{Année universitaire}{Academic year}}
+\newcommand{\integris@sanscoupure}{\hyphenpenalty=10000 \exhyphenpenalty=10000 }
+\newcommand{\nohyphens}{\hyphenpenalty=10000\exhyphenpenalty=10000}
+\newcommand{\separateur}{\par\vspace{1pt}{\color{Accent}\rule{1.4cm}{0.5pt}\,$\star$\,\rule{1.4cm}{0.5pt}}\par\vspace{1pt}}
+
+% ---------------------------------------------------------------- Emplacements des logos
+% Remplacez \IntegrisLogo{…} par \includegraphics[height=2cm]{logo-universite.png} (et de même
+% pour le laboratoire) après avoir ajouté les logos au projet.
+\newcommand{\IntegrisLogo}[1]{%
+  \begin{tikzpicture}
+    \node[anchor=center, draw=Primaire, line width=0.6pt, circle, dash pattern=on 2.5pt off 2pt,
+      minimum size=2.1cm] (l) {};
+    \node[anchor=center, text=Primaire, font=\scriptsize\scshape, align=center, text width=1.8cm] at (l.center) {#1};
+  \end{tikzpicture}}
+
+% ---------------------------------------------------------------- Couverture
+\newsavebox{\integris@cartouche}
+\newcommand{\IntegrisCouverture}{%
+  \begin{titlepage}
+  \sbox{\integris@cartouche}{%
+    \begin{tcolorbox}[enhanced, width=15.2cm, colback=Doux, colframe=Primaire, boxrule=1.2pt,
+        arc=0pt, left=14pt, right=14pt, top=10pt, bottom=12pt, halign=center,
+        colbacktitle=Primaire, coltitle=white, fonttitle=\small\bfseries\scshape, center title,
+        title={\textls[200]{\LabelDocument}}]
+      {\small\itshape\color{Gris}\LabelGrade\par}\vspace{2pt}
+      {\bfseries\color{Primaire}\Filiere\par}\vspace{10pt}
+      {\color{Accent}\rule{3cm}{0.6pt}\par}\vspace{8pt}
+      {\nohyphens\bfseries\color{Primaire}\fontsize{17}{22}\selectfont\MakeUppercase{\Titre}\par}\vspace{8pt}
+      \ifx\SousTitre\empty\else{\itshape\color{Texte}\SousTitre\par}\fi
+    \end{tcolorbox}}%
+  \noindent\begin{tikzpicture}[remember picture, overlay]
+    \draw[Primaire, line width=2.4pt]
+      ([xshift=1.2cm,yshift=-1.2cm]current page.north west) rectangle ([xshift=-1.2cm,yshift=1.2cm]current page.south east);
+    \draw[Accent, line width=0.7pt]
+      ([xshift=1.45cm,yshift=-1.45cm]current page.north west) rectangle ([xshift=-1.45cm,yshift=1.45cm]current page.south east);
+    % En-tête officiel : ministère et établissement à gauche, pays et devise à droite
+    \node[anchor=north, text width=8.2cm, align=center, inner sep=0pt, font=\footnotesize,
+      execute at begin node=\integris@sanscoupure]
+      at ([xshift=5.95cm,yshift=-2.1cm]current page.north west)
+      {{\bfseries\MakeUppercase{\Ministere}}\separateur
+       {\bfseries\MakeUppercase{\Etablissement}}\separateur
+       {\MakeUppercase{\Departement}}};
+    \node[anchor=north, text width=6cm, align=center, inner sep=0pt, font=\footnotesize]
+      at ([xshift=-5cm,yshift=-2.1cm]current page.north east)
+      {{\bfseries\Pays}\par\vspace{2pt}{\itshape\Devise}\separateur};
+    % Logos de l'établissement et du laboratoire
+    \node[inner sep=0pt] at ([xshift=4.6cm,yshift=-7.6cm]current page.north west)
+      {\IntegrisLogo{\integris@fr{logo de l'université}{university logo}}};
+    \node[inner sep=0pt] at ([xshift=-4.6cm,yshift=-7.6cm]current page.north east)
+      {\IntegrisLogo{\integris@fr{logo du laboratoire}{laboratory logo}}};
+    \node[text width=7cm, align=center, inner sep=0pt, font=\small, execute at begin node=\integris@sanscoupure]
+      at ([yshift=-7.6cm]current page.north)
+      {{\scshape\color{Primaire}\Laboratoire}\par\vspace{6pt}
+       {\footnotesize\color{Gris}\LabelOrdre~: \NumeroOrdre}};
+    % Cartouche du titre (préparé avant le dessin : une boîte tcolorbox ne s'imbrique pas
+    % dans un nœud TikZ)
+    \node[anchor=north, inner sep=0pt] at ([yshift=-9.6cm]current page.north) {\usebox{\integris@cartouche}};
+    % Auteur, direction et jury
+    \node[anchor=north, text width=15.2cm, align=center, inner sep=0pt, font=\small]
+      at ([yshift=-17.1cm]current page.north)
+      {{\itshape\color{Gris}\LabelSoutenu\par}\vspace{3pt}
+       {\large\bfseries\scshape\Auteur\par}\vspace{2pt}
+       {\footnotesize\color{Gris}\LieuDate\par}\vspace{10pt}
+       \begin{tabular}{@{}r@{\quad}l@{}}
+         {\color{Gris}\LabelDirecteur} & \textbf{\Encadreur} \\
+         {\color{Gris}\LabelCoDirecteur} & \textbf{\CoEncadreur} \\
+       \end{tabular}\par\vspace{10pt}
+       {\scshape\color{Primaire}\LabelJury\par}\vspace{4pt}
+       \renewcommand{\arraystretch}{1.25}%
+       \begin{tabular}{@{}l l@{}}
+         \arrayrulecolor{Accent}\toprule
+         \President & \integris@fr{Président}{Chair} \\
+         \Rapporteur & \integris@fr{Rapporteur}{Examiner} \\
+         \Encadreur & \integris@fr{Directeur}{Supervisor} \\
+         \bottomrule
+       \end{tabular}};
+    \node[anchor=south, font=\bfseries\color{Primaire}] at ([yshift=2.2cm]current page.south)
+      {\LabelAnnee\enspace\Annee};
+  \end{tikzpicture}
+  \end{titlepage}}
+
+% ---------------------------------------------------------------- Titres
+\titleformat{\chapter}[hang]
+  {\normalfont\bfseries\color{Primaire}\nohyphens}
+  {\colorbox{Primaire}{\color{white}\makebox[1.8em]{\Large\thechapter}}}
+  {0.8em}
+  {\LARGE\MakeUppercase}
+  [\vspace{4pt}{\color{Accent}\titlerule[1pt]}]
+\titleformat{name=\chapter,numberless}[hang]
+  {\normalfont\bfseries\color{Primaire}\nohyphens}{}{0pt}
+  {\LARGE\MakeUppercase}
+  [\vspace{4pt}{\color{Accent}\titlerule[1pt]}]
+\titlespacing*{\chapter}{0pt}{0pt}{24pt}
+\titleformat{\section}
+  {\normalfont\large\bfseries\color{Primaire}\nohyphens}
+  {\thesection}{0.7em}{}
+\titleformat{\subsection}
+  {\normalfont\normalsize\bfseries\itshape\nohyphens}
+  {\thesubsection}{0.7em}{}
+\titlespacing*{\section}{0pt}{16pt}{6pt}
+\titlespacing*{\subsection}{0pt}{12pt}{4pt}
+
+\titlecontents{chapter}[2.2em]
+  {\addvspace{8pt}\bfseries\color{Primaire}}
+  {\contentslabel{2.2em}}{\hspace*{-2.2em}}
+  {\titlerule*[0.6pc]{.}\contentspage}
+\titlecontents{section}[4.4em]
+  {}
+  {\contentslabel{2.2em}}{}
+  {\titlerule*[0.6pc]{.}\contentspage}
+
+% ---------------------------------------------------------------- En-têtes et pieds de page
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{{\color{Accent}\hrule width\headwidth height\headrulewidth}}
+\renewcommand{\chaptermark}[1]{\markboth{#1}{}}
+\fancyhead[L]{\footnotesize\scshape\color{Gris}\Etablissement}
+\fancyhead[R]{\footnotesize\scshape\color{Primaire}\leftmark}
+\fancyfoot[C]{\footnotesize\bfseries\color{Primaire}\thepage}
+\fancypagestyle{plain}{\fancyhf{}\renewcommand{\headrulewidth}{0pt}\fancyfoot[C]{\footnotesize\bfseries\color{Primaire}\thepage}}
+
+% ---------------------------------------------------------------- Encadrés, tableaux, figures
+\newtcolorbox{encadre}[1]{enhanced, breakable, colback=white, colframe=Primaire, boxrule=0.8pt,
+  arc=0pt, colbacktitle=Doux, coltitle=Primaire, fonttitle=\bfseries\small, title={#1},
+  left=10pt, right=10pt, fontupper=\small}
+\captionsetup{font=small, labelfont={bf,color=Primaire}, labelsep=period}
+\newcommand{\entete}{\rowcolor{Primaire}[\dimexpr\tabcolsep+0.5pt\relax][\dimexpr\tabcolsep+0.5pt\relax]}
+\newcommand{\bande}{\rowcolor{Doux}[\dimexpr\tabcolsep+0.5pt\relax][\dimexpr\tabcolsep+0.5pt\relax]}
+\newcommand{\tete}[1]{\textcolor{white}{\bfseries #1}}
+\AtBeginEnvironment{tabularx}{\renewcommand{\arraystretch}{1.35}\small}
+\setlist[itemize]{label={\color{Primaire}\small$\bullet$}, itemsep=1pt}
+\pgfplotsset{integris/.style={width=\linewidth, height=6cm, axis lines=left, ymajorgrids,
+  grid style={Gris!20}, tick label style={font=\footnotesize}, label style={font=\small},
+  /pgf/number format/assume math mode=true, legend cell align=left,
+  legend style={font=\footnotesize, draw=none, fill=none}}}

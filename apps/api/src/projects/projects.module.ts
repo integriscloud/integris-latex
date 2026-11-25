@@ -5,7 +5,11 @@ import { OwnerLockService } from './owner-lock.service.js';
 import { PlanLimitsService } from './plan-limits.service.js';
 import { ProjectAuditService } from './project-audit.service.js';
 import { ProjectEventsService } from './project-events.service.js';
-import { ProjectsController, TemplatesController } from './projects.controller.js';
+import {
+  ProjectsController,
+  PublicTemplatesController,
+  TemplatesController,
+} from './projects.controller.js';
 import { ProjectsService } from './projects.service.js';
 import { QuotaService } from './quota.service.js';
 import { TemplatesService } from './templates.service.js';
@@ -16,7 +20,12 @@ import { ProjectArchiveService } from './zip-export.js';
 
 @Module({
   imports: [AuthModule],
-  controllers: [ProjectsController, TemplatesController, UsageController],
+  controllers: [
+    ProjectsController,
+    TemplatesController,
+    PublicTemplatesController,
+    UsageController,
+  ],
   providers: [
     FilesService,
     OwnerLockService,

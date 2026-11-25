@@ -1,10 +1,12 @@
 import type { Compilation as CompilationRow, CompilationStatus } from '@integris/db';
 import {
+  COMPILE_CACHE_BUCKET,
   COMPILE_OUTPUT_BUCKET,
   COMPILE_PRIORITY_RANK,
   COMPILE_SOURCE_URL_SECONDS,
   type Compilation,
   type CompileIssue,
+  compileCacheKey,
   compileOutputKey,
   compileOutputPrefix,
   type CompileOutcome,
@@ -607,6 +609,7 @@ export class CompileService implements OnModuleInit, OnModuleDestroy {
       finishedAt: row.finishedAt?.toISOString() ?? null,
       durationMs: row.durationMs,
       position: row.status === 'QUEUED' ? ((await this.queue.position(row.id)) ?? 1) : null,
+      firstRun: await this.firstRun(row),
       maxSeconds,
       issues: stored?.issues ?? [],
       errorCount: stored?.errorCount ?? 0,
@@ -615,6 +618,21 @@ export class CompileService implements OnModuleInit, OnModuleDestroy {
       log: Boolean(row.logKey),
       synctex: Boolean(row.pdfKey && stored?.synctex),
     };
+  }
+
+  /**
+   * A compilation of the project's sources that starts without intermediate files (no compile
+   * cache yet): every pass of LaTeX runs, so the editor tells it may take some fifteen seconds
+   * (docs/spec.md, "Lot Perfectionnement V1"). Only while it is queued or running.
+   */
+  private async firstRun(row: CompilationRow): Promise<boolean> {
+    if (row.status !== 'QUEUED' && row.status !== 'RUNNING') return false;
+    if (row.submissionVersionId || row.printSendId) return false;
+    try {
+      return !(await this.storage.listed(COMPILE_CACHE_BUCKET, compileCacheKey(row.projectId)));
+    } catch {
+      return false;
+    }
   }
 
   /** Raw log or SyncTeX index of a compilation, for any role of the project. */

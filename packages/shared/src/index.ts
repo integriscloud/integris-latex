@@ -19,4 +19,6 @@ export * from './queues.js';
 export * from './sharing.js';
 export * from './storage.js';
 export * from './submissions.js';
+export * from './templates.js';
+export * from './template-assembly.js';
 export * from './usage.js';

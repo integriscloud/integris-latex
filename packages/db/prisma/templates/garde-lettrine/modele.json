@@ -1,0 +1,17 @@
+{
+  "style": "integris-lettrine",
+  "category": "page-de-garde",
+  "defaultDomain": "droit-lettres",
+  "fields": [
+    "title",
+    "subtitle",
+    "author",
+    "institution",
+    "department",
+    "program",
+    "supervisor",
+    "year",
+    "date",
+    "palette"
+  ]
+}

@@ -47,6 +47,23 @@ export function verifyFileLink(key: Buffer, token: string, now = Date.now()): Fi
   return { key: k, expires: e, download: d === 1 };
 }
 
+/**
+ * Signing key of the links to template previews (gallery images in compile-output): its own key,
+ * so a PDF link can never be turned into a preview link, nor the other way round.
+ */
+export function previewLinkKey(authSecret: string): Buffer {
+  return createHmac('sha256', authSecret).update('integris:template-preview:v1').digest();
+}
+
+/**
+ * Expiry of a preview link: the end of the next UTC day. The same image keeps the same link for a
+ * day, so browsers reuse their cached copy (slow connections), and a link lives 24 to 48 hours.
+ */
+export function previewLinkExpiry(now = Date.now()): number {
+  const day = 86_400;
+  return (Math.floor(now / 1000 / day) + 2) * day;
+}
+
 /** File name offered for a download: ASCII letters, digits, dashes and underscores only. */
 export function downloadName(projectName: string): string {
   const base = projectName

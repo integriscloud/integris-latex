@@ -1,4 +1,4 @@
-import { COMPILE_OUTPUT_BUCKET, PORTS } from '@integris/shared';
+import { COMPILE_OUTPUT_BUCKET, PORTS, TEMPLATE_PREVIEW_PREFIX } from '@integris/shared';
 import { Injectable, Logger, type OnModuleDestroy } from '@nestjs/common';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { pipeline } from 'node:stream';
@@ -8,6 +8,7 @@ import {
   type ExamLink,
   examLinkKey,
   fileLinkKey,
+  previewLinkKey,
   verifyExamLink,
   verifyFileLink,
 } from './file-links.js';
@@ -16,6 +17,9 @@ import {
 const PDF_PATH = /^\/pdf\/([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)\/([A-Za-z0-9_-]+\.pdf)$/;
 /** "/exam/<token>/<name>.pdf": an exam subject, watermarked preview or one-time print file. */
 const EXAM_PATH = /^\/exam\/([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)\/([A-Za-z0-9_-]+\.pdf)$/;
+
+/** "/preview/<token>/preview.jpg": first page of a template in the gallery. */
+const PREVIEW_PATH = /^\/preview\/([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)\/preview\.jpg$/;
 
 /**
  * What the exam papers module serves on the files domain (registered at start, so this module
@@ -58,6 +62,7 @@ export class FilesServer implements OnModuleDestroy {
   private readonly logger = new Logger(FilesServer.name);
   private readonly key: Buffer;
   private readonly examKey: Buffer;
+  private readonly previewKey: Buffer;
   private exam: ExamFileProvider | null = null;
   private server: Server | null = null;
 
@@ -67,6 +72,7 @@ export class FilesServer implements OnModuleDestroy {
   ) {
     this.key = fileLinkKey(config.env.AUTH_SECRET);
     this.examKey = examLinkKey(config.env.AUTH_SECRET);
+    this.previewKey = previewLinkKey(config.env.AUTH_SECRET);
   }
 
   registerExam(provider: ExamFileProvider): void {
@@ -118,6 +124,11 @@ export class FilesServer implements OnModuleDestroy {
       await this.serveExam(request, response, method, exam[1]!, exam[2]!);
       return;
     }
+    const preview = path.match(PREVIEW_PATH);
+    if (preview) {
+      await this.servePreview(request, response, method, preview[1]!);
+      return;
+    }
     const match = path.match(PDF_PATH);
     const link = match ? verifyFileLink(this.key, match[1]!) : null;
     // Signed links only point at PDFs of compile-output.
@@ -146,6 +157,48 @@ export class FilesServer implements OnModuleDestroy {
     }
     // pipeline closes the storage stream when the client goes away: an aborted download never
     // keeps a connection of the shared storage client.
+    pipeline(object.body, response, () => undefined);
+  }
+
+  /**
+   * A template preview: a JPEG drawn by Ghostscript in the sandbox, only under the previews
+   * prefix of compile-output, cached until its link expires.
+   */
+  private async servePreview(
+    request: IncomingMessage,
+    response: ServerResponse,
+    method: string,
+    token: string,
+  ): Promise<void> {
+    const link = verifyFileLink(this.previewKey, token);
+    if (
+      !link ||
+      !link.key.startsWith(TEMPLATE_PREVIEW_PREFIX) ||
+      !link.key.endsWith('.jpg') ||
+      link.key.includes('..')
+    ) {
+      this.answer(response, 404, this.cors(request));
+      return;
+    }
+    const object = await this.storage.open(COMPILE_OUTPUT_BUCKET, link.key);
+    if (!object) {
+      this.answer(response, 404, this.cors(request));
+      return;
+    }
+    const maxAge = Math.max(0, link.expires - Math.floor(Date.now() / 1000));
+    response.writeHead(200, {
+      ...BASE_HEADERS,
+      ...this.cors(request),
+      'Content-Type': 'image/jpeg',
+      'Content-Length': String(object.size),
+      'Content-Disposition': 'inline; filename="preview.jpg"',
+      'Cache-Control': `private, max-age=${maxAge}, immutable`,
+    });
+    if (method === 'HEAD') {
+      object.body.destroy();
+      response.end();
+      return;
+    }
     pipeline(object.body, response, () => undefined);
   }
 

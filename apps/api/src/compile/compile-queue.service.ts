@@ -4,6 +4,11 @@ import {
   type CompileJob,
   compileResultSchema,
   type CompileResult,
+  TEMPLATE_PREVIEW_JOB,
+  TEMPLATE_PREVIEW_PRIORITY,
+  type TemplatePreviewJob,
+  templatePreviewResultSchema,
+  type TemplatePreviewResult,
 } from '@integris/shared';
 import { Injectable, Logger, type OnModuleDestroy } from '@nestjs/common';
 import { type Job, Queue, QueueEvents } from 'bullmq';
@@ -19,6 +24,12 @@ export interface CompileEventHandlers {
   failed(compilationId: string): Promise<void>;
 }
 
+/** Job ids of template previews (`tpl-<template>-<hash>`): never a compilation id. */
+export const PREVIEW_JOB_PREFIX = 'tpl-';
+
+/** A preview job ended: its result, or null when the worker crashed on it. */
+export type PreviewHandler = (jobId: string, result: TemplatePreviewResult | null) => Promise<void>;
+
 /**
  * The BullMQ compilation queue seen from the API: adding and removing jobs, their place in the
  * queue, and the events of the workers (which have no access to the database). Job data holds
@@ -29,6 +40,7 @@ export class CompileQueueService implements OnModuleDestroy {
   private readonly logger = new Logger(CompileQueueService.name);
   private readonly queue: Queue;
   private events: QueueEvents | null = null;
+  private previewHandler: PreviewHandler | null = null;
 
   constructor(
     private readonly config: ApiConfig,
@@ -49,6 +61,41 @@ export class CompileQueueService implements OnModuleDestroy {
       removeOnComplete: { age: 3600 },
       removeOnFail: { age: 3600 },
     });
+  }
+
+  /**
+   * Queues the preview of a template (docs/spec.md, "Lot Perfectionnement V1") behind every
+   * compilation. A job id already in the queue (or kept for an hour after it ended) is not added
+   * again.
+   */
+  async addPreview(jobId: string, data: TemplatePreviewJob): Promise<void> {
+    await this.queue.add(TEMPLATE_PREVIEW_JOB, data, {
+      jobId,
+      priority: TEMPLATE_PREVIEW_PRIORITY,
+      attempts: 1,
+      removeOnComplete: { age: 3600 },
+      removeOnFail: { age: 3600 },
+    });
+  }
+
+  /** State of a preview job, with its result once completed. */
+  async previewStatus(
+    jobId: string,
+  ): Promise<
+    | { state: 'missing' | 'pending' | 'failed' }
+    | { state: 'completed'; result: TemplatePreviewResult | null }
+  > {
+    const job: Job | undefined = await this.queue.getJob(jobId);
+    if (!job) return { state: 'missing' };
+    const state = await job.getState();
+    if (state === 'completed') return { state, result: parsePreview(job.returnvalue) };
+    if (state === 'failed') return { state };
+    return state === 'unknown' ? { state: 'missing' } : { state: 'pending' };
+  }
+
+  /** Receives the end of preview jobs (the other events are compilations). */
+  onPreview(handler: PreviewHandler): void {
+    this.previewHandler = handler;
   }
 
   /** Removes a job that has not started. False when a worker already holds it. */
@@ -101,7 +148,10 @@ export class CompileQueueService implements OnModuleDestroy {
   async stale(before: number): Promise<{ id: string; data: QueuedJob }[]> {
     const jobs = await this.queue.getJobs(['prioritized', 'waiting'], 0, 999);
     return jobs
-      .filter((job): job is Job<QueuedJob> => Boolean(job?.id) && job.data.signedAt < before)
+      .filter(
+        (job): job is Job<QueuedJob> =>
+          Boolean(job?.id) && job.name !== TEMPLATE_PREVIEW_JOB && job.data.signedAt < before,
+      )
       .map((job) => ({ id: job.id!, data: job.data }));
   }
 
@@ -121,12 +171,18 @@ export class CompileQueueService implements OnModuleDestroy {
       task.catch((error: unknown) =>
         this.logger.error({ err: (error as Error).message }, 'Compile event failed'),
       );
-    this.events.on('active', ({ jobId }) => void run(handlers.active(jobId)));
-    this.events.on(
-      'completed',
-      ({ jobId, returnvalue }) => void run(handlers.completed(jobId, parseResult(returnvalue))),
-    );
-    this.events.on('failed', ({ jobId }) => void run(handlers.failed(jobId)));
+    const preview = (jobId: string) => jobId.startsWith(PREVIEW_JOB_PREFIX);
+    this.events.on('active', ({ jobId }) => {
+      if (!preview(jobId)) void run(handlers.active(jobId));
+    });
+    this.events.on('completed', ({ jobId, returnvalue }) => {
+      if (!preview(jobId)) void run(handlers.completed(jobId, parseResult(returnvalue)));
+      else if (this.previewHandler) void run(this.previewHandler(jobId, parsePreview(returnvalue)));
+    });
+    this.events.on('failed', ({ jobId }) => {
+      if (!preview(jobId)) void run(handlers.failed(jobId));
+      else if (this.previewHandler) void run(this.previewHandler(jobId, null));
+    });
     this.events.on('error', (error) => this.logger.error({ err: error.message }, 'Events error'));
   }
 
@@ -138,6 +194,20 @@ export class CompileQueueService implements OnModuleDestroy {
 
 /** URLs are renewed when they have been signed for more than half their validity. */
 export const RENEW_URLS_AFTER_MS = (COMPILE_SOURCE_URL_SECONDS * 1000) / 2;
+
+function parseJson(value: unknown): unknown {
+  if (typeof value !== 'string') return value;
+  try {
+    return JSON.parse(value);
+  } catch {
+    return null;
+  }
+}
+
+function parsePreview(value: unknown): TemplatePreviewResult | null {
+  const parsed = templatePreviewResultSchema.safeParse(parseJson(value));
+  return parsed.success ? parsed.data : null;
+}
 
 function parseResult(value: unknown): CompileResult | null {
   let data = value;

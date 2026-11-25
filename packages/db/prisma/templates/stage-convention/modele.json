@@ -1,0 +1,20 @@
+{
+  "style": "integris-convention",
+  "category": "rapport-stage",
+  "defaultDomain": "droit-lettres",
+  "fields": [
+    "title",
+    "subtitle",
+    "author",
+    "institution",
+    "school",
+    "program",
+    "company",
+    "internshipPeriod",
+    "mentor",
+    "mentorRole",
+    "supervisor",
+    "year",
+    "palette"
+  ]
+}

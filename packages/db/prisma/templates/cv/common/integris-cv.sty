@@ -1,0 +1,125 @@
+% integris-cv.sty — mise en page du modèle « CV » d'Integris LaTeX.
+% Deux colonnes : barre latérale colorée (photo, contact, compétences, langues) et colonne
+% principale (profil, expériences en frise, formation).
+% Vous pouvez modifier ce fichier librement : il appartient à votre projet.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{integris-cv}[2026/11/23 Integris LaTeX, modele CV]
+
+\RequirePackage[T1]{fontenc}
+\RequirePackage[default,lining]{sourcesanspro}
+\RequirePackage[letterspace=150]{microtype}
+\RequirePackage[a4paper,top=1.5cm,bottom=1.3cm,left=8cm,right=1.5cm]{geometry}
+\RequirePackage{xcolor}
+\RequirePackage{tikz}
+\usetikzlibrary{calc,babel}
+\RequirePackage{fontawesome5}
+\RequirePackage{enumitem}
+\RequirePackage{tabularx}
+\RequirePackage[hidelinks]{hyperref}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+
+% ---------------------------------------------------------------- Palettes
+% \IntegrisPalette : vertor (vert et or), nuit (bleu nuit), bordeaux, noiretblanc.
+\providecommand{\IntegrisPalette}{vertor}
+\def\integris@nuit{nuit}\def\integris@bordeaux{bordeaux}\def\integris@noiretblanc{noiretblanc}
+\ifx\IntegrisPalette\integris@nuit
+  \definecolor{Primaire}{HTML}{1C2B4B}\definecolor{PrimaireFonce}{HTML}{0F1830}
+  \definecolor{Accent}{HTML}{4F8CC9}\definecolor{AccentClair}{HTML}{DCE8F5}
+  \definecolor{Doux}{HTML}{EEF2F8}
+\else\ifx\IntegrisPalette\integris@bordeaux
+  \definecolor{Primaire}{HTML}{6B1D2F}\definecolor{PrimaireFonce}{HTML}{3E0F1A}
+  \definecolor{Accent}{HTML}{C9A66B}\definecolor{AccentClair}{HTML}{F3EBDD}
+  \definecolor{Doux}{HTML}{F8EFF1}
+\else\ifx\IntegrisPalette\integris@noiretblanc
+  \definecolor{Primaire}{HTML}{1A1A1A}\definecolor{PrimaireFonce}{HTML}{000000}
+  \definecolor{Accent}{HTML}{8A8A8A}\definecolor{AccentClair}{HTML}{E6E6E6}
+  \definecolor{Doux}{HTML}{F3F3F3}
+\else
+  \definecolor{Primaire}{HTML}{184A34}\definecolor{PrimaireFonce}{HTML}{0C261C}
+  \definecolor{Accent}{HTML}{B38A30}\definecolor{AccentClair}{HTML}{F2E6C8}
+  \definecolor{Doux}{HTML}{EDF5F0}
+\fi\fi\fi
+\definecolor{Texte}{HTML}{24272B}
+\definecolor{Gris}{HTML}{676C73}
+\color{Texte}
+
+\newcommand{\integris@sanscoupure}{\hyphenpenalty=10000 \exhyphenpenalty=10000 }
+
+% ---------------------------------------------------------------- Barre latérale
+% Le contenu de la barre est donné par \barre{...} dans main.tex et dessiné sur la page.
+\newcommand{\integris@barre}{}
+\newcommand{\barre}[1]{\renewcommand{\integris@barre}{#1}}
+
+% Emplacement de la photo : remplacez le contenu de \IntegrisPhoto par
+% \includegraphics[width=3.4cm]{photo.jpg} après avoir ajouté votre photo au projet.
+\newcommand{\IntegrisPhoto}{%
+  \begin{tikzpicture}
+    \node[anchor=center, circle, minimum size=3.4cm, fill=PrimaireFonce, draw=Accent, line width=2pt] (p) {};
+    \node[anchor=center, text=white!70!Primaire, font=\fontsize{40}{40}\selectfont] at ([yshift=-4pt]p.center) {\faUser};
+  \end{tikzpicture}}
+
+\newcommand{\titrebarre}[1]{%
+  \par\vspace{14pt}{\bfseries\color{white}\small\textls[160]{\MakeUppercase{#1}}\par}
+  \vspace{3pt}{\color{Accent}\rule{1.2cm}{1.5pt}\par}\vspace{7pt}}
+\newcommand{\contact}[2]{%
+  \parbox[t]{0.6cm}{\color{Accent}#1}\parbox[t]{4.9cm}{\raggedright\small\color{white}#2}\par\vspace{5pt}}
+% Jauge de compétence : \jauge{Python}{0.9}
+\newcommand{\jauge}[2]{%
+  {\small\color{white}#1\par}\vspace{2pt}
+  \begin{tikzpicture}
+    \fill[white, opacity=0.18, rounded corners=1.5pt] (0,0) rectangle (5.4,0.13);
+    \fill[Accent, rounded corners=1.5pt] (0,0) rectangle (#2*5.4,0.13);
+  \end{tikzpicture}\par\vspace{5pt}}
+% Langue et niveau sur cinq points : \langue{Anglais}{Courant}{4}
+\newcommand{\langue}[3]{%
+  \parbox[t]{2.9cm}{\small\color{white}#1\\[-1pt]{\scriptsize\color{AccentClair}#2}}%
+  \parbox[t]{2.5cm}{\raggedleft\begin{tikzpicture}[baseline=-0.55ex]
+    \foreach \i in {1,...,5} {
+      \ifnum\i>#3\relax \fill[white, opacity=0.2] (\i*0.42,0) circle (0.12);
+      \else \fill[Accent] (\i*0.42,0) circle (0.12); \fi}
+  \end{tikzpicture}}\par\vspace{6pt}}
+\newcommand{\etiquette}[1]{\tikz[baseline=(e.base)]\node[draw=white!60!Primaire, rounded corners=2pt,
+  inner sep=3pt, text=white, font=\scriptsize] (e) {#1};}
+
+\AddToHook{shipout/background}{%
+  \put(0,-\paperheight){\begin{tikzpicture}[x=1cm,y=1cm]
+    \useasboundingbox (0,0) rectangle (\paperwidth,\paperheight);
+    \fill[Primaire] (0,0) rectangle (6.6,\paperheight);
+    \fill[PrimaireFonce] (0,\paperheight) -- (6.6,\paperheight) -- (6.6,\paperheight-2.2cm) -- cycle;
+    \fill[Accent] (6.6,0) rectangle (6.75,\paperheight);
+    \fill[Accent, opacity=0.9] (0,0) -- (2.6,0) -- (0,2.6) -- cycle;
+    \draw[white, opacity=0.12, line width=0.6pt] (6.6,1.2) circle (1.9);
+  \end{tikzpicture}}}
+
+% ---------------------------------------------------------------- Colonne principale
+\newcommand{\entete}[3]{% nom, titre, accroche
+  \begin{tikzpicture}[remember picture, overlay]
+    \node[anchor=north, inner sep=0pt] at ([xshift=3.3cm,yshift=-1.3cm]current page.north west) {\IntegrisPhoto};
+    \node[anchor=north west, text width=5.4cm, inner sep=0pt, align=left]
+      at ([xshift=0.6cm,yshift=-5.5cm]current page.north west) {\integris@barre};
+  \end{tikzpicture}%
+  {\fontsize{30}{34}\selectfont\bfseries\color{Primaire}\integris@sanscoupure #1\par}
+  \vspace{5pt}
+  {\large\color{Accent}\bfseries #2\par}
+  \vspace{9pt}
+  {\color{Gris}\small\raggedright\integris@sanscoupure #3\par}}
+\newcommand{\rubrique}[2]{%
+  \par\vspace{16pt}
+  \begin{tikzpicture}[baseline=-0.6ex]
+    \node[circle, fill=Primaire, text=white, minimum size=0.62cm, inner sep=0pt, font=\small] {#1};
+  \end{tikzpicture}\enspace
+  {\large\bfseries\color{Primaire}\textls[60]{\MakeUppercase{#2}}}\par
+  \vspace{2pt}{\color{AccentClair}\rule{\linewidth}{0.8pt}}\par\vspace{8pt}}
+% Expérience ou formation : \poste{dates}{intitulé}{organisme, lieu}{description}
+\newcommand{\poste}[4]{%
+  \begin{tikzpicture}[overlay]
+    \draw[AccentClair, line width=1pt] (-0.45,-0.05) -- (-0.45,-1.9);
+    \fill[Accent] (-0.45,-0.12) circle (0.1);
+  \end{tikzpicture}%
+  {\bfseries\color{Texte}#2}\hfill{\small\bfseries\color{Accent}#1}\par
+  {\small\color{Primaire}#3\par}\vspace{2pt}
+  {\small\color{Texte}#4\par}\vspace{9pt}}
+\setlist[itemize]{label={\color{Accent}\scriptsize\textbullet}, leftmargin=1em, itemsep=1pt, topsep=2pt,
+  before=\small}

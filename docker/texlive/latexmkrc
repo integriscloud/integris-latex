@@ -12,3 +12,6 @@ $pdflatex = 'pdflatex %O %S';
 $xelatex = 'xelatex %O %S';
 # LuaLaTeX gets the Lua guard before the document through %P (compile.sh passes -pretex).
 $lualatex = 'lualatex %O %P';
+# The total page count the kernel writes to the .aux (\@abspage@last) changes once more when a
+# table of contents at the end grows by a page; alone it is no reason for another pass.
+$hash_calc_ignore_pattern{'aux'} = '^\\\\gdef\s*\\\\@abspage@last\{';

@@ -1,0 +1,17 @@
+{
+  "style": "integris-prisme",
+  "category": "memoire-master",
+  "defaultDomain": "informatique",
+  "fields": [
+    "title",
+    "subtitle",
+    "author",
+    "institution",
+    "department",
+    "program",
+    "laboratory",
+    "supervisor",
+    "year",
+    "palette"
+  ]
+}

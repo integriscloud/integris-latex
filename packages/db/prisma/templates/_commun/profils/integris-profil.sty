@@ -1,0 +1,230 @@
+% integris-profil.sty — profils d'établissement d'Integris LaTeX.
+% Le modèle donne le style (couverture, couleurs, titres) ; le profil donne les règles de
+% présentation de l'établissement : numérotation, légendes, pages liminaires, pieds de page,
+% police, marges, sommaire et table des matières. Le fichier profil-*.tex du projet règle les
+% options ci-dessous ; vous pouvez les modifier.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{integris-profil}[2026/11/24 Integris LaTeX, profils d'etablissement]
+
+\RequirePackage{pgfkeys}
+\RequirePackage{etoolbox}
+\RequirePackage{longtable}
+
+% ---------------------------------------------------------------- Options
+% chapitre        : style (dessin du modèle) | uneligne (« CHAPITRE 1 : TITRE ») | deuxlignes
+% majuscules      : true | false (titres de chapitre en capitales)
+% numerotation    : style (celle du modèle) | decimale (1, 1.1, 1.1.1) | francaise (I, A, 1, a)
+% flottants       : chapitre (1.1) | continue (1, 2, 3) | tableaux-romains (Tableau IV, Figure 3)
+% legende         : deuxpoints (« Figure 3 : Titre ») | tiret (« Figure 1.3 – Titre »)
+% legende-numero-gras, legende-titre-italique : true | false
+% equations       : chapitre | continue
+% pied            : style | centre | droite ;  entete : style | aucun
+% police          : style | garamond | times
+% interligne      : style | 1.5
+% marges          : style | <options de geometry>
+% tdm-niveaux     : profondeur de la table des matières (1 = sections, 2, 3)
+% liminaires      : style | centre-majuscules (titres des pages liminaires)
+\newif\ifipr@majuscules
+\newif\ifipr@numgras
+\newif\ifipr@titreit
+\pgfkeys{/integris/profil/.is family, /integris/profil,
+  chapitre/.store in=\ipr@chapitre, chapitre=style,
+  majuscules/.is if=ipr@majuscules,
+  numerotation/.store in=\ipr@numerotation, numerotation=style,
+  flottants/.store in=\ipr@flottants, flottants=chapitre,
+  legende/.store in=\ipr@legende, legende=deuxpoints,
+  legende-numero-gras/.is if=ipr@numgras,
+  legende-titre-italique/.is if=ipr@titreit,
+  equations/.store in=\ipr@equations, equations=chapitre,
+  pied/.store in=\ipr@pied, pied=style,
+  entete/.store in=\ipr@entete, entete=style,
+  police/.store in=\ipr@police, police=style,
+  interligne/.store in=\ipr@interligne, interligne=style,
+  marges/.store in=\ipr@marges, marges=style,
+  tdm-niveaux/.store in=\ipr@tdmniveaux, tdm-niveaux=2,
+  liminaires/.store in=\ipr@liminaires, liminaires=style,
+}
+\newcommand{\IntegrisProfil}[1]{\pgfkeys{/integris/profil,#1}}
+\newcommand{\ipr@si}[3]{\def\ipr@tmp{#2}\ifx#1\ipr@tmp\relax#3\fi}
+
+% Libellés (français ou anglais)
+\newcommand{\ipr@lang}[2]{\iflanguage{english}{#2}{#1}}
+\newcommand{\LabelChapitreProfil}{\ipr@lang{CHAPITRE}{CHAPTER}}
+\newcommand{\LabelSource}{\ipr@lang{Source}{Source}}
+\def\frenchtablename{Tableau}
+
+% ---------------------------------------------------------------- Ce que les styles utilisent
+% Le modèle ne charge sa police que si le profil n'en impose pas.
+\newcommand{\IntegrisSiPoliceDuModele}[1]{\def\ipr@tmp{style}\ifx\ipr@police\ipr@tmp#1\fi}
+% Numéro de chapitre sur deux chiffres (« 01 ») pour les styles qui l'affichent ainsi, sauf en
+% numérotation classique française (« I »).
+\newcommand{\IntegrisNumeroChapitre}{%
+  \def\ipr@tmp{francaise}%
+  \ifx\ipr@numerotation\ipr@tmp\thechapter
+  \else\def\ipr@app{\appendixname}\ifx\@chapapp\ipr@app\thechapter % annexes : A, B…
+  \else\ifnum\value{chapter}<10 0\fi\number\value{chapter}\fi\fi}
+\ExplSyntaxOn
+% Étiquette d'un chapitre dans la table des matières : deux chiffres pour un numéro (01), l'étiquette
+% telle quelle sinon (I, A…), et le numéro seul en numérotation classique française.
+\NewDocumentCommand{\IntegrisEtiquetteTdm}{m}{
+  \regex_match:nnTF { \A \d+ \Z } {#1}
+    { \str_if_eq:VnTF \ipr@numerotation { francaise } {#1} { \int_compare:nNnT {#1} < {10} {0} #1 } }
+    {#1}
+}
+\ExplSyntaxOff
+% Jury sur une ligne, pour les couvertures qui l'affichent.
+\newcommand{\IntegrisJury}{%
+  \ipr@lang{Jury}{Committee}~: \President{} (\ipr@lang{président}{chair}) ·
+  \Rapporteur{} (\ipr@lang{rapporteur}{examiner}) · \Encadreur{} (\ipr@lang{directeur}{supervisor})}
+
+% ---------------------------------------------------------------- Police (avant le style)
+% Appelé par main.tex avant le paquet du modèle : une police imposée par le profil remplace
+% celle du modèle.
+\newcommand{\IntegrisPolice}{%
+  \ipr@si\ipr@police{garamond}{%
+    % Mathématiques assorties (newtxmath, chargé après amssymb comme pour Times).
+    \RequirePackage[T1]{fontenc}\RequirePackage[lining]{ebgaramond}%
+    \RequirePackage{amsmath,amssymb}\let\Bbbk\relax\RequirePackage[ebgaramond]{newtxmath}%
+    \RequirePackage[varqu,varl]{inconsolata}}%
+  \ipr@si\ipr@police{times}{%
+    % newtxmath fournit les symboles d'amssymb : chargé d'abord, amssymb n'est plus relu par
+    % le style (sinon \Bbbk est défini deux fois).
+    \RequirePackage[T1]{fontenc}\RequirePackage{amsmath,amssymb}\let\Bbbk\relax
+    \RequirePackage{newtxtext}\RequirePackage{newtxmath}}}
+
+% ---------------------------------------------------------------- Application (après le style)
+\newcommand{\IntegrisAppliquerProfil}{%
+  % Un peu de souplesse pour les lignes justifiées (texte en 14 pt, mots longs du français).
+  \setlength{\emergencystretch}{1.5em}%
+  % Les marges du profil changent la largeur du texte : l'en-tête de fancyhdr la suit.
+  \AtBeginDocument{\ifdefined\headwidth\setlength{\headwidth}{\textwidth}\fi}%
+  % Police imposée : les familles du modèle sont ramenées à celle du profil.
+  \ipr@si\ipr@police{garamond}{\renewcommand{\sfdefault}{\rmdefault}\renewcommand{\familydefault}{\rmdefault}}%
+  \ipr@si\ipr@police{times}{\renewcommand{\sfdefault}{\rmdefault}\renewcommand{\familydefault}{\rmdefault}}%
+  % Interligne et marges
+  \ipr@si\ipr@interligne{1.5}{\setstretch{1.5}}%
+  \def\ipr@tmp{style}\ifx\ipr@marges\ipr@tmp\else
+    \expandafter\geometry\expandafter{\ipr@marges}\fi
+  % Numérotation des titres
+  \ipr@si\ipr@numerotation{francaise}{%
+    \renewcommand{\thechapter}{\Roman{chapter}}%
+    \renewcommand{\thesection}{\Alph{section}}%
+    \renewcommand{\thesubsection}{\arabic{subsection}}%
+    \renewcommand{\thesubsubsection}{\alph{subsubsection}}}%
+  \ipr@si\ipr@numerotation{decimale}{%
+    \renewcommand{\thechapter}{\arabic{chapter}}%
+    \renewcommand{\thesection}{\thechapter.\arabic{section}}%
+    \renewcommand{\thesubsection}{\thesection.\arabic{subsection}}%
+    \renewcommand{\thesubsubsection}{\thesubsection.\arabic{subsubsection}}}%
+  \setcounter{secnumdepth}{3}%
+  \setcounter{tocdepth}{\ipr@tdmniveaux}%
+  % Figures, tableaux, équations
+  \ipr@si\ipr@flottants{chapitre}{%
+    \counterwithin{figure}{chapter}\counterwithin{table}{chapter}}%
+  \ipr@si\ipr@flottants{continue}{%
+    \counterwithout{figure}{chapter}\counterwithout{table}{chapter}}%
+  \ipr@si\ipr@flottants{tableaux-romains}{%
+    \counterwithout{figure}{chapter}\counterwithout{table}{chapter}%
+    \renewcommand{\thetable}{\Roman{table}}}%
+  \ipr@si\ipr@equations{continue}{\counterwithout{equation}{chapter}}%
+  \ipr@si\ipr@equations{chapitre}{\counterwithin{equation}{chapter}}%
+  % Légendes : « Figure 3 : Titre » ou « Figure 1.3 – Titre », toujours « Tableau »
+  \ipr@si\ipr@legende{deuxpoints}{\captionsetup{labelsep=colon}}%
+  \ipr@si\ipr@legende{tiret}{\captionsetup{labelsep=endash}}%
+  \ifipr@numgras\captionsetup{labelfont+=bf}\fi
+  \ifipr@titreit\captionsetup{textfont+=it}\fi
+  % Réglés à l'entrée de chaque flottant : un document sans figure ni tableau (page de garde seule)
+  % ne signale pas de réglage inutilisé.
+  \AtBeginEnvironment{table}{\captionsetup{position=above, skip=6pt}}%
+  \AtBeginEnvironment{figure}{\captionsetup{position=below, skip=6pt}}%
+  % Titres de chapitre imposés par le profil
+  \ipr@si\ipr@chapitre{uneligne}{\ipr@titreuneligne}%
+  \ipr@si\ipr@chapitre{deuxlignes}{\ipr@titredeuxlignes}%
+  \ipr@si\ipr@liminaires{centre-majuscules}{\ipr@titresliminaires}%
+  % Pages : numéro centré ou à droite, sans en-tête
+  \ipr@si\ipr@pied{centre}{\ipr@pied@centre}%
+  \ipr@si\ipr@pied{droite}{\ipr@pied@droite}%
+}
+
+\newcommand{\ipr@casse}[1]{\ifipr@majuscules\MakeUppercase{#1}\else#1\fi}
+\newcommand{\ipr@titreuneligne}{%
+  \titleformat{\chapter}[hang]{\normalfont\bfseries\Large\color{Primaire}\centering}
+    {\ipr@casse{\LabelChapitreProfil}~\thechapter~:}{0.4em}{\ipr@casse}%
+  \titleformat{name=\chapter,numberless}[hang]{\normalfont\bfseries\Large\color{Primaire}\centering}
+    {}{0pt}{\ipr@casse}%
+  \titlespacing*{\chapter}{0pt}{0pt}{24pt}}
+\newcommand{\ipr@titredeuxlignes}{%
+  \titleformat{\chapter}[display]{\normalfont\bfseries\Large\color{Primaire}\centering\singlespacing}
+    {\ipr@casse{\LabelChapitreProfil}~\thechapter}{6pt}{\ipr@casse}%
+  \titleformat{name=\chapter,numberless}[display]{\normalfont\bfseries\Large\color{Primaire}\centering\singlespacing}
+    {}{0pt}{\ipr@casse}%
+  \titlespacing*{\chapter}{0pt}{0pt}{24pt}}
+\newcommand{\ipr@titresliminaires}{%
+  \titleformat{name=\chapter,numberless}[block]{\normalfont\bfseries\Large\color{Primaire}\centering}
+    {}{0pt}{\MakeUppercase}%
+  \titlespacing*{\chapter}{0pt}{0pt}{24pt}}
+\newcommand{\ipr@pied@centre}{%
+  \fancypagestyle{fancy}{\fancyhf{}\renewcommand{\headrulewidth}{0pt}\fancyfoot[C]{\thepage}}%
+  \fancypagestyle{plain}{\fancyhf{}\renewcommand{\headrulewidth}{0pt}\fancyfoot[C]{\thepage}}%
+  \pagestyle{fancy}}
+\newcommand{\ipr@pied@droite}{%
+  \fancypagestyle{fancy}{\fancyhf{}\renewcommand{\headrulewidth}{0pt}\fancyfoot[R]{\thepage}}%
+  \fancypagestyle{plain}{\fancyhf{}\renewcommand{\headrulewidth}{0pt}\fancyfoot[R]{\thepage}}%
+  \pagestyle{fancy}}
+
+% ---------------------------------------------------------------- Outils du document
+% Ligne « Source : … » sous un tableau ou une figure.
+\newcommand{\source}[1]{\par\vspace{2pt}{\centering\footnotesize\itshape\LabelSource~: #1\par}}
+
+% Sommaire : chapitres seulement, au début, sans numéro de page. Il lit seulement main.toc : une
+% seconde \tableofcontents rouvrirait le fichier en écriture et viderait la table de la fin.
+\newcommand{\IntegrisSommaire}[1]{%
+  \begingroup
+  \renewcommand{\contentsname}{#1}%
+  \setcounter{tocdepth}{0}%
+  \chapter*{\contentsname\@mkboth{\MakeUppercase\contentsname}{\MakeUppercase\contentsname}}%
+  \thispagestyle{empty}%
+  \makeatletter\@input{\jobname.toc}%
+  \endgroup
+  \setcounter{tocdepth}{\ipr@tdmniveaux}}
+
+% Table des matières détaillée (au début ou à la fin).
+\newcommand{\IntegrisTableDesMatieres}[1]{%
+  \begingroup\renewcommand{\contentsname}{#1}\tableofcontents\endgroup}
+
+% Annexes : pagination séparée (A-1, A-2…).
+% Les numéros « A-12 » sont plus larges que ceux du corps : la table des matières leur fait place.
+\AtEndPreamble{\renewcommand*{\@pnumwidth}{2.4em}}
+\newcommand{\IntegrisAnnexes}{%
+  \clearpage\appendix
+  \setcounter{page}{1}\renewcommand{\thepage}{A-\arabic{page}}}
+
+% Page que la galerie montre en second aperçu (couverture, puis cette page).
+% Page intérieure de l'aperçu de la galerie : son numéro absolu est écrit dans main.aux, où
+% compile.sh le lit (docker/texlive/compile.sh).
+\newcommand{\integris@apercu}[1]{}
+\newcommand{\IntegrisApercu}{\protected@write\@auxout{}{\string\integris@apercu{\the\numexpr\ReadonlyShipoutCounter+1\relax}}}
+
+% ---------------------------------------------------------------- Tableau de cohérence
+% \begin{coherence}
+%   \ligneCoherence{QS1 …}{OS1 …}{H1 …}{Chapitre 3, section 3.2}
+% \end{coherence}
+% Il se poursuit sur plusieurs pages si besoin ; l'en-tête est répété.
+\newcommand{\LabelQS}{\ipr@lang{Questions spécifiques}{Specific questions}}
+\newcommand{\LabelOS}{\ipr@lang{Objectifs spécifiques}{Specific objectives}}
+\newcommand{\LabelH}{\ipr@lang{Hypothèses}{Hypotheses}}
+\newcommand{\LabelVerif}{\ipr@lang{Vérification dans le mémoire}{Where it is tested}}
+\newcommand{\ipr@cohtete}{%
+  \rowcolor{Primaire}\textcolor{white}{\bfseries\small\LabelQS} &
+  \textcolor{white}{\bfseries\small\LabelOS} & \textcolor{white}{\bfseries\small\LabelH} &
+  \textcolor{white}{\bfseries\small\LabelVerif} \\}
+\newenvironment{coherence}{%
+  \par\small\renewcommand{\arraystretch}{1.35}%
+  \setlength{\LTpre}{6pt}\setlength{\LTpost}{6pt}%
+  \begin{longtable}{>{\raggedright\arraybackslash}p{0.24\linewidth}>{\raggedright\arraybackslash}p{0.24\linewidth}%
+      >{\raggedright\arraybackslash}p{0.24\linewidth}>{\raggedright\arraybackslash}p{0.17\linewidth}}
+    \ipr@cohtete\endfirsthead
+    \ipr@cohtete\endhead}
+  {\end{longtable}}
+\newcommand{\ligneCoherence}[4]{#1 & #2 & #3 & #4 \\ \hline}
+\AtEndPreamble{\RequirePackage{colortbl}\RequirePackage{array}}

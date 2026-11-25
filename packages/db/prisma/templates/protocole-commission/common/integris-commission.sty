@@ -1,0 +1,360 @@
+% integris-commission.sty — mise en page du modèle « Commission » (protocole de recherche, style
+% institutionnel) : en-tête officiel (ministère, pays et devise), fiche d'identification du
+% protocole et cartouche « Visa du directeur de mémoire » (avis, date et signature à remplir à la
+% main). Le reste du document est sobre et administratif ; tableau de cohérence en grille.
+% Vous pouvez modifier ce fichier librement : il appartient à votre projet.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{integris-commission}[2026/11/24 Integris LaTeX, modele Commission]
+
+% ---------------------------------------------------------------- Polices
+% Le profil d'établissement peut imposer sa police (integris-profil.sty) : celle du modèle n'est
+% alors pas chargée. Sans profil, ces commandes gardent le comportement du modèle.
+\providecommand{\IntegrisSiPoliceDuModele}[1]{#1}
+\providecommand{\IntegrisJury}{\integris@fr{Jury}{Committee}~: \President{} (\integris@fr{président}{chair}) ·
+  \Rapporteur{} (\integris@fr{rapporteur}{examiner}) · \Encadreur{} (\integris@fr{directeur}{supervisor})}
+\RequirePackage[T1]{fontenc}
+\IntegrisSiPoliceDuModele{%
+  \RequirePackage{kpfonts}}   % Kp-Fonts pour le texte et les mathématiques
+\RequirePackage[letterspace=120]{microtype}
+
+% ---------------------------------------------------------------- Page
+\RequirePackage[a4paper,top=2.7cm,bottom=2.6cm,left=3cm,right=2.5cm,headheight=15pt,headsep=0.8cm,footskip=1.1cm]{geometry}
+\RequirePackage{setspace}
+\setstretch{1.25}
+\setlength{\parskip}{0.25em}
+\RequirePackage{xcolor}
+\RequirePackage{graphicx}
+\RequirePackage{tikz}
+\usetikzlibrary{calc,positioning,arrows.meta,babel}
+\RequirePackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\RequirePackage{amsmath,amssymb}
+\RequirePackage{booktabs,tabularx,array,colortbl,longtable}
+\RequirePackage{caption}
+\RequirePackage{enumitem}
+\RequirePackage{titlesec,titletoc}
+\RequirePackage{fancyhdr}
+\RequirePackage{etoolbox}
+
+% ---------------------------------------------------------------- Palettes
+% \IntegrisPalette : vertor (vert et or), nuit (bleu nuit), bordeaux, noiretblanc.
+\providecommand{\IntegrisPalette}{vertor}
+\def\integris@nuit{nuit}\def\integris@bordeaux{bordeaux}\def\integris@noiretblanc{noiretblanc}
+\ifx\IntegrisPalette\integris@nuit
+  \definecolor{Primaire}{HTML}{213A5C}\definecolor{PrimaireFonce}{HTML}{122238}
+  \definecolor{Accent}{HTML}{A47D33}\definecolor{AccentClair}{HTML}{F0E7D3}
+  \definecolor{Doux}{HTML}{EDF1F6}
+\else\ifx\IntegrisPalette\integris@bordeaux
+  \definecolor{Primaire}{HTML}{701F33}\definecolor{PrimaireFonce}{HTML}{42111D}
+  \definecolor{Accent}{HTML}{A47D33}\definecolor{AccentClair}{HTML}{F2E8D5}
+  \definecolor{Doux}{HTML}{F7EEF0}
+\else\ifx\IntegrisPalette\integris@noiretblanc
+  \definecolor{Primaire}{HTML}{1B1B1B}\definecolor{PrimaireFonce}{HTML}{000000}
+  \definecolor{Accent}{HTML}{6B6B6B}\definecolor{AccentClair}{HTML}{E3E3E3}
+  \definecolor{Doux}{HTML}{F0F0F0}
+\else
+  \definecolor{Primaire}{HTML}{1A4A37}\definecolor{PrimaireFonce}{HTML}{0D2B1F}
+  \definecolor{Accent}{HTML}{A9822E}\definecolor{AccentClair}{HTML}{F1E6CA}
+  \definecolor{Doux}{HTML}{ECF3EE}
+\fi\fi\fi
+\definecolor{Texte}{HTML}{1D1E1C}
+\definecolor{Gris}{HTML}{5B5B57}
+\color{Texte}
+
+% ---------------------------------------------------------------- Liens
+\RequirePackage[hidelinks]{hyperref}
+% En français, « Tableau » plutôt que « Table ».
+\def\frenchtablename{Tableau}
+
+% ---------------------------------------------------------------- Libellés (français ou anglais)
+\newcommand{\integris@fr}[2]{\iflanguage{english}{#2}{#1}}
+% Nature du document : écrite par l'assistant dans main.tex ; à défaut, un protocole.
+\providecommand{\IntegrisTypeDocument}{\integris@fr{Protocole de recherche}{Research proposal}}
+\newcommand{\LabelTheme}{\integris@fr{Thème du mémoire envisagé}{Planned thesis topic}}
+\newcommand{\LabelIdentification}{\integris@fr{Identification du protocole}{Proposal details}}
+\newcommand{\LabelPresente}{\integris@fr{Présenté par}{Submitted by}}
+\newcommand{\LabelFiliere}{\integris@fr{Filière}{Programme}}
+\newcommand{\LabelDepot}{\integris@fr{Date de dépôt}{Submission date}}
+\newcommand{\LabelAnnee}{\integris@fr{Année académique}{Academic year}}
+\newcommand{\LabelVisa}{\integris@fr{Visa du directeur de mémoire}{Thesis supervisor's approval}}
+% Rôle de l'encadreur : écrit par l'assistant dans main.tex ; à défaut, directeur de mémoire.
+\providecommand{\IntegrisLabelDirecteur}{\integris@fr{Directeur de mémoire}{Thesis supervisor}}
+\newcommand{\LabelAvis}{\integris@fr{Avis}{Opinion}}
+\newcommand{\LabelFavorable}{\integris@fr{Favorable}{Approved}}
+\newcommand{\LabelReserve}{\integris@fr{Favorable sous réserve}{Approved with reservations}}
+\newcommand{\LabelDefavorable}{\integris@fr{Défavorable}{Not approved}}
+\newcommand{\LabelDate}{\integris@fr{Date}{Date}}
+\newcommand{\LabelSignature}{\integris@fr{Signature}{Signature}}
+% Les quatre chapitres du protocole sont des « parties » ; quand le profil impose son propre
+% titre de chapitre (« CHAPITRE 1 : … »), la table des matières et l'en-tête disent « Chapitre ».
+\newcommand{\LabelPartie}{\integris@fr{Partie}{Part}}
+\AtEndPreamble{\ifdefined\ipr@chapitre\def\integris@tmp{style}\ifx\ipr@chapitre\integris@tmp\else
+  \renewcommand{\LabelPartie}{\integris@fr{Chapitre}{Chapter}}\fi\fi}
+% Deux-points : espace insécable avant en français, aucune en anglais.
+\newcommand{\integris@dp}{\integris@fr{~:}{:}}
+
+% Titres jamais coupés en fin de ligne.
+\newcommand{\integris@sanscoupure}{\hyphenpenalty=10000 \exhyphenpenalty=10000 }
+% Tailles fixes : la couverture reste identique en 12 pt et en 14 pt (profils).
+\newcommand{\integris@taille}[2]{\fontsize{#1}{#2}\selectfont}
+% Case à cocher du formulaire (sans TikZ).
+\newcommand{\integris@case}{{\color{Primaire}\setlength{\fboxsep}{0pt}\setlength{\fboxrule}{0.6pt}%
+  \raisebox{-0.12em}{\fbox{\rule{0pt}{0.78em}\hspace{0.78em}}}}}
+% Petit séparateur officiel : filet, losange, filet (glyphe, sans dessin).
+\newcommand{\integris@separateur}{\par\vspace{2pt}{\color{Accent}\rule[0.5ex]{0.8cm}{0.45pt}%
+  \hspace{3pt}{\integris@taille{6}{6}$\blacklozenge$}\hspace{3pt}\rule[0.5ex]{0.8cm}{0.45pt}}\par\vspace{2pt}}
+
+% ---------------------------------------------------------------- Emplacement du logo
+% Remplacez le contenu de \IntegrisLogo par \includegraphics[height=2.2cm]{logo.png} après avoir
+% ajouté le logo de votre établissement au projet.
+\newcommand{\IntegrisLogo}{%
+  \begin{tikzpicture}
+    % Écu pointillé neutre (aucun logo réel). anchor=center : placé dans un nœud de la couverture.
+    \draw[Primaire!70, line width=0.55pt, dash pattern=on 2.2pt off 1.8pt]
+      (-1.15,1.1) -- (1.15,1.1) -- (1.15,0) .. controls (1.15,-0.7) and (0.5,-1) .. (0,-1.3)
+      .. controls (-0.5,-1) and (-1.15,-0.7) .. (-1.15,0) -- cycle;
+    \node[anchor=center, text=Gris, align=flush center, font=\integris@taille{7}{8.5}\scshape]
+      at (0,0.05) {\integris@fr{logo de}{institution}\\\integris@fr{l'établissement}{logo}};
+  \end{tikzpicture}}
+
+% ---------------------------------------------------------------- Couverture
+% Taille du titre : la plus grande qui le fait tenir (avec le sous-titre) en 4,2 cm de haut.
+\newsavebox{\integris@titrebox}
+\newcommand{\integris@essai}[4]{% #1, #2 titre ; #3, #4 sous-titre
+  \sbox{\integris@titrebox}{\parbox{15.2cm}{\raggedright\integris@sanscoupure
+    {\integris@taille{#1}{#2}\bfseries\color{PrimaireFonce}\Titre\par}%
+    \ifx\SousTitre\empty\else\vspace{7pt}
+      {\integris@taille{#3}{#4}\itshape\color{Gris}\SousTitre\par}\fi}}}
+\newcommand{\integris@haut}{\dimexpr\ht\integris@titrebox+\dp\integris@titrebox\relax}
+\newcommand{\integris@titrecouverture}{%
+  \integris@essai{24}{29}{13}{16}%
+  \ifdim\integris@haut>4cm \integris@essai{20}{24.5}{12.5}{15}%
+    \ifdim\integris@haut>4.1cm \integris@essai{17.5}{21.5}{12}{14.5}%
+      \ifdim\integris@haut>4.2cm \integris@essai{15.5}{19}{11}{13.5}\fi\fi\fi
+  \usebox{\integris@titrebox}}
+
+% Fiche d'identification : lignes de la grille, un champ vide n'en a pas.
+\newcommand{\integris@hauteur}{\rule[-1.5ex]{0pt}{4.6ex}}
+\newcommand{\integris@lignes}{}
+\newcommand{\integris@ajoute}[2]{% #1 libellé, #2 valeur (macro)
+  \ifx#2\empty\else
+    \appto\integris@lignes{\integris@hauteur\textcolor{Gris}{\scshape #1} & #2\\\hline}\fi}
+\newcommand{\integris@fiche}{%
+  \renewcommand{\integris@lignes}{}%
+  \integris@ajoute{\LabelPresente}{\Auteur}%
+  \integris@ajoute{\LabelFiliere}{\Filiere}%
+  \integris@ajoute{\LabelDepot}{\LieuDate}%
+  \ifx\integris@lignes\empty\else
+    {\integris@taille{10.5}{13}\renewcommand{\arraystretch}{1}\arrayrulecolor{Primaire!55}%
+     \setlength{\arrayrulewidth}{0.45pt}%
+     \begin{tabular}{|>{\columncolor{Doux}\raggedright\arraybackslash}p{4.4cm}|>{\raggedright\arraybackslash\bfseries}p{\dimexpr16.8cm-4.4cm-4\tabcolsep-3\arrayrulewidth\relax}|}
+       \hline
+       \integris@lignes
+     \end{tabular}}\fi}
+
+% Cartouche « Visa du directeur de mémoire » : nom, avis à cocher, date et signature en blanc.
+\newcommand{\integris@visa}{%
+  {\integris@taille{10.5}{13}\renewcommand{\arraystretch}{1}\arrayrulecolor{Primaire}%
+   \setlength{\arrayrulewidth}{0.8pt}%
+   \begin{tabular}{|>{\raggedright\arraybackslash}p{\dimexpr7.2cm-2\tabcolsep\relax}|>{\raggedright\arraybackslash}p{\dimexpr9.6cm-2\tabcolsep-3\arrayrulewidth\relax}|}
+     \hline
+     \multicolumn{2}{|l|}{\cellcolor{Primaire}\integris@hauteur\textcolor{white}{\bfseries
+       \textls[160]{\MakeUppercase{\LabelVisa}}}}\\
+     \hline
+     \multicolumn{2}{|l|}{\integris@hauteur\textcolor{Gris}{\scshape\IntegrisLabelDirecteur}\integris@dp\enspace
+       \textbf{\Encadreur}}\\
+     \hline
+     \multicolumn{2}{|l|}{\integris@hauteur\textcolor{Gris}{\scshape\LabelAvis}\integris@dp\quad
+       \integris@case~\LabelFavorable\qquad\integris@case~\LabelReserve\qquad
+       \integris@case~\LabelDefavorable}\\
+     \hline
+     \integris@hauteur\textcolor{Gris}{\scshape\LabelDate}\integris@dp &
+     \integris@hauteur\textcolor{Gris}{\scshape\LabelSignature}\integris@dp\\[2.6cm]
+     \hline
+   \end{tabular}}}
+
+% Tout est placé en coordonnées absolues : la couverture ne dépend pas des marges.
+\newsavebox{\integris@visabox}
+\newsavebox{\integris@fichebox}
+\newcommand{\IntegrisCouverture}{%
+  \begin{titlepage}
+  \thispagestyle{empty}
+  % Interligne simple : le profil peut imposer 1,5 au document, pas à la couverture.
+  \setstretch{1}%
+  \sbox{\integris@visabox}{\integris@visa}%
+  \sbox{\integris@fichebox}{\integris@fiche}%
+  \noindent\begin{tikzpicture}[remember picture, overlay]
+    \coordinate (N) at (current page.north);
+    \coordinate (NO) at (current page.north west);
+    \coordinate (NE) at (current page.north east);
+    \coordinate (S) at (current page.south);
+    % En-tête officiel. À gauche : ministère, établissement, école.
+    \node[anchor=north, text width=7.2cm, align=flush center, inner sep=0pt,
+      execute at begin node=\integris@sanscoupure] (gauche)
+      at ([xshift=5.6cm,yshift=-1.7cm]NO)
+      {\ifx\Ministere\empty\else
+         {\integris@taille{9.5}{11.8}\bfseries\color{PrimaireFonce}\MakeUppercase{\Ministere}\par}\fi
+       \ifx\Etablissement\empty\else
+         \ifx\Ministere\empty\else\integris@separateur\fi
+         {\integris@taille{9.5}{11.8}\bfseries\color{Primaire}\MakeUppercase{\Etablissement}\par}\fi
+       \ifx\Ecole\empty\else
+         \ifx\Ministere\empty\ifx\Etablissement\empty\else\integris@separateur\fi\else\integris@separateur\fi
+         {\integris@taille{10}{12.2}\scshape\color{Texte}\Ecole\par}\fi};
+    % Au centre : le logo.
+    \node[anchor=north, inner sep=0pt] (logo) at ([xshift=10.95cm,yshift=-1.75cm]NO) {\IntegrisLogo};
+    % À droite : pays et devise.
+    \node[anchor=north, text width=5.6cm, align=flush center, inner sep=0pt,
+      execute at begin node=\integris@sanscoupure] (droite)
+      at ([xshift=-4.75cm,yshift=-1.7cm]NE)
+      {\ifx\Pays\empty\else
+         {\integris@taille{11.5}{14}\bfseries\color{Primaire}\textls[110]{\MakeUppercase{\Pays}}\par}\fi
+       \ifx\Devise\empty\else
+         \vspace{2pt}{\integris@taille{9.5}{11.8}\itshape\color{Gris}\Devise\par}\fi
+       \ifx\Pays\empty\ifx\Devise\empty\else\integris@separateur\fi\else\integris@separateur\fi};
+    % Double filet sous l'en-tête, abaissé par un en-tête très long.
+    \path let \p1=(gauche.south), \p2=(droite.south), \p3=(logo.south), \p4=(N) in
+      coordinate (filet) at (\x4, {min(min(\y1,\y2), min(\y3-0.35cm, \y4-5.2cm)) - 0.35cm});
+    \draw[Primaire, line width=1.4pt] ([xshift=2.1cm]filet -| NO) -- ([xshift=-2.1cm]filet -| NE);
+    \draw[Accent, line width=0.45pt] ([xshift=2.1cm,yshift=-2.6pt]filet -| NO) -- ([xshift=-2.1cm,yshift=-2.6pt]filet -| NE);
+    % Nature du document : bandeau plein, sur la largeur de la fiche.
+    \node[anchor=north, fill=Primaire, text=white, minimum width=16.8cm, minimum height=0.95cm,
+      inner sep=0pt, font=\integris@taille{13}{15}\bfseries] (nature) at ([yshift=-0.75cm]filet)
+      {\textls[260]{\MakeUppercase{\IntegrisTypeDocument}}};
+    \fill[Accent] (nature.south west) rectangle ([yshift=-2.2pt]nature.south east);
+    % Thème : libellé, puis titre aligné à gauche contre un filet vertical.
+    \node[anchor=north west, inner sep=0pt, text=Accent!85!black,
+      font=\integris@taille{9}{11}\bfseries] (theme) at ([yshift=-0.85cm]nature.south west)
+      {\textls[200]{\MakeUppercase{\LabelTheme}}};
+    \node[anchor=north west, inner sep=0pt] (titre) at ([xshift=0.55cm,yshift=-0.35cm]theme.south west)
+      {\integris@titrecouverture};
+    \fill[Primaire] ([yshift=0.1cm]titre.north west -| theme.west) rectangle
+      ([xshift=0.16cm,yshift=-0.05cm]titre.south west -| theme.west);
+    % Cartouche du visa, ancré au-dessus du pied de page.
+    \node[anchor=south, inner sep=0pt] (visa) at ([yshift=2.35cm]S) {\usebox{\integris@visabox}};
+    % Fiche d'identification, à mi-chemin entre le titre et le visa.
+    \node[anchor=center, inner sep=0pt, text width=16.8cm, align=flush left]
+      at ($(titre.south -| N)!0.5!(visa.north)$)
+      {{\integris@taille{9}{11}\bfseries\color{Primaire}\textls[200]{\MakeUppercase{\LabelIdentification}}\par}
+       \vspace{6pt}\usebox{\integris@fichebox}};
+    % Pied : année académique, entre deux filets.
+    \node[anchor=center, inner sep=0pt, inner xsep=10pt, font=\integris@taille{10.5}{12.5}, text=Primaire]
+      (annee) at ([yshift=1.45cm]S)
+      {\ifx\Annee\empty\color{Accent}$\blacklozenge$\else
+       \textls[140]{\MakeUppercase{\LabelAnnee}}\enspace\textbf{\Annee}\fi};
+    \draw[Primaire, line width=0.5pt] ([xshift=2.1cm]annee.west -| NO) -- (annee.west);
+    \draw[Primaire, line width=0.5pt] (annee.east) -- ([xshift=-2.1cm]annee.east -| NE);
+  \end{tikzpicture}
+  \end{titlepage}}
+
+% ---------------------------------------------------------------- Titres
+% Chapitre (partie) : « PARTIE I » suivi d'un filet jusqu'à la marge, puis le titre en gras.
+% La numérotation du style est en chiffres romains (I, II…) ; un profil peut imposer 1, 2…
+\renewcommand{\thechapter}{\Roman{chapter}}
+\renewcommand{\thesection}{\thechapter.\arabic{section}}
+\renewcommand{\thesubsection}{\thesection.\arabic{subsection}}
+\newcommand{\integris@etiquette}{%
+  \integris@taille{10.5}{13}\bfseries\color{Accent!85!black}%
+  \textls[220]{\MakeUppercase{\LabelPartie}}\enspace{\integris@taille{13}{13}\thechapter}}
+\newcommand{\integris@filetpartie}{{\color{Primaire}\leaders\hrule height 0.42em depth -0.34em\hfill}}
+\titleformat{\chapter}[display]
+  {\normalfont\singlespacing\integris@sanscoupure\raggedright}
+  {\integris@etiquette\hspace{10pt}\integris@filetpartie}
+  {12pt}
+  {\integris@taille{21}{26}\bfseries\color{PrimaireFonce}}
+  [\vspace{7pt}{\color{Accent}\hrule width 2.2cm height 1.6pt}]
+\titleformat{name=\chapter,numberless}[display]
+  {\normalfont\singlespacing\integris@sanscoupure\raggedright}
+  {}{0pt}
+  {\integris@taille{21}{26}\bfseries\color{PrimaireFonce}}
+  [\vspace{7pt}{\color{Accent}\hrule width 2.2cm height 1.6pt}]
+\titlespacing*{\chapter}{0pt}{-8pt}{22pt}
+\titleformat{\section}
+  {\normalfont\large\bfseries\color{Primaire}\integris@sanscoupure\raggedright}
+  {\thesection}{0.75em}{}
+\titleformat{\subsection}
+  {\normalfont\normalsize\bfseries\itshape\color{Texte}\integris@sanscoupure\raggedright}
+  {{\upshape\color{Primaire}\thesubsection}}{0.7em}{}
+\titleformat{\subsubsection}
+  {\normalfont\normalsize\bfseries\color{Texte}\integris@sanscoupure\raggedright}
+  {\thesubsubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{16pt}{6pt}
+\titlespacing*{\subsection}{0pt}{12pt}{4pt}
+\titlespacing*{\subsubsection}{0pt}{9pt}{3pt}
+
+% Table des matières : parties en petites capitales sur un filet fin, sections pointillées.
+\titlecontents{chapter}[0pt]
+  {\addvspace{10pt}\bfseries\color{Primaire}}
+  {\scshape\LabelPartie~\thecontentslabel\upshape\enspace\textendash\enspace}
+  {\scshape}
+  {\hfill\contentspage}
+  [\vspace{1pt}{\color{Primaire!25}\titlerule[0.4pt]}]
+\titlecontents{section}[2.6em]
+  {\addvspace{2pt}}
+  {\contentslabel{2.6em}}{}
+  {\titlerule*[0.7pc]{.}\contentspage}
+\titlecontents{subsection}[5.6em]
+  {\small\color{Gris}}
+  {\contentslabel{3em}}{}
+  {\titlerule*[0.7pc]{.}\contentspage}
+
+% ---------------------------------------------------------------- En-têtes et pieds de page
+% Le filet n'est tracé que si \headrulewidth est non nul : un profil qui supprime l'en-tête le
+% met à 0 pt.
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.5pt}
+\renewcommand{\headrule}{\ifdim\headrulewidth>0pt
+  {\color{Primaire}\hrule width\headwidth height\headrulewidth}\fi}
+\renewcommand{\footrulewidth}{0pt}
+\renewcommand{\chaptermark}[1]{\markboth{\LabelPartie~\thechapter\enspace\textendash\enspace#1}{}}
+\fancyhead[L]{\footnotesize\scshape\color{Primaire}\IntegrisTypeDocument}
+\fancyhead[R]{\footnotesize\itshape\color{Gris}\nouppercase{\leftmark}}
+\fancyfoot[L]{\scriptsize\color{Gris}\textls[80]{\MakeUppercase{\Etablissement}}}
+\fancyfoot[R]{\footnotesize\bfseries\color{Primaire}\thepage}
+\fancypagestyle{plain}{\fancyhf{}\renewcommand{\headrulewidth}{0pt}%
+  \fancyfoot[R]{\footnotesize\bfseries\color{Primaire}\thepage}}
+
+% ---------------------------------------------------------------- Tableau de cohérence
+% Même environnement et mêmes arguments que le moteur (4 colonnes, longtable, en-tête répété sur
+% chaque page) ; ici en grille complète à filets pleins, en-tête sur fond de couleur.
+\newlength{\integris@cohlargeur}
+\newcommand{\integris@cohtete}{%
+  \hline
+  \rowcolor{Primaire}\integris@cohcellule{\LabelQS} & \integris@cohcellule{\LabelOS} &
+  \integris@cohcellule{\LabelH} & \integris@cohcellule{\LabelVerif}\\
+  \hline}
+\newcommand{\integris@cohcellule}[1]{\leavevmode\color{white}\upshape\bfseries\footnotesize#1}
+\renewenvironment{coherence}{%
+  \par\small\setstretch{1.05}\renewcommand{\arraystretch}{1.5}%
+  \arrayrulecolor{Primaire}\setlength{\arrayrulewidth}{0.6pt}%
+  \setlength{\LTpre}{8pt}\setlength{\LTpost}{8pt}%
+  \setlength{\integris@cohlargeur}{\dimexpr\linewidth-8\tabcolsep-5\arrayrulewidth\relax}%
+  \begin{longtable}{|>{\raggedright\arraybackslash}p{0.27\integris@cohlargeur}%
+      |>{\raggedright\arraybackslash}p{0.27\integris@cohlargeur}%
+      |>{\raggedright\arraybackslash}p{0.27\integris@cohlargeur}%
+      |>{\raggedright\arraybackslash\leavevmode\itshape\color{Gris}}p{0.19\integris@cohlargeur}|}
+    \integris@cohtete\endfirsthead
+    \integris@cohtete\endhead}
+  {\end{longtable}}
+\renewcommand{\ligneCoherence}[4]{#1 & #2 & #3 & #4 \\ \hline}
+
+% ---------------------------------------------------------------- Tableaux, figures, listes
+\captionsetup{font=small, labelfont={bf,sc,color=Primaire}, labelsep=period, justification=centering}
+\captionsetup[table]{position=above, skip=6pt}
+\captionsetup[figure]{position=below, skip=6pt}
+% Filets booktabs dans la couleur du document.
+\setlength{\heavyrulewidth}{0.9pt}
+\setlength{\lightrulewidth}{0.4pt}
+\AtBeginEnvironment{table}{\arrayrulecolor{Primaire}\small}
+\AtBeginEnvironment{tabularx}{\renewcommand{\arraystretch}{1.3}}
+\AtBeginEnvironment{tabular}{\renewcommand{\arraystretch}{1.25}}
+% En-tête de tableau : \entete en début de ligne, \tete{…} dans chaque cellule.
+\newcommand{\entete}{\rowcolor{Primaire}[\dimexpr\tabcolsep+0.5pt\relax][\dimexpr\tabcolsep+0.5pt\relax]}
+\newcommand{\bande}{\rowcolor{Doux}[\dimexpr\tabcolsep+0.5pt\relax][\dimexpr\tabcolsep+0.5pt\relax]}
+\newcommand{\tete}[1]{\textcolor{white}{\bfseries #1}}
+\setlist[itemize]{label={\color{Primaire}\textendash}, itemsep=2pt, topsep=4pt}
+\setlist[enumerate]{label={\color{Primaire}\bfseries\arabic*.}, itemsep=2pt, topsep=4pt}
+\pgfplotsset{integris/.style={width=\linewidth, height=6cm, axis lines=left, ymajorgrids,
+  grid style={Gris!20}, tick label style={font=\footnotesize}, label style={font=\small},
+  legend cell align=left, legend style={font=\footnotesize, draw=none, fill=none},
+  every axis plot/.append style={line width=1.1pt}}}

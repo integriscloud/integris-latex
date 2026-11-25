@@ -14,6 +14,7 @@
       "label": "Navigation principale",
       "menu": "Ouvrir le menu",
       "features": "Fonctionnalités",
+      "templates": "Modèles",
       "supervision": "Encadrement",
       "pricing": "Tarifs",
       "faq": "Questions",
@@ -312,7 +313,8 @@
       "readyText": "Bienvenue, {name}. Votre espace est prêt.",
       "emailSent": "Un lien de confirmation a été envoyé à {email}. Ouvrez-le pour confirmer votre adresse.",
       "open": "Ouvrir mon espace",
-      "openInvitation": "Ouvrir l'invitation"
+      "openInvitation": "Ouvrir l'invitation",
+      "openTemplate": "Continuer avec le modèle"
     },
     "captcha": {
       "title": "Vérification anti-robot",
@@ -519,17 +521,12 @@
     "tabsLabel": "Comment créer le projet",
     "tabs": {
       "blank": "Projet vide",
-      "template": "Depuis un modèle",
       "zip": "Importer un ZIP"
     },
     "intro": {
       "blank": "Un projet avec un fichier main.tex prêt à remplir.",
-      "template": "Partez d'un modèle : les fichiers du modèle sont copiés dans votre projet.",
       "zip": "Importez une archive ZIP de vos fichiers LaTeX, par exemple un export d'Overleaf ou de Prism."
     },
-    "chooseTemplate": "Choisissez un modèle",
-    "official": "Modèle officiel · {organization}",
-    "noTemplates": "Aucun modèle n'est disponible pour le moment.",
     "zipChoose": "Choisir une archive ZIP",
     "zipHint": "ou déposez-la ici · {max} au plus, {maxFile} par fichier",
     "zipTypes": "Fichiers repris : {extensions}. Les autres fichiers sont ignorés et listés après l'import.",
@@ -554,7 +551,9 @@
       "nested_archive": "archive dans l'archive"
     },
     "openProject": "Ouvrir le projet",
-    "reportMore": "… et {count, plural, one {# autre fichier} other {# autres fichiers}}."
+    "reportMore": "… et {count, plural, one {# autre fichier} other {# autres fichiers}}.",
+    "fromTemplate": "Partir d'un modèle : mémoire, rapport, article, CV…",
+    "fromTemplateAction": "Voir les modèles"
   },
   "Trash": {
     "metaTitle": "Corbeille",
@@ -914,7 +913,8 @@
       "subject": "Sujet",
       "answers": "Corrigé",
       "marking": "Barème"
-    }
+    },
+    "compileFirstRun": "Première compilation de votre document, cela peut prendre une quinzaine de secondes"
   },
   "History": {
     "title": "Historique des versions",
@@ -2130,6 +2130,8 @@
     "secretary_groups_required": "Un secrétariat sert au moins une classe ou filière.",
     "group_in_use": "Ce groupe est servi par un secrétariat ou utilisé par une demande d'impression : il ne peut pas être supprimé.",
     "template_empty": "Cette archive ne contient aucun fichier accepté.",
+    "template_no_main": "Cette archive ne contient aucun fichier .tex principal (un fichier qui commence par \\documentclass), ou un dossier fr/ ou en/ n'en a pas. Ajoutez le fichier à compiler, par exemple main.tex, puis envoyez l'archive de nouveau.",
+    "template_preview_not_ready": "Ce modèle ne peut être publié qu'une fois son aperçu prêt. Attendez la fin de sa compilation ou corrigez l'erreur indiquée.",
     "template_not_found": "Ce modèle n'existe plus."
   },
   "Print": {
@@ -2383,7 +2385,9 @@
       "hint": "ou déposez-le ici · {size} au plus",
       "progress": "Envoi : {percent} %",
       "done": "Modèle ajouté. Publiez-le pour le proposer aux membres.",
-      "submit": "Ajouter le modèle"
+      "submit": "Ajouter le modèle",
+      "language": "Langue (modèle sans dossiers fr/ et en/)",
+      "languageHelp": "Un modèle bilingue range ses variantes dans deux dossiers fr/ et en/ à la racine du ZIP."
     },
     "list": {
       "title": "{count, plural, =0 {Aucun modèle} one {# modèle} other {# modèles}}",
@@ -2394,7 +2398,9 @@
       "unpublish": "Dépublier",
       "delete": "Supprimer",
       "empty": "Aucun modèle officiel",
-      "emptyHelp": "Ajoutez par exemple le modèle de mémoire ou d'examen de votre établissement."
+      "emptyHelp": "Ajoutez par exemple le modèle de mémoire ou d'examen de votre établissement.",
+      "fields": "Champs de l'assistant : {fields}",
+      "noFields": "Aucun champ d'assistant (marqueurs % @field)"
     }
   },
   "Notifications": {
@@ -2740,14 +2746,10 @@
       "unpublish": "Dépublier",
       "delete": "Supprimer",
       "confirmDelete": "Supprimer le modèle « {name} » ? Les projets déjà créés à partir de lui ne changent pas.",
-      "categories": {
-        "memoire": "Mémoire",
-        "rapport": "Rapport",
-        "article": "Article",
-        "beamer": "Présentation (Beamer)",
-        "cv": "CV",
-        "autre": "Autre"
-      }
+      "language": "Langue (modèle sans dossiers fr/ et en/)",
+      "languageHelp": "Un modèle bilingue range ses variantes dans deux dossiers fr/ et en/ à la racine du ZIP.",
+      "fields": "Champs de l'assistant : {fields}",
+      "noFields": "Aucun champ d'assistant (marqueurs % @field)"
     }
   },
   "AdminErrors": {
@@ -2766,5 +2768,227 @@
     "business_trial_limit": "Un essai Business ne dépasse pas 60 jours au total.",
     "trial_seats_invalid": "Ce nombre de sièges n'est pas possible pour le plan Business.",
     "refund_below_payment": "Pour marquer ce paiement en double comme remboursé, le remboursement doit couvrir tout son montant."
+  },
+  "Templates": {
+    "categories": {
+      "memoire": "Mémoire",
+      "these": "Thèse",
+      "rapport": "Rapport",
+      "page-de-garde": "Page de garde",
+      "article": "Article",
+      "poster": "Poster",
+      "beamer": "Présentation",
+      "cours": "Cours",
+      "td": "TD / TP",
+      "examen": "Examen",
+      "qcm": "QCM",
+      "cv": "CV",
+      "lettre": "Lettre",
+      "rapport-activite": "Rapport d'activité",
+      "proces-verbal": "Procès-verbal",
+      "facture": "Devis et facture",
+      "livre": "Livre",
+      "autre": "Autre",
+      "official": "Modèle officiel",
+      "memoire-licence": "Mémoire de Licence",
+      "memoire-master": "Mémoire de Master",
+      "rapport-stage": "Rapport de stage",
+      "rapport-projet": "Rapport de projet",
+      "protocole": "Protocole de recherche"
+    },
+    "groups": {
+      "all": "Tous",
+      "studies": "Études",
+      "research": "Recherche",
+      "teaching": "Enseignement",
+      "personal": "Pro et personnel",
+      "official": "Mon établissement"
+    },
+    "languages": {
+      "fr": "Français",
+      "en": "Anglais"
+    },
+    "fields": {
+      "title": "Titre",
+      "subtitle": "Sous-titre",
+      "author": "Auteur ou autrice",
+      "institution": "Établissement",
+      "department": "UFR ou département",
+      "program": "Filière",
+      "supervisor": "Encadreur",
+      "year": "Année universitaire",
+      "date": "Date",
+      "email": "Adresse e-mail",
+      "phone": "Téléphone",
+      "palette": "Couleurs",
+      "laboratory": "Laboratoire",
+      "doctoralSchool": "École doctorale",
+      "company": "Entreprise d'accueil",
+      "cosupervisor": "Co-encadrant",
+      "orderNumber": "Numéro d'ordre",
+      "country": "Pays",
+      "motto": "Devise nationale",
+      "ministry": "Ministère de tutelle",
+      "school": "École ou UFR",
+      "option": "Option",
+      "internshipPeriod": "Période de stage",
+      "mentor": "Maître de stage",
+      "mentorRole": "Fonction du maître de stage",
+      "supervisorRole": "Grade ou fonction de l'encadreur",
+      "president": "Président du jury",
+      "examiner": "Rapporteur",
+      "profile": "Profil d'établissement",
+      "domain": "Textes d'exemple",
+      "cover": "Couverture"
+    },
+    "hints": {
+      "title": "Par exemple : Modélisation hydrologique du bassin du Nakambé",
+      "year": "Laissé vide : {year}",
+      "country": "Utilisé pour l'en-tête officiel du document.",
+      "motto": "Préremplie selon le pays choisi ; vous pouvez la modifier.",
+      "internshipPeriod": "Par exemple : de mars à juillet 2026",
+      "president": "Laissé vide, le jury reste à compléter (« Pr Prénom NOM »).",
+      "date": "Date seule, par exemple : 12 juillet 2026 (certaines couvertures écrivent « Soutenu le » devant)."
+    },
+    "gallery": {
+      "metaTitle": "Modèles",
+      "title": "Modèles",
+      "subtitle": "Choisissez un modèle : l'assistant prépare votre document, page de garde comprise.",
+      "tabsLabel": "Catégories de modèles",
+      "gridLabel": "Modèles",
+      "search": "Rechercher un modèle",
+      "searchHint": "Nom, type ou mot de la description",
+      "language": "Langue",
+      "anyLanguage": "Toutes les langues",
+      "count": "{count, plural, =0 {Aucun modèle} one {# modèle} other {# modèles}}",
+      "noResult": "Aucun modèle ne correspond",
+      "noResultHelp": "Essayez un autre mot ou une autre catégorie.",
+      "reset": "Effacer la recherche",
+      "empty": "Aucun modèle n'est disponible pour le moment",
+      "emptyHelp": "Vous pouvez créer un projet vide ou importer une archive ZIP.",
+      "emptyAction": "Nouveau projet",
+      "previewAlt": "Couverture du modèle {name}",
+      "official": "Officiel · {organization}",
+      "blank": "Partir d'un projet vide",
+      "insideAlt": "Page intérieure du modèle {name}",
+      "type": "Type de document",
+      "anyType": "Tous les types",
+      "style": "Style",
+      "anyStyle": "Tous les styles",
+      "noStyle": "Aucun style"
+    },
+    "wizard": {
+      "metaTitle": "Nouveau projet depuis un modèle",
+      "back": "Tous les modèles",
+      "intro": "Remplissez ce que vous savez déjà : votre page de garde sera prête. Tout reste modifiable ensuite.",
+      "name": "Nom du projet",
+      "language": "Langue du document",
+      "fields": "Informations du document",
+      "optional": "(facultatif)",
+      "noFields": "Ce modèle ne demande pas d'informations : les textes d'exemple sont à remplacer dans l'éditeur.",
+      "submit": "Créer mon document",
+      "creating": "Création…",
+      "languages": "Disponible en : {languages}",
+      "palette": "Couleurs du document",
+      "paletteHelp": "Elles s'appliquent à la couverture, aux titres et aux encadrés. Vous pourrez les changer plus tard dans main.tex.",
+      "profile": "Profil d'établissement",
+      "profileHelp": "Il fixe le plan, l'ordre des pages liminaires et la présentation (polices, marges, numérotation).",
+      "profileNotice": "Selon les consignes publiées par l'établissement — modèle non officiel, sans lien avec l'établissement",
+      "cover": "Couverture",
+      "coverDesign": "Couverture du modèle « {name} »",
+      "coverConforme": "Couverture conforme au profil",
+      "coverConformeMention": "Conforme aux consignes de l'établissement",
+      "domain": "Textes d'exemple",
+      "domainHelp": "Des exemples cohérents avec votre domaine, à remplacer par les vôtres ; ou un plan vide commenté.",
+      "coverConformeOf": "Couverture conforme : {profile}"
+    },
+    "public": {
+      "metaTitle": "Modèles LaTeX gratuits",
+      "eyebrow": "Modèles",
+      "title": "Des modèles prêts à remplir",
+      "intro": "Mémoires, rapports, articles, présentations, CV : choisissez un modèle, répondez à quelques questions, votre document est prêt.",
+      "useTitle": "Utiliser ce modèle",
+      "useText": "Créez un compte gratuit ou connectez-vous : l'assistant remplit ensuite la page de garde avec vos informations.",
+      "signup": "Créer un compte et utiliser ce modèle",
+      "login": "J'ai déjà un compte",
+      "back": "Tous les modèles"
+    },
+    "home": {
+      "eyebrow": "Modèles",
+      "title": "Un beau document sans connaître LaTeX",
+      "intro": "Choisissez un modèle, répondez à quelques questions : titre, auteur, établissement, encadreur. La page de garde est prête.",
+      "all": "Tous les modèles"
+    },
+    "preview": {
+      "pending": "Aperçu en préparation",
+      "ready": "Aperçu prêt",
+      "failed": "Aperçu impossible",
+      "publishWhenReady": "Ce modèle reste en brouillon le temps de compiler son aperçu (environ une minute) : rechargez la page pour pouvoir le publier.",
+      "draftWhileFailed": "Ce modèle reste en brouillon tant que son aperçu échoue : il ne peut pas être publié."
+    },
+    "previewProblem": {
+      "title": "Pourquoi l'aperçu a échoué",
+      "variant": "Version {language} (dossier <code>{folder}</code>)",
+      "empty_archive": "L'archive ne contient aucun fichier à compiler.",
+      "invalid_archive": "L'archive enregistrée ne peut plus être lue : {reason}",
+      "no_main_file": "L'archive ne contient aucun fichier <code>.tex</code> : il n'y a rien à compiler. Elle contient {count, plural, one {# fichier} other {# fichiers}} : {files}.",
+      "moreFiles": "{files} et {count, plural, one {# autre} other {# autres}}",
+      "compile_error": "La compilation de <code>{file}</code> avec pdfLaTeX s'est arrêtée sur {count, plural, one {cette erreur} other {ces erreurs}} :",
+      "no_pdf": "La compilation de <code>{file}</code> n'a produit aucun PDF, sans erreur identifiable. Vérifiez que ce fichier contient <code>{documentclass}</code>, <code>{begin}</code> et du texte.",
+      "timeout": "La compilation a dépassé le temps maximal. Allégez le modèle (images très lourdes, boucles, gros dessins TikZ).",
+      "memory": "La compilation a manqué de mémoire. Allégez le modèle (images très lourdes, gros dessins TikZ).",
+      "output_too_large": "Le modèle est trop volumineux pour être compilé : réduisez la taille de ses images.",
+      "sources_unavailable": "L'archive n'a pas pu être lue à temps. Un nouvel essai est fait automatiquement.",
+      "internal": "Une erreur interne a empêché de préparer l'aperçu ; le modèle n'est pas forcément en cause. Si elle persiste, contactez le support Integris.",
+      "location": "{file}, ligne {line}",
+      "fixMain": "Ajoutez le fichier principal du modèle (par exemple <code>main.tex</code>, qui commence par <code>{documentclass}</code>) et ses ressources, puis ajoutez l'archive corrigée comme nouveau modèle et supprimez celui-ci.",
+      "fixArchive": "Créez une nouvelle archive ZIP contenant le fichier principal du modèle et ses ressources, ajoutez-la comme nouveau modèle et supprimez celui-ci.",
+      "fixCompile": "Corrigez le modèle (le plus simple : importez l'archive dans un projet et compilez-la jusqu'à ce qu'elle passe), puis ajoutez l'archive corrigée comme nouveau modèle et supprimez celui-ci.",
+      "archive": {
+        "archive_invalid": "ce n'est pas une archive ZIP lisible.",
+        "archive_encrypted": "elle est protégée par un mot de passe.",
+        "archive_unsafe": "elle contient des chemins ou des liens refusés.",
+        "archive_too_many_files": "elle contient trop de fichiers.",
+        "archive_too_big_uncompressed": "elle est trop volumineuse une fois décompressée."
+      }
+    },
+    "palettes": {
+      "vertor": "Vert et or",
+      "nuit": "Bleu nuit",
+      "bordeaux": "Bordeaux",
+      "noiretblanc": "Noir et blanc"
+    },
+    "countries": {
+      "BF": "Burkina Faso",
+      "CI": "Côte d'Ivoire",
+      "ML": "Mali",
+      "NE": "Niger",
+      "TG": "Togo",
+      "BJ": "Bénin",
+      "SN": "Sénégal"
+    },
+    "styles": {
+      "moderne": "Moderne",
+      "classique": "Classique",
+      "colore": "Coloré",
+      "sobre": "Sobre",
+      "institutionnel": "Institutionnel"
+    },
+    "profiles": {
+      "burkina": "Règles communes du Burkina Faso : sommaire au début, table des matières détaillée à la fin, 12 pt, interligne 1,5, marges de 2,5 cm.",
+      "esi-master": "Couverture à cadre fin et grille du jury, chapitres « CHAPITRE N : TITRE » ouverts par une introduction et fermés par une conclusion, références numérotées.",
+      "esi-licence": "EB Garamond 14 pt, « CHAPITRE X » sur deux lignes, plan en cinq chapitres avec les consignes du guide en commentaires.",
+      "iam-licence": "Times 12 pt, tableaux en chiffres romains, plan en trois chapitres, bibliographie alphabétique « NOM, Prénom. Titre… ».",
+      "isfp-master": "Maître de stage à gauche et directeur à droite sur la couverture, trois chapitres, numérotation I, A, 1, a."
+    },
+    "domains": {
+      "": "Exemples de l'aperçu",
+      "informatique": "Informatique",
+      "sante": "Santé",
+      "gestion": "Gestion",
+      "droit-lettres": "Droit, lettres et sciences humaines",
+      "ingenieur": "Sciences de l'ingénieur et environnement",
+      "aucun": "Aucun exemple (plan vide commenté)"
+    }
   }
 }

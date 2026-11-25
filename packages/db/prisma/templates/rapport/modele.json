@@ -1,0 +1,19 @@
+{
+  "style": "integris-rapport",
+  "category": "rapport-stage",
+  "defaultDomain": "ingenieur",
+  "fields": [
+    "title",
+    "subtitle",
+    "author",
+    "institution",
+    "program",
+    "company",
+    "internshipPeriod",
+    "mentor",
+    "mentorRole",
+    "supervisor",
+    "year",
+    "palette"
+  ]
+}

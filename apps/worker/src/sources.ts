@@ -20,7 +20,7 @@ const PARALLEL_DOWNLOADS = 8;
 const DOWNLOAD_TIMEOUT_MS = 60_000;
 
 /** Reads a response body, failing as soon as it goes over `size` bytes; it must be exactly `size`. */
-async function readExactly(response: Response, size: number): Promise<Uint8Array> {
+export async function readExactly(response: Response, size: number): Promise<Uint8Array> {
   const data = new Uint8Array(size);
   let received = 0;
   const reader = response.body?.getReader();

@@ -14,6 +14,7 @@
       "label": "Main navigation",
       "menu": "Open the menu",
       "features": "Features",
+      "templates": "Templates",
       "supervision": "Supervision",
       "pricing": "Pricing",
       "faq": "FAQ",
@@ -312,7 +313,8 @@
       "readyText": "Welcome, {name}. Your space is ready.",
       "emailSent": "A confirmation link has been sent to {email}. Open it to confirm your address.",
       "open": "Open my space",
-      "openInvitation": "Open the invitation"
+      "openInvitation": "Open the invitation",
+      "openTemplate": "Continue with the template"
     },
     "captcha": {
       "title": "Anti-robot check",
@@ -519,17 +521,12 @@
     "tabsLabel": "How to create the project",
     "tabs": {
       "blank": "Blank project",
-      "template": "From a template",
       "zip": "Import a ZIP"
     },
     "intro": {
       "blank": "A project with a main.tex file ready to fill in.",
-      "template": "Start from a template: its files are copied into your project.",
       "zip": "Import a ZIP archive of your LaTeX files, for example an Overleaf or Prism export."
     },
-    "chooseTemplate": "Choose a template",
-    "official": "Official template · {organization}",
-    "noTemplates": "No template is available yet.",
     "zipChoose": "Choose a ZIP archive",
     "zipHint": "or drop it here · {max} at most, {maxFile} per file",
     "zipTypes": "Files kept: {extensions}. Other files are left out and listed after the import.",
@@ -554,7 +551,9 @@
       "nested_archive": "archive inside the archive"
     },
     "openProject": "Open the project",
-    "reportMore": "… and {count, plural, one {# other file} other {# other files}}."
+    "reportMore": "… and {count, plural, one {# other file} other {# other files}}.",
+    "fromTemplate": "Start from a template: thesis, report, article, CV…",
+    "fromTemplateAction": "Browse templates"
   },
   "Trash": {
     "metaTitle": "Trash",
@@ -914,7 +913,8 @@
       "subject": "Exam paper",
       "answers": "Answer key",
       "marking": "Marking scheme"
-    }
+    },
+    "compileFirstRun": "First compilation of your document: it may take about fifteen seconds"
   },
   "History": {
     "title": "Version history",
@@ -2130,6 +2130,8 @@
     "secretary_groups_required": "A secretariat serves at least one class or programme.",
     "group_in_use": "This group is served by a secretariat or used by a print request: it cannot be deleted.",
     "template_empty": "This archive holds no accepted file.",
+    "template_no_main": "This archive holds no main .tex file (a file starting with \\documentclass), or an fr/ or en/ folder has none. Add the file to compile, for example main.tex, and send the archive again.",
+    "template_preview_not_ready": "This template can be published only once its preview is ready. Wait for it to compile, or fix the error shown.",
     "template_not_found": "This template no longer exists."
   },
   "Print": {
@@ -2383,7 +2385,9 @@
       "hint": "or drop it here · {size} at most",
       "progress": "Uploading: {percent} %",
       "done": "Template added. Publish it to offer it to the members.",
-      "submit": "Add the template"
+      "submit": "Add the template",
+      "language": "Language (template without fr/ and en/ folders)",
+      "languageHelp": "A bilingual template keeps its variants in two folders fr/ and en/ at the root of the ZIP."
     },
     "list": {
       "title": "{count, plural, =0 {No template} one {# template} other {# templates}}",
@@ -2394,7 +2398,9 @@
       "unpublish": "Unpublish",
       "delete": "Delete",
       "empty": "No official template",
-      "emptyHelp": "Add for instance the thesis or exam template of your institution."
+      "emptyHelp": "Add for instance the thesis or exam template of your institution.",
+      "fields": "Wizard fields: {fields}",
+      "noFields": "No wizard field (% @field markers)"
     }
   },
   "Notifications": {
@@ -2740,14 +2746,10 @@
       "unpublish": "Unpublish",
       "delete": "Delete",
       "confirmDelete": "Delete the template \"{name}\"? Projects already created from it do not change.",
-      "categories": {
-        "memoire": "Thesis",
-        "rapport": "Report",
-        "article": "Article",
-        "beamer": "Presentation (Beamer)",
-        "cv": "CV",
-        "autre": "Other"
-      }
+      "language": "Language (template without fr/ and en/ folders)",
+      "languageHelp": "A bilingual template keeps its variants in two folders fr/ and en/ at the root of the ZIP.",
+      "fields": "Wizard fields: {fields}",
+      "noFields": "No wizard field (% @field markers)"
     }
   },
   "AdminErrors": {
@@ -2766,5 +2768,227 @@
     "business_trial_limit": "A Business trial never goes beyond 60 days in all.",
     "trial_seats_invalid": "This number of seats is not possible for the Business plan.",
     "refund_below_payment": "To mark this duplicate payment as refunded, the refund must cover its whole amount."
+  },
+  "Templates": {
+    "categories": {
+      "memoire": "Thesis (Bachelor's/Master's)",
+      "these": "PhD thesis",
+      "rapport": "Report",
+      "page-de-garde": "Title page",
+      "article": "Article",
+      "poster": "Poster",
+      "beamer": "Presentation",
+      "cours": "Course notes",
+      "td": "Exercise sheet",
+      "examen": "Exam",
+      "qcm": "Multiple choice",
+      "cv": "CV",
+      "lettre": "Letter",
+      "rapport-activite": "Activity report",
+      "proces-verbal": "Minutes",
+      "facture": "Quote and invoice",
+      "livre": "Book",
+      "autre": "Other",
+      "official": "Official template",
+      "memoire-licence": "Bachelor's dissertation",
+      "memoire-master": "Master's thesis",
+      "rapport-stage": "Internship report",
+      "rapport-projet": "Project report",
+      "protocole": "Research proposal"
+    },
+    "groups": {
+      "all": "All",
+      "studies": "Studies",
+      "research": "Research",
+      "teaching": "Teaching",
+      "personal": "Work and personal",
+      "official": "My institution"
+    },
+    "languages": {
+      "fr": "French",
+      "en": "English"
+    },
+    "fields": {
+      "title": "Title",
+      "subtitle": "Subtitle",
+      "author": "Author",
+      "institution": "Institution",
+      "department": "Faculty or department",
+      "program": "Programme",
+      "supervisor": "Supervisor",
+      "year": "Academic year",
+      "date": "Date",
+      "email": "Email address",
+      "phone": "Phone",
+      "palette": "Colours",
+      "laboratory": "Laboratory",
+      "doctoralSchool": "Doctoral school",
+      "company": "Host company",
+      "cosupervisor": "Co-supervisor",
+      "orderNumber": "Order number",
+      "country": "Country",
+      "motto": "National motto",
+      "ministry": "Supervising ministry",
+      "school": "School or faculty",
+      "option": "Option",
+      "internshipPeriod": "Internship period",
+      "mentor": "Internship supervisor",
+      "mentorRole": "Internship supervisor's position",
+      "supervisorRole": "Supervisor's rank or position",
+      "president": "Committee chair",
+      "examiner": "Examiner",
+      "profile": "Institution profile",
+      "domain": "Sample texts",
+      "cover": "Cover"
+    },
+    "hints": {
+      "title": "For example: Hydrological modelling of the Nakambé basin",
+      "year": "If left empty: {year}",
+      "country": "Used for the document's official header.",
+      "motto": "Filled in for the chosen country; you can change it.",
+      "internshipPeriod": "For example: from March to July 2026",
+      "president": "If left empty, the committee is left to complete (\"Pr First LAST\").",
+      "date": "Date only, for example: 12 July 2026 (some covers print “Defended on” before it)."
+    },
+    "gallery": {
+      "metaTitle": "Templates",
+      "title": "Templates",
+      "subtitle": "Pick a template: the wizard prepares your document, title page included.",
+      "tabsLabel": "Template categories",
+      "gridLabel": "Templates",
+      "search": "Search templates",
+      "searchHint": "Name, type or a word of the description",
+      "language": "Language",
+      "anyLanguage": "All languages",
+      "count": "{count, plural, =0 {No templates} one {# template} other {# templates}}",
+      "noResult": "No template matches",
+      "noResultHelp": "Try another word or another category.",
+      "reset": "Clear the search",
+      "empty": "No template is available yet",
+      "emptyHelp": "You can create an empty project or import a ZIP archive.",
+      "emptyAction": "New project",
+      "previewAlt": "Cover of the template {name}",
+      "official": "Official · {organization}",
+      "blank": "Start from an empty project",
+      "insideAlt": "Inside page of the template {name}",
+      "type": "Document type",
+      "anyType": "All types",
+      "style": "Style",
+      "anyStyle": "All styles",
+      "noStyle": "No style"
+    },
+    "wizard": {
+      "metaTitle": "New project from a template",
+      "back": "All templates",
+      "intro": "Fill in what you already know: your title page will be ready. Everything can be changed later.",
+      "name": "Project name",
+      "language": "Document language",
+      "fields": "Document details",
+      "optional": "(optional)",
+      "noFields": "This template asks for no details: replace the sample texts in the editor.",
+      "submit": "Create my document",
+      "creating": "Creating…",
+      "languages": "Available in: {languages}",
+      "palette": "Document colours",
+      "paletteHelp": "They apply to the cover, the headings and the boxes. You can change them later in main.tex.",
+      "profile": "Institution profile",
+      "profileHelp": "It sets the outline, the order of the front matter and the layout (fonts, margins, numbering).",
+      "profileNotice": "Following the guidelines published by the institution — unofficial template, not affiliated with the institution",
+      "cover": "Cover",
+      "coverDesign": "Cover of the “{name}” template",
+      "coverConforme": "Cover following the profile",
+      "coverConformeMention": "Follows the institution's guidelines",
+      "domain": "Sample texts",
+      "domainHelp": "Samples consistent with your field, to replace with your own; or a commented empty outline.",
+      "coverConformeOf": "Cover following: {profile}"
+    },
+    "public": {
+      "metaTitle": "Free LaTeX templates",
+      "eyebrow": "Templates",
+      "title": "Templates ready to fill in",
+      "intro": "Theses, reports, articles, presentations, CVs: pick a template, answer a few questions, your document is ready.",
+      "useTitle": "Use this template",
+      "useText": "Create a free account or sign in: the wizard then fills in the title page with your details.",
+      "signup": "Sign up and use this template",
+      "login": "I already have an account",
+      "back": "All templates"
+    },
+    "home": {
+      "eyebrow": "Templates",
+      "title": "A beautiful document without knowing LaTeX",
+      "intro": "Pick a template and answer a few questions: title, author, institution, supervisor. Your title page is ready.",
+      "all": "All templates"
+    },
+    "preview": {
+      "pending": "Preview being prepared",
+      "ready": "Preview ready",
+      "failed": "No preview",
+      "publishWhenReady": "This template stays a draft while its preview compiles (about a minute): reload the page to publish it.",
+      "draftWhileFailed": "This template stays a draft while its preview fails: it cannot be published."
+    },
+    "previewProblem": {
+      "title": "Why the preview failed",
+      "variant": "{language} version (folder <code>{folder}</code>)",
+      "empty_archive": "The archive holds no file to compile.",
+      "invalid_archive": "The stored archive can no longer be read: {reason}",
+      "no_main_file": "The archive holds no <code>.tex</code> file: there is nothing to compile. It holds {count, plural, one {# file} other {# files}}: {files}.",
+      "moreFiles": "{files} and {count, plural, one {# other} other {# others}}",
+      "compile_error": "Compiling <code>{file}</code> with pdfLaTeX stopped on {count, plural, one {this error} other {these errors}}:",
+      "no_pdf": "Compiling <code>{file}</code> produced no PDF, without an identifiable error. Check that this file contains <code>{documentclass}</code>, <code>{begin}</code> and some text.",
+      "timeout": "The compilation went over the time limit. Make the template lighter (very large images, loops, big TikZ drawings).",
+      "memory": "The compilation ran out of memory. Make the template lighter (very large images, big TikZ drawings).",
+      "output_too_large": "The template is too large to compile: reduce the size of its images.",
+      "sources_unavailable": "The archive could not be read in time. It will be tried again automatically.",
+      "internal": "An internal error prevented the preview; the template is not necessarily at fault. If it persists, contact Integris support.",
+      "location": "{file}, line {line}",
+      "fixMain": "Add the template's main file (for example <code>main.tex</code>, starting with <code>{documentclass}</code>) and its resources, then add the fixed archive as a new template and delete this one.",
+      "fixArchive": "Make a new ZIP archive holding the template's main file and its resources, add it as a new template and delete this one.",
+      "fixCompile": "Fix the template (the easiest way: import the archive into a project and compile it until it works), then add the fixed archive as a new template and delete this one.",
+      "archive": {
+        "archive_invalid": "it is not a readable ZIP archive.",
+        "archive_encrypted": "it is password-protected.",
+        "archive_unsafe": "it holds refused paths or links.",
+        "archive_too_many_files": "it holds too many files.",
+        "archive_too_big_uncompressed": "it is too large once uncompressed."
+      }
+    },
+    "palettes": {
+      "vertor": "Green and gold",
+      "nuit": "Midnight blue",
+      "bordeaux": "Burgundy",
+      "noiretblanc": "Black and white"
+    },
+    "countries": {
+      "BF": "Burkina Faso",
+      "CI": "Côte d'Ivoire",
+      "ML": "Mali",
+      "NE": "Niger",
+      "TG": "Togo",
+      "BJ": "Benin",
+      "SN": "Senegal"
+    },
+    "styles": {
+      "moderne": "Modern",
+      "classique": "Classic",
+      "colore": "Colourful",
+      "sobre": "Minimal",
+      "institutionnel": "Institutional"
+    },
+    "profiles": {
+      "burkina": "Common rules in Burkina Faso: short contents at the start, detailed contents at the end, 12 pt, 1.5 line spacing, 2.5 cm margins.",
+      "esi-master": "Framed cover with a committee grid, \"CHAPTER N: TITLE\" chapters opening with an introduction and closing with a conclusion, numbered references.",
+      "esi-licence": "EB Garamond 14 pt, \"CHAPTER X\" on two lines, five-chapter outline with the guide's instructions as comments.",
+      "iam-licence": "Times 12 pt, tables in Roman numerals, three-chapter outline, alphabetical bibliography \"LAST, First. Title…\".",
+      "isfp-master": "Internship supervisor on the left and thesis supervisor on the right of the cover, three chapters, I, A, 1, a numbering."
+    },
+    "domains": {
+      "": "Samples of the preview",
+      "informatique": "Computer science",
+      "sante": "Health",
+      "gestion": "Management",
+      "droit-lettres": "Law, humanities and social sciences",
+      "ingenieur": "Engineering and environmental sciences",
+      "aucun": "No sample (commented empty outline)"
+    }
   }
 }

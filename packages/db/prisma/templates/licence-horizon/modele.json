@@ -1,0 +1,16 @@
+{
+  "style": "integris-horizon",
+  "category": "memoire-licence",
+  "defaultDomain": "informatique",
+  "fields": [
+    "title",
+    "subtitle",
+    "author",
+    "institution",
+    "department",
+    "program",
+    "supervisor",
+    "year",
+    "palette"
+  ]
+}

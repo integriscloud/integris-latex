@@ -1,0 +1,385 @@
+% integris-strates.sty — mise en page du modèle « Strates » (thèse de doctorat, style coloré).
+% Bandes horizontales empilées de hauteurs inégales, comme des couches géologiques, dans les
+% tons de la palette ; le titre est posé dans une bande blanche qui traverse les strates.
+% Chaque chapitre s'ouvre sous une fine bande de strates.
+% Vous pouvez modifier ce fichier librement : il appartient à votre projet.
+%
+% Jury de la couverture : président (\President), rapporteur (\Rapporteur), directeur de thèse
+% (\Encadreur) et co-directeur (\CoEncadreur), lus dans les informations de la page de garde ;
+% une ligne vide disparaît. Les autres membres du jury s'ajoutent dans \JuryMembres, une ligne
+% « Nom & Rôle \\ » par membre ; redéfinissez-le dans main.tex, après les informations de la
+% page de garde :
+%   \renewcommand{\JuryMembres}{Dr Awa SAWADOGO & Examinatrice \\
+%     Pr Ibrahim OUÉDRAOGO & Examinateur \\}
+% \renewcommand{\JuryMembres}{} retire ces lignes.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{integris-strates}[2026/11/23 Integris LaTeX, modele Strates]
+
+% ---------------------------------------------------------------- Données de la thèse
+\providecommand{\JuryMembres}{%
+  \integris@fr{Dr Prénom NOM}{Dr First LAST} & \integris@fr{Examinateur}{Examiner} \\}
+% Type de document et rôle du directeur : écrits par l'assistant dans main.tex.
+\providecommand{\IntegrisTypeDocument}{\integris@fr{Thèse de doctorat}{Doctoral thesis}}
+\providecommand{\IntegrisLabelDirecteur}{\integris@fr{Directeur de thèse}{Doctoral supervisor}}
+
+% ---------------------------------------------------------------- Polices
+% Le profil d'établissement peut imposer sa police (integris-profil.sty) : celle du modèle n'est
+% alors pas chargée. Sans profil, ces commandes gardent le comportement du modèle.
+\providecommand{\IntegrisSiPoliceDuModele}[1]{#1}
+\providecommand{\IntegrisNumeroChapitre}{\two@digits{\value{chapter}}}
+\providecommand{\IntegrisEtiquetteTdm}[1]{\two@digits{#1}}
+\providecommand{\IntegrisJury}{\integris@fr{Jury}{Committee}~: \President{} (\integris@fr{président}{chair}) ·
+  \Rapporteur{} (\integris@fr{rapporteur}{reviewer}) · \Encadreur{} (\integris@fr{directeur}{supervisor})}
+% Graisses : Lato extra-grasse et légère ; gras ordinaire et normal avec la police d'un profil.
+\newcommand{\integris@extragras}{\bfseries}
+\newcommand{\integris@leger}{\mdseries}
+\RequirePackage[T1]{fontenc}
+\IntegrisSiPoliceDuModele{%
+  \RequirePackage[default,lining]{lato}   % Lato pour tout le texte
+  % Lato n'a pas de petites capitales : \textsc garde les minuscules, sans avertissement.
+  {\fontencoding{T1}\fontfamily{lato-TLF}\selectfont}% charge la description de la police
+  \@for\integris@s:={l,m,sb,b,eb}\do{%
+    \DeclareFontShape{T1}{lato-TLF}{\integris@s}{sc}{<->ssub*lato-TLF/\integris@s/n}{}%
+    \DeclareFontShape{T1}{lato-TLF}{\integris@s}{scit}{<->ssub*lato-TLF/\integris@s/it}{}}%
+  \renewcommand{\ttdefault}{lmtt}%
+  \renewcommand{\integris@extragras}{\fontseries{eb}\selectfont}%
+  \renewcommand{\integris@leger}{\fontseries{l}\selectfont}}
+\RequirePackage[letterspace=150]{microtype}
+
+% ---------------------------------------------------------------- Page
+\RequirePackage[a4paper,top=2.8cm,bottom=2.6cm,inner=2.8cm,outer=2.4cm,headheight=16pt,headsep=0.8cm,footskip=1.2cm]{geometry}
+\RequirePackage{setspace}
+\setstretch{1.2}
+\setlength{\parskip}{0.3em}
+\RequirePackage{xcolor}
+\RequirePackage{graphicx}
+\RequirePackage{tikz}
+\usetikzlibrary{calc,positioning,arrows.meta,babel}
+\RequirePackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\RequirePackage{amsmath,amssymb}
+\RequirePackage{booktabs,tabularx,array,colortbl}
+\RequirePackage{caption}
+\RequirePackage{enumitem}
+\RequirePackage{titlesec,titletoc}
+\RequirePackage{fancyhdr}
+\RequirePackage{etoolbox}
+
+% ---------------------------------------------------------------- Palettes
+% \IntegrisPalette : vertor (vert et or), nuit (bleu nuit), bordeaux, noiretblanc.
+% Terre est la couleur de la strate du milieu (latérite, bleu acier, brique ou gris).
+\providecommand{\IntegrisPalette}{vertor}
+\def\integris@nuit{nuit}\def\integris@bordeaux{bordeaux}\def\integris@noiretblanc{noiretblanc}
+\ifx\IntegrisPalette\integris@nuit
+  \definecolor{Primaire}{HTML}{1E3A5F}\definecolor{PrimaireFonce}{HTML}{101F36}
+  \definecolor{Accent}{HTML}{B08A3E}\definecolor{AccentClair}{HTML}{F2E8D4}
+  \definecolor{Doux}{HTML}{EBF0F6}\definecolor{Terre}{HTML}{5A82AD}
+\else\ifx\IntegrisPalette\integris@bordeaux
+  \definecolor{Primaire}{HTML}{6E2233}\definecolor{PrimaireFonce}{HTML}{3D101B}
+  \definecolor{Accent}{HTML}{B38A3F}\definecolor{AccentClair}{HTML}{F3EADA}
+  \definecolor{Doux}{HTML}{F7EEF0}\definecolor{Terre}{HTML}{B2583F}
+\else\ifx\IntegrisPalette\integris@noiretblanc
+  \definecolor{Primaire}{HTML}{262626}\definecolor{PrimaireFonce}{HTML}{000000}
+  \definecolor{Accent}{HTML}{6E6E6E}\definecolor{AccentClair}{HTML}{E4E4E4}
+  \definecolor{Doux}{HTML}{F2F2F2}\definecolor{Terre}{HTML}{9A9A9A}
+\else
+  \definecolor{Primaire}{HTML}{1D5240}\definecolor{PrimaireFonce}{HTML}{0D2E23}
+  \definecolor{Accent}{HTML}{B58A33}\definecolor{AccentClair}{HTML}{F2E7CD}
+  \definecolor{Doux}{HTML}{ECF3EF}\definecolor{Terre}{HTML}{BF6C3F}
+\fi\fi\fi
+\definecolor{Texte}{HTML}{1D1F1E}
+\definecolor{Gris}{HTML}{5B5E5C}
+% Teinte intermédiaire des strates (entre la couleur principale et le clair).
+\colorlet{Sauge}{Primaire!48!AccentClair}
+\color{Texte}
+
+% ---------------------------------------------------------------- Liens
+\RequirePackage[hidelinks]{hyperref}
+% En français, « Tableau » plutôt que « Table ».
+\def\frenchtablename{Tableau}
+
+% ---------------------------------------------------------------- Libellés (français ou anglais)
+\newcommand{\integris@fr}[2]{\iflanguage{english}{#2}{#1}}
+\newcommand{\LabelSpecialite}{\integris@fr{Spécialité}{Speciality}}
+\newcommand{\LabelOrdre}{\integris@fr{N° d'ordre}{Order no.}}
+\newcommand{\LabelPresentee}{\integris@fr{Présentée par}{Presented by}}
+\newcommand{\LabelCoDirecteur}{\integris@fr{Co-directeur de thèse}{Doctoral co-supervisor}}
+\newcommand{\LabelSoutenue}{\integris@fr{Soutenue publiquement}{Publicly defended}}
+\newcommand{\LabelJury}{\integris@fr{Composition du jury}{Examination committee}}
+\newcommand{\LabelPresident}{\integris@fr{Président}{Chair}}
+\newcommand{\LabelRapporteur}{\integris@fr{Rapporteur}{Reviewer}}
+\newcommand{\LabelAnnee}{\integris@fr{Année universitaire}{Academic year}}
+\newcommand{\LabelChapitre}{\integris@fr{Chapitre}{Chapter}}
+
+% Titres jamais coupés en fin de ligne.
+\newcommand{\integris@sanscoupure}{\hyphenpenalty=10000 \exhyphenpenalty=10000 }
+% Tailles fixes : la couverture reste identique en 12 pt et en 14 pt (profils).
+\newcommand{\integris@taille}[2]{\fontsize{#1}{#2}\selectfont}
+% Libellé : capitales espacées (Lato n'a pas de petites capitales).
+\newcommand{\integris@libelle}[1]{{\integris@taille{7.8}{9.4}\bfseries\textls[200]{\MakeUppercase{#1}}}}
+
+% ---------------------------------------------------------------- Strates
+% \integris@strate{couleur}{y du bord droit}{y moyen du bord ondulé}{amplitude}{phase} : couche
+% pleine entre un bord droit et un bord légèrement irrégulier (somme de deux sinus), sur toute
+% la largeur de la page A4 (coordonnées en cm, origine en haut à gauche). Amplitude 0 : deux
+% bords droits.
+\newcommand{\integris@strate}[5]{%
+  \fill[#1] (-0.1,#2) -- (21.1,#2) -- plot[smooth, domain=21.1:-0.1, samples=34, variable=\integris@t]
+    (\integris@t, {#3+#4*sin(\integris@t*31+#5)+0.42*#4*sin(\integris@t*87+2*#5)}) -- cycle;}
+% Petit empilement de trois filets (puces, sections, pied de page) : aucun TikZ.
+\newcommand{\integris@feuillet}[1]{%
+  \vbox{\offinterlineskip\hbox{\color{Primaire}\rule{#1}{0.17em}}\kern0.07em
+        \hbox{\color{Accent}\rule{\dimexpr#1*62/100\relax}{0.09em}}\kern0.07em
+        \hbox{\color{Terre}\rule{\dimexpr#1*84/100\relax}{0.13em}}}}
+
+% ---------------------------------------------------------------- Emplacement du logo
+% Remplacez le contenu de \IntegrisLogo par \includegraphics[height=2cm]{logo.png} après avoir
+% ajouté le logo au projet. Emplacement neutre, jamais un logo réel.
+\newcommand{\IntegrisLogo}{%
+  \begin{tikzpicture}
+    % anchor=center : la couverture place ce dessin dans un nœud ancré ailleurs.
+    \node[anchor=center, draw=white!70!PrimaireFonce, line width=0.5pt, dash pattern=on 2.2pt off 1.8pt,
+      minimum width=2.7cm, minimum height=2.3cm] (l) {};
+    \begin{scope}[shift={([yshift=0.32cm]l.center)}, white!70!PrimaireFonce]
+      \fill (-0.5,0.22) rectangle (0.5,0.34);
+      \fill (-0.34,0.06) rectangle (0.5,0.14);
+      \fill (-0.5,-0.1) rectangle (0.3,-0.02);
+      \fill (-0.5,-0.3) rectangle (0.5,-0.18);
+    \end{scope}
+    \node[anchor=center, text=white!78!PrimaireFonce, align=flush center, font=\integris@taille{6.6}{7.8}]
+      at ([yshift=-0.55cm]l.center)
+      {\textls[60]{\MakeUppercase{\integris@fr{Logo de}{Institution}}}\\\textls[60]{\MakeUppercase{\integris@fr{l'établissement}{logo}}}};
+  \end{tikzpicture}}
+
+% ---------------------------------------------------------------- Couverture
+\newsavebox{\integris@titrebox}
+\newsavebox{\integris@jurybox}
+\newsavebox{\integris@directionbox}
+\newcommand{\integris@titre}[2]{%
+  \parbox[t]{16.6cm}{\vspace{0pt}\leavevmode\integris@sanscoupure\raggedright
+    {\integris@taille{#1}{#2}\integris@extragras\color{PrimaireFonce}\Titre\par}%
+    \ifx\SousTitre\empty\else
+      \vspace{9pt}{\integris@taille{14}{18}\integris@leger\itshape\color{Gris}\SousTitre\par}\fi}}
+% Lignes du jury : une ligne par champ rempli, puis \JuryMembres.
+\newcommand{\integris@lignesjury}{}
+\newcommand{\integris@ajoutjury}[2]{\ifx#1\empty\else\appto\integris@lignesjury{#1 & #2 \\}\fi}
+% Bloc de direction : libellé puis nom.
+\newcommand{\integris@personne}[2]{%
+  \parbox[t]{8cm}{\vspace{0pt}\leavevmode\integris@sanscoupure\raggedright
+    {\color{Accent}\integris@libelle{#1}\par}\vspace{3pt}
+    {\integris@taille{12.5}{15}\bfseries\color{Texte}#2\par}}}
+\newcommand{\IntegrisCouverture}{%
+  \begin{titlepage}
+  \thispagestyle{empty}
+  % Interligne simple : le profil peut imposer 1,5 au document, pas à la couverture.
+  \setstretch{1}%
+  % Titre en 30 pt ; un titre long passe en 24 pt, puis en 20 pt, pour rester dans sa bande.
+  \sbox{\integris@titrebox}{\integris@titre{30}{35}}%
+  \ifdim\dimexpr\ht\integris@titrebox+\dp\integris@titrebox\relax>4.9cm
+    \sbox{\integris@titrebox}{\integris@titre{24}{28.5}}\fi
+  \ifdim\dimexpr\ht\integris@titrebox+\dp\integris@titrebox\relax>4.9cm
+    \sbox{\integris@titrebox}{\integris@titre{20}{24}}\fi
+  % Direction de la thèse : directeur, puis co-directeur s'il y en a un.
+  \sbox{\integris@directionbox}{%
+    \ifx\Encadreur\empty\else\integris@personne{\IntegrisLabelDirecteur}{\Encadreur}\fi%
+    \ifx\CoEncadreur\empty\else\hspace{0.6cm}\integris@personne{\LabelCoDirecteur}{\CoEncadreur}\fi}%
+  % Jury en tableau : nom à gauche, rôle à droite.
+  \renewcommand{\integris@lignesjury}{}%
+  \integris@ajoutjury{\President}{\LabelPresident}%
+  \integris@ajoutjury{\Rapporteur}{\LabelRapporteur}%
+  \integris@ajoutjury{\Encadreur}{\IntegrisLabelDirecteur}%
+  \integris@ajoutjury{\CoEncadreur}{\LabelCoDirecteur}%
+  \sbox{\integris@jurybox}{\renewcommand{\arraystretch}{1}\arrayrulecolor{Primaire}%
+    \setlength{\aboverulesep}{0pt}\setlength{\belowrulesep}{0pt}%
+    \begin{tabular}{@{}>{\rule{0pt}{2.9ex}\integris@taille{11.5}{13.5}\bfseries\color{Texte}\raggedright\arraybackslash}p{9.4cm}<{\rule[-1.3ex]{0pt}{0pt}}
+        >{\rule{0pt}{2.9ex}\integris@taille{10.5}{13}\color{Gris}\raggedleft\arraybackslash}p{\dimexpr7.2cm-2\tabcolsep\relax}<{\rule[-1.3ex]{0pt}{0pt}}@{}}
+      \specialrule{1pt}{0pt}{2pt}
+      \integris@lignesjury
+      \JuryMembres
+      \specialrule{1pt}{2pt}{0pt}
+    \end{tabular}}%
+  \noindent\begin{tikzpicture}[remember picture, overlay]
+    \begin{scope}[shift={(current page.north west)}]
+      % Strates du haut, peintes de la plus profonde à la plus haute
+      \fill[Accent] (-0.1,0.1) rectangle (21.1,-6.45);
+      \integris@strate{Sauge}{0.1}{-6.12}{0.1}{40}
+      \integris@strate{Terre}{0.1}{-5.72}{0.05}{150}
+      \integris@strate{Primaire}{0.1}{-5.3}{0.16}{10}
+      \fill[PrimaireFonce] (-0.1,0.1) rectangle (21.1,-4.5);
+      % Établissement, école doctorale, laboratoire ; logo à droite
+      \node[anchor=west, text width=13.2cm, align=left, inner sep=0pt, text=white,
+        execute at begin node=\integris@sanscoupure]
+        at (2.2,-2.3)
+        {\ifx\Etablissement\empty\else
+           {\integris@taille{12.5}{15.5}\integris@extragras\textls[80]{\MakeUppercase{\Etablissement}}\par}\fi
+         \ifx\EcoleDoctorale\empty\else\vspace{7pt}
+           {\integris@taille{10.5}{12.8}\color{white!88!PrimaireFonce}\EcoleDoctorale\par}\fi
+         \ifx\Laboratoire\empty\else\vspace{4pt}
+           {\integris@taille{10}{12.4}\itshape\color{AccentClair}\Laboratoire\par}\fi};
+      \node[anchor=east, inner sep=0pt] at (18.8,-2.3) {\IntegrisLogo};
+      \ifx\NumeroOrdre\empty\else
+        \node[anchor=east, inner sep=0pt, text=white] at (18.8,-4.88)
+          {\integris@taille{8.5}{10}\textls[120]{\MakeUppercase{\LabelOrdre}}\integris@fr{~:}{:}\enspace\textbf{\NumeroOrdre}};
+      \fi
+      % Bande blanche du titre : type de document, spécialité, titre, auteur, direction
+      \node[anchor=west, text width=16.6cm, align=left, inner sep=0pt,
+        execute at begin node=\integris@sanscoupure]
+        at (2.2,-12.45)
+        {{\color{Accent}\integris@taille{9}{11}\bfseries\textls[240]{\MakeUppercase{\IntegrisTypeDocument}}\par}%
+         \ifx\Filiere\empty\else\vspace{5pt}
+           {\integris@taille{10.5}{13}\color{Gris}\LabelSpecialite\integris@fr{~:}{:} \textbf{\color{Primaire}\Filiere}\par}\fi
+         \vspace{20pt}\noindent\usebox{\integris@titrebox}\par
+         \vspace{16pt}{\color{Terre}\rule{1.4cm}{2.2pt}}{\color{Accent}\rule{0.9cm}{2.2pt}}\par
+         \vspace{14pt}{\color{Gris}\integris@libelle{\LabelPresentee}\par}\vspace{3pt}
+         {\integris@taille{18}{22}\bfseries\color{Primaire}\Auteur\par}%
+         \vspace{18pt}\noindent\usebox{\integris@directionbox}\par};
+      % Strates du bas : seuil d'or ondulé, couche claire du jury, puis couches profondes
+      \integris@strate{Accent}{-29.8}{-18.55}{0.08}{70}
+      \integris@strate{AccentClair}{-29.8}{-18.85}{0.14}{200}
+      \integris@strate{Sauge}{-29.8}{-26.75}{0.12}{120}
+      \integris@strate{Terre}{-29.8}{-27.3}{0.06}{300}
+      \integris@strate{Primaire}{-29.8}{-27.75}{0.1}{20}
+      \fill[PrimaireFonce] (-0.1,-28.45) rectangle (21.1,-29.8);
+      % Soutenance et jury
+      \node[anchor=west, text width=16.6cm, align=left, inner sep=0pt,
+        execute at begin node=\integris@sanscoupure]
+        at (2.2,-22.85)
+        {\ifx\LieuDate\empty\else
+           {\color{Primaire}\integris@libelle{\LabelSoutenue}}\enspace
+           {\integris@taille{11}{13.5}\color{Texte}\LieuDate}\par\vspace{12pt}\fi
+         {\color{Primaire}\integris@libelle{\LabelJury}\par}\vspace{5pt}
+         \noindent\usebox{\integris@jurybox}\par};
+      % Année
+      \node[anchor=west, inner sep=0pt, text=white] at (2.2,-29.1)
+        {\integris@taille{9}{11}\textls[160]{\MakeUppercase{\LabelAnnee}}\enspace\bfseries\Annee};
+    \end{scope}
+  \end{tikzpicture}
+  \end{titlepage}}
+
+% ---------------------------------------------------------------- Titres
+% Chapitre : fine bande de strates en haut de page (dessinée une fois dans une savebox),
+% « CHAPITRE » et le numéro en blanc dans la couche sombre, titre en dessous.
+\newsavebox{\integris@bande}
+\newsavebox{\integris@bandefine}
+\newcommand{\integris@preparerbandes}{%
+  \ifvoid\integris@bande
+    \global\setbox\integris@bande\hbox{\begin{tikzpicture}
+      \fill[AccentClair] (-0.1,0.1) rectangle (21.1,-2.35);
+      \integris@strate{Accent}{0.1}{-2.12}{0.1}{60}
+      \integris@strate{Sauge}{0.1}{-1.85}{0.06}{180}
+      \integris@strate{Primaire}{0.1}{-1.6}{0.13}{15}
+      \fill[PrimaireFonce] (-0.1,0.1) rectangle (21.1,-1.15);
+      \pgfresetboundingbox\useasboundingbox (0,0) rectangle (21,-2.35);
+    \end{tikzpicture}}%
+    \global\setbox\integris@bandefine\hbox{\begin{tikzpicture}
+      \fill[AccentClair] (-0.1,0.1) rectangle (21.1,-1.05);
+      \integris@strate{Accent}{0.1}{-0.82}{0.08}{90}
+      \integris@strate{Primaire}{0.1}{-0.6}{0.1}{30}
+      \fill[PrimaireFonce] (-0.1,0.1) rectangle (21.1,-0.35);
+      \pgfresetboundingbox\useasboundingbox (0,0) rectangle (21,-1.05);
+    \end{tikzpicture}}%
+  \fi}
+% Bord gauche du texte, mesuré depuis le bord de la page.
+\newlength{\integris@gauche}
+\newcommand{\integris@mesurergauche}{\setlength{\integris@gauche}{\dimexpr1in+\hoffset+\ifodd\c@page\oddsidemargin\else\evensidemargin\fi\relax}}
+\newcommand{\integris@titrechapitre}[1]{%
+  \integris@preparerbandes\integris@mesurergauche
+  \begin{tikzpicture}[remember picture, overlay]
+    \node[anchor=north west, inner sep=0pt, outer sep=0pt] at (current page.north west) {\usebox{\integris@bande}};
+    \node[anchor=base west, inner sep=0pt, text=white]
+      at ([xshift=\integris@gauche, yshift=-0.72cm]current page.north west)
+      {\integris@taille{9}{11}\bfseries\textls[260]{\MakeUppercase{\LabelChapitre}}};
+    \node[anchor=base east, inner sep=0pt, text=AccentClair]
+      at ([xshift=\integris@gauche+\textwidth, yshift=-0.8cm]current page.north west)
+      {\integris@taille{24}{24}\integris@extragras\IntegrisNumeroChapitre};
+  \end{tikzpicture}%
+  \strut\par\nointerlineskip\vspace{-\baselineskip}%
+  {\integris@sanscoupure\raggedright\integris@taille{25}{30}\integris@extragras\color{PrimaireFonce}#1\par}%
+  \par\nointerlineskip\vspace{11pt}%
+  \noindent{\color{Terre}\rule{1.4cm}{1.8pt}}{\color{Accent}\rule{0.9cm}{1.8pt}}}
+\newcommand{\integris@titresansnumero}[1]{%
+  \integris@preparerbandes
+  \begin{tikzpicture}[remember picture, overlay]
+    \node[anchor=north west, inner sep=0pt, outer sep=0pt] at (current page.north west) {\usebox{\integris@bandefine}};
+  \end{tikzpicture}%
+  \strut\par\nointerlineskip\vspace{-\baselineskip}%
+  {\integris@sanscoupure\raggedright\integris@taille{23}{28}\integris@extragras\color{PrimaireFonce}#1\par}%
+  \par\nointerlineskip\vspace{11pt}%
+  \noindent{\color{Terre}\rule{1.4cm}{1.8pt}}{\color{Accent}\rule{0.9cm}{1.8pt}}}
+\titleformat{\chapter}[block]
+  {\normalfont\singlespacing}{}{0pt}{\integris@titrechapitre}
+\titleformat{name=\chapter,numberless}[block]
+  {\normalfont\singlespacing}{}{0pt}{\integris@titresansnumero}
+\titlespacing*{\chapter}{0pt}{0.6cm}{26pt}
+\titleformat{\section}
+  {\normalfont\Large\bfseries\color{PrimaireFonce}\integris@sanscoupure\raggedright}
+  {\integris@feuillet{0.75em}\hspace{0.45em}{\color{Accent}\thesection}}{0.6em}{}
+\titleformat{\subsection}
+  {\normalfont\large\bfseries\color{Primaire}\integris@sanscoupure\raggedright}
+  {{\color{Terre}\thesubsection}}{0.7em}{}
+\titleformat{\subsubsection}
+  {\normalfont\normalsize\bfseries\itshape\color{Texte}\integris@sanscoupure\raggedright}
+  {\upshape\color{Gris}\thesubsubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{18pt}{7pt}
+\titlespacing*{\subsection}{0pt}{13pt}{5pt}
+\titlespacing*{\subsubsection}{0pt}{10pt}{3pt}
+
+% Table des matières : chapitres précédés d'un filet vertical d'or, numéro sur deux chiffres ;
+% sections pointillées. Numéros de page larges (« A-12 » dans les annexes).
+\renewcommand{\@pnumwidth}{2.4em}
+\newcommand{\integris@filettdm}{{\color{Accent}\rule[-0.35ex]{2.4pt}{2.5ex}}\hspace{0.5em}}
+\titlecontents{chapter}[2.6em]
+  {\addvspace{9pt}\bfseries\color{PrimaireFonce}}
+  {\hspace*{-2.6em}\makebox[2.6em][l]{\integris@filettdm{\color{Terre}\IntegrisEtiquetteTdm{\thecontentslabel}}}}
+  {\hspace*{-2.6em}\integris@filettdm}
+  {\hfill\contentspage}
+\titlecontents{section}[2.6em]
+  {\addvspace{2pt}}
+  {\contentslabel{2.6em}}{}
+  {\titlerule*[0.7pc]{.}\contentspage}
+\titlecontents{subsection}[5.4em]
+  {\small\color{Gris}}
+  {\contentslabel{2.8em}}{}
+  {\titlerule*[0.7pc]{.}\contentspage}
+
+% ---------------------------------------------------------------- En-têtes et pieds de page
+% Filet d'en-tête en deux couches (couleur principale, puis or). Il n'est tracé que si
+% \headrulewidth est non nul : un profil qui supprime l'en-tête le met à 0 pt.
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.8pt}
+\renewcommand{\headrule}{\ifdim\headrulewidth>0pt
+  {\color{Primaire}\hrule width\headwidth height\headrulewidth}\vskip1.2pt
+  {\color{Accent}\hrule width\headwidth height0.4pt}\vskip-\dimexpr\headrulewidth+1.6pt\relax\fi}
+\renewcommand{\footrulewidth}{0pt}
+\renewcommand{\chaptermark}[1]{\markboth{#1}{}}
+\newcommand{\integris@piedpage}{\raisebox{0.15ex}{\integris@feuillet{1.1em}}\hspace{0.5em}{\footnotesize\bfseries\color{Primaire}\thepage}}
+\fancyhead[L]{\footnotesize\color{Gris}\nouppercase{\leftmark}}
+\fancyhead[R]{\scriptsize\color{Primaire}\textls[140]{\MakeUppercase{\IntegrisTypeDocument}}}
+\fancyfoot[L]{\footnotesize\color{Gris}\Auteur}
+\fancyfoot[R]{\integris@piedpage}
+\fancypagestyle{plain}{\fancyhf{}\renewcommand{\headrulewidth}{0pt}%
+  \fancyfoot[R]{\integris@piedpage}}
+
+% ---------------------------------------------------------------- Tableaux, figures, listes
+\captionsetup{font=small, labelfont={bf,color=Primaire}, labelsep=period, justification=centering}
+\captionsetup[table]{position=above, skip=6pt}
+\captionsetup[figure]{position=below, skip=6pt}
+% Filets booktabs dans la couleur du document.
+\setlength{\heavyrulewidth}{0.9pt}
+\setlength{\lightrulewidth}{0.4pt}
+\AtBeginEnvironment{table}{\arrayrulecolor{Primaire}\small}
+\AtBeginEnvironment{tabularx}{\renewcommand{\arraystretch}{1.35}}
+\AtBeginEnvironment{tabular}{\renewcommand{\arraystretch}{1.3}}
+% En-tête de tableau : \entete en début de ligne, \tete{…} dans chaque cellule.
+\newcommand{\entete}{\rowcolor{Primaire}[\dimexpr\tabcolsep+0.5pt\relax][\dimexpr\tabcolsep+0.5pt\relax]}
+\newcommand{\bande}{\rowcolor{Doux}[\dimexpr\tabcolsep+0.5pt\relax][\dimexpr\tabcolsep+0.5pt\relax]}
+\newcommand{\tete}[1]{\textcolor{white}{\bfseries #1}}
+\setlist[itemize]{label={\color{Terre}\rule[0.35ex]{0.75em}{1.6pt}}, itemsep=2pt, topsep=4pt}
+\setlist[itemize,2]{label={\color{Accent}\rule[0.4ex]{0.5em}{1pt}}}
+\setlist[enumerate]{label={\color{Primaire}\bfseries\arabic*.}, itemsep=2pt, topsep=4pt}
+\pgfplotsset{integris/.style={width=\linewidth, height=6cm, axis lines=left, ymajorgrids,
+  grid style={Gris!20}, tick label style={font=\footnotesize}, label style={font=\small},
+  axis line style={Gris!70}, legend cell align=flush left,
+  legend style={font=\footnotesize, draw=none, fill=none},
+  every axis plot/.append style={line width=1.1pt}}}

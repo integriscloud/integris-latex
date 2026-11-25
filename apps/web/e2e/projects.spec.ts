@@ -200,9 +200,10 @@ test('the FREE plan blocks a 4th project with an upgrade offer', async ({ page }
   await page.getByRole('button', { name: 'Mettre « Trois » à la corbeille' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Mettre à la corbeille' }).click();
   await page.goto('/fr/app/new?tab=template');
-  await page.getByText('Mémoire', { exact: true }).click();
+  await expect(page).toHaveURL(/\/fr\/app\/templates$/);
+  await page.getByRole('link', { name: 'Mémoire', exact: true }).click();
   await expect(page.getByLabel('Nom du projet')).toHaveValue('Mémoire');
-  await page.getByRole('button', { name: 'Créer le projet' }).click();
+  await page.getByRole('button', { name: 'Créer mon document' }).click();
   await expect(page.getByRole('button', { name: 'chapitres', exact: true })).toBeVisible();
 
   await eraseAllProjects(page);

@@ -1,6 +1,13 @@
 'use client';
 
-import { type AdminTemplate, PUBLIC_TEMPLATE_CATEGORIES } from '@integris/shared';
+import {
+  type AdminTemplate,
+  PUBLIC_TEMPLATE_CATEGORIES,
+  TEMPLATE_LANGUAGES,
+  TEMPLATE_STYLES,
+  type TemplateField,
+  type TemplateLanguage,
+} from '@integris/shared';
 import {
   Alert,
   Badge,
@@ -16,6 +23,7 @@ import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import { type FormEvent, useState } from 'react';
 import { apiRequest, apiUpload, type ClientError } from '../../lib/api-client';
 import { formatBytes } from '../../lib/format';
+import { TemplatePreviewStatus } from '../templates/TemplatePreviewStatus';
 import { useAdminAction } from './admin-actions';
 import styles from './admin.module.css';
 import { useAdminErrorMessage } from './use-admin-error';
@@ -26,6 +34,7 @@ import { useAdminErrorMessage } from './use-admin-error';
  */
 export function PublicTemplatesView({ initial }: { initial: AdminTemplate[] }) {
   const t = useTranslations('Admin.templates');
+  const tt = useTranslations('Templates');
   const locale = useLocale();
   const format = useFormatter();
   const run = useAdminAction();
@@ -35,6 +44,8 @@ export function PublicTemplatesView({ initial }: { initial: AdminTemplate[] }) {
   const [description, setDescription] = useState('');
   const [category, setCategory] = useState<string>(PUBLIC_TEMPLATE_CATEGORIES[0]);
   const [institution, setInstitution] = useState('');
+  const [language, setLanguage] = useState<TemplateLanguage>('fr');
+  const [style, setStyle] = useState('');
   const [archive, setArchive] = useState<File | null>(null);
   const [progress, setProgress] = useState<number | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -47,7 +58,8 @@ export function PublicTemplatesView({ initial }: { initial: AdminTemplate[] }) {
     setBusy('add');
     setError(null);
     setAdded(false);
-    const query = new URLSearchParams({ name: name.trim(), category });
+    const query = new URLSearchParams({ name: name.trim(), category, language });
+    if (style) query.set('style', style);
     if (description.trim()) query.set('description', description.trim());
     if (institution.trim()) query.set('institution', institution.trim());
     const result = await run(() =>
@@ -98,9 +110,28 @@ export function PublicTemplatesView({ initial }: { initial: AdminTemplate[] }) {
               value={category}
               options={PUBLIC_TEMPLATE_CATEGORIES.map((value) => ({
                 value,
-                label: t(`categories.${value}`),
+                label: tt(`categories.${value}`),
               }))}
               onChange={(event) => setCategory(event.target.value)}
+            />
+            <SelectField
+              label={t('language')}
+              help={t('languageHelp')}
+              value={language}
+              options={TEMPLATE_LANGUAGES.map((value) => ({
+                value,
+                label: tt(`languages.${value}`),
+              }))}
+              onChange={(event) => setLanguage(event.target.value as TemplateLanguage)}
+            />
+            <SelectField
+              label={tt('gallery.style')}
+              value={style}
+              options={[
+                { value: '', label: tt('gallery.noStyle') },
+                ...TEMPLATE_STYLES.map((value) => ({ value, label: tt(`styles.${value}`) })),
+              ]}
+              onChange={(event) => setStyle(event.target.value)}
             />
             <TextField
               label={t('institution')}
@@ -167,18 +198,34 @@ export function PublicTemplatesView({ initial }: { initial: AdminTemplate[] }) {
                       category: (PUBLIC_TEMPLATE_CATEGORIES as readonly string[]).includes(
                         template.category,
                       )
-                        ? t(`categories.${template.category as 'autre'}`)
+                        ? tt(`categories.${template.category as 'autre'}`)
                         : template.category,
                       projects: template.projects,
                       date: format.dateTime(new Date(template.createdAt), { dateStyle: 'medium' }),
                     })}
                   </p>
                   {template.description && <p className={styles.muted}>{template.description}</p>}
+                  <p className={styles.muted}>
+                    {template.languages.map((item) => tt(`languages.${item}`)).join(', ')} ·{' '}
+                    {template.fields.length
+                      ? t('fields', {
+                          fields: template.fields
+                            .map((field) => tt(`fields.${field as TemplateField}`))
+                            .join(', '),
+                        })
+                      : t('noFields')}
+                  </p>
+                  <TemplatePreviewStatus
+                    state={template.preview}
+                    problem={template.previewProblem}
+                    draft={!template.published}
+                  />
                 </div>
                 <div className={styles.actions}>
                   <Button
                     variant="secondary"
                     busy={busy === template.id}
+                    disabled={!template.published && template.preview !== 'ready'}
                     onClick={() =>
                       void change(template.id, 'PATCH', { published: !template.published })
                     }

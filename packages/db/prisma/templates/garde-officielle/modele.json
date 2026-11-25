@@ -1,0 +1,19 @@
+{
+  "style": "integris-officielle",
+  "category": "page-de-garde",
+  "defaultDomain": "ingenieur",
+  "fields": [
+    "title",
+    "subtitle",
+    "author",
+    "country",
+    "motto",
+    "ministry",
+    "institution",
+    "school",
+    "program",
+    "supervisor",
+    "year",
+    "palette"
+  ]
+}

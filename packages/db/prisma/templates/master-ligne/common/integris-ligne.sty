@@ -1,0 +1,165 @@
+% integris-ligne.sty — mise en page du modèle « Ligne » (mémoire de Master, style sobre).
+% Uniquement de la typographie : grand titre, année en filigrane, filets fins, beaucoup d'air.
+% Vous pouvez modifier ce fichier librement : il appartient à votre projet.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{integris-ligne}[2026/11/24 Integris LaTeX, modele Ligne]
+
+% ---------------------------------------------------------------- Polices
+% Le profil d'établissement peut imposer sa police (integris-profil.sty) : celle du modèle n'est
+% alors pas chargée. Sans profil, ces commandes gardent le comportement du modèle.
+\providecommand{\IntegrisSiPoliceDuModele}[1]{#1}
+\providecommand{\IntegrisJury}{\integris@fr{Jury}{Committee}~: \President{} (\integris@fr{président}{chair}) ·
+  \Rapporteur{} (\integris@fr{rapporteur}{examiner}) · \Encadreur{} (\integris@fr{directeur}{supervisor})}
+\RequirePackage[T1]{fontenc}
+\IntegrisSiPoliceDuModele{%
+  \RequirePackage[sfdefault]{inter}   % Inter pour tout le document
+  \RequirePackage{newtxsf}                   % mathématiques sans empattement
+}
+\RequirePackage[letterspace=100]{microtype}
+\newcommand{\fin}{\fontseries{el}\selectfont}      % Inter très fin
+\newcommand{\epais}{\fontseries{eb}\selectfont}    % Inter extra-gras
+
+% ---------------------------------------------------------------- Page
+\RequirePackage[a4paper,top=3cm,bottom=3cm,left=3.4cm,right=3cm,headheight=14pt,headsep=1cm]{geometry}
+\RequirePackage{setspace}
+\setstretch{1.25}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.7em}
+\RequirePackage{xcolor}
+\RequirePackage{graphicx}
+\RequirePackage{tikz}
+\usetikzlibrary{calc,babel}
+\RequirePackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\RequirePackage{amsmath}
+\RequirePackage{booktabs,tabularx,array}
+\RequirePackage{caption}
+\RequirePackage{enumitem}
+\RequirePackage[skins,breakable]{tcolorbox}
+\RequirePackage{titlesec,titletoc}
+\RequirePackage{fancyhdr}
+\RequirePackage{etoolbox}
+
+% ---------------------------------------------------------------- Palettes
+% \IntegrisPalette : vertor (vert et or), nuit (bleu nuit), bordeaux, noiretblanc.
+% Style sobre : une seule couleur, réservée aux titres et aux filets.
+\providecommand{\IntegrisPalette}{vertor}
+\def\integris@nuit{nuit}\def\integris@bordeaux{bordeaux}\def\integris@noiretblanc{noiretblanc}
+\ifx\IntegrisPalette\integris@nuit
+  \definecolor{Primaire}{HTML}{1C2B4B}\definecolor{Accent}{HTML}{4F7CB0}
+\else\ifx\IntegrisPalette\integris@bordeaux
+  \definecolor{Primaire}{HTML}{5E1A2A}\definecolor{Accent}{HTML}{A8545F}
+\else\ifx\IntegrisPalette\integris@noiretblanc
+  \definecolor{Primaire}{HTML}{111111}\definecolor{Accent}{HTML}{777777}
+\else
+  \definecolor{Primaire}{HTML}{153F2D}\definecolor{Accent}{HTML}{A27B2A}
+\fi\fi\fi
+\definecolor{Texte}{HTML}{1C1C1C}
+\definecolor{Gris}{HTML}{6E6E6E}
+\definecolor{Filigrane}{HTML}{EFEFEC}
+\color{Texte}
+
+\RequirePackage[hidelinks]{hyperref}
+\def\frenchtablename{Tableau}
+
+% ---------------------------------------------------------------- Libellés
+\newcommand{\integris@fr}[2]{\iflanguage{english}{#2}{#1}}
+\newcommand{\LabelDocument}{\integris@fr{Mémoire de Master}{Master's thesis}}
+\newcommand{\LabelAuteur}{\integris@fr{Auteur}{Author}}
+\newcommand{\LabelDirection}{\integris@fr{Direction}{Supervisor}}
+\newcommand{\LabelSoutenance}{\integris@fr{Soutenance}{Defence}}
+\newcommand{\integris@sanscoupure}{\hyphenpenalty=10000 \exhyphenpenalty=10000 }
+\newcommand{\nohyphens}{\hyphenpenalty=10000\exhyphenpenalty=10000\raggedright}
+
+% ---------------------------------------------------------------- Emplacement du logo
+% Remplacez le contenu de \IntegrisLogo par \includegraphics[height=1.2cm]{logo.png}.
+\newcommand{\IntegrisLogo}{%
+  \begin{tikzpicture}
+    \node[anchor=center, draw=Gris!60, line width=0.5pt, minimum width=1.2cm, minimum height=1.2cm] (l) {};
+    \draw[Gris!60, line width=0.4pt] (l.north west) -- (l.south east) (l.south west) -- (l.north east);
+  \end{tikzpicture}}
+
+% ---------------------------------------------------------------- Couverture
+% L'année en filigrane reprend les quatre derniers caractères de \Annee (2025--2026 → 2026).
+\def\integris@annee#1--#2--#3\@nil{\if\relax\detokenize{#2}\relax#1\else#2\fi}
+\newcommand{\IntegrisCouverture}{%
+  \begin{titlepage}
+  \noindent\begin{tikzpicture}[remember picture, overlay]
+    \node[anchor=north east, inner sep=0pt, text=Filigrane, font=\epais\fontsize{210}{210}\selectfont]
+      at ([xshift=1.2cm,yshift=-3.3cm]current page.north east) {\expandafter\integris@annee\Annee----\@nil};
+    \node[anchor=north west, inner sep=0pt] at ([xshift=3.4cm,yshift=-2.6cm]current page.north west) {\IntegrisLogo};
+    \node[anchor=north west, inner sep=0pt, text width=9cm, align=left, font=\small]
+      at ([xshift=5.1cm,yshift=-2.62cm]current page.north west)
+      {{\bfseries\Etablissement}\\[2pt]{\color{Gris}\Departement}};
+    \draw[Primaire, line width=0.8pt] ([xshift=3.4cm,yshift=-16.4cm]current page.north west) -- ++(1.4cm,0);
+    \node[anchor=south west, inner sep=0pt, text width=\paperwidth-6.4cm, align=left,
+      execute at begin node=\integris@sanscoupure]
+      at ([xshift=3.4cm,yshift=-15.6cm]current page.north west)
+      {{\small\color{Gris}\textls[120]{\MakeUppercase{\LabelDocument}}\enspace·\enspace\Filiere\par}\vspace{16pt}
+       {\epais\color{Primaire}\fontsize{38}{43}\selectfont\spaceskip=0.24em\relax \Titre\par}};
+    \node[anchor=north west, inner sep=0pt, text width=\paperwidth-6.4cm, align=left,
+      execute at begin node=\integris@sanscoupure]
+      at ([xshift=3.4cm,yshift=-17cm]current page.north west)
+      {\ifx\SousTitre\empty\else{\fin\fontsize{17}{22}\selectfont\color{Texte}\SousTitre\par}\fi};
+    \foreach \x/\libelle/\v in {3.4cm/\LabelAuteur/\Auteur, 8.7cm/\LabelDirection/\Encadreur, 14cm/\LabelSoutenance/\LieuDate}
+      \node[anchor=north west, inner sep=0pt, text width=4.6cm, align=left, font=\small,
+        execute at begin node=\integris@sanscoupure]
+        at ([xshift=\x,yshift=-25.2cm]current page.north west)
+        {{\scriptsize\color{Gris}\textls[120]{\MakeUppercase{\libelle}}}\\[4pt]{\bfseries\v}};
+    \draw[Gris!40, line width=0.4pt] ([xshift=3.4cm,yshift=-24.7cm]current page.north west)
+      -- ([xshift=-3cm,yshift=-24.7cm]current page.north east);
+  \end{tikzpicture}
+  \end{titlepage}}
+
+% ---------------------------------------------------------------- Titres
+\titleformat{\chapter}[display]
+  {\normalfont\nohyphens}
+  {{\fin\fontsize{64}{64}\selectfont\color{Accent}\thechapter}}
+  {14pt}
+  {\epais\fontsize{26}{31}\selectfont\color{Primaire}}
+  [\vspace{-4pt}{\color{Primaire}\rule{1.4cm}{0.8pt}}]
+\titleformat{name=\chapter,numberless}[display]
+  {\normalfont\nohyphens}{}{0pt}
+  {\epais\fontsize{26}{31}\selectfont\color{Primaire}}
+  [\vspace{-4pt}{\color{Primaire}\rule{1.4cm}{0.8pt}}]
+\titlespacing*{\chapter}{0pt}{30pt}{28pt}
+\titleformat{\section}
+  {\normalfont\large\bfseries\color{Primaire}\nohyphens}
+  {{\fin\thesection}}{1em}{}
+\titleformat{\subsection}
+  {\normalfont\normalsize\bfseries\color{Texte}\nohyphens}
+  {{\fin\thesubsection}}{1em}{}
+\titlespacing*{\section}{0pt}{22pt}{4pt}
+\titlespacing*{\subsection}{0pt}{14pt}{2pt}
+
+\titlecontents{chapter}[2.2em]
+  {\addvspace{10pt}\bfseries\color{Primaire}}
+  {\contentslabel[{\fin\thecontentslabel}]{2.2em}}{\hspace*{-2.2em}}
+  {\hfill\contentspage}
+\titlecontents{section}[4.4em]
+  {\addvspace{1pt}\small}
+  {\contentslabel[{\fin\thecontentslabel}]{2.2em}}{}
+  {\hfill\contentspage}
+
+% ---------------------------------------------------------------- En-têtes et pieds de page
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\chaptermark}[1]{\markboth{#1}{}}
+\fancyhead[R]{\footnotesize\color{Gris}\leftmark}
+\fancyfoot[R]{\footnotesize\bfseries\color{Primaire}\thepage}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[R]{\footnotesize\bfseries\color{Primaire}\thepage}}
+
+% ---------------------------------------------------------------- Encadrés, tableaux, figures
+\newtcolorbox{note}[1][]{enhanced, breakable, colback=white, colframe=white, boxrule=0pt,
+  sharp corners, left=12pt, right=0pt, top=2pt, bottom=2pt, fontupper=\small\color{Texte},
+  borderline west={1.2pt}{0pt}{Accent}, #1}
+\captionsetup{font={small}, labelfont={bf,color=Primaire}, labelsep=quad, justification=raggedright,
+  singlelinecheck=false}
+\AtBeginEnvironment{tabularx}{\renewcommand{\arraystretch}{1.35}\small}
+\setlist[itemize]{label={\color{Accent}--}, itemsep=0pt, topsep=0pt}
+\setlist[enumerate]{label={\fin\arabic*.}, itemsep=0pt, topsep=0pt}
+\pgfplotsset{integris/.style={width=\linewidth, height=6cm, axis lines=left,
+  tick label style={font=\scriptsize}, label style={font=\small}, axis line style={Gris!70},
+  /pgf/number format/assume math mode=true, legend cell align=left,
+  legend style={font=\scriptsize, draw=none, fill=none}, ymajorgrids, grid style={Gris!15}}}

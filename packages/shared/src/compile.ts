@@ -156,6 +156,11 @@ export const compilationSchema = z.object({
   durationMs: z.number().int().nonnegative().nullable(),
   /** Place in the queue (1 = next) while queued. */
   position: z.number().int().positive().nullable(),
+  /**
+   * Queued or running without the project's intermediate files (first compilation of a project
+   * outside the gallery's combination, or of an import): every LaTeX pass runs.
+   */
+  firstRun: z.boolean().default(false),
   /** Maximum duration of the plan, in seconds; null for the roles that do not edit. */
   maxSeconds: z.number().int().positive().nullable(),
   issues: z.array(compileIssueSchema),

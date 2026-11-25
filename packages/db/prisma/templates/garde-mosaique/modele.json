@@ -1,0 +1,15 @@
+{
+  "style": "integris-mosaique",
+  "category": "page-de-garde",
+  "defaultDomain": "gestion",
+  "fields": [
+    "title",
+    "subtitle",
+    "author",
+    "institution",
+    "program",
+    "supervisor",
+    "year",
+    "palette"
+  ]
+}

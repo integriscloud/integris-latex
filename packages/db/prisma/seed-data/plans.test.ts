@@ -53,7 +53,7 @@ describe('seeded plans match the grid of docs/spec.md', () => {
         plan.compilePriority,
       ]),
     ).toEqual([
-      ['FREE', 3, 1, 20, 30, 1, false, 'LOW'],
+      ['FREE', 3, 1, 45, 30, 1, false, 'LOW'],
       ['STANDARD', null, 5, 120, 120, 90, true, 'NORMAL'],
       ['TEAM', null, null, 240, 200, null, true, 'HIGH'],
       ['BUSINESS', null, null, 240, 200, null, true, 'HIGH'],
