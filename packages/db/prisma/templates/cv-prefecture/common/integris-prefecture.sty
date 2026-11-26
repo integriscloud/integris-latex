@@ -1,0 +1,169 @@
+% integris-prefecture.sty — mise en page du CV « Préfecture » d'Integris LaTeX.
+% Sobre, pour la fonction publique : une colonne, nom centré en petites capitales, filets fins,
+% dates dans une marge à gauche, police à empattements (Cochineal). Photo discrète en haut à
+% droite, encadrée d'un filet. Une page avec l'exemple.
+% Vous pouvez modifier ce fichier librement : il appartient à votre projet.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{integris-prefecture}[2026/11/25 Integris LaTeX, CV Prefecture]
+
+\RequirePackage{fix-cm}% polices mathématiques à toutes les tailles (nom en grand corps)
+\RequirePackage[T1]{fontenc}
+\RequirePackage[osf]{cochineal}
+\RequirePackage[letterspace=120]{microtype}
+\RequirePackage[a4paper,top=1.3cm,bottom=1.2cm,left=1.9cm,right=1.9cm]{geometry}
+\RequirePackage{xcolor}
+\RequirePackage{tikz}
+\usetikzlibrary{babel}
+\RequirePackage{enumitem}
+\RequirePackage[hidelinks]{hyperref}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+\linespread{1.04}
+
+% ---------------------------------------------------------------- Palettes
+% \IntegrisPalette : vertor (vert et or), nuit (bleu nuit), bordeaux, noiretblanc.
+\providecommand{\IntegrisPalette}{vertor}
+\def\integris@nuit{nuit}\def\integris@bordeaux{bordeaux}\def\integris@noiretblanc{noiretblanc}
+\ifx\IntegrisPalette\integris@nuit
+  \definecolor{Primaire}{HTML}{1C2B4B}\definecolor{PrimaireFonce}{HTML}{0F1830}
+  \definecolor{Accent}{HTML}{4F7FB0}\definecolor{AccentClair}{HTML}{C9D8EA}
+  \definecolor{Doux}{HTML}{EEF2F8}
+\else\ifx\IntegrisPalette\integris@bordeaux
+  \definecolor{Primaire}{HTML}{6B1D2F}\definecolor{PrimaireFonce}{HTML}{3E0F1A}
+  \definecolor{Accent}{HTML}{A8834A}\definecolor{AccentClair}{HTML}{E6D7BE}
+  \definecolor{Doux}{HTML}{F8EFF1}
+\else\ifx\IntegrisPalette\integris@noiretblanc
+  \definecolor{Primaire}{HTML}{1A1A1A}\definecolor{PrimaireFonce}{HTML}{000000}
+  \definecolor{Accent}{HTML}{7A7A7A}\definecolor{AccentClair}{HTML}{D4D4D4}
+  \definecolor{Doux}{HTML}{F3F3F3}
+\else
+  \definecolor{Primaire}{HTML}{184A34}\definecolor{PrimaireFonce}{HTML}{0C261C}
+  \definecolor{Accent}{HTML}{A47E2C}\definecolor{AccentClair}{HTML}{E4D5AE}
+  \definecolor{Doux}{HTML}{EDF5F0}
+\fi\fi\fi
+\definecolor{Texte}{HTML}{222428}
+\definecolor{Gris}{HTML}{5E636A}
+\color{Texte}
+
+% ---------------------------------------------------------------- Mesures
+% Marge des dates (à gauche du texte) et photo.
+\newlength{\integris@marge}\setlength{\integris@marge}{3.3cm}
+\newlength{\integris@gouttiere}\setlength{\integris@gouttiere}{0.45cm}
+\newlength{\integris@photol}\setlength{\integris@photol}{2.15cm}
+
+\newcommand{\integris@sanscoupure}{\hyphenpenalty=10000 \exhyphenpenalty=10000 }
+% Filet fin centré sur la hauteur des minuscules, qui remplit l'espace disponible
+\newcommand{\integris@filet}{{\color{Accent}\leaders\hrule height \dimexpr0.5ex+0.25pt\relax
+  depth \dimexpr-0.5ex+0.25pt\relax\hfill}}
+% Double filet sur toute la largeur (sous l'en-tête)
+\newcommand{\integris@doublefilet}{%
+  {\color{Primaire}\hrule height 0.6pt}\vspace{1.6pt}{\color{Primaire}\hrule height 0.25pt}}
+
+% ---------------------------------------------------------------- Coordonnées
+% Petit losange creux (carré tourné), sans police mathématique
+\newcommand{\integris@petitlosange}{\raisebox{0.32ex}{\rotatebox{45}{\setlength{\fboxsep}{0pt}%
+  \setlength{\fboxrule}{0.45pt}\fbox{\rule{0pt}{2.3pt}\hspace{2.3pt}}}}}
+% Losange entre deux éléments ; il disparaît si la ligne se coupe à cet endroit.
+\newcommand{\integris@losange}[1]{\discretionary{}{}{\hbox{\hspace{#1}%
+  {\color{Accent}\integris@petitlosange}\hspace{#1}}}}
+% Séparateur posé seulement entre deux champs remplis
+\newif\ifintegris@premier
+\newcommand{\integris@separateur}{%
+  \ifintegris@premier\global\integris@premierfalse
+  \else\unskip\integris@losange{0.6em}\fi}
+\newcommand{\integris@champ}[1]{%
+  \IntegrisSiVide{#1}{}{\integris@separateur\mbox{#1}}}
+\newcommand{\integris@coordonnees}{%
+  \global\integris@premiertrue\exhyphenpenalty=0\relax
+  \integris@champ{\Telephone}\integris@champ{\Courriel}%
+  \integris@champ{\Ville}\integris@champ{\SiteWeb}}
+
+% ---------------------------------------------------------------- En-tête
+\newcommand{\integris@photo}{%
+  \begin{tikzpicture}[baseline=(p.north)]
+    \node[inner sep=0pt, outer sep=0pt] (p) {\IntegrisPhotoImage{\integris@photol}};
+    \draw[Primaire, line width=0.4pt] ([shift={(-2.2pt,-2.2pt)}]p.south west)
+      rectangle ([shift={(2.2pt,2.2pt)}]p.north east);
+  \end{tikzpicture}}
+\newcommand{\integris@identite}{%
+  \centering\integris@sanscoupure
+  % Un nom trop long pour une ligne passe en corps plus petit.
+  \sbox0{\fontsize{25}{29}\selectfont\scshape\textls[70]{\Nom}}%
+  {\ifdim\wd0>\linewidth\fontsize{20}{23.5}\else\fontsize{25}{29}\fi
+   \selectfont\color{Primaire}\scshape\textls[70]{\Nom}\par}
+  \vspace{5pt}
+  {\color{Accent}\rule[0.5ex]{1.4cm}{0.4pt}\enspace\integris@petitlosange%
+    \enspace\rule[0.5ex]{1.4cm}{0.4pt}\par}
+  \IntegrisSiVide{\TitreVise}{}{\vspace{4pt}{\large\itshape\color{Texte}\TitreVise\par}}
+  \vspace{6pt}
+  {\small\color{Gris}\integris@coordonnees\par}}
+\renewenvironment{IntegrisCV}{%
+  \noindent
+  \IntegrisSiPhoto{%
+    \begin{minipage}[t]{\dimexpr\integris@photol+4.4pt\relax}\vspace{0pt}\end{minipage}\hfill
+    \begin{minipage}[t]{\dimexpr\linewidth-2\integris@photol-8.8pt-0.7cm\relax}
+      \vspace{0pt}\integris@identite\end{minipage}\hfill
+    \begin{minipage}[t]{\dimexpr\integris@photol+4.4pt\relax}\vspace{2.2pt}\centering
+      \integris@photo\end{minipage}\par}{%
+    \begin{minipage}[t]{\linewidth}\integris@identite\end{minipage}\par}
+  \vspace{9pt}
+  \integris@doublefilet
+  \IntegrisSiVide{\Accroche}{}{%
+    \vspace{7pt}
+    {\leftskip=\dimexpr\integris@marge+\integris@gouttiere\relax \rightskip=0pt
+     \itshape\color{Texte}\Accroche\par}}}{}
+\renewenvironment{IntegrisLaterale}{}{}
+% Colonne principale : le texte commence après la marge des dates.
+\renewenvironment{IntegrisPrincipale}{%
+  \list{}{\setlength{\leftmargin}{\dimexpr\integris@marge+\integris@gouttiere\relax}%
+    \setlength{\rightmargin}{0pt}\setlength{\topsep}{0pt}\setlength{\partopsep}{0pt}
+    \setlength{\parsep}{0pt}\setlength{\itemsep}{0pt}\setlength{\listparindent}{0pt}}%
+  \item\relax}{\endlist}
+
+% ---------------------------------------------------------------- Rubriques
+% Libellé dans la marge (dates, langue…), aligné à droite contre le texte
+\newcommand{\integris@enmarge}[1]{%
+  \llap{\parbox[t]{\integris@marge}{\leavevmode\raggedleft\integris@sanscoupure #1}%
+    \hspace{\integris@gouttiere}}}
+\newif\ifintegris@interet
+\renewcommand{\Rubrique}[2][]{%
+  \par\addvspace{14pt minus 6pt}\global\integris@interetfalse
+  \noindent\hspace*{-\dimexpr\integris@marge+\integris@gouttiere\relax}%
+  \makebox[\textwidth]{\integris@filet\enspace\quad
+    {\color{Primaire}\scshape\textls[90]{\MakeLowercase{#2}}}\quad\enspace\integris@filet}\par
+  \nopagebreak\vspace{5pt minus 1pt}}
+% \Entree{période}{intitulé}{organisme}{lieu}
+\renewcommand{\Entree}[4]{%
+  \par\addvspace{7pt minus 3pt}\noindent
+  \integris@enmarge{\small\color{Gris}#1}%
+  {\bfseries\color{Texte}#2}\par\nopagebreak
+  {\itshape #3\ifstrempty{#4}{}{\textup{,} #4}\par}\vspace{1pt}}
+\renewenvironment{Details}{\begin{itemize}}{\end{itemize}}
+\setlist[itemize]{label={\color{Accent}\textendash}, leftmargin=1.1em, labelsep=0.45em,
+  itemsep=1.5pt minus 1pt, parsep=0pt, topsep=2.5pt minus 1pt, partopsep=0pt}
+% Compétence : intitulé, points de conduite, niveau en lettres
+\renewcommand{\Competence}[2]{%
+  \par\addvspace{2pt minus 1pt}\noindent{#1}%
+  {\color{Gris!55}\leaders\hbox to 0.5em{\hss.\hss}\hfill}%
+  \enspace{\small\itshape\color{Gris}\IntegrisNiveauTexte{#2}}\par}
+% Langue : langue dans la marge, niveau dans le texte
+\renewcommand{\Langue}[3]{%
+  \par\addvspace{2pt minus 1pt}\noindent
+  \integris@enmarge{\scshape\color{Texte}#1}%
+  #2\par}
+% Centres d'intérêt : sur une ligne, séparés par un losange
+\renewcommand{\Interet}[1]{%
+  \ifintegris@interet
+    \unskip\integris@losange{0.6em}
+  \else\noindent\global\integris@interettrue\fi
+  #1\ignorespaces}
+\renewcommand{\ReferencesSurDemande}{\par\noindent{\itshape\color{Gris}\IntegrisLangue{Références
+  disponibles sur demande.}{References available on request.}}\par}
+\renewcommand{\Reference}[3]{%
+  \par\addvspace{4pt}\noindent{\bfseries #1}, {\itshape #2}\par
+  \ifstrempty{#3}{}{{\small\color{Gris}#3\par}}}
+\newcommand{\integris@titrepublications}[1]{%
+  \par\addvspace{6pt}{\itshape\color{Primaire}#1\par}\nopagebreak\vspace{2pt}}
+\AtBeginDocument{\@ifpackageloaded{biblatex}{%
+  \defbibheading{subbibliography}[]{\integris@titrepublications{#1}}}{}}

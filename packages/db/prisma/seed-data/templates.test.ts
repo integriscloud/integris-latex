@@ -11,6 +11,7 @@ import {
 import { unzipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 import {
+  commonBinaries,
   commonFiles,
   describeTemplate,
   listTemplateFiles,
@@ -44,6 +45,27 @@ describe('public templates', () => {
       // All assembled from the common library, so every profile of the type applies.
       for (const template of ofType) expect(templateStyle(template.slug)?.category).toBe(category);
     }
+  });
+
+  it('ships the 15 CVs of family 2, assembled, each with its own style package', () => {
+    const cvs = PUBLIC_TEMPLATES.filter((template) => template.category === 'cv');
+    expect(cvs).toHaveLength(15);
+    const styles = cvs.map((template) => templateStyle(template.slug)?.style);
+    expect(new Set(styles).size).toBe(15);
+    for (const { slug } of cvs) {
+      const meta = templateStyle(slug)!;
+      expect(meta.cv).toBeDefined();
+      const files = listTemplateFiles(slug);
+      expect(files).toContain(`fr/${meta.style}.sty`);
+      expect(files).toContain('fr/photo.jpg');
+      expect(files).toContain('en/rubriques/experience.tex');
+    }
+    // Two CVs for applicant tracking systems, two academic CVs with their publications.
+    expect(cvs.filter(({ slug }) => templateStyle(slug)!.cv!.ats)).toHaveLength(2);
+    const academic = cvs.filter(({ slug }) => templateStyle(slug)!.cv!.sample === 'academique');
+    expect(academic).toHaveLength(2);
+    for (const { slug } of academic)
+      expect(listTemplateFiles(slug)).toContain('en/publications.bib');
   });
 
   describe.each(PUBLIC_TEMPLATES)('$slug', ({ slug }) => {
@@ -83,9 +105,9 @@ describe('public templates', () => {
           const marked = [...files]
             .filter(([path]) => path.startsWith(`${language}/chapitres/`))
             .filter(([, data]) => decoder.decode(data).includes('\\IntegrisApercu'));
-          // A cover page alone has one page: no inside page to mark.
-          const coverOnly = templateStyle(slug)!.category === 'page-de-garde';
-          expect(marked).toHaveLength(coverOnly ? 0 : 1);
+          // A cover page alone and a CV have no inside page to mark: their first pages are shown.
+          const category = templateStyle(slug)!.category;
+          expect(marked).toHaveLength(category === 'page-de-garde' || category === 'cv' ? 0 : 1);
         } else {
           expect(main).toMatch(/^% @preview-pages \d+( \d+)?$/m);
         }
@@ -148,7 +170,9 @@ describe('public templates', () => {
 
     it('zips deterministically', () => {
       expect(zipCommon()).toEqual(zipCommon());
-      expect(Object.keys(unzipSync(zipCommon())).sort()).toEqual([...common.keys()].sort());
+      expect(Object.keys(unzipSync(zipCommon())).sort()).toEqual(
+        [...common.keys(), ...commonBinaries().keys()].sort(),
+      );
     });
   });
 });

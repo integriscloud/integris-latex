@@ -1,0 +1,476 @@
+% integris-frise.sty — mise en page du CV « Frise » d'Integris LaTeX.
+% En-tête pleine largeur (nom, titre visé, coordonnées, accroche, photo ronde à l'anneau de
+% couleurs), puis une frise verticale au milieu de la page : chaque expérience ou formation est
+% une carte posée tour à tour à gauche et à droite de la ligne, reliée à un jalon coloré.
+% Compétences, langues, centres d'intérêt et références forment un bandeau en colonnes sous la
+% frise. Une page.
+% Vous pouvez modifier ce fichier librement : il appartient à votre projet.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{integris-frise}[2026/11/25 Integris LaTeX, CV Frise]
+
+\RequirePackage{fix-cm}
+\RequirePackage[T1]{fontenc}
+\RequirePackage[sfdefault,book,lining]{FiraSans}
+\RequirePackage[letterspace=120]{microtype}
+\RequirePackage[a4paper,top=1.35cm,bottom=1.1cm,left=1.3cm,right=1.3cm]{geometry}
+\RequirePackage{xcolor}
+\RequirePackage{tikz}
+\usetikzlibrary{babel}
+\RequirePackage{fontawesome5}
+\RequirePackage{enumitem}
+\RequirePackage[hidelinks]{hyperref}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+
+% ---------------------------------------------------------------- Palettes
+% \IntegrisPalette : vertor (vert et or), nuit (bleu nuit), bordeaux, noiretblanc.
+% Primaire : nom et titres ; Jalon1 à Jalon4 : couleurs des jalons, tour à tour ;
+% Ligne : la ligne de la frise ; Teinte : fond du bandeau.
+\providecommand{\IntegrisPalette}{vertor}
+\def\integris@nuit{nuit}\def\integris@bordeaux{bordeaux}\def\integris@noiretblanc{noiretblanc}
+\ifx\IntegrisPalette\integris@nuit
+  \definecolor{Primaire}{HTML}{1C2B4B}
+  \definecolor{Jalon1}{HTML}{2F5A9E}\definecolor{Jalon2}{HTML}{C2603A}
+  \definecolor{Jalon3}{HTML}{23877C}\definecolor{Jalon4}{HTML}{B08422}
+  \definecolor{Ligne}{HTML}{C9D3E2}\definecolor{Teinte}{HTML}{F1F4F9}
+\else\ifx\IntegrisPalette\integris@bordeaux
+  \definecolor{Primaire}{HTML}{5E1A2B}
+  \definecolor{Jalon1}{HTML}{8A2440}\definecolor{Jalon2}{HTML}{A67C2E}
+  \definecolor{Jalon3}{HTML}{5E4E86}\definecolor{Jalon4}{HTML}{B4506A}
+  \definecolor{Ligne}{HTML}{E2CDD2}\definecolor{Teinte}{HTML}{F9F2F3}
+\else\ifx\IntegrisPalette\integris@noiretblanc
+  \definecolor{Primaire}{HTML}{111111}
+  \definecolor{Jalon1}{HTML}{1A1A1A}\definecolor{Jalon2}{HTML}{5A5A5A}
+  \definecolor{Jalon3}{HTML}{333333}\definecolor{Jalon4}{HTML}{787878}
+  \definecolor{Ligne}{HTML}{CCCCCC}\definecolor{Teinte}{HTML}{F3F3F3}
+\else
+  \definecolor{Primaire}{HTML}{163F2E}
+  \definecolor{Jalon1}{HTML}{1F6B4A}\definecolor{Jalon2}{HTML}{B07E1E}
+  \definecolor{Jalon3}{HTML}{B4532F}\definecolor{Jalon4}{HTML}{23767A}
+  \definecolor{Ligne}{HTML}{CBDCD2}\definecolor{Teinte}{HTML}{F2F6F2}
+\fi\fi\fi
+\definecolor{Texte}{HTML}{25282C}
+\definecolor{Gris}{HTML}{5F656C}
+\color{Texte}
+
+% Couleur « Jalon » : Jalon1 à Jalon4, tour à tour selon le numéro donné (1, 2, 3…)
+\newcount\integris@numjalon
+\newcommand{\integris@couleurmodulo}[1]{%
+  \count@=\numexpr#1-1\relax \divide\count@ by 4 \multiply\count@ by -4
+  \advance\count@ by \numexpr#1\relax
+  \colorlet{Jalon}{Jalon\the\count@}}
+
+\newcommand{\integris@sanscoupure}{\hyphenpenalty=10000 \exhyphenpenalty=10000 }
+\newcommand{\integris@titres}{\fontfamily{Raleway-LF}\fontseries{m}\selectfont}
+\newcommand{\integris@demigras}{\fontseries{sb}\selectfont}
+
+% Bandeau de quatre couleurs en haut de la page
+\AddToHook{shipout/background}{%
+  \put(0,-\paperheight){\begin{tikzpicture}[x=1cm,y=1cm]
+    \useasboundingbox (0,0) rectangle (\paperwidth,\paperheight);
+    \foreach \i in {1,...,4} {
+      \fill[Jalon\i] ({(\i-1)*\paperwidth/4},\paperheight-0.22cm) rectangle
+        ({\i*\paperwidth/4},\paperheight);}
+  \end{tikzpicture}}}
+
+% ---------------------------------------------------------------- En-tête
+\newcommand{\integris@photo}{%
+  \begin{tikzpicture}
+    \begin{scope}
+      \clip (0,0) circle (1.62cm);
+      \node[anchor=center, inner sep=0pt] at (0,-0.12) {\IntegrisPhotoImage{3.3cm}};
+    \end{scope}
+    \foreach \i in {1,...,4}
+      \draw[Jalon\i, line width=3.2pt] ({90*\i-84}:1.86cm) arc ({90*\i-84}:{90*\i-6}:1.86cm);
+  \end{tikzpicture}}
+% Une coordonnée : pastille colorée, puis le texte ; insécable à l'intérieur
+\newcount\integris@numcontact
+\newcommand{\integris@contact}[2]{%
+  \global\advance\integris@numcontact by 1
+  \integris@couleurmodulo{\integris@numcontact}%
+  \mbox{\tikz[baseline=-0.6ex]\node[circle, fill=Jalon, text=white, inner sep=0pt,
+    minimum size=0.46cm, font=\scriptsize]{#1};\hspace{4pt}\small #2}%
+  \hspace{13pt plus 4pt}\allowbreak}
+\newcommand{\integris@coordonnees}{%
+  \global\integris@numcontact=0
+  {\raggedright
+  \IntegrisSiVide{\Telephone}{}{\integris@contact{\faPhone*}{\Telephone}}%
+  \IntegrisSiVide{\Courriel}{}{\integris@contact{\faEnvelope[regular]}{\Courriel}}%
+  \IntegrisSiVide{\Ville}{}{\integris@contact{\faMapMarker*}{\Ville}}%
+  \IntegrisSiVide{\SiteWeb}{}{\integris@contact{\faLink}{\SiteWeb}}%
+  \unskip\par}}
+% Le nom en grand ; un nom plus long que la ligne passe en corps 22 (deux lignes au plus)
+\newsavebox{\integris@nombox}
+\newcommand{\integris@police@nom}{\integris@titres\fontseries{eb}\selectfont}
+\newcommand{\integris@identite}{%
+  \sbox\integris@nombox{\fontsize{29}{32}\integris@police@nom\Nom}%
+  {\ifdim\wd\integris@nombox>\linewidth\fontsize{22}{25}\else\fontsize{29}{32}\fi
+    \integris@police@nom\color{Primaire}\raggedright\integris@sanscoupure\Nom\par}
+  \IntegrisSiVide{\TitreVise}{}{\vspace{5pt}{\fontsize{13}{16}\selectfont\integris@titres
+    \fontseries{sb}\selectfont\color{Jalon2}\raggedright\integris@sanscoupure\TitreVise\par}}
+  \vspace{9pt}\integris@coordonnees}
+\newdimen\integris@largeurtexte
+\renewenvironment{IntegrisCV}{%
+  \IntegrisSiPhoto{%
+    \setlength{\integris@largeurtexte}{\dimexpr\textwidth-4.5cm\relax}%
+    \begin{minipage}[c]{\integris@largeurtexte}\integris@identite\end{minipage}%
+    \hfill\begin{minipage}[c]{4cm}\raggedleft\integris@photo\end{minipage}\par}{%
+    \integris@identite}
+  \IntegrisSiVide{\Accroche}{}{\vspace{11pt}%
+    {\color{Texte}\raggedright\Accroche\par}}
+  \vspace{16pt}}{}
+
+% ---------------------------------------------------------------- Frise
+% Chaque \Entree ouvre une carte (minipage mise en boîte) que fermera l'entrée suivante, le
+% titre de rubrique suivant ou la fin du CV ; la carte est alors posée à gauche ou à droite de la
+% ligne.
+% Les positions sont mesurées depuis le haut de la frise et ne dépendent que de la page en cours :
+% aucune coordonnée relue d'une compilation à l'autre.
+\newdimen\integris@largeurcarte\setlength{\integris@largeurcarte}{8.5cm}
+\newdimen\integris@marge\setlength{\integris@marge}{7pt}
+\newdimen\integris@hauteur
+\newdimen\integris@haut
+\newdimen\integris@curseur% bas de la dernière ligne posée
+\newdimen\integris@basgauche
+\newdimen\integris@basdroite
+\newdimen\integris@dernierjalon
+\newdimen\integris@pas% écart minimal entre deux jalons
+\newsavebox{\integris@carte}
+\newsavebox{\integris@etiquette}
+\newsavebox{\integris@ligne}
+\newif\ifintegris@gauche
+\newif\ifintegris@ouverte
+\newif\ifintegris@frise% une frise est commencée
+\newif\ifintegris@frisefaite% une frise a été posée (le bandeau va alors en bas de page)
+\newif\ifintegris@bande% on est dans le bandeau
+\newif\ifintegris@apresrubrique
+\def\integris@rayon{4.3pt}
+
+% Pose une ligne de la frise : boîte \integris@ligne de hauteur \integris@hauteur, haut à
+% \integris@haut (depuis le haut de la frise)
+\newcommand{\integris@poser}{%
+  \par\nointerlineskip\vskip\dimexpr\integris@haut-\integris@curseur\relax
+  \nointerlineskip\box\integris@ligne
+  \global\integris@curseur=\dimexpr\integris@haut+\integris@hauteur\relax}
+% Le trait de la frise au-dessus de la ligne à poser (depuis le dernier jalon)
+\newcommand{\integris@trait}{%
+  \draw[overlay, Ligne, line width=1.8pt]
+    (0.5\textwidth,{\integris@haut-\integris@dernierjalon-\integris@rayon})
+    -- (0.5\textwidth,-\integris@hauteur);}
+
+\newcommand{\integris@fermerentree}{%
+  \ifintegris@ouverte
+    \par\end{minipage}\egroup
+    \global\integris@ouvertefalse
+    \integris@placercarte
+  \fi}
+\newcommand{\integris@placercarte}{%
+  \global\advance\integris@numjalon by 1
+  \integris@couleurmodulo{\integris@numjalon}%
+  \global\integris@hauteur=\dimexpr\ht\integris@carte+\dp\integris@carte+2\integris@marge\relax
+  % Haut de la carte : sous la carte précédente du même côté, et un pas sous le dernier jalon
+  \ifintegris@gauche
+    \global\integris@haut=\dimexpr\integris@basgauche+8pt\relax
+  \else
+    \global\integris@haut=\dimexpr\integris@basdroite+8pt\relax
+  \fi
+  \ifintegris@apresrubrique\else
+    \ifdim\integris@haut<\dimexpr\integris@dernierjalon+\integris@pas\relax
+      \global\integris@haut=\dimexpr\integris@dernierjalon+\integris@pas\relax
+    \fi
+  \fi
+  \global\integris@apresrubriquefalse
+  \setbox\integris@ligne=\hbox{\begin{tikzpicture}[x=1pt,y=1pt]
+    \path[use as bounding box] (0,0) rectangle (\textwidth,-\integris@hauteur);
+    \integris@trait
+    \ifintegris@gauche
+      \fill[Jalon, rounded corners=4pt] (0,0) rectangle (\integris@largeurcarte,-\integris@hauteur);
+      \fill[Jalon!6!white, rounded corners=3.5pt] (0,0) rectangle
+        (\integris@largeurcarte-2.6pt,-\integris@hauteur);
+      \draw[Jalon, line width=1.1pt] (\integris@largeurcarte,-\integris@marge-6pt)
+        -- (0.5\textwidth,-\integris@marge-6pt);
+      \node[anchor=north west, inner sep=0pt] at (\integris@marge,-\integris@marge)
+        {\usebox\integris@carte};
+    \else
+      \fill[Jalon, rounded corners=4pt] (\textwidth-\integris@largeurcarte,0) rectangle
+        (\textwidth,-\integris@hauteur);
+      \fill[Jalon!6!white, rounded corners=3.5pt] (\textwidth-\integris@largeurcarte+2.6pt,0)
+        rectangle (\textwidth,-\integris@hauteur);
+      \draw[Jalon, line width=1.1pt] (0.5\textwidth,-\integris@marge-6pt)
+        -- (\textwidth-\integris@largeurcarte,-\integris@marge-6pt);
+      \node[anchor=north west, inner sep=0pt]
+        at (\textwidth-\integris@largeurcarte+2.6pt+\integris@marge,-\integris@marge)
+        {\usebox\integris@carte};
+    \fi
+    \filldraw[fill=white, draw=Jalon, line width=2.4pt] (0.5\textwidth,-\integris@marge-6pt)
+      circle (\integris@rayon);
+  \end{tikzpicture}}%
+  \integris@poser
+  \global\integris@dernierjalon=\dimexpr\integris@haut+\integris@marge+6pt\relax
+  \ifintegris@gauche
+    \global\integris@basgauche=\dimexpr\integris@haut+\integris@hauteur\relax
+    \global\integris@gauchefalse
+  \else
+    \global\integris@basdroite=\dimexpr\integris@haut+\integris@hauteur\relax
+    \global\integris@gauchetrue
+  \fi
+  % Le jalon suivant se place vers le tiers de cette carte, à 0,9 cm au moins
+  \global\integris@pas=\dimexpr\integris@hauteur*30/100\relax
+  \ifdim\integris@pas<0.9cm \global\integris@pas=0.9cm \fi}
+
+% Bas commun des deux côtés
+\newcommand{\integris@basmax}{%
+  \ifdim\integris@basgauche>\integris@basdroite\integris@basgauche\else\integris@basdroite\fi}
+
+% Titre de rubrique de la frise : étiquette centrée sur la ligne
+\newcommand{\integris@icone}[1]{%
+  \ifstrequal{#1}{experience}{\faBriefcase}{%
+  \ifstrequal{#1}{education}{\faGraduationCap}{%
+  \ifstrequal{#1}{publications}{\faBook}{%
+  \ifstrequal{#1}{references}{\faUserCheck}{%
+  \ifstrequal{#1}{skills}{\faTools}{%
+  \ifstrequal{#1}{languages}{\faLanguage}{%
+  \ifstrequal{#1}{interests}{\faHeart}{\faStar}}}}}}}}
+\newcommand{\integris@titrefrise}[2]{%
+  \sbox\integris@etiquette{\tikz\node[fill=Primaire, text=white, rounded corners=9pt,
+    inner xsep=11pt, minimum height=18pt, font=\small]
+    {\integris@icone{#1}\hspace{6pt}{\integris@titres\fontseries{b}\selectfont
+      \textls[90]{\MakeUppercase{#2}}}};}%
+  \ifintegris@frise
+    \global\integris@haut=\dimexpr\integris@basmax+14pt\relax
+  \else
+    \global\integris@curseur=0pt \global\integris@haut=0pt
+  \fi
+  \global\integris@hauteur=\ht\integris@etiquette
+  \setbox\integris@ligne=\hbox{\begin{tikzpicture}[x=1pt,y=1pt]
+    \path[use as bounding box] (0,0) rectangle (\textwidth,-\integris@hauteur);
+    \ifintegris@frise\integris@trait\fi
+    \node[anchor=north, inner sep=0pt] at (0.5\textwidth,0) {\usebox\integris@etiquette};
+  \end{tikzpicture}}%
+  \integris@poser
+  \global\integris@frisetrue \global\integris@frisefaitetrue
+  \global\integris@basgauche=\dimexpr\integris@haut+\integris@hauteur+2pt\relax
+  \global\integris@basdroite=\integris@basgauche
+  \global\integris@dernierjalon=\dimexpr\integris@haut+\integris@hauteur-\integris@rayon\relax
+  \global\integris@apresrubriquetrue
+  \global\integris@gauchetrue}
+
+% Frise sans titre de rubrique (titre retiré à la main)
+\newcommand{\integris@demarrerfrise}{%
+  \par\global\integris@curseur=0pt
+  \global\integris@basgauche=0pt \global\integris@basdroite=0pt
+  \global\integris@dernierjalon=\integris@rayon
+  \global\integris@frisetrue \global\integris@frisefaitetrue
+  \global\integris@apresrubriquetrue \global\integris@gauchetrue}
+
+% Fin de la frise : la ligne descend jusqu'au bas des cartes et finit sur un point
+\newcommand{\integris@finfrise}{%
+  \ifintegris@frise
+    \global\integris@haut=\integris@basmax
+    \global\integris@hauteur=6pt
+    \setbox\integris@ligne=\hbox{\begin{tikzpicture}[x=1pt,y=1pt]
+      \path[use as bounding box] (0,0) rectangle (\textwidth,-\integris@hauteur);
+      \integris@trait
+      \fill[Primaire] (0.5\textwidth,-3pt) circle (3pt);
+    \end{tikzpicture}}%
+    \integris@poser
+    \global\integris@frisefalse
+  \fi}
+
+% ---------------------------------------------------------------- Bandeau
+% Compétences, langues, centres d'intérêt et références : une colonne chacune, largeur selon la
+% rubrique et selon les rubriques choisies (\IntegrisRubriques) ; les colonnes sont réunies dans
+% un bandeau teinté sous la frise.
+% Poids des colonnes ; une rubrique sans poids va dans la frise
+\@namedef{integris@poids@skills}{17}
+\@namedef{integris@poids@languages}{11}
+\@namedef{integris@poids@interests}{10}
+\@namedef{integris@poids@references}{9}
+\newcommand{\integris@poids}[1]{%
+  \ifcsname integris@poids@#1\endcsname\csname integris@poids@#1\endcsname\else 0\fi}
+\newcount\integris@sommepoids
+\newcount\integris@nbcolonnes
+\newdimen\integris@largeurbande
+\newdimen\integris@largeurcol
+\newdimen\integris@rangee% largeur déjà prise dans la rangée
+\newdimen\integris@ecartcol\setlength{\integris@ecartcol}{0.6cm}
+\newdimen\integris@margebande\setlength{\integris@margebande}{11pt}
+\newsavebox{\integris@colonne}
+\newsavebox{\integris@bandebox}
+\newsavebox{\integris@rangeebox}
+\newcount\integris@numcolonne
+\newif\ifintegris@colouverte
+\newcommand{\integris@compter}{%
+  \global\integris@sommepoids=0 \global\integris@nbcolonnes=0
+  \ifdefined\IntegrisRubriques\else\def\IntegrisRubriques{}\fi
+  \@for\integris@id:=\IntegrisRubriques\do{%
+    \edef\integris@p{\integris@poids{\integris@id}}%
+    \ifnum\integris@p>0
+      \global\advance\integris@sommepoids by \integris@p\relax
+      \global\advance\integris@nbcolonnes by 1
+    \fi}%
+  \ifnum\integris@sommepoids=0 \global\integris@sommepoids=44 \global\integris@nbcolonnes=4 \fi
+  \global\integris@largeurbande=\dimexpr\textwidth-2\integris@margebande
+    -\integris@ecartcol*(\integris@nbcolonnes-1)\relax}
+
+\newcommand{\integris@ouvrircolonne}[2]{%
+  \global\advance\integris@numcolonne by 1
+  \integris@couleurmodulo{\integris@numcolonne}%
+  \colorlet{Colonne}{Jalon}%
+  \edef\integris@p{\integris@poids{#1}}%
+  \ifnum\integris@p=0 \def\integris@p{10}\fi
+  \global\integris@largeurcol=\dimexpr\integris@largeurbande*\integris@p/\integris@sommepoids\relax
+  \ifdim\integris@largeurcol>8.5cm \global\integris@largeurcol=8.5cm \fi
+  \global\integris@colouvertetrue
+  \setbox\integris@colonne=\hbox\bgroup\begin{minipage}[t]{\integris@largeurcol}%
+    \raggedright\color{Texte}%
+    \tikz[baseline=-0.6ex]\node[circle, fill=Colonne, text=white, inner sep=0pt,
+      minimum size=0.5cm, font=\scriptsize]{\integris@icone{#1}};\hspace{6pt}%
+    \parbox[c]{\dimexpr\linewidth-0.5cm-6pt\relax}{\raggedright\integris@sanscoupure
+      \small\integris@titres\fontseries{b}\selectfont\color{Primaire}%
+      \textls[60]{\MakeUppercase{#2}}}%
+    \par\vspace{8pt}}
+\newcommand{\integris@fermercolonne}{%
+  \ifintegris@colouverte
+    \unskip\par\end{minipage}\egroup
+    \global\integris@colouvertefalse
+    % Rangée pleine : on la range et on en commence une autre
+    \ifdim\dimexpr\integris@rangee+\integris@ecartcol+\wd\integris@colonne\relax
+        >\dimexpr\textwidth-2\integris@margebande+1pt\relax
+      \integris@rangerrangee
+    \fi
+    \ifdim\integris@rangee>0pt
+      \global\setbox\integris@rangeebox=\hbox{\unhbox\integris@rangeebox
+        \hfill{\color{Ligne}\vrule width 0.6pt}\hfill}%
+      \global\advance\integris@rangee by \integris@ecartcol
+    \fi
+    \global\advance\integris@rangee by \wd\integris@colonne
+    \global\setbox\integris@rangeebox=\hbox{\unhbox\integris@rangeebox\box\integris@colonne}%
+  \fi}
+\newcommand{\integris@rangerrangee}{%
+  \ifdim\integris@rangee>0pt
+    \global\setbox\integris@bandebox=\vbox{\hsize=\dimexpr\textwidth-2\integris@margebande\relax
+      \ifvoid\integris@bandebox\else\unvbox\integris@bandebox\vspace{12pt}\fi
+      \hbox to \hsize{\unhbox\integris@rangeebox\hfil}}%
+    \global\integris@rangee=0pt
+  \fi}
+\newcommand{\integris@ouvrirbande}{%
+  \ifintegris@bande\else
+    \integris@finfrise
+    \global\integris@bandetrue
+    \global\integris@numcolonne=0
+    \global\integris@rangee=0pt
+  \fi}
+\newcommand{\integris@fermerbande}{%
+  \ifintegris@bande
+    \integris@fermercolonne
+    \integris@rangerrangee
+    \par\ifintegris@frisefaite\vspace{0pt plus 1fill}\vspace{14pt}\fi
+    \noindent\begin{tikzpicture}
+      \node[fill=Teinte, rounded corners=6pt, inner sep=\integris@margebande,
+        anchor=north west] {\box\integris@bandebox};
+    \end{tikzpicture}\par
+    \global\integris@bandefalse
+  \fi}
+
+% ---------------------------------------------------------------- Rubriques
+\newcommand{\integris@estfrise}[1]{%
+  \ifcsname integris@poids@#1\endcsname\expandafter\@secondoftwo\else
+    \expandafter\@firstoftwo\fi}
+\renewenvironment{IntegrisPrincipale}{%
+  \integris@compter
+  \global\integris@curseur=0pt \global\integris@numjalon=0
+  \global\integris@frisefalse \global\integris@frisefaitefalse
+  \global\integris@bandefalse \global\integris@ouvertefalse
+  \global\setbox\integris@bandebox=\box\voidb@x
+  \global\setbox\integris@rangeebox=\hbox{}%
+  \par}{%
+  \integris@fermerentree
+  \integris@finfrise
+  \integris@fermerbande}
+\renewcommand{\Rubrique}[2][]{%
+  \integris@fermerentree
+  \integris@estfrise{#1}{%
+    \integris@fermerbande
+    \integris@titrefrise{#1}{#2}}{%
+    \integris@ouvrirbande
+    \integris@fermercolonne
+    \integris@ouvrircolonne{#1}{#2}}}
+
+% Expérience ou formation : une carte de la frise (dans le bandeau : un bloc simple)
+\renewcommand{\Entree}[4]{%
+  \ifintegris@bande
+    \par\vspace{4pt}{\small\bfseries #2\par}{\footnotesize\color{Gris}#1 · #3\ifstrempty{#4}{}{,
+      #4}\par}\vspace{2pt}%
+  \else
+    \integris@fermerentree
+    \ifintegris@frise\else\integris@demarrerfrise\fi
+    \integris@couleurmodulo{\numexpr\integris@numjalon+1\relax}%
+    \global\integris@ouvertetrue
+    \setbox\integris@carte=\hbox\bgroup
+      \begin{minipage}[t]{\dimexpr\integris@largeurcarte-2\integris@marge-2.6pt\relax}%
+      \raggedright\color{Texte}%
+      {\ifintegris@gauche\hfill\fi
+        \tikz[baseline=(d.base)]\node[fill=Jalon!16!white, text=Jalon!70!black,
+          rounded corners=5.5pt, inner xsep=6pt, minimum height=12pt, inner ysep=0pt,
+          font=\scriptsize\bfseries] (d) {\strut #1};\par}%
+      \vspace{4pt}%
+      {\fontsize{11}{13.5}\selectfont\integris@titres\fontseries{b}\selectfont\color{Primaire}%
+        #2\par}%
+      \vspace{1.5pt}%
+      {\small\integris@demigras\color{Jalon!85!black}#3%
+        \ifstrempty{#4}{}{{\color{Gris}\mdseries\ \textperiodcentered\ #4}}\par}%
+      \vspace{2pt}\small
+  \fi}
+\renewenvironment{Details}{%
+  \begin{itemize}[label={\textcolor{Jalon}{\rule[0.25ex]{4pt}{1.6pt}}}, leftmargin=10pt,
+    labelsep=5pt, itemsep=1.5pt, parsep=0pt, topsep=3pt]}{\end{itemize}}
+
+% Compétence : nom et jauge de cinq segments
+\newdimen\integris@segment
+\renewcommand{\Competence}[2]{%
+  \ifintegris@bande
+    \parbox[t]{\dimexpr\linewidth-1.95cm\relax}{\raggedright\small #1}\hfill
+    \begin{tikzpicture}[x=1pt,y=1pt,baseline=-2.6pt]
+      \foreach \i in {1,...,5} {
+        \ifnum\i>#2\relax \def\integris@c{Colonne!18!white}\else\def\integris@c{Colonne}\fi
+        \fill[\integris@c, rounded corners=1.2pt] ({(\i-1)*10.6pt},0) rectangle +(9pt,4pt);}
+    \end{tikzpicture}\par\vspace{4.5pt}%
+  \else
+    \textbullet~#1 {\color{Gris}(\IntegrisNiveauTexte{#2})}\par
+  \fi}
+% Langue : nom et points à droite, niveau en lettres dessous
+\renewcommand{\Langue}[3]{%
+  \ifintegris@bande
+    {\small\bfseries #1}\hfill
+    \begin{tikzpicture}[baseline=-0.6ex, x=1pt, y=1pt]
+      \foreach \i in {1,...,5} {
+        \ifnum\i>#3\relax \fill[Colonne!18!white] (\i*9,0) circle (2.9);
+        \else \fill[Colonne] (\i*9,0) circle (2.9); \fi}
+    \end{tikzpicture}\par
+    {\footnotesize\color{Gris}#2\par}\vspace{5pt}%
+  \else
+    \textbf{#1} : #2\par
+  \fi}
+% Centre d'intérêt : étiquette teintée
+\renewcommand{\Interet}[1]{%
+  \ifintegris@bande
+    \ifhmode\unskip\fi
+    \sbox\integris@etiquette{\footnotesize #1}%
+    \ifdim\wd\integris@etiquette>\dimexpr\linewidth-12pt\relax
+      \tikz[baseline=(e.base)]\node[fill=Colonne!14!white, text=Colonne!65!black,
+        rounded corners=6pt, inner xsep=6pt, inner ysep=3pt, font=\footnotesize,
+        text width=\linewidth-12pt, align=left] (e) {\strut #1};%
+    \else
+      \tikz[baseline=(e.base)]\node[fill=Colonne!14!white, text=Colonne!65!black,
+        rounded corners=6pt, inner xsep=6pt, inner ysep=3pt, font=\footnotesize] (e) {\strut #1};%
+    \fi
+    \hspace{3pt plus 2pt}\allowbreak\ignorespaces
+  \else
+    \textbullet~#1\par
+  \fi}
+\renewcommand{\ReferencesSurDemande}{{\small\color{Gris}\IntegrisLangue{Références disponibles
+  sur demande.}{References available on request.}\par}}
+\renewcommand{\Reference}[3]{{\small\textbf{#1}\par{\footnotesize #2\par\color{Gris}#3\par}%
+  \vspace{4pt}}}

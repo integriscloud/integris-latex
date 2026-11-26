@@ -1,0 +1,304 @@
+% integris-laboratoire.sty — mise en page du CV « Laboratoire » d'Integris LaTeX.
+% Académique, sobre et moderne : police sans empattements (Roboto, chiffres en Roboto Mono),
+% colonne de marge à gauche qui porte les années de chaque entrée et le numéro des rubriques,
+% indicateurs de publications sous l'en-tête (calculés à la compilation depuis publications.bib),
+% publications regroupées par année, de la plus récente à la plus ancienne. Photo dans la
+% colonne de marge, à côté du nom. Bandeau rappelant le nom en haut des pages suivantes.
+% Deux pages avec l'exemple.
+% Vous pouvez modifier ce fichier librement : il appartient à votre projet.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{integris-laboratoire}[2026/11/25 Integris LaTeX, CV Laboratoire]
+
+\RequirePackage{fix-cm}% polices mathématiques à toutes les tailles (nom en grand corps)
+\RequirePackage[T1]{fontenc}
+\RequirePackage[sfdefault,lining]{roboto}
+\RequirePackage[scale=0.92]{roboto-mono}
+\RequirePackage[letterspace=100]{microtype}
+\RequirePackage[a4paper,top=1.9cm,bottom=1.7cm,left=4.1cm,right=1.5cm,headheight=23pt,
+  headsep=0.45cm,footskip=0.8cm]{geometry}
+\RequirePackage{xcolor}
+\RequirePackage{tikz}
+\usetikzlibrary{babel}
+\RequirePackage{fontawesome5}
+\RequirePackage{enumitem}
+\RequirePackage{fancyhdr}
+\RequirePackage{lastpage}
+\RequirePackage{refcount}
+\RequirePackage{needspace}
+\RequirePackage{csquotes}% guillemets des titres de publications
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+\linespread{1.07}
+
+% ---------------------------------------------------------------- Palettes
+% \IntegrisPalette : vertor (vert et or), nuit (bleu nuit), bordeaux, noiretblanc.
+\providecommand{\IntegrisPalette}{vertor}
+\def\integris@nuit{nuit}\def\integris@bordeaux{bordeaux}\def\integris@noiretblanc{noiretblanc}
+\ifx\IntegrisPalette\integris@nuit
+  \definecolor{Primaire}{HTML}{1C2B4B}\definecolor{Accent}{HTML}{3F79B5}
+  \definecolor{AccentClair}{HTML}{CFDDEE}\definecolor{Doux}{HTML}{EEF2F8}
+\else\ifx\IntegrisPalette\integris@bordeaux
+  \definecolor{Primaire}{HTML}{6B1D2F}\definecolor{Accent}{HTML}{A8823F}
+  \definecolor{AccentClair}{HTML}{EADFCB}\definecolor{Doux}{HTML}{F8F0F1}
+\else\ifx\IntegrisPalette\integris@noiretblanc
+  \definecolor{Primaire}{HTML}{1A1A1A}\definecolor{Accent}{HTML}{6E6E6E}
+  \definecolor{AccentClair}{HTML}{DADADA}\definecolor{Doux}{HTML}{F2F2F2}
+\else
+  \definecolor{Primaire}{HTML}{184A34}\definecolor{Accent}{HTML}{A67F2A}
+  \definecolor{AccentClair}{HTML}{EBDDB8}\definecolor{Doux}{HTML}{EEF5F1}
+\fi\fi\fi
+\definecolor{Texte}{HTML}{23272B}
+\definecolor{Gris}{HTML}{62676E}
+\color{Texte}
+
+\newcommand{\integris@sanscoupure}{\hyphenpenalty=10000 \exhyphenpenalty=10000 }
+
+% ---------------------------------------------------------------- Grille
+% Colonne de marge (années, numéros de rubrique) à gauche du bloc de texte : sa largeur totale,
+% la gouttière qui la sépare du texte, et la pleine largeur (marge + texte).
+\newlength{\integris@marge}\setlength{\integris@marge}{2.6cm}
+\newlength{\integris@gouttiere}\setlength{\integris@gouttiere}{0.4cm}
+\newlength{\integris@margetexte}
+\setlength{\integris@margetexte}{\dimexpr\integris@marge-\integris@gouttiere\relax}
+\newlength{\integris@pleine}
+\setlength{\integris@pleine}{\dimexpr\textwidth+\integris@marge\relax}
+% Texte dans la colonne de marge, aligné sur la première ligne du paragraphe qui suit
+\newcommand{\integris@enmarge}[1]{\leavevmode\llap{\smash{\parbox[t]{\integris@margetexte}{%
+  \raggedleft\integris@sanscoupure\leavevmode #1}}\hspace{\integris@gouttiere}}}
+% Période d'une entrée : chiffres alignés, Roboto étroit
+\newcommand{\integris@periode}[1]{{\fontseries{bc}\selectfont\small\color{Primaire}#1}}
+% Niveau de 1 à 5 en carrés
+\newcommand{\integris@niveau}[1]{{\color{AccentClair}\rule{0pt}{0pt}}%
+  \foreach \i in {1,...,5}{\ifnum\i>#1\relax{\color{AccentClair}\rule{5.5pt}{5.5pt}}%
+    \else{\color{Accent}\rule{5.5pt}{5.5pt}}\fi\hspace{1.6pt}}\unskip}
+
+% ---------------------------------------------------------------- En-têtes et pieds de page
+% Page 1 : numéro discret en bas. Pages suivantes : bandeau teinté avec le nom et le titre visé.
+\newcommand{\integris@nbpages}{\getpagerefnumber{LastPage}}
+\newcommand{\integris@folio}{\ifnum\integris@nbpages>1
+  {\ttfamily\footnotesize\color{Gris}\thepage\,/\,\integris@nbpages}\fi}
+\fancypagestyle{integris@premiere}{%
+  \fancyhf{}\fancyhfoffset[L]{\integris@marge}%
+  \renewcommand{\headrulewidth}{0pt}\renewcommand{\footrulewidth}{0pt}%
+  \fancyfoot[R]{\integris@folio}}
+\fancypagestyle{integris@suite}{%
+  \fancyhf{}\fancyhfoffset[L]{\integris@marge}%
+  \renewcommand{\headrulewidth}{0pt}\renewcommand{\footrulewidth}{0pt}%
+  \fancyhead[L]{\colorbox{Doux}{\makebox[\dimexpr\headwidth-2\fboxsep\relax][l]{%
+    \rule[-5pt]{0pt}{16pt}{\color{Accent}\rule[-1pt]{8pt}{8pt}}\hspace{8pt}%
+    {\small\bfseries\color{Primaire}\Nom}%
+    \IntegrisSiVide{\TitreVise}{}{\hspace{10pt}{\small\color{Gris}\TitreVise}}%
+    \hfill{\ttfamily\footnotesize\color{Primaire}\thepage\,/\,\integris@nbpages}\hspace{4pt}}}}}
+\pagestyle{integris@suite}
+
+% ---------------------------------------------------------------- Publications et indicateurs
+% Les indicateurs sont comptés à la lecture de la bibliographie (fichier .bbl produit par
+% BibTeX) : rien n'est écrit en dur. Sans rubrique Publications, ils disparaissent.
+\newif\ifintegris@biblio
+\@ifpackageloaded{biblatex}{\integris@bibliotrue}{}
+\newcount\integris@ntotal \newcount\integris@narticle \newcount\integris@ncolloque
+\newcount\integris@nchapitre \newcount\integris@nautre
+\newcount\integris@anmin \integris@anmin=0 \newcount\integris@anmax \integris@anmax=0
+\newcount\integris@an
+\newif\ifintegris@sansannee
+\newif\ifintegris@premier
+\ifintegris@biblio
+  \AtDataInput{%
+    \global\advance\integris@ntotal\@ne
+    \ifentrytype{article}{\global\advance\integris@narticle\@ne}{%
+    \ifentrytype{inproceedings}{\global\advance\integris@ncolloque\@ne}{%
+    \ifentrytype{incollection}{\global\advance\integris@nchapitre\@ne}{%
+    \global\advance\integris@nautre\@ne}}}%
+    \iffieldint{year}{%
+      \ifnum\integris@anmax=0 \global\integris@anmax=\thefield{year}\relax
+        \global\integris@anmin=\thefield{year}\relax\fi
+      \ifnum\thefield{year}>\integris@anmax \global\integris@anmax=\thefield{year}\relax\fi
+      \ifnum\thefield{year}<\integris@anmin \global\integris@anmin=\thefield{year}\relax\fi
+      \csgdef{integris@an@\thefield{year}}{}}%
+    {\global\integris@sansanneetrue}}
+  \renewcommand*{\bibfont}{\small}
+  \renewcommand*{\bibrangedash}{\textendash\penalty\@M}
+  % Le nom du titulaire (dernier mot de \Nom, le nom de famille) est en gras dans les références.
+  \def\integris@mot#1 #2\@nil{\ifblank{#2}{\gdef\integris@famille{#1}}{\integris@mot#2\@nil}}
+  \gdef\integris@famille{}
+  \AtBeginDocument{\edef\integris@tmp{\detokenize\expandafter{\Nom} }%
+    \expandafter\integris@mot\integris@tmp\@nil}
+  \newcommand{\integris@titulaire}[1]{\ifdefstrequal{\namepartfamily}{\integris@famille}%
+    {\textbf{#1}}{#1}}
+  \renewcommand*{\mkbibnamefamily}[1]{\integris@titulaire{#1}}
+  \renewcommand*{\mkbibnamegiven}[1]{\integris@titulaire{#1}}
+  \setlength{\bibitemsep}{6pt}
+  % L'année est déjà dans la marge : elle n'est pas répétée dans la référence.
+  \renewbibmacro*{date}{}
+  \renewbibmacro*{issue+date}{\iffieldundef{issue}{}{\printfield{issue}}\newunit}
+  \defbibcheck{integris@annee}{\iffieldequals{year}{\integris@anpub}{}{\skipentry}}
+  \defbibcheck{integris@sansannee}{\iffieldint{year}{\skipentry}{}}
+  \defbibenvironment{integris@annee}
+    {\list{}{\setlength{\leftmargin}{1.75cm}\setlength{\labelwidth}{1.75cm}%
+      \setlength{\labelsep}{0pt}\setlength{\itemsep}{\bibitemsep}\setlength{\parsep}{0pt}%
+      \setlength{\topsep}{0pt}\setlength{\partopsep}{0pt}}%
+     \renewcommand*{\makelabel}[1]{##1\hfil}}
+    {\endlist}
+    {\item[\integris@marqueannee\integris@typepub]}
+\fi
+\def\integris@anpub{}
+% Année du groupe, dans la colonne de marge, au premier titre du groupe
+\newcommand{\integris@marqueannee}{\ifintegris@premier\global\integris@premierfalse
+  \llap{\smash{\parbox[t]{\integris@margetexte}{\raggedleft\leavevmode
+    {\ttfamily\bfseries\normalsize\color{Primaire}\integris@anpubaffiche}}}%
+    \hspace{\integris@gouttiere}}\fi}
+% Type de la publication, en étiquette devant son titre
+\newcommand{\integris@typepub}{{\ttfamily\fontsize{7.4}{9}\selectfont\color{Accent}%
+  \ifentrytype{article}{\IntegrisLangue{REVUE}{JOURNAL}}{%
+  \ifentrytype{inproceedings}{\IntegrisLangue{COLLOQUE}{CONFERENCE}}{%
+  \ifentrytype{incollection}{\IntegrisLangue{CHAPITRE}{CHAPTER}}{%
+  \ifentrytype{book}{\IntegrisLangue{OUVRAGE}{BOOK}}{%
+  \IntegrisLangue{AUTRE}{OTHER}}}}}}}
+\newcommand{\integris@groupe}[2]{% #1 année (vide : sans année), #2 libellé
+  \par\ifintegris@premier\else\vspace{11pt}\fi
+  \global\integris@premiertrue
+  \def\integris@anpub{#1}\def\integris@anpubaffiche{#2}%
+  \ifstrempty{#1}%
+    {\printbibliography[heading=none, env=integris@annee, check=integris@sansannee]}%
+    {\printbibliography[heading=none, env=integris@annee, check=integris@annee]}%
+  \global\integris@premierfalse}
+\newcommand{\integris@boucleannees}{%
+  \ifnum\integris@an<\integris@anmin\else
+    \ifcsdef{integris@an@\the\integris@an}%
+      {\edef\integris@tmp{\the\integris@an}%
+       \expandafter\integris@groupe\expandafter{\integris@tmp}{\integris@tmp}}{}%
+    \advance\integris@an\m@ne
+    \expandafter\integris@boucleannees\fi}
+\renewcommand{\IntegrisPublications}{%
+  \ifintegris@biblio
+    \global\integris@premiertrue
+    \integris@an=\integris@anmax \ifnum\integris@anmax>0 \integris@boucleannees\fi
+    \ifintegris@sansannee
+      \integris@groupe{}{\IntegrisLangue{Autres}{Other}}\fi
+    \par
+  \fi}
+
+% Indicateurs : une tuile par type présent, et le total avec la période couverte
+\newcount\integris@ntuiles
+\newlength{\integris@ltuile}
+\newcommand{\integris@pluriel}[3]{\ifnum#1>1 #3\else #2\fi}
+\newcommand{\integris@tuile}[4]{% #1 fond, #2 chiffre, #3 nombre, #4 libellé
+  \colorbox{#1}{{\color{Accent}\rule[-0.62cm]{2.2pt}{1.36cm}}\hspace{9pt}%
+    \parbox[c]{1.0cm}{\raggedright\ttfamily\bfseries\fontsize{19}{21}\selectfont
+      \color{#2}\the#3}%
+    \parbox[c]{\dimexpr\integris@ltuile-1.0cm-9pt-2.2pt-6pt\relax}{\raggedright
+      \integris@sanscoupure\footnotesize\color{#2}#4}\hspace{6pt}}}
+\newcommand{\integris@indicateurs}{%
+  \ifintegris@biblio\ifnum\integris@ntotal>0
+    \integris@ntuiles=1
+    \ifnum\integris@narticle>0 \advance\integris@ntuiles\@ne\fi
+    \ifnum\integris@ncolloque>0 \advance\integris@ntuiles\@ne\fi
+    \ifnum\integris@nchapitre>0 \advance\integris@ntuiles\@ne\fi
+    \ifnum\integris@nautre>0 \advance\integris@ntuiles\@ne\fi
+    \setlength{\integris@ltuile}{\dimexpr(\integris@pleine-5pt*\numexpr\integris@ntuiles-1\relax)
+      /\integris@ntuiles\relax}%
+    \par\vspace{12pt}\noindent\hspace*{-\integris@marge}%
+    \setlength{\fboxsep}{0pt}%
+    \integris@tuile{Primaire}{white}{\integris@ntotal}{\bfseries\integris@pluriel{\integris@ntotal}{%
+        \IntegrisLangue{publication}{publication}}{\IntegrisLangue{publications}{publications}}%
+      \ifnum\integris@anmax>0 \par\mdseries\the\integris@anmin
+        \ifnum\integris@anmin<\integris@anmax\,--\,\the\integris@anmax\fi\fi}%
+    \ifnum\integris@narticle>0 \hspace{5pt}\integris@tuile{Doux}{Primaire}{\integris@narticle}{%
+      \integris@pluriel{\integris@narticle}{\IntegrisLangue{article dans une revue à comité de
+      lecture}{peer-reviewed journal article}}{\IntegrisLangue{articles dans des revues à comité
+      de lecture}{peer-reviewed journal articles}}}\fi
+    \ifnum\integris@ncolloque>0 \hspace{5pt}\integris@tuile{Doux}{Primaire}{\integris@ncolloque}{%
+      \integris@pluriel{\integris@ncolloque}{\IntegrisLangue{communication dans un
+      colloque}{conference paper}}{\IntegrisLangue{communications dans des
+      colloques}{conference papers}}}\fi
+    \ifnum\integris@nchapitre>0 \hspace{5pt}\integris@tuile{Doux}{Primaire}{\integris@nchapitre}{%
+      \integris@pluriel{\integris@nchapitre}{\IntegrisLangue{chapitre
+      d'ouvrage}{book chapter}}{\IntegrisLangue{chapitres d'ouvrages}{book chapters}}}\fi
+    \ifnum\integris@nautre>0 \hspace{5pt}\integris@tuile{Doux}{Primaire}{\integris@nautre}{%
+      \integris@pluriel{\integris@nautre}{\IntegrisLangue{autre travail}{other
+      work}}{\IntegrisLangue{autres travaux}{other works}}}\fi
+    \par
+  \fi\fi}
+
+% ---------------------------------------------------------------- En-tête
+\newcommand{\integris@photo}{%
+  \begin{tikzpicture}
+    \begin{scope}
+      \clip[rounded corners=3pt] (0,0) rectangle (\integris@margetexte,1.3333\integris@margetexte);
+      \node[anchor=south west, inner sep=0pt] at (0,0) {\IntegrisPhotoImage{\integris@margetexte}};
+    \end{scope}
+    \fill[Accent] (0,-4pt) rectangle (\integris@margetexte,-2pt);
+  \end{tikzpicture}}
+\newif\ifintegris@contact
+\newcommand{\integris@contact}[2]{%
+  \ifintegris@contact\hspace{14pt plus 6pt}\fi\global\integris@contacttrue
+  \mbox{{\color{Accent}#1}\hspace{5pt}#2}}
+\newcommand{\integris@coordonnees}{%
+  \global\integris@contactfalse
+  \IntegrisSiVide{\Telephone}{}{\integris@contact{\faPhone*}{\Telephone}}%
+  \IntegrisSiVide{\Courriel}{}{\integris@contact{\faEnvelope[regular]}{\Courriel}}%
+  \IntegrisSiVide{\Ville}{}{\integris@contact{\faMapMarker*}{\Ville}}%
+  \IntegrisSiVide{\SiteWeb}{}{\integris@contact{\faGlobe}{\SiteWeb}}}
+\newcommand{\integris@identite}{%
+  {\fontsize{25}{29}\selectfont\bfseries\color{Primaire}\integris@sanscoupure\Nom\par}
+  \IntegrisSiVide{\TitreVise}{}{\vspace{4pt}{\large\color{Accent}\TitreVise\par}}
+  \setbox0=\hbox{\integris@coordonnees}%
+  \ifdim\wd0>0pt \vspace{9pt}{\small\color{Texte}\integris@coordonnees\par}\fi}
+\renewenvironment{IntegrisCV}{%
+  \thispagestyle{integris@premiere}%
+  \noindent\hspace*{-\integris@marge}%
+  \IntegrisSiPhoto{%
+    \parbox[b]{\integris@margetexte}{\integris@photo}\hspace{\integris@gouttiere}%
+    \parbox[b]{\textwidth}{\raggedright\integris@identite}}{%
+    \parbox[b]{\integris@pleine}{\raggedright\integris@identite}}\par
+  \vspace{10pt}\noindent\hspace*{-\integris@marge}{\color{Primaire}\rule{\integris@pleine}{0.8pt}}\par
+  \integris@indicateurs
+  \IntegrisSiVide{\Accroche}{}{\par\vspace{14pt}%
+    \integris@enmarge{\integris@etiquette{\IntegrisLangue{Profil}{Profile}}}%
+    {\color{Texte}\Accroche\par}}}{}
+\renewenvironment{IntegrisPrincipale}{}{\par}
+
+% ---------------------------------------------------------------- Rubriques
+\newcommand{\integris@etiquette}[1]{{\ttfamily\footnotesize\bfseries\color{Accent}\MakeUppercase{#1}}}
+\newcounter{integrisrubrique}
+\newif\ifintegris@enligne
+\renewcommand{\Rubrique}[2][]{%
+  \par\needspace{5\baselineskip}\vspace{22pt}%
+  \stepcounter{integrisrubrique}\global\integris@enlignefalse
+  \integris@enmarge{{\ttfamily\bfseries\color{Accent}\ifnum\value{integrisrubrique}<10 0\fi
+    \arabic{integrisrubrique}}}%
+  {\large\bfseries\color{Primaire}\textls[50]{\MakeUppercase{#2}}}%
+  \hspace{8pt}{\color{AccentClair}\leaders\hrule height 3.6pt depth -2.8pt\hfill}\par
+  \nobreak\vspace{7pt}}
+% \Entree{période}{intitulé}{organisme}{lieu}
+\renewcommand{\Entree}[4]{%
+  \par\vspace{10pt}\integris@sanscoupure
+  \integris@enmarge{\integris@periode{#1}}%
+  {\bfseries\color{Texte}#2}%
+  \ifstrempty{#4}{}{\hfill{\small\color{Gris}\hspace{10pt}\faMapMarker*\hspace{3pt}#4}}\par
+  \hyphenpenalty=50 \exhyphenpenalty=50
+  \ifstrempty{#3}{}{{\small\color{Primaire}#3\par}}\vspace{2pt}}
+\renewenvironment{Details}{\begin{itemize}}{\end{itemize}}
+\setlist[itemize]{label={\color{Accent}\rule[0.28em]{5pt}{1.2pt}}, leftmargin=1.1em,
+  labelsep=0.5em, itemsep=1.5pt, topsep=2pt, parsep=0pt}
+% Cellules en grille (compétences, langues, références) : n par ligne
+\newcommand{\integris@cellule}[2]{% #1 nombre par ligne, #2 contenu
+  \ifintegris@enligne\unskip\hspace{14pt}%
+  \else\global\integris@enlignetrue\par\vspace{2pt}\noindent\fi
+  \parbox[t]{\dimexpr(\linewidth-14pt*(#1-1))/#1\relax}{#2}\ignorespaces}
+% \Competence{nom}{niveau}
+\renewcommand{\Competence}[2]{\integris@cellule{2}{\raggedright\strut
+  \parbox[t]{\dimexpr\linewidth-42pt\relax}{\raggedright#1\strut}\hfill
+  \raisebox{1pt}{\integris@niveau{#2}}\vspace{3pt}}}
+% \Langue{langue}{niveau en lettres}{niveau}
+\renewcommand{\Langue}[3]{\integris@cellule{3}{\raggedright\strut\textbf{#1}\hfill
+  \raisebox{1pt}{\integris@niveau{#3}}\par{\small\color{Gris}#2\strut}\vspace{3pt}}}
+% \Interet{texte} : en ligne, séparés par un carré
+\renewcommand{\Interet}[1]{\ifhmode\unskip\fi
+  \ifintegris@enligne\hspace{8pt}{\color{Accent}\rule[0.2em]{4pt}{4pt}}\hspace{8pt}%
+  \else\global\integris@enlignetrue\par\vspace{2pt}\noindent\fi
+  \mbox{#1}\ignorespaces}
+\renewcommand{\ReferencesSurDemande}{\par\vspace{2pt}{\color{Gris}\IntegrisLangue{Références
+  disponibles sur demande.}{References available on request.}\par}}
+\renewcommand{\Reference}[3]{\integris@cellule{2}{\raggedright\textbf{#1}\par
+  {\small#2\par\color{Gris}#3\par}\vspace{4pt}}}

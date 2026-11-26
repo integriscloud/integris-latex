@@ -1,0 +1,280 @@
+% integris-motif.sty — mise en page du CV « Motif » d'Integris LaTeX.
+% Bandeau supérieur rempli d'un motif géométrique tissé (bandes de losanges et de triangles),
+% photo dans un médaillon rond à cheval sur le bord inférieur du bandeau, colonne latérale
+% (coordonnées, compétences, langues, centres d'intérêt) sous le médaillon, colonne principale
+% (nom, titre visé, accroche, parcours) à droite ; titres de rubrique couleur Accent prolongés
+% d'une frise de triangles. Une page.
+% Vous pouvez modifier ce fichier librement : il appartient à votre projet.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{integris-motif}[2026/11/25 Integris LaTeX, CV Motif]
+
+\RequirePackage{fix-cm}% polices mathématiques à toutes les tailles (nom en grand corps)
+\RequirePackage[T1]{fontenc}
+\RequirePackage[lining,tabular]{nunito}% texte courant (\rmfamily)
+\RequirePackage[type1]{josefin}% nom et titres (\sffamily)
+\RequirePackage[letterspace=120]{microtype}
+% Bandeau de 4 cm ; colonne latérale de 5,4 cm à gauche, colonne principale à partir de 7,4 cm.
+\RequirePackage[a4paper,top=4.6cm,bottom=1.1cm,left=7.4cm,right=1.3cm]{geometry}
+\RequirePackage{xcolor}
+\RequirePackage{tikz}
+\usetikzlibrary{babel}
+\RequirePackage{fontawesome5}
+\RequirePackage{enumitem}
+\RequirePackage[hidelinks]{hyperref}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+\linespread{1.12}\selectfont
+
+% ---------------------------------------------------------------- Palettes
+% \IntegrisPalette : vertor (vert et or), nuit (bleu nuit), bordeaux, noiretblanc.
+% Primaire : nom, fond du bandeau ; Accent : titres de rubrique ; Vif : titre visé et motif.
+\providecommand{\IntegrisPalette}{vertor}
+\def\integris@nuit{nuit}\def\integris@bordeaux{bordeaux}\def\integris@noiretblanc{noiretblanc}
+\ifx\IntegrisPalette\integris@nuit
+  \definecolor{Primaire}{HTML}{1C2B4B}\definecolor{PrimaireFonce}{HTML}{0F1830}
+  \definecolor{Accent}{HTML}{2F6FAE}\definecolor{AccentClair}{HTML}{9DC3E8}
+  \definecolor{Vif}{HTML}{B5762A}\definecolor{VifClair}{HTML}{E9B866}
+  \definecolor{Doux}{HTML}{EBF1F8}
+\else\ifx\IntegrisPalette\integris@bordeaux
+  \definecolor{Primaire}{HTML}{6B1D2F}\definecolor{PrimaireFonce}{HTML}{3E0F1A}
+  \definecolor{Accent}{HTML}{9A6B22}\definecolor{AccentClair}{HTML}{E2C48C}
+  \definecolor{Vif}{HTML}{B0473F}\definecolor{VifClair}{HTML}{E58C78}
+  \definecolor{Doux}{HTML}{F7EEEC}
+\else\ifx\IntegrisPalette\integris@noiretblanc
+  \definecolor{Primaire}{HTML}{1A1A1A}\definecolor{PrimaireFonce}{HTML}{000000}
+  \definecolor{Accent}{HTML}{4D4D4D}\definecolor{AccentClair}{HTML}{BDBDBD}
+  \definecolor{Vif}{HTML}{5E5E5E}\definecolor{VifClair}{HTML}{8C8C8C}
+  \definecolor{Doux}{HTML}{F0F0F0}
+\else
+  \definecolor{Primaire}{HTML}{1B5136}\definecolor{PrimaireFonce}{HTML}{0D2E1F}
+  \definecolor{Accent}{HTML}{98701A}\definecolor{AccentClair}{HTML}{E3BF62}
+  \definecolor{Vif}{HTML}{B04E26}\definecolor{VifClair}{HTML}{DD7F4E}
+  \definecolor{Doux}{HTML}{F1F5EF}
+\fi\fi\fi
+\definecolor{Texte}{HTML}{23262A}
+\definecolor{Gris}{HTML}{5D636A}
+\color{Texte}
+
+\newcommand{\integris@sanscoupure}{\hyphenpenalty=10000 \exhyphenpenalty=10000 }
+\newcommand{\integris@titres}{\sffamily\fontseries{b}\selectfont}
+\newcommand{\integris@demigras}{\fontseries{sb}\selectfont}
+
+% Mesures de la page (en cm, pour les dessins)
+\newcommand{\integris@hautbandeau}{4}% hauteur du bandeau
+\newcommand{\integris@margegauche}{1.25}% bord gauche de la colonne latérale
+\newlength{\integris@largeurlaterale}
+\setlength{\integris@largeurlaterale}{5.4cm}
+\newcommand{\integris@rayon}{1.75}% rayon de la photo dans le médaillon
+
+% ---------------------------------------------------------------- Motifs (dessinés une fois)
+% Le bandeau : quatorze bandes verticales de 1,5 cm, comme une étoffe tissée en bandes cousues.
+% Bandes paires : losanges emboîtés ; bandes impaires : triangles et filets, décalés d'un demi-pas.
+\newsavebox{\integris@bandeau}
+\newsavebox{\integris@frise}
+\newsavebox{\integris@puce}
+\newsavebox{\integris@plein}
+\newsavebox{\integris@vide}
+\AtBeginDocument{%
+  \global\setbox\integris@bandeau=\hbox{\begin{tikzpicture}[x=1cm,y=1cm]
+    \fill[PrimaireFonce] (0,0) rectangle (21,\integris@hautbandeau);
+    \begin{scope}
+    \clip (0,0) rectangle (21,\integris@hautbandeau);
+    \foreach \c in {0,2,...,12} {
+      \begin{scope}[xshift=\c*1.5cm]
+        \fill[Primaire] (0,0) rectangle (1.5,4);
+        \foreach \l in {0,...,3} {
+          \fill[AccentClair] (0.75,\l) -- (1.5,\l+0.5) -- (0.75,\l+1) -- (0,\l+0.5) -- cycle;
+          \fill[Primaire] (0.75,\l+0.2) -- (1.2,\l+0.5) -- (0.75,\l+0.8) -- (0.3,\l+0.5) -- cycle;
+          \fill[VifClair] (0.75,\l+0.36) -- (0.96,\l+0.5) -- (0.75,\l+0.64) -- (0.54,\l+0.5) -- cycle;
+        }
+      \end{scope}
+      \begin{scope}[xshift=\c*1.5cm+1.5cm]
+        \foreach \l in {0,...,4} {
+          \begin{scope}[yshift=\l*1cm-0.5cm]
+            \fill[Vif] (0.1,0.12) -- (0.4,0.52) -- (0.7,0.12) -- cycle
+              (0.8,0.12) -- (1.1,0.52) -- (1.4,0.12) -- cycle;
+            \fill[AccentClair] (0.45,0.52) -- (0.75,0.12) -- (1.05,0.52) -- cycle;
+            \fill[AccentClair] (0,0.7) rectangle (1.5,0.76);
+            \fill[Primaire] (0,0.84) rectangle (1.5,0.92);
+          \end{scope}
+        }
+      \end{scope}
+    }
+    \end{scope}
+    \fill[AccentClair] (0,0) rectangle (21,0.09);
+    \foreach \i in {0,...,69} \fill[PrimaireFonce] (\i*0.3,0.001) -- (\i*0.3+0.15,-0.16)
+      -- (\i*0.3+0.3,0.001) -- cycle;
+    \pgfresetboundingbox
+    \useasboundingbox (0,-0.16) rectangle (21,\integris@hautbandeau);
+  \end{tikzpicture}}%
+  % Frise des titres de rubrique : un triangle plein, un triangle clair, répétés en leaders
+  \global\setbox\integris@frise=\hbox{\begin{tikzpicture}[x=1pt,y=1pt]
+    \fill[AccentClair] (0,0) -- (3.2,4.6) -- (6.4,0) -- cycle;
+    \fill[Doux!60!AccentClair] (3.6,4.6) -- (6.8,0) -- (10,4.6) -- cycle;
+    \useasboundingbox (0,0) rectangle (7.2,4.6);
+  \end{tikzpicture}}%
+  \global\setbox\integris@puce=\hbox{\tikz\fill[Vif] (0,0) -- (2.4pt,2.4pt) -- (0,4.8pt)
+    -- (-2.4pt,2.4pt) -- cycle;}%
+  \global\setbox\integris@plein=\hbox{\tikz\fill[Accent] (0,0) -- (3pt,3pt) -- (0,6pt)
+    -- (-3pt,3pt) -- cycle;}%
+  \global\setbox\integris@vide=\hbox{\tikz\fill[Doux!40!AccentClair] (0,0) -- (3pt,3pt)
+    -- (0,6pt) -- (-3pt,3pt) -- cycle;}%
+}
+
+% ---------------------------------------------------------------- Colonne latérale
+% Les rubriques de \begin{IntegrisLaterale} sont mises en boîte, puis dessinées sous le médaillon
+% (ou sous le nom, sans photo) au moment où la première page est expédiée.
+\newif\ifintegris@laterale
+\newif\ifintegris@colonnefaite
+\newsavebox{\integris@lateralebox}
+\renewenvironment{IntegrisLaterale}{%
+  \global\integris@lateraletrue
+  \begin{lrbox}{\integris@lateralebox}%
+    \begin{minipage}[t]{\integris@largeurlaterale}\raggedright\color{Texte}}{%
+  \end{minipage}\end{lrbox}%
+  \global\setbox\integris@lateralebox=\box\integris@lateralebox
+  \global\integris@lateralefalse}
+
+% Titre de rubrique : capitales espacées couleur Accent, suivies de la frise de triangles
+\newcommand{\integris@titre}[2]{%
+  {\parfillskip=0pt\rightskip=0pt\relax#1\integris@titres\color{Accent}\integris@sanscoupure
+    \textls[110]{\MakeUppercase{#2}}\nobreak\hskip 7pt
+    {\xleaders\hbox{\raisebox{0.18ex}{\usebox{\integris@frise}}}\hskip 0.8cm plus 1fill}\kern0pt\par}}
+\newcommand{\integris@titrelaterale}[1]{%
+  \par\vspace{20pt minus 6pt}\integris@titre{\small}{#1}\nointerlineskip\vspace{9pt}}
+% Coordonnée : pastille en losange avec l'icône, puis le texte
+\newcommand{\integris@contact}[2]{%
+  \parbox[t]{0.7cm}{\leavevmode\tikz[baseline=-0.55ex]{\fill[Primaire] (0,-8pt) -- (8pt,0)
+    -- (0,8pt) -- (-8pt,0) -- cycle; \node[anchor=center, inner sep=0pt, text=white,
+    font=\fontsize{6.5}{7}\selectfont] at (0,0) {#1};}}%
+  \parbox[t]{\dimexpr\integris@largeurlaterale-0.7cm\relax}{\raggedright\small
+    \integris@sanscoupure #2\strut}\par
+  \vspace{5pt}}
+% Le titre « Contact » n'apparaît que si au moins un champ est rempli.
+\newcommand{\integris@coordonnees}{%
+  \ifboolexpr{test {\ifdefempty{\Telephone}} and test {\ifdefempty{\Courriel}}
+      and test {\ifdefempty{\Ville}} and test {\ifdefempty{\SiteWeb}}}{}{%
+    \integris@titrelaterale{\IntegrisLangue{Contact}{Contact}}%
+    \IntegrisSiVide{\Telephone}{}{\integris@contact{\faPhone*}{\Telephone}}%
+    \IntegrisSiVide{\Courriel}{}{\integris@contact{\faEnvelope}{\Courriel}}%
+    \IntegrisSiVide{\Ville}{}{\integris@contact{\faMapMarker*}{\Ville}}%
+    \IntegrisSiVide{\SiteWeb}{}{\integris@contact{\faLink}{\SiteWeb}}}}
+\newcommand{\integris@contenulaterale}{%
+  \normalfont\normalsize\color{Texte}\vspace*{-15pt}%
+  \integris@coordonnees
+  \usebox{\integris@lateralebox}}
+
+% Médaillon : disque blanc qui détache la photo du motif, photo ronde cerclée d'Accent
+\newcommand{\integris@medaillon}{%
+  \fill[white] (0,0) circle (\integris@rayon+0.2);
+  \begin{scope}
+    \clip (0,0) circle (\integris@rayon);
+    \node[anchor=center, inner sep=0pt] at (0,-0.2) {\IntegrisPhotoImage{3.6cm}};
+  \end{scope}
+  \draw[AccentClair, line width=2.2pt] (0,0) circle (\integris@rayon+0.04);
+  \draw[Primaire, line width=0.6pt] (0,0) circle (\integris@rayon+0.2);}
+
+% ---------------------------------------------------------------- Fond de page
+% Bandeau sur chaque page ; médaillon et colonne latérale sur la première seulement.
+\newlength{\integris@hautentete}
+\AddToHook{shipout/background}{%
+  \put(0,-\paperheight){\begin{tikzpicture}[x=1cm,y=1cm]
+    \useasboundingbox (0,0) rectangle (\paperwidth,\paperheight);
+    \node[anchor=north west, inner sep=0pt, outer sep=0pt] at (0,\paperheight)
+      {\usebox{\integris@bandeau}};
+    \ifintegris@colonnefaite\else
+      \IntegrisSiPhoto{%
+        \begin{scope}[shift={(\integris@margegauche cm+0.5\integris@largeurlaterale,
+            \paperheight-\integris@hautbandeau cm)}]
+          \integris@medaillon
+        \end{scope}%
+        \node[anchor=north west, inner sep=0pt, text width=\integris@largeurlaterale, align=left]
+          at (\integris@margegauche,\paperheight-\integris@hautbandeau cm-\integris@rayon cm-0.75cm)
+          {\integris@contenulaterale};}{%
+        \node[anchor=north west, inner sep=0pt, text width=\integris@largeurlaterale, align=left]
+          at (\integris@margegauche,\paperheight-4.6cm-\integris@hautentete-0.35cm)
+          {\integris@contenulaterale};}%
+    \fi
+  \end{tikzpicture}}%
+  \global\integris@colonnefaitetrue}
+
+% ---------------------------------------------------------------- En-tête et colonne principale
+% Avec photo, le nom est à droite du médaillon ; sans photo, il prend sa place à gauche et
+% s'étend sur toute la largeur, la colonne latérale commençant dessous.
+\newsavebox{\integris@nombox}
+\newlength{\integris@decalage}
+\newcommand{\integris@entete}{%
+  \sbox\integris@nombox{\fontsize{30}{33}\integris@titres\Nom}%
+  {\ifdim\wd\integris@nombox>\hsize\fontsize{24}{27}\else\fontsize{30}{33}\fi
+    \integris@titres\color{Primaire}\raggedright\integris@sanscoupure\Nom\par}%
+  \IntegrisSiVide{\TitreVise}{}{\vspace{5pt}%
+    {\sffamily\integris@demigras\color{Vif}\raggedright\integris@sanscoupure
+      \textls[100]{\MakeUppercase{\TitreVise}}\par}}}
+\renewenvironment{IntegrisCV}{%
+  \setlength{\integris@decalage}{\dimexpr 7.4cm-\integris@margegauche cm\relax}%
+  \IntegrisSiPhoto{\vspace*{-2pt}\integris@entete}{%
+    \setbox0=\vbox{\hsize=\dimexpr\textwidth+\integris@decalage\relax\integris@entete}%
+    \global\integris@hautentete=\dimexpr\ht0+\dp0\relax
+    \vspace*{-2pt}\moveleft\integris@decalage\box0}%
+  \IntegrisSiVide{\Accroche}{}{\vspace{9pt}%
+    {\color{Texte}\linespread{1.22}\selectfont\raggedright\Accroche\par}}%
+  \vspace{2pt}}{}
+\renewenvironment{IntegrisPrincipale}{}{}
+
+\renewcommand{\Rubrique}[2][]{%
+  \ifintegris@laterale
+    \integris@titrelaterale{#2}%
+  \else
+    \par\vspace{24pt minus 8pt}\integris@titre{\large}{#2}\nointerlineskip\vspace{6pt}%
+  \fi}
+% Expérience ou formation : intitulé et période en pastille, organisme et lieu
+\renewcommand{\Entree}[4]{%
+  \par\vspace{12pt minus 4pt}%
+  {\raggedright\bfseries\color{Texte}#2\ifstrempty{#1}{}{\hfill
+    {\setlength{\fboxsep}{2pt}\colorbox{Doux}{\footnotesize\bfseries\color{Accent}%
+      \strut#1}}}\par}%
+  \ifboolexpr{test {\ifstrempty{#3}} and test {\ifstrempty{#4}}}{}{\vspace{1pt}%
+    {\small\color{Primaire}\itshape#3\ifboolexpr{test {\ifstrempty{#3}} or test
+      {\ifstrempty{#4}}}{}{\enspace\raisebox{0.15ex}{\usebox{\integris@puce}}\enspace}%
+      \upshape{\color{Gris}#4}\par}}%
+  \vspace{2pt}\small}
+\renewenvironment{Details}{\begin{itemize}}{\end{itemize}}
+\setlist[itemize]{label={\raisebox{0.12ex}{\usebox{\integris@puce}}}, leftmargin=1em,
+  labelsep=0.5em, itemsep=3pt minus 1pt, topsep=3.5pt minus 1pt, parsep=0pt, before=\small}
+
+% Cinq losanges de niveau
+\newcommand{\integris@losanges}[1]{%
+  \raisebox{-0.05ex}{\foreach \i in {1,...,5}{%
+    \ifnum\i>#1\relax\usebox{\integris@vide}\else\usebox{\integris@plein}\fi\hspace{1.6pt}}}}
+% Compétence : nom, puis niveau en losanges à droite
+\renewcommand{\Competence}[2]{%
+  \ifintegris@laterale
+    \parbox[t]{\dimexpr\integris@largeurlaterale-1.55cm\relax}{\raggedright\small #1\strut}%
+    \hfill\integris@losanges{#2}\par\vspace{7pt}%
+  \else
+    {\small #1\hfill\integris@losanges{#2}\par}\vspace{3pt}%
+  \fi}
+% Langue, niveau en toutes lettres et en losanges
+\renewcommand{\Langue}[3]{%
+  \ifintegris@laterale
+    \parbox[t]{\dimexpr\integris@largeurlaterale-1.55cm\relax}{\raggedright
+      {\small\bfseries #1}\\[-1pt]{\footnotesize\color{Gris}#2\strut}}%
+    \hfill\integris@losanges{#3}\par\vspace{8pt}%
+  \else
+    {\small\bfseries #1}\enspace{\small\color{Gris}#2}\hfill\integris@losanges{#3}\par
+    \vspace{3pt}%
+  \fi}
+% Centre d'intérêt : ligne précédée d'un petit losange vif
+\renewcommand{\Interet}[1]{%
+  \ifintegris@laterale
+    {\small\hangindent=0.42cm\hangafter=1
+      \makebox[0.42cm][l]{\raisebox{0.1ex}{\usebox{\integris@puce}}}#1\par}%
+    \vspace{6pt}%
+  \else
+    {\small\makebox[0.42cm][l]{\raisebox{0.1ex}{\usebox{\integris@puce}}}#1\par}%
+  \fi}
+\renewcommand{\ReferencesSurDemande}{{\small\itshape\color{Gris}\IntegrisLangue{Références
+  disponibles sur demande.}{References available on request.}\par}}
+\renewcommand{\Reference}[3]{\par\vspace{3pt}{\small\textbf{#1}, #2\par
+  {\color{Gris}#3}\par}}

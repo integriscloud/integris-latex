@@ -1,6 +1,9 @@
 import {
   ASSEMBLED_PATHS,
+  assembledBinaries,
   assembleTemplate,
+  chosenCvSections,
+  cvSectionsOf,
   parseTemplateFields,
   readStyleMeta,
   TEMPLATE_FIELDS,
@@ -129,6 +132,11 @@ export function assembleVariant(
     values,
     now,
   });
+  // Images of the library the project needs (the sample photo of a CV).
+  const images = assembledBinaries(meta, values).flatMap(([path, source]) => {
+    const image = library.find((file) => file.path === source && file.kind === 'BINARY');
+    return image ? [{ ...image, path }] : [];
+  });
   const binaries = kept.filter((file) => file.kind === 'BINARY' && !assembled.has(file.path));
   return [
     ...[...assembled].map(([path, content]) => ({
@@ -136,6 +144,7 @@ export function assembleVariant(
       bytes: encoder.encode(content),
       kind: 'TEXT' as const,
     })),
+    ...images,
     ...binaries,
   ];
 }
@@ -151,6 +160,10 @@ export function keepsDefaultAssembly(
   return (
     (values.profile ?? 'burkina') === 'burkina' &&
     (values.domain ?? meta.defaultDomain) === meta.defaultDomain &&
-    (values.cover ?? 'design') === 'design'
+    (values.cover ?? 'design') === 'design' &&
+    values.photo !== false &&
+    (!meta.cv ||
+      !values.sections ||
+      chosenCvSections(meta.cv, values).length === cvSectionsOf(meta.cv.sample).length)
   );
 }

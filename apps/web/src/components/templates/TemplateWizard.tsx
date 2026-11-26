@@ -1,15 +1,20 @@
 'use client';
 
 import {
+  CV_SECTIONS,
+  type CvSection,
   currentAcademicYear,
+  type ProjectDetail,
   type ProjectLimits,
   type ProjectSummary,
   profilesFor,
   TEMPLATE_CHOICE_FIELDS,
   TEMPLATE_COUNTRIES,
   TEMPLATE_DOMAINS,
-  TEMPLATE_FIELD_MAX,
+  TEMPLATE_SUMMARY_MAX,
+  templateFieldMax,
   TEMPLATE_FIELDS,
+  TEMPLATE_MARKER_FIELDS,
   TEMPLATE_PALETTES,
   type TemplateCover,
   type TemplateDomain,
@@ -21,20 +26,34 @@ import {
   type TemplateProfileId,
   type TemplateSummary,
 } from '@integris/shared';
-import { Alert, Button, Panel, SelectField, TextField } from '@integris/ui';
+import {
+  Alert,
+  Button,
+  Checkbox,
+  FileDrop,
+  Panel,
+  SelectField,
+  TextAreaField,
+  TextField,
+} from '@integris/ui';
 import { Check } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, useEffect, useState } from 'react';
 import { useRouter } from '../../i18n/navigation';
-import { apiPost } from '../../lib/api-client';
+import { apiPost, apiUpload } from '../../lib/api-client';
 import { useApiErrorMessage } from '../app/use-api-error';
+import { CV_PHOTO_TYPES, cropPhoto } from './crop-photo';
 import styles from './templates.module.css';
 
-type TextFieldName = Exclude<TemplateField, (typeof TEMPLATE_CHOICE_FIELDS)[number] | 'country'>;
+type TextFieldName = Exclude<
+  TemplateField,
+  (typeof TEMPLATE_CHOICE_FIELDS)[number] | (typeof TEMPLATE_MARKER_FIELDS)[number] | 'country'
+>;
 
 /** Fields taking the whole width of the form. */
 const WIDE: ReadonlySet<TemplateField> = new Set([
   'title',
+  'jobTitle',
   'subtitle',
   'ministry',
   'institution',
@@ -44,6 +63,15 @@ const WIDE: ReadonlySet<TemplateField> = new Set([
   'company',
   'motto',
 ]);
+/** Browser autofill of the fields a person fills with their own details (CV). */
+const AUTOCOMPLETE: Partial<Record<TemplateField, string>> = {
+  author: 'name',
+  email: 'email',
+  phone: 'tel',
+  city: 'address-level2',
+  website: 'url',
+  jobTitle: 'organization-title',
+};
 /** Fields with an example or an explanation under them. */
 const HINTED = new Set(['title', 'motto', 'internshipPeriod', 'president', 'date'] as const);
 type HintedField = typeof HINTED extends Set<infer T> ? T : never;
@@ -76,6 +104,8 @@ const DOMAIN_OPTIONS = ['', ...TEMPLATE_DOMAINS] as const;
  * An assembled template (point 7) also offers the institution profiles of its document type, the
  * cover (the template's design, or the one the profile describes, preselected for the profiles
  * that ask for it) and the domain of the sample texts; the chosen profile's fields are added.
+ * A CV (family 2) offers its photo, included by default (the user's own, cropped to the CV
+ * format and uploaded once the project exists, or a sample silhouette), and its sections.
  */
 export function TemplateWizard({ template, limits, initialProfile }: TemplateWizardProps) {
   const t = useTranslations('Templates');
@@ -115,7 +145,8 @@ export function TemplateWizard({ template, limits, initialProfile }: TemplateWiz
     (field): field is TextFieldName =>
       asked.has(field) &&
       field !== 'country' &&
-      !(TEMPLATE_CHOICE_FIELDS as readonly string[]).includes(field),
+      !(TEMPLATE_CHOICE_FIELDS as readonly string[]).includes(field) &&
+      !(TEMPLATE_MARKER_FIELDS as readonly string[]).includes(field),
   );
   const hasPalette = template.fields.includes('palette');
   const hasCountry = asked.has('country');
@@ -127,6 +158,42 @@ export function TemplateWizard({ template, limits, initialProfile }: TemplateWiz
       setValues((current) => ({ ...current, motto: chosen.motto }));
     }
   };
+  const isCv = template.fields.includes('photo');
+  const [withPhoto, setWithPhoto] = useState(true);
+  // The cropped photo and its object URL, shown as a preview.
+  const [photo, setPhoto] = useState<{ blob: Blob; url: string } | null>(null);
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  const offeredSections = CV_SECTIONS.filter(
+    (section) => section !== 'publications' || template.fields.includes('publications'),
+  );
+  const [sections, setSections] = useState<CvSection[]>(offeredSections);
+  // A project created whose photo could not be added: the user opens it from the notice.
+  const [created, setCreated] = useState<string | null>(null);
+  useEffect(() => (photo ? () => URL.revokeObjectURL(photo.url) : undefined), [photo]);
+  const choosePhoto = async (file: File | undefined) => {
+    setPhotoError(null);
+    if (!file) return;
+    if (!(CV_PHOTO_TYPES as readonly string[]).includes(file.type)) {
+      setPhotoError(t('cv.photoInvalid'));
+      return;
+    }
+    if (file.size > limits.maxFileBytes) {
+      setPhotoError(t('cv.photoTooLarge'));
+      return;
+    }
+    try {
+      const blob = await cropPhoto(file);
+      setPhoto({ blob, url: URL.createObjectURL(blob) });
+    } catch {
+      setPhotoError(t('cv.photoUnreadable'));
+    }
+  };
+  const toggleSection = (section: CvSection, on: boolean) =>
+    setSections((current) =>
+      on
+        ? offeredSections.filter((item) => item === section || current.includes(item))
+        : current.filter((item) => item !== section),
+    );
   const [name, setName] = useState(template.name);
   const [nameEdited, setNameEdited] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -147,7 +214,8 @@ export function TemplateWizard({ template, limits, initialProfile }: TemplateWiz
       // Only the fields shown: a value typed for another profile is not sent.
       ...Object.fromEntries(
         Object.entries(values).filter(
-          ([field, value]) => value?.trim() && asked.has(field as TemplateField),
+          ([field, value]) =>
+            typeof value === 'string' && value.trim() && asked.has(field as TemplateField),
         ),
       ),
       ...(hasPalette ? { palette } : {}),
@@ -157,6 +225,7 @@ export function TemplateWizard({ template, limits, initialProfile }: TemplateWiz
         : {}),
       ...(profiles.length ? { profile: profileId, cover: offersCover ? cover : 'design' } : {}),
       ...(hasDomain && domain ? { domain } : {}),
+      ...(isCv ? { photo: withPhoto, sections } : {}),
     } as TemplateFieldValues;
     const result = await apiPost<ProjectSummary>('projects', {
       name: name.trim(),
@@ -169,7 +238,22 @@ export function TemplateWizard({ template, limits, initialProfile }: TemplateWiz
       setError(message(result.error, limits));
       return;
     }
-    router.push(`/app/projects/${result.data.id}`);
+    const id = result.data.id;
+    if (isCv && withPhoto && photo) {
+      const upload = await apiUpload<ProjectDetail>(
+        'PUT',
+        `projects/${id}/files/upload?path=photo.jpg&replace=true`,
+        photo.blob,
+        'application/octet-stream',
+      );
+      if (!upload.ok) {
+        setBusy(false);
+        setCreated(id);
+        setError(t('cv.photoFailed', { message: message(upload.error, limits) }));
+        return;
+      }
+    }
+    router.push(`/app/projects/${id}`);
   };
 
   const helpOf = (field: TextFieldName) => {
@@ -182,7 +266,7 @@ export function TemplateWizard({ template, limits, initialProfile }: TemplateWiz
   return (
     <Panel>
       <form className={styles.form} onSubmit={submit}>
-        <p className={styles.lead}>{t('wizard.intro')}</p>
+        <p className={styles.lead}>{isCv ? t('cv.intro') : t('wizard.intro')}</p>
         {template.languages.length > 1 && (
           <SelectField
             label={t('wizard.language')}
@@ -314,7 +398,7 @@ export function TemplateWizard({ template, limits, initialProfile }: TemplateWiz
         )}
         {textFields.length || hasCountry ? (
           <fieldset className={styles.fieldset}>
-            <legend className={styles.legend}>{t('wizard.fields')}</legend>
+            <legend className={styles.legend}>{isCv ? t('cv.fields') : t('wizard.fields')}</legend>
             <div className={styles.fieldGrid}>
               {hasCountry && (
                 <div className={styles.wide}>
@@ -330,33 +414,102 @@ export function TemplateWizard({ template, limits, initialProfile }: TemplateWiz
                   />
                 </div>
               )}
-              {textFields.map((field) => (
-                <div key={field} className={WIDE.has(field) ? styles.wide : undefined}>
-                  <TextField
-                    label={t(`fields.${field}`)}
-                    optionalLabel={t('wizard.optional')}
-                    help={helpOf(field)}
-                    type={field === 'email' ? 'email' : field === 'phone' ? 'tel' : 'text'}
-                    autoComplete={
-                      field === 'author'
-                        ? 'name'
-                        : field === 'email'
-                          ? 'email'
-                          : field === 'phone'
-                            ? 'tel'
-                            : 'off'
-                    }
-                    lang={language}
-                    maxLength={TEMPLATE_FIELD_MAX}
-                    value={values[field] ?? ''}
-                    onChange={(event) => setField(field, event.target.value)}
-                  />
-                </div>
-              ))}
+              {textFields.map((field) =>
+                field === 'summary' ? (
+                  <div key={field} className={styles.wide}>
+                    <TextAreaField
+                      label={t('fields.summary')}
+                      optionalLabel={t('wizard.optional')}
+                      help={t('cv.summaryHelp', {
+                        count: Array.from(values.summary ?? '').length,
+                        max: TEMPLATE_SUMMARY_MAX,
+                      })}
+                      placeholder={
+                        values.jobTitle?.trim()
+                          ? t('cv.summaryExample', { title: values.jobTitle.trim() })
+                          : t('cv.summaryExampleGeneric')
+                      }
+                      lang={language}
+                      maxLength={TEMPLATE_SUMMARY_MAX}
+                      value={values.summary ?? ''}
+                      onChange={(event) => setField(field, event.target.value)}
+                    />
+                  </div>
+                ) : (
+                  <div key={field} className={WIDE.has(field) ? styles.wide : undefined}>
+                    <TextField
+                      label={isCv && field === 'author' ? t('cv.author') : t(`fields.${field}`)}
+                      optionalLabel={t('wizard.optional')}
+                      help={helpOf(field)}
+                      type={field === 'email' ? 'email' : field === 'phone' ? 'tel' : 'text'}
+                      autoComplete={AUTOCOMPLETE[field] ?? 'off'}
+                      lang={language}
+                      maxLength={templateFieldMax(field)}
+                      value={values[field] ?? ''}
+                      onChange={(event) => setField(field, event.target.value)}
+                    />
+                  </div>
+                ),
+              )}
             </div>
           </fieldset>
         ) : (
           <p className={styles.muted}>{t('wizard.noFields')}</p>
+        )}
+        {isCv && (
+          <fieldset className={styles.fieldset}>
+            <legend className={styles.legend}>{t('cv.photoLegend')}</legend>
+            <Checkbox checked={withPhoto} onChange={(event) => setWithPhoto(event.target.checked)}>
+              {t('cv.photo')}
+            </Checkbox>
+            {template.fields.includes('ats') && <p className={styles.notice}>{t('cv.photoAts')}</p>}
+            {withPhoto && (
+              <div className={styles.photo}>
+                {photo ? (
+                  // A local blob, not an optimisable remote image.
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img className={styles.photoPreview} src={photo.url} alt={t('cv.photoPreview')} />
+                ) : (
+                  <p className={styles.muted}>{t('cv.photoSample')}</p>
+                )}
+                <div className={styles.photoActions}>
+                  <FileDrop
+                    label={photo ? t('cv.photoReplace') : t('cv.photoUpload')}
+                    hint={t('cv.photoHint')}
+                    accept={CV_PHOTO_TYPES.join(',')}
+                    onFiles={(files) => void choosePhoto(files[0])}
+                  />
+                  {photo && (
+                    <Button type="button" variant="secondary" onClick={() => setPhoto(null)}>
+                      {t('cv.photoRemove')}
+                    </Button>
+                  )}
+                </div>
+                {photoError && (
+                  <Alert tone="error">
+                    <p>{photoError}</p>
+                  </Alert>
+                )}
+              </div>
+            )}
+          </fieldset>
+        )}
+        {isCv && (
+          <fieldset className={styles.fieldset}>
+            <legend className={styles.legend}>{t('cv.sections')}</legend>
+            <div className={styles.sections}>
+              {offeredSections.map((section) => (
+                <Checkbox
+                  key={section}
+                  checked={sections.includes(section)}
+                  onChange={(event) => toggleSection(section, event.target.checked)}
+                >
+                  {t(`cv.sectionNames.${section}`)}
+                </Checkbox>
+              ))}
+            </div>
+            <p className={styles.muted}>{t('cv.sectionsHelp')}</p>
+          </fieldset>
         )}
         <TextField
           label={t('wizard.name')}
@@ -374,9 +527,15 @@ export function TemplateWizard({ template, limits, initialProfile }: TemplateWiz
           </Alert>
         )}
         <div className={styles.actions}>
-          <Button type="submit" busy={busy} disabled={!name.trim()}>
-            {busy ? t('wizard.creating') : t('wizard.submit')}
-          </Button>
+          {created ? (
+            <Button type="button" onClick={() => router.push(`/app/projects/${created}`)}>
+              {t('cv.openProject')}
+            </Button>
+          ) : (
+            <Button type="submit" busy={busy} disabled={!name.trim()}>
+              {busy ? t('wizard.creating') : t('wizard.submit')}
+            </Button>
+          )}
         </div>
       </form>
     </Panel>

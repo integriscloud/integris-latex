@@ -1,0 +1,14 @@
+{
+  "style": "integris-chaire",
+  "category": "cv",
+  "fields": [],
+  "cv": {
+    "sample": "academique",
+    "aside": [],
+    "fontSize": 11,
+    "person": {
+      "name": "Salimata BAMOGO",
+      "gender": "f"
+    }
+  }
+}

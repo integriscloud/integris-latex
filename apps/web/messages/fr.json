@@ -2839,7 +2839,15 @@
       "examiner": "Rapporteur",
       "profile": "Profil d'établissement",
       "domain": "Textes d'exemple",
-      "cover": "Couverture"
+      "cover": "Couverture",
+      "jobTitle": "Titre visé",
+      "city": "Ville et pays",
+      "website": "Site web ou LinkedIn",
+      "photo": "Photo",
+      "sections": "Rubriques",
+      "publications": "Publications",
+      "ats": "Candidature en ligne",
+      "summary": "Accroche"
     },
     "hints": {
       "title": "Par exemple : Modélisation hydrologique du bassin du Nakambé",
@@ -2989,6 +2997,39 @@
       "droit-lettres": "Droit, lettres et sciences humaines",
       "ingenieur": "Sciences de l'ingénieur et environnement",
       "aucun": "Aucun exemple (plan vide commenté)"
+    },
+    "cv": {
+      "intro": "Renseignez vos coordonnées et choisissez vos rubriques : elles sont préremplies d'exemples à remplacer. Tout reste modifiable ensuite.",
+      "fields": "Vos coordonnées",
+      "author": "Prénom et nom",
+      "photoLegend": "Photo",
+      "photo": "Inclure une photo",
+      "photoAts": "Pour une candidature déposée sur un site de recrutement, retirez la photo : ces logiciels la lisent mal",
+      "photoSample": "Sans photo choisie, une silhouette d'exemple est utilisée : vous pourrez remplacer photo.jpg plus tard.",
+      "photoUpload": "Choisir ma photo",
+      "photoReplace": "Choisir une autre photo",
+      "photoHint": "JPG ou PNG, 10 Mo au plus · recadrée automatiquement au format du CV",
+      "photoPreview": "Aperçu de votre photo recadrée",
+      "photoRemove": "Retirer cette photo",
+      "photoInvalid": "Choisissez une image JPG ou PNG.",
+      "photoTooLarge": "Cette image dépasse 10 Mo.",
+      "photoUnreadable": "Cette image n'a pas pu être lue. Essayez une autre photo.",
+      "photoFailed": "Votre CV est créé, mais la photo n'a pas pu être ajoutée : {message} Vous pourrez la remplacer dans l'éditeur (photo.jpg).",
+      "openProject": "Ouvrir mon CV",
+      "sections": "Rubriques",
+      "sectionsHelp": "Elles sont préremplies d'exemples à remplacer ; vous pourrez en ajouter ou en retirer ensuite.",
+      "sectionNames": {
+        "experience": "Expérience",
+        "education": "Formation",
+        "skills": "Compétences",
+        "languages": "Langues",
+        "interests": "Centres d'intérêt",
+        "references": "Références",
+        "publications": "Publications"
+      },
+      "summaryHelp": "{count} / {max, plural, one {# caractère} other {# caractères}}. Laissée vide, l'accroche d'exemple du modèle est gardée.",
+      "summaryExample": "Exemple : {title} avec plusieurs années d'expérience, j'aime mener des projets concrets avec des équipes variées. Je recherche un poste où mettre ces compétences au service de votre organisation.",
+      "summaryExampleGeneric": "Exemple : deux ou trois phrases sur votre parcours, vos points forts et le poste que vous recherchez."
     }
   }
 }

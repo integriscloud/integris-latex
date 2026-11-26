@@ -1,5 +1,7 @@
 import {
+  assembledBinaries,
   assembleTemplate,
+  cvLayoutSchema,
   parseTemplateFields,
   type TemplateStyleMeta,
   TEMPLATE_FIELDS,
@@ -329,11 +331,123 @@ export const PUBLIC_TEMPLATES: readonly PublicTemplate[] = [
   },
   {
     slug: 'cv',
-    name: 'CV deux colonnes',
+    name: 'Sève',
     description:
-      'CV d’une page avec barre latérale colorée : photo, contact, compétences, langues et parcours en frise.',
+      'CV d’une page à barre latérale colorée : photo ronde, coordonnées, compétences en jauges, langues en points et parcours en frise.',
     category: 'cv',
     style: 'moderne',
+  },
+  {
+    slug: 'cv-prefecture',
+    name: 'Préfecture',
+    description:
+      'CV sobre pour la fonction publique : une colonne, nom centré en petites capitales, filets fins, dates dans la marge, police à empattements.',
+    category: 'cv',
+    style: 'institutionnel',
+  },
+  {
+    slug: 'cv-grand-livre',
+    name: 'Grand Livre',
+    description:
+      'CV d’une page pour la banque et la finance : bandeau plein avec le nom en blanc, deux colonnes équilibrées, compétences en grille.',
+    category: 'cv',
+    style: 'sobre',
+  },
+  {
+    slug: 'cv-chancellerie',
+    name: 'Chancellerie',
+    description:
+      'CV très formel : double filet autour de la page, profil encadré de gris clair, titres soulignés, dates alignées à droite.',
+    category: 'cv',
+    style: 'classique',
+  },
+  {
+    slug: 'cv-rive',
+    name: 'Rive',
+    description:
+      'CV d’une page à barre latérale claire à droite : photo carrée, compétences notées par points, colonne principale aérée.',
+    category: 'cv',
+    style: 'moderne',
+  },
+  {
+    slug: 'cv-pilier',
+    name: 'Pilier',
+    description:
+      'CV moderne : bande étroite sur toute la hauteur avec les coordonnées en icônes, grand nom en tête, rubriques en cartes.',
+    category: 'cv',
+    style: 'moderne',
+  },
+  {
+    slug: 'cv-motif',
+    name: 'Motif',
+    description:
+      'CV créatif d’une page : bandeau à motif géométrique, photo en médaillon qui déborde, titres en couleur d’accent.',
+    category: 'cv',
+    style: 'colore',
+  },
+  {
+    slug: 'cv-frise',
+    name: 'Frise',
+    description:
+      'CV créatif d’une page : chronologie verticale au centre, expériences et formations alternées à gauche et à droite.',
+    category: 'cv',
+    style: 'colore',
+  },
+  {
+    slug: 'cv-affiche',
+    name: 'Affiche',
+    description:
+      'CV créatif d’une page : nom en très grand, blocs asymétriques, compétences et langues en cercles.',
+    category: 'cv',
+    style: 'colore',
+  },
+  {
+    slug: 'cv-chaire',
+    name: 'Chaire',
+    description:
+      'CV académique de deux pages : postes, formation, publications numérotées par catégorie, enseignements et encadrements.',
+    category: 'cv',
+    style: 'classique',
+  },
+  {
+    slug: 'cv-laboratoire',
+    name: 'Laboratoire',
+    description:
+      'CV académique de deux pages : années dans la marge, indicateurs de publication en tête, publications classées par année.',
+    category: 'cv',
+    style: 'sobre',
+  },
+  {
+    slug: 'cv-envol',
+    name: 'Envol',
+    description:
+      'CV de premier emploi : formation d’abord, encart « Objectif » sous le nom, compétences en étiquettes arrondies.',
+    category: 'cv',
+    style: 'moderne',
+  },
+  {
+    slug: 'cv-tremplin',
+    name: 'Tremplin',
+    description:
+      'CV de stage ou de jeune diplômé : stages et engagements mis en avant, bandeau de compétences, couleurs fraîches.',
+    category: 'cv',
+    style: 'colore',
+  },
+  {
+    slug: 'cv-clair',
+    name: 'Clair',
+    description:
+      'CV d’une colonne lisible par les logiciels de recrutement : ni icône ni tableau, titres usuels, texte copiable.',
+    category: 'cv',
+    style: 'sobre',
+  },
+  {
+    slug: 'cv-lineaire',
+    name: 'Linéaire',
+    description:
+      'CV compact d’une page lisible par les logiciels de recrutement : filet de couleur sous les titres, dates à droite.',
+    category: 'cv',
+    style: 'sobre',
   },
 ];
 
@@ -371,17 +485,33 @@ export function templateEntries(slug: string): Map<string, string> {
 /** Folder of the common library of assembled templates (profiles, covers, domains, texts). */
 export const COMMON_DIR = join(TEMPLATES_DIR, '_commun');
 
-/** Files of the common library, by path relative to `_commun/`. */
+/** Images of the common library (the sample photo of the CVs), the other files being text. */
+const BINARY = /\.(jpe?g|png)$/i;
+
+/** Text files of the common library, by path relative to `_commun/`. */
 export function commonFiles(): Map<string, string> {
   return new Map(
-    filesUnder(COMMON_DIR).map((path) => [path, readFileSync(join(COMMON_DIR, path), 'utf8')]),
+    filesUnder(COMMON_DIR)
+      .filter((path) => !BINARY.test(path))
+      .map((path) => [path, readFileSync(join(COMMON_DIR, path), 'utf8')]),
+  );
+}
+
+/** Images of the common library, by path relative to `_commun/`. */
+export function commonBinaries(): Map<string, Uint8Array> {
+  return new Map(
+    filesUnder(COMMON_DIR)
+      .filter((path) => BINARY.test(path))
+      .map((path) => [path, readFileSync(join(COMMON_DIR, path))]),
   );
 }
 
 /** Style of an assembled template (its `modele.json`), or null for a template written by hand. */
 export function templateStyle(slug: string): TemplateStyleMeta | null {
   const path = join(TEMPLATES_DIR, slug, 'modele.json');
-  return existsSync(path) ? (JSON.parse(readFileSync(path, 'utf8')) as TemplateStyleMeta) : null;
+  if (!existsSync(path)) return null;
+  const meta = JSON.parse(readFileSync(path, 'utf8')) as TemplateStyleMeta;
+  return meta.cv ? { ...meta, cv: cvLayoutSchema.parse(meta.cv) } : meta;
 }
 
 /**
@@ -406,6 +536,7 @@ export function templateFiles(slug: string, now = new Date()): Map<string, Uint8
     ]),
   );
   const common = commonFiles();
+  const binaries = commonBinaries();
   for (const language of ['fr', 'en'] as const) {
     const assembled = assembleTemplate({
       language,
@@ -418,6 +549,10 @@ export function templateFiles(slug: string, now = new Date()): Map<string, Uint8
     });
     for (const [path, content] of assembled)
       files.set(`${language}/${path}`, encoder.encode(content));
+    for (const [path, source] of assembledBinaries(meta, {})) {
+      const data = binaries.get(source);
+      if (data) files.set(`${language}/${path}`, data);
+    }
   }
   return new Map([...files].sort(([a], [b]) => a.localeCompare(b)));
 }
@@ -447,7 +582,10 @@ export function zipTemplate(slug: string): Uint8Array {
 /** ZIP of the common library, read by the API to assemble a project from the wizard's choices. */
 export function zipCommon(): Uint8Array {
   return zipFiles(
-    new Map([...commonFiles()].map(([path, content]) => [path, encoder.encode(content)])),
+    new Map<string, Uint8Array>([
+      ...[...commonFiles()].map(([path, content]) => [path, encoder.encode(content)] as const),
+      ...commonBinaries(),
+    ]),
   );
 }
 

@@ -2839,7 +2839,15 @@
       "examiner": "Examiner",
       "profile": "Institution profile",
       "domain": "Sample texts",
-      "cover": "Cover"
+      "cover": "Cover",
+      "jobTitle": "Target position",
+      "city": "City and country",
+      "website": "Website or LinkedIn",
+      "photo": "Photo",
+      "sections": "Sections",
+      "publications": "Publications",
+      "ats": "Online application",
+      "summary": "Summary"
     },
     "hints": {
       "title": "For example: Hydrological modelling of the Nakambé basin",
@@ -2989,6 +2997,39 @@
       "droit-lettres": "Law, humanities and social sciences",
       "ingenieur": "Engineering and environmental sciences",
       "aucun": "No sample (commented empty outline)"
+    },
+    "cv": {
+      "intro": "Enter your contact details and choose your sections: they come with samples to replace. Everything can be changed later.",
+      "fields": "Your contact details",
+      "author": "First and last name",
+      "photoLegend": "Photo",
+      "photo": "Include a photo",
+      "photoAts": "For an application through a recruitment website, remove the photo: these systems read it poorly",
+      "photoSample": "Without a photo of your own, a sample silhouette is used: you can replace photo.jpg later.",
+      "photoUpload": "Choose my photo",
+      "photoReplace": "Choose another photo",
+      "photoHint": "JPG or PNG, 10 MB at most · cropped automatically to the CV format",
+      "photoPreview": "Preview of your cropped photo",
+      "photoRemove": "Remove this photo",
+      "photoInvalid": "Choose a JPG or PNG image.",
+      "photoTooLarge": "This image is over 10 MB.",
+      "photoUnreadable": "This image could not be read. Try another photo.",
+      "photoFailed": "Your CV has been created, but the photo could not be added: {message} You can replace it in the editor (photo.jpg).",
+      "openProject": "Open my CV",
+      "sections": "Sections",
+      "sectionsHelp": "They come with samples to replace; you can add or remove sections later.",
+      "sectionNames": {
+        "experience": "Experience",
+        "education": "Education",
+        "skills": "Skills",
+        "languages": "Languages",
+        "interests": "Interests",
+        "references": "References",
+        "publications": "Publications"
+      },
+      "summaryHelp": "{count} / {max, plural, one {# character} other {# characters}}. Left empty, the template's sample summary is kept.",
+      "summaryExample": "Example: {title} with several years of experience, I enjoy running practical projects with diverse teams. I am looking for a position where I can put these skills to work for your organisation.",
+      "summaryExampleGeneric": "Example: two or three sentences about your background, your strengths and the position you are looking for."
     }
   }
 }

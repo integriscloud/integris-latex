@@ -4,6 +4,7 @@ export * from './billing.js';
 export * from './collab.js';
 export * from './compile.js';
 export * from './compile-log.js';
+export * from './cv-assembly.js';
 export * from './env.js';
 export * from './exam-papers.js';
 export * from './errors.js';

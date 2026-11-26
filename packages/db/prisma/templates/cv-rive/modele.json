@@ -1,0 +1,14 @@
+{
+  "style": "integris-rive",
+  "category": "cv",
+  "fields": [],
+  "cv": {
+    "sample": "standard",
+    "aside": ["skills", "languages", "interests"],
+    "fontSize": 11,
+    "person": {
+      "name": "Abdoulaye KAMBOU",
+      "gender": "m"
+    }
+  }
+}

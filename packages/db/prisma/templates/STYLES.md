@@ -114,3 +114,60 @@ Planche contact (pas de PIL sur le serveur) : `pdfpages` avec `nup=6x4` dans l'i
 quatre palettes, la couverture conforme quand le profil en décrit une, le plan vide (`aucun`),
 un titre long saisi dans l'assistant. Puis `node scripts/check-templates.mjs --runtime runsc
 --only <slug>-fr,<slug>-en` pour les temps.
+
+# CV (famille 2)
+
+Un CV assemblé ne contient que son style ; les rubriques et les coordonnées viennent de l'assistant
+et des exemples de `_commun/cv/` (`fr.tex`, `en.tex`, `publications.bib`, photo `photo.jpg`,
+moteur `integris-cvbase.sty`). Générateur : `packages/shared/src/cv-assembly.ts`. Référence :
+`cv/` (Sève).
+
+## Fichiers
+
+- `<slug>/modele.json` :
+  `{ "style": "integris-<nom>", "category": "cv", "fields": [], "cv": { "sample": "standard|academique|debutant", "aside": [...], "ats": false, "fontSize": 10 } }`.
+  `sample` choisit la personne d'exemple (profil expérimenté, enseignant-chercheur, premier
+  emploi) ; `aside` liste les rubriques que le style place dans sa colonne latérale (vide : une
+  colonne) ; `ats` : mise en page pour les logiciels de recrutement (l'assistant affiche alors un
+  conseil sur la photo) ; `fontSize` : 10 ou 11.
+- `<slug>/common/integris-<nom>.sty` : le style, chargé après `integris-cvbase.sty`.
+
+## Ce que le générateur écrit
+
+`main.tex` définit `\Nom \TitreVise \Telephone \Courriel \Ville \SiteWeb \Photo \Accroche`
+(chacun peut être vide ; `\Photo` vaut `photo.jpg` ou rien), puis :
+
+```latex
+\begin{IntegrisCV}
+\begin{IntegrisLaterale} \input{rubriques/competences} ... \end{IntegrisLaterale} % si aside
+\begin{IntegrisPrincipale} \input{rubriques/experience} ... \end{IntegrisPrincipale}
+\end{IntegrisCV}
+```
+
+Chaque rubrique commence par `\Rubrique[<id>]{<titre>}` (id : experience, education, skills,
+languages, interests, references, publications) et utilise :
+`\Entree{période}{intitulé}{organisme}{lieu}` suivie au besoin d'un paragraphe ou de
+`\begin{Details}\item …\end{Details}` ; `\Competence{nom}{1 à 5}` ; `\Langue{langue}{niveau en
+lettres}{1 à 5}` ; `\Interet{texte}` ; `\ReferencesSurDemande` ou `\Reference{Nom}{Fonction,
+organisme}{Contact}` ; `\IntegrisPublications` (biblatex, moteur BibTeX, par type).
+
+## Ce que le style doit fournir
+
+- Palettes `vertor` (défaut), `nuit`, `bordeaux`, `noiretblanc` comme les autres styles.
+- `\renewenvironment` de `IntegrisCV` (en-tête : nom, titre visé, accroche, coordonnées, photo),
+  `IntegrisLaterale` et `IntegrisPrincipale` ; `\renewcommand` des commandes de rubriques. Outils
+  du moteur : `\IntegrisSiPhoto{avec}{sans}`, `\IntegrisSiVide{\Macro}{vide}{sinon}`,
+  `\IntegrisPhotoImage{largeur}` (portrait 3:4, à recadrer en TikZ pour un cercle ou un carré),
+  `\IntegrisNiveauTexte{n}`, `\IntegrisLangue{fr}{en}`.
+- Avec ou sans photo, la mise en page reste équilibrée (pas de cadre vide). Un champ vide ne laisse
+  ni icône ni séparateur orphelin. Une rubrique retirée ne laisse pas de trou.
+- Nombre de pages : celui du catalogue avec l'exemple (une page, ou deux pour un CV académique).
+- CV « ATS » : une seule colonne dans l'ordre de lecture, ni icône, ni tableau, ni texte dans des
+  dessins TikZ, titres de rubrique usuels en toutes lettres, pas d'espacement de lettres ; le texte
+  extrait (`gs -sDEVICE=txtwrite`) se lit dans l'ordre avec les accents.
+
+## Pièges
+
+- `\begin{lrbox}` dans un environnement : la boîte est locale ; la rendre globale
+  (`\global\setbox\b=\box\b`) avant de sortir, comme Sève.
+- Pas d'`opacity` TikZ répétée ; une jauge ou des points par compétence restent légers.

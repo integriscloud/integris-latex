@@ -1,0 +1,14 @@
+{
+  "style": "integris-laboratoire",
+  "category": "cv",
+  "fields": [],
+  "cv": {
+    "sample": "academique",
+    "aside": [],
+    "fontSize": 11,
+    "person": {
+      "name": "Boukary NANA",
+      "gender": "m"
+    }
+  }
+}

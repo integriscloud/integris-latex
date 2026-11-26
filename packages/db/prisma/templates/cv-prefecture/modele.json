@@ -1,0 +1,14 @@
+{
+  "style": "integris-prefecture",
+  "category": "cv",
+  "fields": [],
+  "cv": {
+    "sample": "standard",
+    "aside": [],
+    "fontSize": 10,
+    "person": {
+      "name": "Issa SAWADOGO",
+      "gender": "m"
+    }
+  }
+}

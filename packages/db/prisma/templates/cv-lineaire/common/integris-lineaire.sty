@@ -1,0 +1,175 @@
+% integris-lineaire.sty — mise en page du CV « Linéaire » d'Integris LaTeX.
+% Lisible par les logiciels de recrutement (ATS) et compact : une seule colonne dans l'ordre de
+% lecture, ni icône, ni tableau, ni texte dans un dessin. Titres de rubrique soulignés d'un filet
+% de couleur (trait épais sous le titre, prolongé d'un trait fin jusqu'à la marge), dates alignées
+% à droite sur la ligne de l'intitulé, compétences et langues en texte avec le niveau en toutes
+% lettres. Police Carlito (métriques de Calibri), une seule couleur d'accent. Petite photo en
+% haut à droite, à côté du nom (une image : le texte extrait garde son ordre). Une page dense.
+% Vous pouvez modifier ce fichier librement : il appartient à votre projet.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{integris-lineaire}[2026/11/25 Integris LaTeX, CV Lineaire]
+
+\RequirePackage{fix-cm}% polices mathématiques à toutes les tailles (nom en grand corps)
+\RequirePackage[T1]{fontenc}
+\RequirePackage[sfdefault,lf,scale=1.1]{carlito}% Carlito est petit à corps égal
+\RequirePackage{microtype}% protrusion et expansion seulement : aucun espacement de lettres
+% Pas de ligatures fi, fl… : le texte extrait garde des lettres ordinaires
+\DisableLigatures[f]{encoding = *, family = *}
+\RequirePackage[a4paper,top=1.35cm,bottom=1.25cm,left=1.75cm,right=1.75cm]{geometry}
+\RequirePackage{xcolor}
+\RequirePackage{enumitem}
+\RequirePackage[hidelinks]{hyperref}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+\linespread{1.13}
+% Page pleine : les espaces entre rubriques et entrées s'étirent (voir \integris@remplir)
+\flushbottom
+\frenchspacing
+
+% ---------------------------------------------------------------- Palettes
+% \IntegrisPalette : vertor (vert et or), nuit (bleu nuit), bordeaux, noiretblanc.
+% Une seule couleur d'accent (Primaire) sert au nom, aux titres, aux filets et aux dates.
+\providecommand{\IntegrisPalette}{vertor}
+\def\integris@nuit{nuit}\def\integris@bordeaux{bordeaux}\def\integris@noiretblanc{noiretblanc}
+\ifx\IntegrisPalette\integris@nuit
+  \definecolor{Primaire}{HTML}{1F3A64}\definecolor{PrimaireFonce}{HTML}{112442}
+  \definecolor{Accent}{HTML}{4C78A8}\definecolor{AccentClair}{HTML}{D6E2F0}
+  \definecolor{Doux}{HTML}{EEF2F8}
+\else\ifx\IntegrisPalette\integris@bordeaux
+  \definecolor{Primaire}{HTML}{74203A}\definecolor{PrimaireFonce}{HTML}{451022}
+  \definecolor{Accent}{HTML}{A8844A}\definecolor{AccentClair}{HTML}{F1E6D6}
+  \definecolor{Doux}{HTML}{F8EFF1}
+\else\ifx\IntegrisPalette\integris@noiretblanc
+  \definecolor{Primaire}{HTML}{1A1A1A}\definecolor{PrimaireFonce}{HTML}{000000}
+  \definecolor{Accent}{HTML}{6E6E6E}\definecolor{AccentClair}{HTML}{E3E3E3}
+  \definecolor{Doux}{HTML}{F3F3F3}
+\else
+  \definecolor{Primaire}{HTML}{1B5A3E}\definecolor{PrimaireFonce}{HTML}{0E3123}
+  \definecolor{Accent}{HTML}{A9822C}\definecolor{AccentClair}{HTML}{F1E5C6}
+  \definecolor{Doux}{HTML}{EDF5F0}
+\fi\fi\fi
+\definecolor{Texte}{HTML}{1F2226}
+\definecolor{Gris}{HTML}{575C63}
+\color{Texte}
+
+% ---------------------------------------------------------------- Outils
+% Texte en drapeau, sans césure : les mots restent entiers dans le texte extrait.
+\raggedright
+\hyphenpenalty=10000 \exhyphenpenalty=10000
+\emergencystretch=1em
+% Fin de paragraphe qui retire l'espace laissé par l'\input d'une rubrique
+\newcommand{\integris@par}{\ifhmode\unskip\unskip\fi\par}
+% Éléments d'une ligne (coordonnées, langues…) séparés par « | », avec de vraies espaces
+\newif\ifintegris@premier
+\newcommand{\integris@separateur}{\unskip\nobreak\space{\color{Gris}|}\space}
+\newcommand{\integris@element}[1]{%
+  \ifintegris@premier\global\integris@premierfalse\else\integris@separateur\fi
+  #1\ignorespaces}
+% Deux-points du libellé : espace insécable avant en français
+\newcommand{\integris@deuxpoints}{\IntegrisLangue{\nobreakspace:}{:}\space}
+
+% ---------------------------------------------------------------- En-tête
+\newlength{\integris@photol}\setlength{\integris@photol}{1.9cm}
+\newlength{\integris@gouttiere}\setlength{\integris@gouttiere}{0.55cm}
+
+\newcommand{\integris@sicoordonnees}[1]{%
+  \ifx\Telephone\empty\ifx\Courriel\empty\ifx\Ville\empty\ifx\SiteWeb\empty
+  \else#1\fi\else#1\fi\else#1\fi\else#1\fi}
+% Coordonnées en texte simple sur une ligne ; un champ vide ne laisse pas de séparateur.
+\newcommand{\integris@coordonnees}{%
+  \global\integris@premiertrue
+  \IntegrisSiVide{\Telephone}{}{\integris@element{\mbox{\Telephone}}}%
+  \IntegrisSiVide{\Courriel}{}{\integris@element{\mbox{\Courriel}}}%
+  \IntegrisSiVide{\Ville}{}{\integris@element{\Ville}}%
+  \IntegrisSiVide{\SiteWeb}{}{\integris@element{\mbox{\SiteWeb}}}\unskip}
+% Nom, titre visé et coordonnées. Un nom trop long pour une ligne passe en corps plus petit.
+\newcommand{\integris@identite}{%
+  {\fontsize{23}{26}\selectfont\bfseries
+   \setbox0=\hbox{\Nom}%
+   \ifdim\wd0>\linewidth\fontsize{18}{21}\selectfont\fi
+   \color{Primaire}\Nom\par}%
+  \IntegrisSiVide{\TitreVise}{}{\vspace{2.5pt}%
+    {\fontsize{12.5}{15}\selectfont\color{Texte}\TitreVise\par}}%
+  \integris@sicoordonnees{\vspace{5pt}{\small\color{Gris}\integris@coordonnees\par}}}
+% Avec photo : identité à gauche, petite photo à droite alignée sur le haut du nom.
+\newcommand{\integris@enteteavecphoto}{%
+  \begin{minipage}[t]{\dimexpr\linewidth-\integris@photol-\integris@gouttiere\relax}
+    \vspace{0pt}\raggedright\integris@identite
+  \end{minipage}\hfill
+  \begin{minipage}[t]{\integris@photol}
+    \vspace{2pt}\IntegrisPhotoImage{\integris@photol}%
+  \end{minipage}\par}
+\newcommand{\integris@accroche}{%
+  \IntegrisSiVide{\Accroche}{}{\par\vspace{9pt plus 4pt}\Accroche\par}}
+
+\renewenvironment{IntegrisCV}{%
+  \IntegrisSiPhoto{\integris@enteteavecphoto}{\integris@identite}%
+  \integris@accroche}{\par}
+\renewenvironment{IntegrisLaterale}{}{}
+\renewenvironment{IntegrisPrincipale}{}{\integris@par\integris@remplir}
+% Fin du CV : si la dernière page est presque pleine, la page est terminée ici sans blanc final,
+% et les espaces étirables la remplissent ; sinon elle reste en haut de page (fin normale).
+\newcommand{\integris@remplir}{\penalty10000
+  \ifdim\pagegoal<\maxdimen
+    \ifdim\dimexpr\pagegoal-\pagetotal\relax<0.2\textheight\penalty-10000 \fi
+  \fi}
+\AtBeginDocument{\hypersetup{pdfauthor={\Nom}, pdftitle={\Nom}}}
+
+% ---------------------------------------------------------------- Rubriques
+% Titre usuel tel qu'écrit, en gras ; filet de couleur : trait épais à la largeur du titre,
+% prolongé d'un trait fin jusqu'à la marge droite.
+\renewcommand{\Rubrique}[2][]{%
+  \integris@par\addvspace{13pt plus 6pt minus 2pt}%
+  \global\integris@premiertrue
+  % (couleur dans un groupe interne : dans une \hbox nue, elle déborderait de la boîte)
+  \setbox0=\hbox{{\fontsize{12.5}{15}\selectfont\bfseries\color{Primaire}#2}}%
+  \ifdim\wd0>\linewidth\setbox0=\hbox to\linewidth{\unhbox0}\fi
+  {\fontsize{12.5}{15}\selectfont\leavevmode\copy0\par}%
+  \nointerlineskip\nopagebreak\vskip2.5pt
+  \hbox to\linewidth{{\color{Primaire}\vrule width\wd0 height1.6pt depth0pt
+    \leaders\hrule height0.45pt depth0pt\hfill}}%
+  \global\integris@apresrubriquetrue
+  \nopagebreak\vspace{4.5pt plus 2pt}\nopagebreak}
+% Expérience ou formation : intitulé, organisme et lieu, dates à droite sur la même ligne
+% (sur la ligne suivante, à droite, si elles n'y tiennent pas).
+\newif\ifintegris@apresrubrique
+\renewcommand{\Entree}[4]{%
+  \integris@par
+  \ifintegris@apresrubrique\global\integris@apresrubriquefalse
+  \else\addvspace{6pt plus 3pt minus 1pt}\fi
+  {\leavevmode\parfillskip=0pt
+   {\bfseries#2}%
+   \ifstrempty{#3}{}{\space{\color{Gris}--}\space#3}%
+   \ifstrempty{#4}{}{, {\color{Gris}#4}}%
+   \ifstrempty{#1}{\hfill}{\nobreak\hfill\penalty50\hskip1.2em\null\nobreak\hfill
+     \mbox{\color{Primaire}#1}}\par}%
+  \nopagebreak\vspace{1pt plus 1pt}}
+\renewenvironment{Details}{\begin{itemize}}{\end{itemize}}
+\setlist[itemize]{label={{\color{Primaire}\textbullet}}, leftmargin=1.05em, labelsep=0.45em,
+  itemsep=0.6pt plus 1.2pt, topsep=1pt, parsep=0pt, partopsep=0pt}
+
+% Compétences : une par ligne, niveau en toutes lettres après le nom
+\renewcommand{\Competence}[2]{%
+  \integris@par{\leavevmode#1\integris@deuxpoints{\color{Gris}\IntegrisNiveauTexte{#2}}\par}%
+  \vspace{0.6pt plus 1.2pt}}
+% Langues et centres d'intérêt : sur une ligne, séparés par « | »
+\renewcommand{\Langue}[3]{%
+  \ifintegris@premier\integris@par\leavevmode\fi
+  \integris@element{{\bfseries#1}\integris@deuxpoints{\color{Gris}#2}}}
+\renewcommand{\Interet}[1]{%
+  \ifintegris@premier\integris@par\leavevmode\fi\integris@element{#1}}
+\renewcommand{\ReferencesSurDemande}{\integris@par{\IntegrisLangue{Références disponibles
+  sur demande.}{References available on request.}\par}}
+\renewcommand{\Reference}[3]{%
+  \integris@par\addvspace{2pt}{\bfseries#1}, #2\ifstrempty{#3}{}{\space{\color{Gris}--}\space
+  {\color{Gris}#3}}\par}
+
+% Publications (CV avec biblatex) : sous-titres simples en gras, liste en petit corps
+\@ifpackageloaded{biblatex}{%
+  \defbibheading{subbibliography}[\refname]{\integris@par\addvspace{4pt}%
+    {\bfseries#1\par}\nopagebreak\vspace{1pt plus 1pt}}%
+  \renewcommand*{\bibfont}{\small}%
+  % Noms d'auteurs sans petites capitales (style français de biblatex) : texte simple pour les ATS
+  \DefineBibliographyExtras{french}{\protected\def\mkbibnamefamily#1{#1}}%
+  \setlength{\bibitemsep}{1pt}}{}

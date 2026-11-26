@@ -1,0 +1,231 @@
+% integris-grand-livre.sty — mise en page du CV « Grand Livre » d'Integris LaTeX.
+% Sobre, pour la banque et la finance : bandeau plein de couleur en haut de page (nom en blanc,
+% titre visé, coordonnées en grille, photo carrée), accroche sous un filet, puis deux colonnes
+% séparées par un filet vertical, comme les colonnes d'un registre : le parcours à gauche, les
+% compétences, langues et centres d'intérêt à droite, en grille alignée. Une page.
+% Vous pouvez modifier ce fichier librement : il appartient à votre projet.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{integris-grand-livre}[2026/11/25 Integris LaTeX, CV Grand Livre]
+
+\RequirePackage[T1]{fontenc}
+\RequirePackage[sfdefault,semibold]{plex-sans}
+\RequirePackage[letterspace=120]{microtype}
+\RequirePackage[a4paper,top=0cm,headheight=0pt,headsep=0pt,bottom=1.2cm,left=1.5cm,
+  right=1.5cm]{geometry}
+\RequirePackage{xcolor}
+\RequirePackage{tikz}
+\usetikzlibrary{babel}
+\RequirePackage{fontawesome5}
+\RequirePackage{enumitem}
+\RequirePackage[hidelinks]{hyperref}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+
+% ---------------------------------------------------------------- Palettes
+% \IntegrisPalette : vertor (vert et or), nuit (bleu nuit), bordeaux, noiretblanc.
+\providecommand{\IntegrisPalette}{vertor}
+\def\integris@nuit{nuit}\def\integris@bordeaux{bordeaux}\def\integris@noiretblanc{noiretblanc}
+\ifx\IntegrisPalette\integris@nuit
+  \definecolor{Primaire}{HTML}{1C2B4B}\definecolor{PrimaireFonce}{HTML}{0F1830}
+  \definecolor{Accent}{HTML}{4F8CC9}\definecolor{AccentClair}{HTML}{DCE8F5}
+  \definecolor{Doux}{HTML}{EEF2F8}
+\else\ifx\IntegrisPalette\integris@bordeaux
+  \definecolor{Primaire}{HTML}{6B1D2F}\definecolor{PrimaireFonce}{HTML}{3E0F1A}
+  \definecolor{Accent}{HTML}{C9A66B}\definecolor{AccentClair}{HTML}{F3EBDD}
+  \definecolor{Doux}{HTML}{F8EFF1}
+\else\ifx\IntegrisPalette\integris@noiretblanc
+  \definecolor{Primaire}{HTML}{1A1A1A}\definecolor{PrimaireFonce}{HTML}{000000}
+  \definecolor{Accent}{HTML}{8A8A8A}\definecolor{AccentClair}{HTML}{E6E6E6}
+  \definecolor{Doux}{HTML}{F3F3F3}
+\else
+  \definecolor{Primaire}{HTML}{184A34}\definecolor{PrimaireFonce}{HTML}{0C261C}
+  \definecolor{Accent}{HTML}{B38A30}\definecolor{AccentClair}{HTML}{F2E6C8}
+  \definecolor{Doux}{HTML}{EDF5F0}
+\fi\fi\fi
+\definecolor{Texte}{HTML}{24272B}
+\definecolor{Gris}{HTML}{62676E}
+\definecolor{Filet}{HTML}{D5D8DC}
+\color{Texte}
+
+\newcommand{\integris@sanscoupure}{\hyphenpenalty=10000 \exhyphenpenalty=10000 }
+
+% ---------------------------------------------------------------- Dimensions
+% Colonne principale, colonne latérale et gouttière (de part et d'autre du filet vertical) :
+% la colonne latérale prend le reste de la largeur du texte (environ 6 cm).
+\newlength{\integris@principale}\setlength{\integris@principale}{10.8cm}
+\newlength{\integris@gouttiere}\setlength{\integris@gouttiere}{0.6cm}
+\newlength{\integris@filet}\setlength{\integris@filet}{0.6pt}
+\newlength{\integris@laterale}
+\setlength{\integris@laterale}{\dimexpr\textwidth-\integris@principale-2\integris@gouttiere
+  -\integris@filet\relax}
+\newlength{\integris@photo}\setlength{\integris@photo}{3cm}
+
+% ---------------------------------------------------------------- Fond de page
+% Un filet fin de la couleur principale ferme la page en bas, comme la dernière ligne d'un registre.
+\AddToHook{shipout/background}{%
+  \put(0,-\paperheight){\begin{tikzpicture}[x=1cm,y=1cm]
+    \useasboundingbox (0,0) rectangle (\paperwidth,\paperheight);
+    \fill[Primaire] (0,0) rectangle (\paperwidth,0.32);
+    \fill[Accent] (0,0.32) rectangle (\paperwidth,0.38);
+  \end{tikzpicture}}}
+
+% ---------------------------------------------------------------- Bandeau
+% Coordonnées en grille de deux colonnes ; un champ vide n'occupe aucune case.
+\newlength{\integris@bandeautexte}
+\newcommand{\integris@contact}[2]{%
+  \parbox[t]{0.5\integris@bandeautexte}{\raggedright\small
+    \makebox[1.5em][l]{\color{Accent}#1}\color{white}#2}\allowbreak}
+\newcommand{\integris@coordonnees}{%
+  {\setlength{\baselineskip}{17pt}\raggedright\hyphenpenalty=10000
+  \IntegrisSiVide{\Telephone}{}{\integris@contact{\faPhone*}{\Telephone}}%
+  \IntegrisSiVide{\Courriel}{}{\integris@contact{\faEnvelope}{\Courriel}}%
+  \IntegrisSiVide{\Ville}{}{\integris@contact{\faMapMarker*}{\Ville}}%
+  \IntegrisSiVide{\SiteWeb}{}{\integris@contact{\faGlobe}{\SiteWeb}}\par}}
+\newcommand{\integris@sicoordonnees}[1]{%
+  \ifx\Telephone\empty\ifx\Courriel\empty\ifx\Ville\empty\ifx\SiteWeb\empty
+  \else#1\fi\else#1\fi\else#1\fi\else#1\fi}
+\newcommand{\integris@identite}{%
+  \begin{minipage}[c]{\integris@bandeautexte}\integris@sanscoupure\raggedright
+    {\fontsize{27}{31}\fontseries{b}\selectfont\color{white}\Nom\par}
+    \IntegrisSiVide{\TitreVise}{}{\vspace{6pt}%
+      {\large\color{AccentClair}\TitreVise\par}}
+    \integris@sicoordonnees{\vspace{9pt}{\color{Accent}\rule{1.4cm}{1.5pt}}\par\vspace{7pt}%
+      \integris@coordonnees}
+  \end{minipage}}
+\newcommand{\integris@photocarree}{%
+  \begin{tikzpicture}
+    \begin{scope}
+      \clip (0,0) rectangle (\integris@photo,\integris@photo);
+      \node[anchor=north, inner sep=0pt] at (0.5\integris@photo,1.08\integris@photo)
+        {\IntegrisPhotoImage{\integris@photo}};
+    \end{scope}
+    \draw[white, line width=1.5pt] (0.75pt,0.75pt) rectangle ([shift={(-0.75pt,-0.75pt)}]\integris@photo,\integris@photo);
+  \end{tikzpicture}}
+\newcommand{\integris@bandeau}{%
+  \IntegrisSiPhoto{%
+    \setlength{\integris@bandeautexte}{\dimexpr\textwidth-\integris@photo-0.8cm\relax}%
+    \integris@identite\hfill\begin{minipage}[c]{\integris@photo}\integris@photocarree
+    \end{minipage}}{%
+    \setlength{\integris@bandeautexte}{\textwidth}\integris@identite}}
+
+% ---------------------------------------------------------------- Accroche
+\newcommand{\integris@accroche}{%
+  \par\vspace{14pt}\noindent
+  \hbox{\textcolor{Accent}{\vrule width 2.2pt}\hspace{10pt}%
+    \parbox{\dimexpr\linewidth-12.2pt\relax}{\color{Texte}\raggedright\Accroche}}\par}
+
+% ---------------------------------------------------------------- En-tête
+\renewenvironment{IntegrisCV}{%
+  \noindent\makebox[\textwidth][l]{\hspace*{-1.5cm}%
+  \begin{tikzpicture}
+    \node[fill=Primaire, anchor=north west, inner xsep=1.5cm, inner ysep=0.85cm,
+      text width=\textwidth] (b) at (0,0) {\integris@bandeau};
+    \fill[Accent] (b.south west) rectangle ([yshift=-0.1cm]b.south east);
+  \end{tikzpicture}}\par
+  \IntegrisSiVide{\Accroche}{}{\integris@accroche}%
+  \vspace{16pt}}{}
+
+% ---------------------------------------------------------------- Colonnes
+\newif\ifintegris@lateralecours  % dans la colonne latérale
+\newif\ifintegris@lateraleremplie % la colonne latérale a au moins une rubrique
+\newif\ifintegris@principaleremplie
+\newif\ifintegris@premiere       % prochaine rubrique en tête de colonne
+\newsavebox{\integris@lateralebox}
+\newsavebox{\integris@principalebox}
+% Une colonne est mise en boîte verticale ; ses espaces entre rubriques et entrées restent
+% extensibles pour l'ajuster ensuite au bas de la page.
+\newcommand{\integris@colonne}[2]{%
+  \global\setbox#1=\vbox\bgroup\hsize=#2\relax\linewidth=\hsize\columnwidth=\hsize
+  \@parboxrestore\color{Texte}}
+\renewenvironment{IntegrisLaterale}{%
+  \global\integris@lateralecourstrue\global\integris@premieretrue
+  \integris@colonne{\integris@lateralebox}{\integris@laterale}\raggedright}{%
+  \par\egroup\global\integris@lateralecoursfalse}
+% Hauteur disponible jusqu'au bas de la page ; une colonne déjà haute (plus de 60 %)
+% est étirée jusqu'en bas pour que les deux colonnes finissent ensemble.
+\newlength{\integris@reste}
+\newcommand{\integris@ajuste}[1]{%
+  \ifdim\dimexpr\ht#1+\dp#1\relax<0.6\integris@reste
+    \setbox#1=\vtop{\unvbox#1}%
+  \else\ifdim\dimexpr\ht#1+\dp#1\relax<\integris@reste
+    \setbox#1=\vtop to \integris@reste{\vbadness=10000 \unvbox#1}%
+  \else
+    \setbox#1=\vtop{\unvbox#1}%
+  \fi\fi}
+% Sans rubrique latérale, la colonne principale prend toute la largeur ; sans rubrique
+% principale, la colonne latérale reste seule, sans filet.
+\renewenvironment{IntegrisPrincipale}{%
+  \global\integris@premieretrue
+  \ifintegris@lateraleremplie
+    \integris@colonne{\integris@principalebox}{\integris@principale}%
+  \else
+    \begingroup
+  \fi}{%
+  \ifintegris@lateraleremplie
+    \par\egroup
+    \par
+    \setlength{\integris@reste}{\dimexpr\pagegoal-\pagetotal-\baselineskip\relax}%
+    \integris@ajuste{\integris@principalebox}\integris@ajuste{\integris@lateralebox}%
+    \noindent
+    \ifintegris@principaleremplie
+      \box\integris@principalebox\hspace{\integris@gouttiere}%
+      \textcolor{Filet}{\vrule width \integris@filet}\hspace{\integris@gouttiere}%
+    \fi
+    \box\integris@lateralebox\par
+  \else
+    \par\endgroup
+  \fi}
+
+% ---------------------------------------------------------------- Rubriques
+% Titre en capitales espacées sur un double filet (épais puis fin), comme un registre.
+\renewcommand{\Rubrique}[2][]{%
+  \par
+  \ifintegris@lateralecours\global\integris@lateraleremplietrue
+  \else\global\integris@principaleremplietrue\fi
+  \ifintegris@premiere\global\integris@premierefalse\else\vspace{18pt plus 12pt}\fi
+  \noindent{\bfseries\color{Primaire}\textls[120]{\MakeUppercase{#2}}}\par
+  \nointerlineskip\vspace{5pt}\noindent
+  \begin{tikzpicture}[x=1pt,y=1pt]
+    \fill[Primaire] (0,0) rectangle (\linewidth,1);
+    \fill[Accent] (0,-2.2) rectangle (\linewidth,-1.7);
+  \end{tikzpicture}\par\nointerlineskip\vspace{4pt}}
+
+% Expérience ou formation : intitulé, points de conduite, période ; organisme et lieu dessous.
+\renewcommand{\Entree}[4]{%
+  \par\vspace{8pt plus 5pt}\noindent
+  {\bfseries\color{Texte}#2}\nobreak\hspace{4pt}%
+  {\color{Filet}\leaders\hbox to 4pt{\hss.\hss}\hfill}\nobreak\hspace{4pt}%
+  {\small\bfseries\color{Accent}\mbox{#1}}\par
+  {\small\raggedright\color{Primaire}#3\ifstrempty{#4}{}{{\color{Gris}\enspace·\enspace#4}}\par}%
+  \vspace{2pt}\small}
+\renewenvironment{Details}{\begin{itemize}}{\end{itemize}}
+\setlist[itemize]{label={\color{Accent}\rule[0.3ex]{3.2pt}{3.2pt}}, leftmargin=1.1em,
+  labelsep=0.5em, itemsep=2pt plus 1pt, topsep=3pt plus 1pt, parsep=0pt, before=\small\raggedright}
+
+% Grille alignée : libellé à gauche, cinq cases à droite, un filet fin entre les lignes.
+\newcommand{\integris@cases}[1]{%
+  \begingroup\setlength{\fboxsep}{0pt}%
+  \foreach \i in {1,...,5}{%
+    \ifnum\i>#1\relax\textcolor{Filet}{\rule{5.5pt}{5.5pt}}%
+    \else\textcolor{Primaire}{\rule{5.5pt}{5.5pt}}\fi
+    \ifnum\i<5\hspace{2.2pt}\fi}%
+  \endgroup}
+\newcommand{\integris@ligne}[2]{%
+  \noindent\parbox[t]{\dimexpr\linewidth-1.65cm\relax}{\raggedright#1}%
+  \hfill\raisebox{0.1ex}{#2}\par
+  \vspace{5pt plus 3pt}{\color{Filet}\hrule height 0.4pt}\vspace{5pt plus 3pt}}
+\renewcommand{\Competence}[2]{%
+  \integris@ligne{\small#1}{\integris@cases{#2}}}
+\renewcommand{\Langue}[3]{%
+  \integris@ligne{\small\bfseries#1\\[-0.5pt]{\footnotesize\mdseries\color{Gris}#2}}%
+    {\integris@cases{#3}}}
+\renewcommand{\Interet}[1]{%
+  \noindent\hangindent=1.1em\hangafter=1
+  \makebox[1.1em][l]{\textcolor{Accent}{\rule[0.3ex]{3.2pt}{3.2pt}}}{\small#1}\par
+  \vspace{5pt plus 3pt}{\color{Filet}\hrule height 0.4pt}\vspace{5pt plus 3pt}}
+
+\renewcommand{\ReferencesSurDemande}{{\small\color{Gris}\IntegrisLangue{Références disponibles
+  sur demande.}{References available on request.}\par}}
+\renewcommand{\Reference}[3]{%
+  \par\vspace{3pt}{\small\textbf{#1}, #2\par{\color{Gris}#3}\par}}

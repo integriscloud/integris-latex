@@ -1,0 +1,309 @@
+% integris-envol.sty — mise en page du CV « Envol » d'Integris LaTeX (premier emploi).
+% En-tête : photo ronde, nom en Comfortaa, titre visé, coordonnées en pastilles, puis un encadré
+% « Objectif » (l'accroche). Dessous : colonne principale (formation, stages, références) et
+% carte teintée à droite (compétences en étiquettes arrondies, langues, centres d'intérêt).
+% Une page.
+% Vous pouvez modifier ce fichier librement : il appartient à votre projet.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{integris-envol}[2026/11/25 Integris LaTeX, CV Envol]
+
+\RequirePackage[T1]{fontenc}
+\RequirePackage[default,lining,proportional,type1]{opensans}% texte courant
+\RequirePackage[type1]{comfortaa}% nom et titres (formes arrondies)
+\RequirePackage{fix-cm}
+\RequirePackage[letterspace=100]{microtype}
+\RequirePackage[a4paper,top=1.3cm,bottom=1.2cm,left=1.45cm,right=1.45cm]{geometry}
+\RequirePackage{xcolor}
+\RequirePackage{tikz}
+\usetikzlibrary{babel,calc}
+\RequirePackage{fontawesome5}
+\RequirePackage{enumitem}
+\RequirePackage{changepage}
+\RequirePackage[hidelinks]{hyperref}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+\linespread{1.12}\selectfont
+
+% ---------------------------------------------------------------- Palettes
+% \IntegrisPalette : vertor (vert et or), nuit (bleu nuit), bordeaux, noiretblanc.
+% Primaire : nom, titres ; Accent : dates, points ; Teinte : encadré et carte ; Pastille :
+% fond des dates et des étiquettes.
+\providecommand{\IntegrisPalette}{vertor}
+\def\envol@nuit{nuit}\def\envol@bordeaux{bordeaux}\def\envol@noiretblanc{noiretblanc}
+\ifx\IntegrisPalette\envol@nuit
+  \definecolor{Primaire}{HTML}{1C2B4B}\definecolor{Accent}{HTML}{3F7CB8}
+  \definecolor{Teinte}{HTML}{EEF3F9}\definecolor{Pastille}{HTML}{DCE7F4}
+\else\ifx\IntegrisPalette\envol@bordeaux
+  \definecolor{Primaire}{HTML}{6B1D2F}\definecolor{Accent}{HTML}{B0853A}
+  \definecolor{Teinte}{HTML}{F9F1F1}\definecolor{Pastille}{HTML}{F1E3D0}
+\else\ifx\IntegrisPalette\envol@noiretblanc
+  \definecolor{Primaire}{HTML}{1A1A1A}\definecolor{Accent}{HTML}{707070}
+  \definecolor{Teinte}{HTML}{F3F3F3}\definecolor{Pastille}{HTML}{E2E2E2}
+\else
+  \definecolor{Primaire}{HTML}{184A34}\definecolor{Accent}{HTML}{B38A30}
+  \definecolor{Teinte}{HTML}{EDF5F0}\definecolor{Pastille}{HTML}{F3E8CC}
+\fi\fi\fi
+\definecolor{Texte}{HTML}{24272B}
+\definecolor{Gris}{HTML}{5F656C}
+\color{Texte}
+
+\newcommand{\envol@sanscoupure}{\hyphenpenalty=10000 \exhyphenpenalty=10000 }
+\newcommand{\envol@ronde}{\fontfamily{comfortaa}\selectfont}
+\newcommand{\envol@demigras}{\fontseries{sb}\selectfont}
+
+% ---------------------------------------------------------------- Fond de page
+% Deux disques teintés dans les coins, discrets.
+\AddToHook{shipout/background}{%
+  \put(0,-\paperheight){\begin{tikzpicture}[x=1cm,y=1cm]
+    \useasboundingbox (0,0) rectangle (\paperwidth,\paperheight);
+    \fill[Teinte] (\paperwidth,\paperheight) circle (2.45);
+    \draw[Accent!45, line width=1.2pt] (\paperwidth,\paperheight) circle (3);
+    \fill[Accent] ([xshift=-3cm*0.866,yshift=-3cm*0.5]\paperwidth,\paperheight) circle (0.09);
+    \fill[Teinte] (0,0) circle (1.9);
+  \end{tikzpicture}}%
+  \ifenvol@fondcarte\envol@fondcarte\global\envol@fondcartefalse\fi}
+% Fond de la carte latérale : il descend jusqu'au bas de la colonne principale quand celle-ci
+% finit sur la même page (positions relues au deuxième passage).
+\newif\ifenvol@fondcarte
+\newcommand{\envol@fondcarte}{%
+  \begin{tikzpicture}[remember picture, overlay]
+    \ifcsname pgf@sh@ns@envol-fin\endcsname
+      \fill[Teinte, rounded corners=10pt] let \p1=(envol-carte.north west),
+        \p2=(envol-carte.south east), \p3=(envol-fin) in
+        (\x1,\y1) rectangle (\x2,{min(\y2,\y3)});
+    \else
+      \fill[Teinte, rounded corners=10pt] (envol-carte.north west) rectangle
+        (envol-carte.south east);
+    \fi
+  \end{tikzpicture}}
+
+% ---------------------------------------------------------------- Colonne latérale (carte)
+% Les rubriques de \begin{IntegrisLaterale} sont mises en boîte, puis posées dans une carte
+% teintée à droite de la colonne principale.
+\newif\ifenvol@laterale
+\newif\ifenvol@carte% la carte a reçu au moins une rubrique
+\newsavebox{\envol@lateralebox}
+\newsavebox{\envol@b}
+\newsavebox{\envol@d}
+\newlength{\envol@largeurcarte}\setlength{\envol@largeurcarte}{6.1cm}
+\newlength{\envol@margecarte}\setlength{\envol@margecarte}{0.42cm}
+\newlength{\envol@largeurlaterale}
+\setlength{\envol@largeurlaterale}{\dimexpr\envol@largeurcarte-2\envol@margecarte\relax}
+\newlength{\envol@ecart}\setlength{\envol@ecart}{0.65cm}
+\renewenvironment{IntegrisLaterale}{%
+  \global\envol@lateraletrue
+  \begin{lrbox}{\envol@lateralebox}%
+    \begin{minipage}[t]{\envol@largeurlaterale}\raggedright\color{Texte}%
+      \lineskiplimit=1pt \lineskip=4pt
+      \vspace{-14pt}}{%
+    \par\end{minipage}\end{lrbox}%
+  \global\setbox\envol@lateralebox=\box\envol@lateralebox
+  \global\envol@lateralefalse}
+
+% ---------------------------------------------------------------- En-tête
+% Photo ronde cerclée, avec une petite bulle couleur Accent
+\newcommand{\envol@photo}{%
+  \begin{tikzpicture}
+    \fill[Teinte] (0,0) circle (1.72cm);
+    \begin{scope}
+      \clip (0,0) circle (1.58cm);
+      \node[anchor=center, inner sep=0pt] at (0,-0.12) {\IntegrisPhotoImage{3.2cm}};
+    \end{scope}
+    \draw[Primaire, line width=1.6pt] (0,0) circle (1.58cm);
+    \fill[Accent] (-50:1.62cm) circle (0.26cm);
+    \fill[white] (-50:1.62cm) circle (0.09cm);
+  \end{tikzpicture}}
+% Coordonnée en pastille : icône et texte
+\newcommand{\envol@contact}[2]{%
+  \mbox{\tikz[baseline=(c.base)]\node[fill=Teinte, rounded corners=7pt, inner xsep=7pt,
+      inner ysep=2pt, font=\small] (c) {\strut{\color{Accent}#1}\hspace{5pt}{\color{Texte}#2}};}%
+  \hspace{4pt}\allowbreak}
+\newcommand{\envol@coordonnees}{%
+  \IntegrisSiVide{\Telephone}{}{\envol@contact{\faPhone*}{\Telephone}}%
+  \IntegrisSiVide{\Courriel}{}{\envol@contact{\faEnvelope[regular]}{\Courriel}}%
+  \IntegrisSiVide{\Ville}{}{\envol@contact{\faMapMarker*}{\Ville}}%
+  \IntegrisSiVide{\SiteWeb}{}{\envol@contact{\faLink}{\SiteWeb}}%
+  \unskip}
+\newcommand{\envol@identite}{%
+  % Nom en 27 pt, ou en 22 pt s'il ne tient pas sur une ligne
+  \sbox\envol@b{\fontsize{27}{31}\selectfont\envol@ronde\bfseries\Nom}%
+  {\ifdim\wd\envol@b>\linewidth \fontsize{22}{26}\selectfont
+   \else\fontsize{27}{31}\selectfont\fi
+   \envol@ronde\bfseries\color{Primaire}\envol@sanscoupure\Nom\par}%
+  \IntegrisSiVide{\TitreVise}{}{\vspace{6pt}{\fontsize{13}{16}\selectfont\envol@demigras
+    \color{Accent}\TitreVise\par}}%
+  \vspace{10pt}{\lineskiplimit=1pt \lineskip=5pt \envol@coordonnees\par}}
+% Encadré « Objectif » : fond teinté, bord gauche coloré, icône d'avion en papier
+\pgfdeclarelayer{background}\pgfsetlayers{background,main}
+\newcommand{\envol@objectif}{%
+  \par\vspace{18pt}%
+  \sbox\envol@b{\begin{minipage}{\dimexpr\linewidth-2.25cm\relax}\raggedright
+    {\small\envol@ronde\bfseries\color{Primaire}\textls[80]{\MakeUppercase{%
+      \IntegrisLangue{Objectif}{Objective}}}\par}\vspace{3pt}%
+    {\color{Texte}\Accroche\par}\end{minipage}}%
+  \noindent
+  \begin{tikzpicture}
+    \coordinate (g) at (0,0);
+    \coordinate (h) at (\linewidth,0);
+    \node[anchor=north west, inner xsep=0pt, inner ysep=9pt] (o) at (1.65cm,0)
+      {\usebox\envol@b};
+    \begin{pgfonlayer}{background}
+      \fill[Teinte, rounded corners=9pt] (g |- o.south) rectangle (h |- o.north);
+      \fill[Accent, rounded corners=2pt] ([yshift=0.3cm]g |- o.south) rectangle
+        ([xshift=4pt,yshift=-0.3cm]g |- o.north);
+    \end{pgfonlayer}
+    \node[circle, fill=Primaire, text=white, minimum size=0.86cm, inner sep=0pt]
+      at ([xshift=0.88cm]g |- o.center) {\faPaperPlane};
+  \end{tikzpicture}\par}
+\renewenvironment{IntegrisCV}{%
+  \IntegrisSiPhoto{%
+    \begin{minipage}[c]{3.75cm}\envol@photo\end{minipage}\hspace{0.5cm}%
+    \begin{minipage}[c]{\dimexpr\linewidth-5.2cm\relax}\raggedright\envol@identite\end{minipage}%
+  }{%
+    \begin{minipage}{\dimexpr\linewidth-1cm\relax}\raggedright\envol@identite\end{minipage}}\par
+  \IntegrisSiVide{\Accroche}{}{\envol@objectif}}{}
+
+% ---------------------------------------------------------------- Colonne principale
+% Remplissage de la page : la place restant sous la colonne principale au passage précédent
+% (relue dans le .aux) est répartie entre les rubriques (3 parts) et les entrées (1 part), au
+% plus 6 pt par part. La place mesurée exclut l'espace déjà ajouté : la valeur reste stable d'un
+% passage à l'autre. Rien n'est ajouté si la colonne principale déborde de la première page.
+\newdimen\envol@part
+\newdimen\envol@ajoute
+\newcount\envol@parts
+\def\envol@reste{0pt}\def\envol@nbparts{0}
+\AtBeginDocument{%
+  \ifdim\envol@reste>0pt \ifnum\envol@nbparts>0
+    \global\envol@part=\dimexpr\envol@reste/\envol@nbparts\relax
+    \ifdim\envol@part>6pt \global\envol@part=6pt \fi
+  \fi\fi}
+\newcommand{\envol@espace}[2]{% espace de base, nombre de parts
+  \global\advance\envol@parts by #2\relax
+  \global\advance\envol@ajoute by #2\envol@part
+  \vspace{\dimexpr#1+#2\envol@part\relax}}
+\newcommand{\envol@mesure}{%
+  \par\penalty\@M
+  \ifnum\c@page=\@ne
+    \dimen@=\dimexpr\pagegoal-\pagetotal-\pagedepth-4pt+\envol@ajoute\relax
+    \ifdim\dimen@<\z@ \dimen@=\z@ \fi
+  \else \dimen@=\z@ \fi
+  \immediate\write\@auxout{\gdef\string\envol@reste{\the\dimen@}%
+    \gdef\string\envol@nbparts{\the\envol@parts}}}
+
+% Si la carte a reçu des rubriques, la colonne principale lui laisse sa place à droite.
+% Texte en drapeau (pas de justification dans une colonne étroite).
+\newif\ifenvol@deuxcolonnes
+\renewenvironment{IntegrisPrincipale}{%
+  \par\vspace{2pt}%
+  \ifenvol@carte\envol@deuxcolonnestrue\fi
+  \ifenvol@deuxcolonnes
+    \nointerlineskip\noindent\makebox[0pt][l]{\begin{tikzpicture}[remember picture, overlay]
+      \node[anchor=north west, inner sep=\envol@margecarte, text width=\envol@largeurlaterale]
+        (envol-carte) at (\linewidth-\envol@largeurcarte,{-\dimexpr 20pt+3\envol@part\relax})
+        {\usebox{\envol@lateralebox}};
+    \end{tikzpicture}}\par\nointerlineskip
+    \global\envol@fondcartetrue
+    \begin{adjustwidth}{}{\dimexpr\envol@largeurcarte+\envol@ecart\relax}%
+  \fi
+  \@rightskip=0pt plus 2.5em\relax \rightskip=\@rightskip}{%
+  \envol@mesure
+  \ifenvol@deuxcolonnes
+    \nointerlineskip\noindent
+    \makebox[0pt][l]{\tikz[remember picture, overlay]\coordinate (envol-fin) at (0,-6pt);}%
+    \par\nointerlineskip
+    \end{adjustwidth}%
+  \fi}
+
+% ---------------------------------------------------------------- Rubriques
+\newcommand{\envol@icone}[1]{%
+  \ifstrequal{#1}{experience}{\faBriefcase}{%
+  \ifstrequal{#1}{education}{\faGraduationCap}{%
+  \ifstrequal{#1}{publications}{\faBook}{%
+  \ifstrequal{#1}{references}{\faUserFriends}{%
+  \ifstrequal{#1}{skills}{\faLightbulb[regular]}{%
+  \ifstrequal{#1}{languages}{\faComments[regular]}{%
+  \ifstrequal{#1}{interests}{\faHeart[regular]}{\faCircle}}}}}}}}
+\renewcommand{\Rubrique}[2][]{%
+  \ifenvol@laterale
+    \global\envol@cartetrue
+    \par\vspace{14pt}%
+    {\envol@ronde\bfseries\color{Primaire}\envol@sanscoupure
+      \tikz[baseline=-0.62ex]\node[circle, fill=Accent, text=white, minimum size=0.58cm,
+        inner sep=0pt, font=\footnotesize]{\envol@icone{#1}};\hspace{6pt}#2\par}%
+    \vspace{7pt}%
+  \else
+    \par\envol@espace{15pt}{3}\noindent
+    \sbox\envol@b{\envol@ronde\bfseries\color{white}\strut
+      {\color{Accent!35!white}\envol@icone{#1}}\hspace{7pt}#2}%
+    \tikz[baseline=(t.base)]{%
+      \node[fill=Primaire, rounded corners=8.5pt, inner xsep=10pt, inner ysep=3pt] (t)
+        {\usebox\envol@b};}%
+    \par\nopagebreak\vspace{8pt}%
+  \fi}
+% Expérience ou formation : intitulé et date en pastille, organisme et lieu dessous
+\renewcommand{\Entree}[4]{%
+  \par\envol@espace{8pt}{1}%
+  \ifstrempty{#1}{}{\sbox\envol@d{\tikz[baseline=(d.base)]\node[fill=Pastille,
+    rounded corners=6pt, inner xsep=6pt, inner ysep=2.5pt, font=\footnotesize\envol@demigras,
+    text=Primaire] (d) {#1};}}%
+  \ifstrempty{#1}{\setbox\envol@d=\hbox{}}{}%
+  \begin{minipage}[t]{\dimexpr\linewidth-\wd\envol@d-8pt\relax}\raggedright
+    {\large\envol@demigras #2\par}\end{minipage}\hfill
+  \usebox\envol@d\par
+  \vspace{2pt}{\color{Primaire}#3\ifstrempty{#4}{}{{\color{Gris}\hspace{4pt}·\hspace{4pt}#4}}\par}%
+  \vspace{3pt}}
+\renewenvironment{Details}{\begin{itemize}}{\end{itemize}}
+\setlist[itemize]{label={\raisebox{0.2ex}{\tikz\fill[Accent](0,0)circle(1.6pt);}},
+  leftmargin=1.05em, labelsep=0.5em, itemsep=2pt, topsep=2pt}
+
+% Niveau sur cinq petits points
+\newcommand{\envol@points}[1]{%
+  \begin{tikzpicture}[baseline=-0.55ex]
+    \foreach \i in {1,...,5} {
+      \ifnum\i>#1\relax \fill[Primaire!18] (\i*0.17,0) circle (2pt);
+      \else \fill[Accent] (\i*0.17,0) circle (2pt); \fi}
+  \end{tikzpicture}}
+% Compétence en étiquette arrondie (carte), niveau en points dans l'étiquette
+\renewcommand{\Competence}[2]{%
+  \ifenvol@laterale
+    \unskip\sbox\envol@d{\envol@points{#2}}%
+    \sbox\envol@b{\small\strut #1\hspace{6pt}\usebox\envol@d}%
+    \ifdim\wd\envol@b>\dimexpr\envol@largeurlaterale-16pt\relax
+      \sbox\envol@b{\parbox[c]{\dimexpr\envol@largeurlaterale-16pt-6pt-\wd\envol@d\relax}{%
+        \raggedright\small #1}\hspace{6pt}\usebox\envol@d}%
+    \fi
+    \mbox{\tikz[baseline={([yshift=-0.7ex]p.center)}]\node[fill=white, rounded corners=8pt,
+      inner xsep=8pt, inner ysep=3.5pt, text=Texte] (p) {\usebox\envol@b};}%
+    \hspace{3pt}\allowbreak
+  \else
+    \textbullet~#1 {\color{Gris}(\IntegrisNiveauTexte{#2})}\par
+  \fi}
+% Langue : nom et niveau en lettres, niveau sur cinq segments arrondis
+\renewcommand{\Langue}[3]{%
+  \ifenvol@laterale
+    \par\vspace{2pt}%
+    {\envol@demigras\color{Texte}#1}\hfill
+    \begin{tikzpicture}[baseline=-0.6ex]
+      \foreach \i in {1,...,5} {
+        \ifnum\i>#3\relax \fill[white, rounded corners=1.5pt] (\i*0.36,-0.07) rectangle ++(0.3,0.14);
+        \else \fill[Accent, rounded corners=1.5pt] (\i*0.36,-0.07) rectangle ++(0.3,0.14); \fi}
+    \end{tikzpicture}\par
+    {\footnotesize\color{Gris}#2\par}\vspace{4pt}%
+  \else
+    \textbf{#1} : #2\par
+  \fi}
+% Centre d'intérêt en étiquette à bord coloré
+\renewcommand{\Interet}[1]{%
+  \ifenvol@laterale
+    \unskip\sbox\envol@b{\small\strut #1}%
+    \mbox{\tikz[baseline=(e.base)]\node[draw=Accent, line width=0.8pt, fill=white,
+      rounded corners=8pt, inner xsep=6.5pt, inner ysep=1.5pt, text=Texte] (e) {\usebox\envol@b};}%
+    \hspace{3pt}\allowbreak
+  \else
+    \textbullet~#1\par
+  \fi}
+\renewcommand{\ReferencesSurDemande}{{\color{Gris}\IntegrisLangue{Références disponibles
+  sur demande.}{References available on request.}\par}}
+\renewcommand{\Reference}[3]{\par\vspace{3pt}{\envol@demigras #1}\par
+  {\small #2\par\color{Gris}#3\par}\vspace{3pt}}

@@ -1,0 +1,273 @@
+% integris-tremplin.sty — mise en page du CV « Tremplin » d'Integris LaTeX (stage, jeune diplômé).
+% En-tête : photo aux coins arrondis posée sur un aplat de couleur vive, nom, titre visé, accroche,
+% coordonnées et lien « Portfolio » (le site web). Dessous, un bandeau coloré sur toute la largeur
+% de la page : les rubriques latérales (compétences, langues) en rangées horizontales. Puis une
+% colonne : chaque stage, engagement ou formation dans un bloc teinté avec sa période en étiquette.
+% Une page.
+% Vous pouvez modifier ce fichier librement : il appartient à votre projet.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{integris-tremplin}[2026/11/25 Integris LaTeX, CV Tremplin]
+
+\RequirePackage{fix-cm}
+\RequirePackage[T1]{fontenc}
+\RequirePackage[sfdefault]{cabin}
+\RequirePackage[a4paper,top=1.35cm,bottom=1.2cm,left=1.5cm,right=1.5cm]{geometry}
+\RequirePackage{xcolor}
+\RequirePackage{tikz}
+\usetikzlibrary{calc,babel}
+\RequirePackage{fontawesome5}
+\RequirePackage{enumitem}
+\RequirePackage[hidelinks]{hyperref}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+\linespread{1.08}\selectfont
+
+% ---------------------------------------------------------------- Palettes
+% \IntegrisPalette : vertor (vert et or), nuit (bleu nuit), bordeaux, noiretblanc.
+% Primaire : nom, titres, étiquettes de période ; Accent : filet du haut de page ; Vif : teinte
+% secondaire vive (aplat de la photo, jauges, barre des blocs) ; VifClair : bandeau, surlignage
+% des titres ; Doux : fond des blocs.
+\providecommand{\IntegrisPalette}{vertor}
+\def\integris@nuit{nuit}\def\integris@bordeaux{bordeaux}\def\integris@noiretblanc{noiretblanc}
+\ifx\IntegrisPalette\integris@nuit
+  \definecolor{Primaire}{HTML}{1D3466}\definecolor{PrimaireFonce}{HTML}{111F40}
+  \definecolor{Accent}{HTML}{3E86D6}\definecolor{AccentClair}{HTML}{DDEAF8}
+  \definecolor{Vif}{HTML}{F2704E}\definecolor{VifFonce}{HTML}{C2462A}
+  \definecolor{VifClair}{HTML}{FDE7DF}\definecolor{Doux}{HTML}{F1F5FB}
+\else\ifx\IntegrisPalette\integris@bordeaux
+  \definecolor{Primaire}{HTML}{74203A}\definecolor{PrimaireFonce}{HTML}{451020}
+  \definecolor{Accent}{HTML}{C9A25F}\definecolor{AccentClair}{HTML}{F4EAD8}
+  \definecolor{Vif}{HTML}{E4648E}\definecolor{VifFonce}{HTML}{B53A63}
+  \definecolor{VifClair}{HTML}{FBE3EB}\definecolor{Doux}{HTML}{FAF3F4}
+\else\ifx\IntegrisPalette\integris@noiretblanc
+  \definecolor{Primaire}{HTML}{1A1A1A}\definecolor{PrimaireFonce}{HTML}{000000}
+  \definecolor{Accent}{HTML}{8A8A8A}\definecolor{AccentClair}{HTML}{E6E6E6}
+  \definecolor{Vif}{HTML}{6E6E6E}\definecolor{VifFonce}{HTML}{3C3C3C}
+  \definecolor{VifClair}{HTML}{E9E9E9}\definecolor{Doux}{HTML}{F4F4F4}
+\else
+  \definecolor{Primaire}{HTML}{17573D}\definecolor{PrimaireFonce}{HTML}{0D3424}
+  \definecolor{Accent}{HTML}{D19A1E}\definecolor{AccentClair}{HTML}{F8EBC8}
+  \definecolor{Vif}{HTML}{2DB37E}\definecolor{VifFonce}{HTML}{14805A}
+  \definecolor{VifClair}{HTML}{DDF4E9}\definecolor{Doux}{HTML}{F2F8F4}
+\fi\fi\fi
+\definecolor{Texte}{HTML}{23272B}
+\definecolor{Gris}{HTML}{5D646B}
+\color{Texte}
+
+\newcommand{\integris@sanscoupure}{\hyphenpenalty=10000 \exhyphenpenalty=10000 }
+\newcommand{\integris@demigras}{\fontseries{sb}\selectfont}
+\newlength{\integris@l}
+\newlength{\integris@h}
+
+% ---------------------------------------------------------------- Fond de page
+% Un filet tricolore (Primaire, Vif, Accent) en haut de la page.
+\AddToHook{shipout/background}{%
+  \put(0,-\paperheight){\begin{tikzpicture}[x=1cm,y=1cm]
+    \useasboundingbox (0,0) rectangle (\paperwidth,\paperheight);
+    \fill[Primaire] (0,\paperheight-0.18cm) rectangle (0.5\paperwidth,\paperheight);
+    \fill[Vif] (0.5\paperwidth,\paperheight-0.18cm) rectangle (0.8\paperwidth,\paperheight);
+    \fill[Accent] (0.8\paperwidth,\paperheight-0.18cm) rectangle (\paperwidth,\paperheight);
+  \end{tikzpicture}}}
+
+% ---------------------------------------------------------------- En-tête
+% Photo portrait 3:4 aux coins arrondis, décalée sur un aplat de couleur vive.
+\newcommand{\integris@photo}{%
+  \begin{tikzpicture}
+    \fill[Vif, rounded corners=9pt] (0.28,-0.28) rectangle (3.13,3.52);
+    \begin{scope}
+      \clip[rounded corners=9pt] (0,0) rectangle (2.85,3.8);
+      \node[anchor=south west, inner sep=0pt] at (0,0) {\IntegrisPhotoImage{2.85cm}};
+    \end{scope}
+  \end{tikzpicture}}
+% Coordonnées : chaque champ rempli, avec son icône ; pas de séparateur à gérer.
+\newcommand{\integris@contact}[2]{%
+  \mbox{{\color{Vif}#1}\hspace{0.45em}#2}\hspace{1.25em plus 0.4em}\allowbreak}
+% Le site web présenté comme un lien « Portfolio »
+\newcommand{\integris@portfolio}{%
+  \mbox{\tikz[baseline=(p.base)]\node[draw=Vif, fill=VifClair, line width=0.8pt,
+    rounded corners=7pt, inner xsep=6pt, inner ysep=3pt, text=PrimaireFonce] (p)
+    {{\color{VifFonce}\faExternalLink*}\hspace{0.45em}%
+     {\bfseries\IntegrisLangue{Portfolio}{Portfolio}}\hspace{0.5em}\SiteWeb};}%
+  \hspace{1.25em plus 0.4em}\allowbreak}
+\newcommand{\integris@coordonnees}{%
+  {\small\raggedright
+   \IntegrisSiVide{\Telephone}{}{\integris@contact{\faPhone*}{\Telephone}}%
+   \IntegrisSiVide{\Courriel}{}{\integris@contact{\faEnvelope}{\Courriel}}%
+   \IntegrisSiVide{\Ville}{}{\integris@contact{\faMapMarker*}{\Ville}}%
+   \IntegrisSiVide{\SiteWeb}{}{\integris@portfolio}%
+   \unskip\par}}
+\newcommand{\integris@identite}{%
+  % Nom sur une ligne en 27 pt ; un nom plus long que la ligne passe en 22 pt, puis en 18 pt.
+  \settowidth{\integris@l}{\fontsize{27}{30}\selectfont\bfseries\Nom}%
+  {\ifdim\integris@l>1.22\linewidth\fontsize{18}{21}%
+   \else\ifdim\integris@l>\linewidth\fontsize{22}{25}%
+   \else\fontsize{27}{30}\fi\fi\selectfont
+   \bfseries\raggedright\integris@sanscoupure\leavevmode\color{Primaire}\Nom\par}
+  \IntegrisSiVide{\TitreVise}{}{\vspace{4pt}%
+    {\large\bfseries\color{VifFonce}\raggedright\TitreVise\par}}
+  \IntegrisSiVide{\Accroche}{}{\vspace{7pt}{\color{Gris}\raggedright\Accroche\par}}
+  \vspace{9pt}\integris@coordonnees}
+\renewenvironment{IntegrisCV}{%
+  \IntegrisSiPhoto{%
+    \begin{minipage}[c]{3.45cm}\integris@photo\end{minipage}\hfill
+    \begin{minipage}[c]{\dimexpr\linewidth-3.95cm\relax}\integris@identite\end{minipage}}%
+  {\integris@identite}%
+  \par\vspace{15pt}}{\integris@fermer}
+
+% ---------------------------------------------------------------- Bandeau (rubriques latérales)
+% Les rubriques de \begin{IntegrisLaterale} deviennent des rangées : libellé à gauche, éléments
+% en grille de quatre colonnes. Le bandeau est peint d'un bord à l'autre de la page ; sans
+% aucune rubrique latérale, il disparaît.
+\newif\ifintegris@laterale
+\newif\ifintegris@rangee
+\newif\ifintegris@bandeau
+\newsavebox{\integris@bandeaubox}
+\newlength{\integris@libelle}\setlength{\integris@libelle}{3.1cm}
+\newlength{\integris@cellule}
+\newlength{\integris@ecart}\setlength{\integris@ecart}{0.45cm}
+\newcount\integris@n
+\newcommand{\integris@icone}[1]{%
+  \ifstrequal{#1}{experience}{\faRocket}{%
+  \ifstrequal{#1}{education}{\faGraduationCap}{%
+  \ifstrequal{#1}{publications}{\faBook}{%
+  \ifstrequal{#1}{references}{\faUserCheck}{%
+  \ifstrequal{#1}{skills}{\faTools}{%
+  \ifstrequal{#1}{languages}{\faComments}{%
+  \ifstrequal{#1}{interests}{\faHeart}{\faStar}}}}}}}}
+\newcommand{\integris@finrangee}{%
+  \ifintegris@rangee\unskip\par\end{minipage}\par\global\integris@rangeefalse\fi}
+\newcommand{\integris@rangee}[2]{%
+  \integris@finrangee
+  \ifintegris@bandeau\vspace{5pt}{\color{white}\rule{\linewidth}{1pt}}\par\vspace{5pt}\fi
+  \global\integris@bandeautrue\global\integris@rangeetrue
+  \begin{minipage}[c]{\integris@libelle}\raggedright\integris@sanscoupure
+    {\color{Vif}\large\integris@icone{#1}}\par\vspace{2pt}
+    {\bfseries\color{Primaire}\MakeUppercase{#2}\par}%
+  \end{minipage}%
+  \begin{minipage}[c]{\dimexpr\linewidth-\integris@libelle\relax}%
+    \setlength{\integris@cellule}{\dimexpr(\linewidth-3\integris@ecart)/4-0.1pt\relax}%
+    \global\integris@n=0 \raggedright\leavevmode\ignorespaces}
+% Une cellule de la grille (les espaces laissés par les fins de ligne sont retirés)
+\newcommand{\integris@cellule@debut}{%
+  \unskip\ifnum\integris@n>0 \hskip\integris@ecart\relax\fi\global\advance\integris@n by 1 }
+\renewenvironment{IntegrisLaterale}{%
+  \global\integris@lateraletrue\global\integris@bandeaufalse
+  \begin{lrbox}{\integris@bandeaubox}\begin{minipage}{\linewidth}}{%
+  \integris@finrangee\end{minipage}\end{lrbox}%
+  \global\integris@lateralefalse
+  \ifintegris@bandeau
+    \setlength{\integris@h}{\dimexpr\ht\integris@bandeaubox+\dp\integris@bandeaubox\relax}%
+    \par\noindent\begin{tikzpicture}
+      \fill[VifClair] (-\oddsidemargin-1in,0) rectangle
+        (\paperwidth-\oddsidemargin-1in,-\integris@h-0.9cm);
+      \fill[Vif] (-\oddsidemargin-1in,0) rectangle
+        (\paperwidth-\oddsidemargin-1in,0.06cm);
+      \fill[Vif] (-\oddsidemargin-1in,-\integris@h-0.9cm) rectangle
+        (\paperwidth-\oddsidemargin-1in,-\integris@h-0.96cm);
+      \node[anchor=north west, inner sep=0pt] at (0,-0.45cm) {\usebox{\integris@bandeaubox}};
+      \pgfresetboundingbox
+      \useasboundingbox (0,0.06cm) rectangle (\linewidth,-\integris@h-0.96cm);
+    \end{tikzpicture}\par\vspace{4pt}%
+  \fi
+  \global\integris@bandeaufalse}
+
+% ---------------------------------------------------------------- Colonne principale
+\renewenvironment{IntegrisPrincipale}{}{\integris@fermer}
+
+% Titre de rubrique : icône vive, titre surligné
+\newcommand{\integris@titre}{\Large\bfseries}
+\renewcommand{\Rubrique}[2][]{%
+  \ifintegris@laterale
+    \integris@rangee{#1}{#2}%
+  \else
+    \integris@fermer
+    \par\vspace{15pt}%
+    \settowidth{\integris@l}{\integris@titre #2}%
+    \leavevmode{\color{Vif}\large\integris@icone{#1}}\hspace{0.55em}%
+    \begin{tikzpicture}[baseline=0pt]
+      \fill[VifClair, rounded corners=1.5pt] (-2pt,-2.5pt) rectangle (\integris@l+3pt,0.95ex);
+      \node[anchor=base west, inner sep=0pt] at (0,0) {\integris@titre\color{Primaire}#2};
+    \end{tikzpicture}\par\nobreak
+    \vspace{8pt}%
+  \fi}
+
+% Entrée (stage, engagement, formation) : un bloc teinté, barre vive à gauche, période en
+% étiquette. Le bloc reçoit le paragraphe ou la liste qui suit ; il se ferme à l'entrée
+% suivante, à la rubrique suivante ou à la fin de la colonne.
+\newif\ifintegris@bloc
+\newsavebox{\integris@blocbox}
+\newsavebox{\integris@periodebox}
+\newlength{\integris@marge}\setlength{\integris@marge}{9.5pt}
+\newcommand{\integris@fermer}{%
+  \ifintegris@bloc
+    \unskip\par\end{minipage}\end{lrbox}\global\integris@blocfalse
+    \setlength{\integris@h}{\dimexpr\ht\integris@blocbox+\dp\integris@blocbox+2\integris@marge-1pt\relax}%
+    \par\noindent\begin{tikzpicture}
+      \begin{scope}
+        \clip[rounded corners=6pt] (0,0) rectangle (\linewidth,-\integris@h);
+        \fill[Doux] (0,0) rectangle (\linewidth,-\integris@h);
+        \fill[Vif] (0,0) rectangle (4pt,-\integris@h);
+      \end{scope}
+      \node[anchor=north west, inner sep=0pt]
+        at (4pt+\integris@marge,-\integris@marge+1pt) {\usebox{\integris@blocbox}};
+    \end{tikzpicture}\par
+  \fi}
+\renewcommand{\Entree}[4]{%
+  \integris@fermer
+  \par\vspace{7pt}%
+  \sbox{\integris@periodebox}{\tikz[baseline=(p.base)]\node[fill=Primaire, text=white,
+    rounded corners=6.5pt, inner xsep=7pt, inner ysep=3pt, font=\small\bfseries] (p) {#1};}%
+  \global\integris@bloctrue
+  \begin{lrbox}{\integris@blocbox}%
+  \begin{minipage}[t]{\dimexpr\linewidth-4pt-2\integris@marge\relax}%
+    \setlength{\integris@l}{\dimexpr\linewidth-\wd\integris@periodebox-0.6cm\relax}%
+    \parbox[t]{\integris@l}{\raggedright\integris@sanscoupure
+      \leavevmode{\large\bfseries\color{Texte}#2}\par
+      \vspace{2pt}{\integris@demigras\color{Primaire}#3%
+      \ifstrempty{#4}{}{\hspace{0.9em}{\color{Vif}\small\faMapMarker*}\hspace{0.3em}#4}}}%
+    \hfill\usebox{\integris@periodebox}\par
+    \vspace{3pt}\raggedright\ignorespaces}
+\renewenvironment{Details}{\begin{itemize}}{\end{itemize}}
+\setlist[itemize]{label={\color{Vif}\small\textbullet}, leftmargin=1.05em, labelsep=0.45em,
+  itemsep=1pt, parsep=0pt, topsep=1pt}
+
+% Compétence : cellule de la grille du bandeau, avec une jauge en cinq segments
+\newcommand{\integris@segments}[2]{% #1 niveau, #2 couleur vide
+  \begin{tikzpicture}[x=\dimexpr\integris@cellule/5\relax]
+    \foreach \i in {1,...,5} {
+      \ifnum\i>#1\relax \fill[#2, rounded corners=1.2pt] (\i-1,0) rectangle (\i-0.12,0.15cm);
+      \else \fill[Vif, rounded corners=1.2pt] (\i-1,0) rectangle (\i-0.12,0.15cm); \fi}
+  \end{tikzpicture}}
+\renewcommand{\Competence}[2]{%
+  \ifintegris@laterale
+    \integris@cellule@debut
+    \parbox[b]{\integris@cellule}{\raggedright\small\integris@demigras\leavevmode\color{Texte}#1\par
+      \vspace{4pt}\integris@segments{#2}{white}}\ignorespaces
+  \else
+    \textbullet~#1 {\color{Gris}(\IntegrisNiveauTexte{#2})}\par
+  \fi}
+% Langue : cellule de la grille, niveau en lettres et cinq points
+\renewcommand{\Langue}[3]{%
+  \ifintegris@laterale
+    \integris@cellule@debut
+    \parbox[b]{\integris@cellule}{\raggedright\small\leavevmode{\bfseries\color{Texte}#1}\par
+      {\color{Gris}#2}\par\vspace{4pt}%
+      \begin{tikzpicture}
+        \foreach \i in {1,...,5} {
+          \ifnum\i>#3\relax \fill[white] (\i*0.36,0) circle (0.11);
+          \else \fill[Vif] (\i*0.36,0) circle (0.11); \fi}
+      \end{tikzpicture}}\ignorespaces
+  \else
+    \textbf{#1} : #2\par
+  \fi}
+% Centre d'intérêt en étiquette
+\renewcommand{\Interet}[1]{%
+  \unskip\mbox{\tikz[baseline=(e.base)]\node[fill=VifClair, text=PrimaireFonce,
+    rounded corners=7pt, inner xsep=8pt, inner ysep=3.5pt] (e) {#1};}%
+  \hspace{5pt plus 2pt}\allowbreak\ignorespaces}
+\renewcommand{\ReferencesSurDemande}{%
+  {\color{Gris}\IntegrisLangue{Références disponibles sur demande.}{References available on
+  request.}\par}}
+\renewcommand{\Reference}[3]{%
+  {\textbf{#1}, #2\par{\small\color{Gris}#3}\par\vspace{3pt}}}

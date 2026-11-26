@@ -1,0 +1,14 @@
+{
+  "style": "integris-motif",
+  "category": "cv",
+  "fields": [],
+  "cv": {
+    "sample": "standard",
+    "aside": ["skills", "languages", "interests"],
+    "fontSize": 11,
+    "person": {
+      "name": "Seydou PODA",
+      "gender": "m"
+    }
+  }
+}

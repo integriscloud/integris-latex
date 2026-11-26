@@ -7,7 +7,7 @@ bordeaux, noir et blanc), montre deux pages d'aperçu et compile entièrement en
 
 État : ✅ construit et publié · Prêt, à valider : construit, en attente de validation · 🔨 en cours · ⏳ à construire.
 
-## Famille 1 : Mémoires et rapports (35 modèles ; catalogue validé le 24 novembre 2026, protocole de recherche ajouté le même jour ; tous construits, à valider dans la galerie)
+## Famille 1 : Mémoires et rapports (35 modèles ; catalogue validé le 24 novembre 2026, protocole de recherche ajouté le même jour ; construits, validés le 25 novembre 2026)
 
 Les cinq modèles d'un type couvrent les cinq styles. Les trente pages de garde sont toutes
 différentes.
@@ -16,11 +16,11 @@ différentes.
 
 | Modèle | Style | Idée visuelle | Polices | État |
 | --- | --- | --- | --- | --- |
-| Horizon (`licence-horizon`) | Moderne | Large bande diagonale en bas de page, titre très gras aligné à gauche, numéros de chapitres en grands chiffres détourés | Montserrat | Prêt, à valider |
-| Parchemin (`licence-parchemin`) | Classique | Composition centrée, double filet encadrant la page, petites capitales, médaillon ovale pour le logo | EB Garamond | Prêt, à valider |
-| Tissage (`licence-tissage`) | Coloré | Colonne latérale de motifs tissés (losanges, chevrons), titre en blanc sur un bloc de couleur | Raleway, Source Serif | Prêt, à valider |
-| Épure (`licence-epure`) | Sobre | Page presque blanche, un seul filet vertical, titre en graisse légère, informations en petites capitales en pied de page | Source Serif, Source Sans | Prêt, à valider |
-| Faculté (`licence-faculte`) | Institutionnel | En-tête officiel en trois colonnes (ministère, université, logo), cartouche encadré du titre, jury en tableau | Libertinus | Prêt, à valider |
+| Horizon (`licence-horizon`) | Moderne | Large bande diagonale en bas de page, titre très gras aligné à gauche, numéros de chapitres en grands chiffres détourés | Montserrat | ✅ |
+| Parchemin (`licence-parchemin`) | Classique | Composition centrée, double filet encadrant la page, petites capitales, médaillon ovale pour le logo | EB Garamond | ✅ |
+| Tissage (`licence-tissage`) | Coloré | Colonne latérale de motifs tissés (losanges, chevrons), titre en blanc sur un bloc de couleur | Raleway, Source Serif | ✅ |
+| Épure (`licence-epure`) | Sobre | Page presque blanche, un seul filet vertical, titre en graisse légère, informations en petites capitales en pied de page | Source Serif, Source Sans | ✅ |
+| Faculté (`licence-faculte`) | Institutionnel | En-tête officiel en trois colonnes (ministère, université, logo), cartouche encadré du titre, jury en tableau | Libertinus | ✅ |
 
 ### Mémoire de Master
 
@@ -36,11 +36,11 @@ différentes.
 
 | Modèle | Style | Idée visuelle | Polices | État |
 | --- | --- | --- | --- | --- |
-| Orbite (`these-orbite`) | Moderne | Arcs et cercles concentriques depuis un coin, mention « Thèse de doctorat » en pastille | Fira Sans, Libertinus | Prêt, à valider |
-| Doctorale (`these-doctorale`) | Classique | Page de titre traditionnelle (« présentée pour obtenir le grade de Docteur », école doctorale), jury complet avec rôles | EB Garamond | Prêt, à valider |
-| Strates (`these-strates`) | Coloré | Bandes horizontales empilées de hauteurs inégales (couches géologiques), titre dans une bande blanche | Lato | Prêt, à valider |
-| Manuscrit (`these-manuscrit`) | Sobre | Typographie seule sur une grille stricte, grande marge à gauche, titre en italique | Crimson Pro | Prêt, à valider |
-| Cotutelle (`these-cotutelle`) | Institutionnel | Rangée de trois logos partenaires, cartouche de l'école doctorale, numéro d'ordre, jury en tableau | Source Serif | Prêt, à valider |
+| Orbite (`these-orbite`) | Moderne | Arcs et cercles concentriques depuis un coin, mention « Thèse de doctorat » en pastille | Fira Sans, Libertinus | ✅ |
+| Doctorale (`these-doctorale`) | Classique | Page de titre traditionnelle (« présentée pour obtenir le grade de Docteur », école doctorale), jury complet avec rôles | EB Garamond | ✅ |
+| Strates (`these-strates`) | Coloré | Bandes horizontales empilées de hauteurs inégales (couches géologiques), titre dans une bande blanche | Lato | ✅ |
+| Manuscrit (`these-manuscrit`) | Sobre | Typographie seule sur une grille stricte, grande marge à gauche, titre en italique | Crimson Pro | ✅ |
+| Cotutelle (`these-cotutelle`) | Institutionnel | Rangée de trois logos partenaires, cartouche de l'école doctorale, numéro d'ordre, jury en tableau | Source Serif | ✅ |
 
 Le jury complet vient des champs de l'assistant (président, rapporteur, directeur, co-directeur) ;
 chaque style ajoute `\JuryMembres` pour les autres membres, modifiable dans le projet.
@@ -49,21 +49,21 @@ chaque style ajoute `\JuryMembres` pour les autres membres, modifiable dans le p
 
 | Modèle | Style | Idée visuelle | Polices | État |
 | --- | --- | --- | --- | --- |
-| Solaire (`rapport`) | Coloré | Couverture en couleur pleine page, cercles superposés et frise du stage (structure, période, année) ; modèle assemblé | IBM Plex | Prêt, à valider |
-| Atelier (`stage-atelier`) | Moderne | Moitié gauche en couleur avec le titre, moitié droite en emplacement d'image hachuré (« photo de l'entreprise ») | Montserrat, Source Sans | Prêt, à valider |
-| Registre (`stage-registre`) | Classique | Couverture encadrée, titre centré, cartouche en bas (entreprise, école, période) à filets fins | Libertinus | Prêt, à valider |
-| Carnet (`stage-carnet`) | Sobre | Fond en grille de points discrète, titre à gauche, frise des dates du stage dès la couverture | Source Sans | Prêt, à valider |
-| Convention (`stage-convention`) | Institutionnel | En-tête double école et entreprise (deux logos), mention « fin de cycle », tableau d'identification (stagiaire, maître de stage, tuteur) | XCharter | Prêt, à valider |
+| Solaire (`rapport`) | Coloré | Couverture en couleur pleine page, cercles superposés et frise du stage (structure, période, année) ; modèle assemblé | IBM Plex | ✅ |
+| Atelier (`stage-atelier`) | Moderne | Moitié gauche en couleur avec le titre, moitié droite en emplacement d'image hachuré (« photo de l'entreprise ») | Montserrat, Source Sans | ✅ |
+| Registre (`stage-registre`) | Classique | Couverture encadrée, titre centré, cartouche en bas (entreprise, école, période) à filets fins | Libertinus | ✅ |
+| Carnet (`stage-carnet`) | Sobre | Fond en grille de points discrète, titre à gauche, frise des dates du stage dès la couverture | Source Sans | ✅ |
+| Convention (`stage-convention`) | Institutionnel | En-tête double école et entreprise (deux logos), mention « fin de cycle », tableau d'identification (stagiaire, maître de stage, tuteur) | XCharter | ✅ |
 
 ### Rapport de projet
 
 | Modèle | Style | Idée visuelle | Polices | État |
 | --- | --- | --- | --- | --- |
-| Sprint (`projet-sprint`) | Moderne | Diagonale vive, titre géant, badges sur la couverture (équipe, durée, statut) | Raleway | Prêt, à valider |
-| Calque (`projet-calque`) | Coloré | Fond de couleur avec grille de plan technique, cartouche d'ingénieur en bas à droite (auteur, version, date) | IBM Plex Mono et Sans | Prêt, à valider |
-| Cahier (`projet-cahier`) | Classique | Bande verticale de reliure, étiquette encadrée au centre avec le titre | Cochineal | Prêt, à valider |
-| Synthèse (`projet-synthese`) | Sobre | Titre puis résumé de direction de quatre lignes dès la couverture, un seul filet | Source Serif | Prêt, à valider |
-| Comité (`projet-comite`) | Institutionnel | Logos, membres de l'équipe en tableau avec leurs rôles, encadrant, cartouche de suivi des versions | Lato | Prêt, à valider |
+| Sprint (`projet-sprint`) | Moderne | Diagonale vive, titre géant, badges sur la couverture (équipe, durée, statut) | Raleway | ✅ |
+| Calque (`projet-calque`) | Coloré | Fond de couleur avec grille de plan technique, cartouche d'ingénieur en bas à droite (auteur, version, date) | IBM Plex Mono et Sans | ✅ |
+| Cahier (`projet-cahier`) | Classique | Bande verticale de reliure, étiquette encadrée au centre avec le titre | Cochineal | ✅ |
+| Synthèse (`projet-synthese`) | Sobre | Titre puis résumé de direction de quatre lignes dès la couverture, un seul filet | Source Serif | ✅ |
+| Comité (`projet-comite`) | Institutionnel | Logos, membres de l'équipe en tableau avec leurs rôles, encadrant, cartouche de suivi des versions | Lato | ✅ |
 
 L'équipe, la durée, la version et le statut n'ont pas de champ dans l'assistant : chaque style les
 fournit en macros modifiables (`\Equipe`, `\DureeProjet`, `\Version`, `\Statut`), avec des valeurs
@@ -73,11 +73,11 @@ neutres par défaut décrites en tête du style.
 
 | Modèle | Style | Idée visuelle | Polices | État |
 | --- | --- | --- | --- | --- |
-| Monogramme (`garde-monogramme`) | Moderne | Initiales du titre en filigrane géant, typographie très grasse | Montserrat | Prêt, à valider |
-| Lettrine (`garde-lettrine`) | Classique | Composition centrée, ornement, double filet, lettrine sur la première ligne du titre | EB Garamond | Prêt, à valider |
-| Mosaïque (`garde-mosaique`) | Coloré | Grille de carrés et de quarts de cercle colorés en haut de page, façon Bauhaus | Fira Sans | Prêt, à valider |
-| Silence (`garde-silence`) | Sobre | Titre seul en bas à gauche, une ligne d'informations, tout le reste vide | Crimson Pro | Prêt, à valider |
-| Officielle (`garde-officielle`) | Institutionnel | Format administratif courant en Afrique de l'Ouest : ministère à gauche, pays et devise à droite (choix du pays dans l'assistant) | Libertinus | Prêt, à valider |
+| Monogramme (`garde-monogramme`) | Moderne | Initiales du titre en filigrane géant, typographie très grasse | Montserrat | ✅ |
+| Lettrine (`garde-lettrine`) | Classique | Composition centrée, ornement, double filet, lettrine sur la première ligne du titre | EB Garamond | ✅ |
+| Mosaïque (`garde-mosaique`) | Coloré | Grille de carrés et de quarts de cercle colorés en haut de page, façon Bauhaus | Fira Sans | ✅ |
+| Silence (`garde-silence`) | Sobre | Titre seul en bas à gauche, une ligne d'informations, tout le reste vide | Crimson Pro | ✅ |
+| Officielle (`garde-officielle`) | Institutionnel | Format administratif courant en Afrique de l'Ouest : ministère à gauche, pays et devise à droite (choix du pays dans l'assistant) | Libertinus | ✅ |
 
 Chaque page de garde propose aussi les trois couvertures conformes (Burkina, ESI Master, ISFP) dans
 l'assistant, en un seul choix de couverture (décision du 24 novembre 2026).
@@ -90,15 +90,46 @@ détaillé.
 
 | Modèle | Style | Idée visuelle | Polices | État |
 | --- | --- | --- | --- | --- |
-| Jalon (`protocole-jalon`) | Moderne | Frise verticale QS → OS → H en pastilles numérotées dans la marge, parties I à IV en grands numéros | Montserrat, Source Serif | Prêt, à valider |
-| Mémorandum (`protocole-memorandum`) | Classique | Note académique : en-tête à double filet, parties en petites capitales, tableau de cohérence à filets fins | Libertinus | Prêt, à valider |
-| Boussole (`protocole-boussole`) | Coloré | Un bloc de couleur par partie (I à IV), tableau de cohérence en bandes colorées par question | Fira Sans | Prêt, à valider |
-| Esquisse (`protocole-esquisse`) | Sobre | Typographie seule, larges marges, numérotation fine, tableau de cohérence sans fond | Inter | Prêt, à valider |
-| Commission (`protocole-commission`) | Institutionnel | En-tête officiel (ministère, pays et devise), cartouche « Visa du directeur » avec date et signature | Kp-Fonts | Prêt, à valider |
+| Jalon (`protocole-jalon`) | Moderne | Frise verticale QS → OS → H en pastilles numérotées dans la marge, parties I à IV en grands numéros | Montserrat, Source Serif | ✅ |
+| Mémorandum (`protocole-memorandum`) | Classique | Note académique : en-tête à double filet, parties en petites capitales, tableau de cohérence à filets fins | Libertinus | ✅ |
+| Boussole (`protocole-boussole`) | Coloré | Un bloc de couleur par partie (I à IV), tableau de cohérence en bandes colorées par question | Fira Sans | ✅ |
+| Esquisse (`protocole-esquisse`) | Sobre | Typographie seule, larges marges, numérotation fine, tableau de cohérence sans fond | Inter | ✅ |
+| Commission (`protocole-commission`) | Institutionnel | En-tête officiel (ministère, pays et devise), cartouche « Visa du directeur » avec date et signature | Kp-Fonts | ✅ |
 
 Profils : Norme générale Burkina, ESI – Master, ESI – Licence, ISFP (présentation de chaque profil sur la
 structure du protocole ; décision du 24 novembre 2026). Chaque style redessine le tableau de
 cohérence en gardant ses quatre colonnes.
+
+## Famille 2 : CV (15 modèles ; catalogue validé le 25 novembre 2026 ; tous construits, à valider dans la galerie)
+
+Une page, ou deux pour les CV académiques. Photo affichée par défaut sur tous les CV (silhouette
+d'exemple dessinée, ou la photo téléversée dans l'assistant, recadrée au format 3:4) ; case
+« Inclure une photo » pour la retirer ; conseil de retrait sur les CV pour logiciels de recrutement
+(ATS). Rubriques préremplies et modifiables : expérience, formation, compétences, langues, centres
+d'intérêt, références (« Références disponibles sur demande » par défaut, exemple commenté), et
+publications pour les CV académiques (biblatex, moteur BibTeX). Contenus d'exemple fictifs :
+profil expérimenté, enseignant-chercheur ou premier emploi (`_commun/cv/`) ; chaque CV a sa
+personne fictive (prénom et nom de la région) : 8 féminines (Sève, Grand Livre, Chancellerie,
+Pilier, Frise, Clair, Chaire, Envol) aux intitulés féminisés, 7 masculines. L'assistant demande
+aussi l'accroche (facultative, l'exemple est gardé si elle reste vide).
+
+| Modèle | Style | Idée visuelle | Exemple | Polices | État |
+| --- | --- | --- | --- | --- | --- |
+| Préfecture (`cv-prefecture`) | Institutionnel | Fonction publique : une colonne, nom centré en petites capitales, filets fins, dates dans la marge, police à empattements | Expérimenté | Cochineal | Prêt, à valider |
+| Grand Livre (`cv-grand-livre`) | Sobre | Banque : bandeau plein avec le nom en blanc, deux colonnes équilibrées, compétences en grille | Expérimenté | IBM Plex Sans | Prêt, à valider |
+| Chancellerie (`cv-chancellerie`) | Classique | Très formel : double filet autour de la page, profil encadré de gris clair, titres soulignés, dates à droite | Expérimenté | Baskerville | Prêt, à valider |
+| Sève (`cv`) | Moderne | Barre latérale colorée à gauche, photo ronde, compétences en jauges, langues en points, frise | Expérimenté | Source Sans | Prêt, à valider |
+| Rive (`cv-rive`) | Moderne | Barre latérale claire à droite, photo carrée, compétences notées par points | Expérimenté | Lato | Prêt, à valider |
+| Pilier (`cv-pilier`) | Moderne | Bande étroite sur toute la hauteur avec les coordonnées en icônes, grand nom, rubriques en cartes | Expérimenté | Montserrat, Lato | Prêt, à valider |
+| Motif (`cv-motif`) | Coloré | Bandeau à motif géométrique, photo en médaillon qui déborde, titres en couleur d'accent | Expérimenté | Josefin Sans, Nunito | Prêt, à valider |
+| Frise (`cv-frise`) | Coloré | Chronologie verticale au centre, expériences alternées à gauche et à droite | Expérimenté | Raleway, Fira Sans | Prêt, à valider |
+| Affiche (`cv-affiche`) | Coloré | Nom en très grand, blocs asymétriques, langues et compétences en cercles | Expérimenté | Inter | Prêt, à valider |
+| Chaire (`cv-chaire`) | Classique | Académique, deux pages : publications numérotées par catégorie, postes, enseignements | Enseignant-chercheur | EB Garamond | Prêt, à valider |
+| Laboratoire (`cv-laboratoire`) | Sobre | Académique, deux pages : années dans la marge, indicateurs calculés, publications par année | Enseignant-chercheur | Roboto, Roboto Mono | Prêt, à valider |
+| Envol (`cv-envol`) | Moderne | Premier emploi : formation d'abord, encart « Objectif », compétences en étiquettes | Premier emploi | Comfortaa, Open Sans | Prêt, à valider |
+| Tremplin (`cv-tremplin`) | Coloré | Stage ou jeune diplômé : stages et engagements en avant, bandeau de compétences, couleurs fraîches | Premier emploi | Cabin | Prêt, à valider |
+| Clair (`cv-clair`) | Sobre | ATS : une colonne, ni icône ni tableau, titres usuels, texte copiable | Expérimenté | Libertinus Sans | Prêt, à valider |
+| Linéaire (`cv-lineaire`) | Sobre | ATS compact d'une page : filet de couleur sous les titres, dates à droite | Expérimenté | Carlito | Prêt, à valider |
 
 ## Profils d'établissement
 

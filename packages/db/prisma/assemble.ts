@@ -9,6 +9,7 @@
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import {
+  assembledBinaries,
   assembleTemplate,
   TEMPLATE_PROFILES,
   type TemplateCover,
@@ -18,6 +19,7 @@ import {
   type TemplateProfileId,
 } from '@integris/shared';
 import {
+  commonBinaries,
   commonFiles,
   PUBLIC_TEMPLATES,
   TEMPLATES_DIR,
@@ -27,6 +29,8 @@ import {
 
 /** Template every profile is checked with. */
 const WITNESS = 'memoire';
+/** CV checked with a reduced choice of sections. */
+const CV_WITNESS = 'cv';
 
 function write(out: string, files: Map<string, string | Uint8Array>): void {
   for (const [path, content] of files) {
@@ -39,7 +43,7 @@ function assemble(
   slug: string,
   language: TemplateLanguage,
   values: TemplateFieldValues,
-): Map<string, string> {
+): Map<string, string | Uint8Array> {
   const meta = templateStyle(slug);
   if (!meta) throw new Error(`${slug} is not an assembled template`);
   const styleRoot = join(TEMPLATES_DIR, slug, 'common');
@@ -51,7 +55,7 @@ function assemble(
         return [path, readFileSync(join(styleRoot, path), 'utf8')] as const;
       }),
   );
-  return assembleTemplate({
+  const files: Map<string, string | Uint8Array> = assembleTemplate({
     language,
     templateName: PUBLIC_TEMPLATES.find((item) => item.slug === slug)?.name ?? slug,
     meta,
@@ -59,6 +63,12 @@ function assemble(
     common: commonFiles(),
     values,
   });
+  const binaries = commonBinaries();
+  for (const [path, source] of assembledBinaries(meta, values)) {
+    const data = binaries.get(source);
+    if (data) files.set(path, data);
+  }
+  return files;
 }
 
 const args = process.argv.slice(2);
@@ -87,12 +97,30 @@ if (args[0] === '--all' && args[1]) {
   }
   write(join(out, 'profil-esi-licence-en'), assemble(WITNESS, 'en', { profile: 'esi-licence' }));
   write(join(out, 'plan-vide-fr'), assemble(WITNESS, 'fr', { domain: 'aucun' }));
-  console.log(`${count + 2} variants written to ${out}`);
+  count += 2;
+  // CVs: each one without its photo, and the witness with only two sections.
+  for (const { slug } of PUBLIC_TEMPLATES.filter((item) => item.category === 'cv')) {
+    if (!templateStyle(slug)?.cv) continue;
+    write(join(out, `${slug}-sans-photo-fr`), assemble(slug, 'fr', { photo: false }));
+    count += 1;
+  }
+  if (templateStyle(CV_WITNESS)?.cv) {
+    write(
+      join(out, 'cv-deux-rubriques-fr'),
+      assemble(CV_WITNESS, 'fr', { sections: ['experience', 'education'] }),
+    );
+    count += 1;
+  }
+  console.log(`${count} variants written to ${out}`);
 } else {
-  const [slug, language, out, profile, domain, cover] = args;
+  // Options of a CV: --sans-photo, --rubriques=experience,education
+  const options = args.filter((arg) => arg.startsWith('--'));
+  const [slug, language, out, profile, domain, cover] = args.filter((arg) => !arg.startsWith('--'));
+  const sections = options.find((arg) => arg.startsWith('--rubriques='))?.slice(12);
   if (!slug || !templateStyle(slug) || (language !== 'fr' && language !== 'en') || !out) {
     console.error(
       'usage: assemble.ts <slug of an assembled template> <fr|en> <out> [profile] [domain] [cover]\n' +
+        '       assemble.ts <slug of a CV> <fr|en> <out> [--sans-photo] [--rubriques=experience,education]\n' +
         '       assemble.ts --all <out>',
     );
     process.exit(64);
@@ -101,6 +129,10 @@ if (args[0] === '--all' && args[1]) {
     ...(profile ? { profile: profile as TemplateProfileId } : {}),
     ...(domain ? { domain: domain as TemplateDomain } : {}),
     ...(cover ? { cover: cover as TemplateCover } : {}),
+    ...(options.includes('--sans-photo') ? { photo: false } : {}),
+    ...(sections !== undefined
+      ? { sections: sections.split(',').filter(Boolean) as TemplateFieldValues['sections'] }
+      : {}),
   });
   write(out, files);
   console.log(`${files.size} files written to ${out}`);

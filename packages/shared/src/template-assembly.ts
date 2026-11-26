@@ -10,6 +10,7 @@ import {
   cleanFieldValue,
   escapeLatex,
 } from './templates.js';
+import { assembleCv, type CvLayout, cvBinaries, cvLayoutSchema } from './cv-assembly.js';
 
 // Assembled templates (docs/spec.md, "Lot Perfectionnement V1", point 7): a project created from
 // the gallery combines the template's style, an institution profile and the sample contents of a
@@ -765,10 +766,12 @@ export interface TemplateStyleMeta {
   /** Package of the style (common/<style>.sty). */
   style: string;
   category: TemplateCategory;
-  /** Domain of the gallery preview. */
-  defaultDomain: Exclude<TemplateDomain, 'aucun'>;
+  /** Domain of the gallery preview (none for a CV). */
+  defaultDomain?: Exclude<TemplateDomain, 'aucun'>;
   /** Wizard fields the design cover uses. */
   fields: readonly TemplateField[];
+  /** Layout of a CV style (family 2). */
+  cv?: CvLayout;
 }
 
 /** Style of an assembled project, read back from the `% @integris-…` lines of its main.tex. */
@@ -778,18 +781,43 @@ export function readStyleMeta(main: string): TemplateStyleMeta | null {
   const style = line('style');
   const category = line('category');
   const defaultDomain = line('default-domain');
+  const fields = (line('fields') ?? '').split(/\s+/).filter(Boolean) as TemplateField[];
+  if (style && category === 'cv') {
+    const layout = parseCvLayout(line('cv'));
+    return layout ? { style, category, fields, cv: layout } : null;
+  }
   if (!style || !category || !defaultDomain) return null;
   return {
     style,
     category: category as TemplateCategory,
     defaultDomain: defaultDomain as TemplateStyleMeta['defaultDomain'],
-    fields: (line('fields') ?? '').split(/\s+/).filter(Boolean) as TemplateField[],
+    fields,
   };
+}
+
+function parseCvLayout(text: string | undefined): CvLayout | null {
+  try {
+    const parsed = cvLayoutSchema.safeParse(JSON.parse(text ?? ''));
+    return parsed.success ? parsed.data : null;
+  } catch {
+    return null;
+  }
 }
 
 /** Files of an assembled project that the generator writes (the rest is the template's style). */
 export const ASSEMBLED_PATHS =
-  /^(main\.tex|profil\.tex|integris-profil\.sty|couverture-conforme\.tex|references\.bib|liminaires\/|chapitres\/|annexes\/)/;
+  /^(main\.tex|profil\.tex|integris-profil\.sty|couverture-conforme\.tex|references\.bib|liminaires\/|chapitres\/|annexes\/|integris-cvbase\.sty|rubriques\/|publications\.bib|photo\.jpg$)/;
+
+/**
+ * Binary files of an assembled project, as [path in the project, path in the library]: the sample
+ * photo of a CV.
+ */
+export function assembledBinaries(
+  meta: TemplateStyleMeta,
+  values: TemplateFieldValues,
+): [string, string][] {
+  return meta.category === 'cv' ? cvBinaries(values) : [];
+}
 
 /** Current academic year, "2026--2027" from September. */
 export function currentAcademicYear(now = new Date()): string {
@@ -946,8 +974,21 @@ const DEFAULT_LABELS = DOCUMENT_LABELS['memoire-master']!;
 /** Files of a project assembled from a template, a profile and a domain. */
 export function assembleTemplate(input: AssemblyInput): Map<string, string> {
   const { language, meta, common, values } = input;
+  if (meta.cv) {
+    return assembleCv({
+      language,
+      templateName: input.templateName,
+      style: meta.style,
+      layout: meta.cv,
+      fields: meta.fields,
+      styleFiles: input.styleFiles,
+      slots: parseSlots(common.get(`cv/${language}.tex`) ?? ''),
+      common,
+      values,
+    });
+  }
   const profile = templateProfile(values.profile);
-  const domain: TemplateDomain = values.domain ?? meta.defaultDomain;
+  const domain: TemplateDomain = values.domain ?? meta.defaultDomain ?? 'aucun';
   const cover: TemplateCover =
     values.cover ?? (profile.preselectConforming ? 'conforme' : 'design');
   const slots = parseSlots(common.get(`domaines/${domain}/${language}.tex`) ?? '');

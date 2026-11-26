@@ -1,0 +1,394 @@
+% integris-affiche.sty — mise en page du CV « Affiche » d'Integris LaTeX.
+% Une affiche : grand bloc de couleur asymétrique en haut à gauche, nom en très grand corps sur
+% deux lignes (prénom léger, nom en capitales très grasses), photo à cheval sur le bord du bloc
+% et posée sur un rectangle décalé, accroche en corps de lecture large ; compétences et langues
+% en cercles dans un bandeau teinté à part ; rubriques numérotées 01, 02… Une page.
+% Vous pouvez modifier ce fichier librement : il appartient à votre projet.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{integris-affiche}[2026/11/25 Integris LaTeX, CV Affiche]
+
+\RequirePackage{fix-cm}
+\RequirePackage[T1]{fontenc}
+\RequirePackage[sfdefault,proportional,scale=0.94]{inter}
+\RequirePackage[letterspace=120]{microtype}
+\RequirePackage[a4paper,top=1cm,bottom=1cm,left=1.6cm,right=1.6cm]{geometry}
+\RequirePackage{xcolor}
+\RequirePackage{tikz}
+\usetikzlibrary{calc,babel}
+\RequirePackage{fontawesome5}
+\RequirePackage{enumitem}
+\RequirePackage[hidelinks]{hyperref}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+\linespread{1.08}\selectfont
+
+% ---------------------------------------------------------------- Palettes
+% \IntegrisPalette : vertor (vert et or), nuit (bleu nuit), bordeaux, noiretblanc.
+% Primaire : bloc d'en-tête, jauges ; Accent : rectangles décalés, numéros, cercles des langues ;
+% AccentVif : texte d'accent sur le bloc foncé ; Clair : prénom sur le bloc ; Teinte : bandeau.
+\providecommand{\IntegrisPalette}{vertor}
+\def\integris@nuit{nuit}\def\integris@bordeaux{bordeaux}\def\integris@noiretblanc{noiretblanc}
+\ifx\IntegrisPalette\integris@nuit
+  \definecolor{Primaire}{HTML}{1C2B4B}\definecolor{Accent}{HTML}{3F7CB8}
+  \definecolor{AccentVif}{HTML}{8FBBE8}\definecolor{Clair}{HTML}{DCE8F5}
+  \definecolor{Teinte}{HTML}{EDF2F8}\definecolor{TeinteFonce}{HTML}{C9D6E6}
+\else\ifx\IntegrisPalette\integris@bordeaux
+  \definecolor{Primaire}{HTML}{6B1D2F}\definecolor{Accent}{HTML}{B08A45}
+  \definecolor{AccentVif}{HTML}{E2C58F}\definecolor{Clair}{HTML}{F5E9EC}
+  \definecolor{Teinte}{HTML}{F7EFEF}\definecolor{TeinteFonce}{HTML}{E6CFD3}
+\else\ifx\IntegrisPalette\integris@noiretblanc
+  \definecolor{Primaire}{HTML}{1A1A1A}\definecolor{Accent}{HTML}{7A7A7A}
+  \definecolor{AccentVif}{HTML}{C8C8C8}\definecolor{Clair}{HTML}{E8E8E8}
+  \definecolor{Teinte}{HTML}{F1F1F1}\definecolor{TeinteFonce}{HTML}{D4D4D4}
+\else
+  \definecolor{Primaire}{HTML}{184A34}\definecolor{Accent}{HTML}{B38A30}
+  \definecolor{AccentVif}{HTML}{E2BE62}\definecolor{Clair}{HTML}{F2E6C8}
+  \definecolor{Teinte}{HTML}{EEF5F0}\definecolor{TeinteFonce}{HTML}{C9DDD0}
+\fi\fi\fi
+\definecolor{Texte}{HTML}{1F2326}
+\definecolor{Gris}{HTML}{5E646B}
+\color{Texte}
+
+\newcommand{\integris@sanscoupure}{\hyphenpenalty=10000 \exhyphenpenalty=10000 }
+\newcommand{\integris@leger}{\fontseries{l}\selectfont}
+\newcommand{\integris@tresleger}{\fontseries{el}\selectfont}
+\newcommand{\integris@moyen}{\fontseries{medium}\selectfont}
+\newcommand{\integris@demigras}{\fontseries{sb}\selectfont}
+\newcommand{\integris@noir}{\fontseries{ub}\selectfont}
+
+\pgfdeclarelayer{fond}
+\pgfsetlayers{fond,main}
+
+% ---------------------------------------------------------------- Nom en très grand corps
+% Le nom tient sur deux lignes : une ligne légère, puis une ligne en capitales très grasses. Il est
+% coupé au premier espace ou au dernier (pour un nom de trois mots ou plus), selon ce qui donne le
+% plus grand corps ; un nom d'un seul mot va sur la ligne grasse. Le corps (44 pt au plus) est
+% réduit pour que la ligne la plus longue tienne dans la largeur du bloc.
+\newsavebox{\integris@nomun}
+\newsavebox{\integris@nomdeux}
+\newlength{\integris@largeurnom}
+\newlength{\integris@corpsnom}
+\newlength{\integris@corpsbis}
+\newlength{\integris@tmp}
+\newcommand{\integris@policeun}[1]{\fontsize{#1}{#1}\integris@leger}
+\newcommand{\integris@policedeux}[1]{\fontsize{#1}{#1}\integris@noir}
+\newcommand{\integris@ligneun}{\textls[-15]{\integris@premier}}
+\newcommand{\integris@lignedeux}{\textls[-25]{\MakeUppercase{\integris@reste}}}
+% Coupe au premier espace : \integris@premier, \integris@reste
+\def\integris@coupe#1 #2\@nil{\gdef\integris@premier{#1}\gdef\integris@reste{#2}}
+\def\integris@ote#1 \@nil{\gdef\integris@reste{#1}}
+% Coupe au dernier espace : \integris@tete, \integris@dernier
+\def\integris@cherche#1 #2\@nil{%
+  \ifstrempty{#2}{\gdef\integris@dernier{#1}}{%
+    \ifx\integris@tete\empty\gdef\integris@tete{#1}\else
+      \xdef\integris@tete{\unexpanded\expandafter{\integris@tete} \unexpanded{#1}}\fi
+    \integris@cherche#2\@nil}}
+% Corps qui fait tenir les deux lignes dans la largeur, dans \integris@corpsnom
+\newcommand{\integris@mesure}{%
+  \sbox\integris@nomun{\integris@policeun{44pt}\integris@ligneun}%
+  \sbox\integris@nomdeux{\integris@policedeux{44pt}\integris@lignedeux}%
+  \setlength{\integris@tmp}{\wd\integris@nomun}%
+  \ifdim\wd\integris@nomdeux>\integris@tmp\setlength{\integris@tmp}{\wd\integris@nomdeux}\fi
+  \setlength{\integris@corpsnom}{44pt}%
+  % (marge de 3 % pour les arrondis : la ligne ne doit pas passer à la ligne)
+  \ifdim\integris@tmp>0.97\integris@largeurnom
+    \setlength{\integris@corpsnom}{\dimexpr 44pt*\number\dimexpr0.97\integris@largeurnom\relax
+      /\number\integris@tmp\relax}%
+  \fi}
+\newcommand{\integris@preparenom}{%
+  \edef\integris@x{\noexpand\integris@coupe\unexpanded\expandafter{\Nom} \noexpand\@nil}%
+  \integris@x
+  \ifx\integris@reste\empty
+    % Un nom d'un seul mot va sur la ligne grasse.
+    \global\let\integris@reste\integris@premier\gdef\integris@premier{}%
+    \integris@mesure
+  \else
+    \expandafter\integris@ote\integris@reste\@nil
+    \integris@mesure
+    \gdef\integris@tete{}%
+    \edef\integris@x{\noexpand\integris@cherche\unexpanded\expandafter{\Nom} \noexpand\@nil}%
+    \integris@x
+    \let\integris@premierA\integris@premier\let\integris@resteA\integris@reste
+    \global\let\integris@premier\integris@tete\global\let\integris@reste\integris@dernier
+    \setlength{\integris@corpsbis}{\integris@corpsnom}%
+    \integris@mesure
+    \ifdim\integris@corpsbis<\integris@corpsnom\else
+      \global\let\integris@premier\integris@premierA\global\let\integris@reste\integris@resteA
+      \setlength{\integris@corpsnom}{\integris@corpsbis}%
+    \fi
+  \fi
+  % En dessous de 24 pt, le nom passe à la ligne plutôt que de rapetisser encore.
+  \ifdim\integris@corpsnom<24pt\setlength{\integris@corpsnom}{24pt}\fi}
+\newcommand{\integris@nom}{%
+  \raggedright\integris@sanscoupure
+  \ifx\integris@premier\empty\else
+    {\integris@policeun{\integris@corpsnom}\color{Clair}\integris@ligneun\par}%
+    \vspace{-0.08\integris@corpsnom}%
+  \fi
+  {\integris@policedeux{\integris@corpsnom}\color{white}%
+    \integris@lignedeux\par}}
+
+% ---------------------------------------------------------------- Coordonnées
+\newcommand{\integris@contact}[2]{%
+  \parbox[t]{0.5cm}{\scriptsize\color{Accent}#1}%
+  \parbox[t]{\dimexpr\linewidth-0.5cm\relax}{\raggedright\footnotesize\color{Texte}%
+    \integris@sanscoupure#2\strut}\par\vspace{2.5pt}}
+\newcommand{\integris@coordonnees}{%
+  \IntegrisSiVide{\Telephone}{}{\integris@contact{\faPhone*}{\Telephone}}%
+  \IntegrisSiVide{\Courriel}{}{\integris@contact{\faEnvelope[regular]}{\IntegrisCoupable{\Courriel}}}%
+  \IntegrisSiVide{\Ville}{}{\integris@contact{\faMapMarker*}{\Ville}}%
+  \IntegrisSiVide{\SiteWeb}{}{\integris@contact{\faLink}{\IntegrisCoupable{\SiteWeb}}}}
+\newif\ifintegris@contacts
+\newcommand{\integris@sicontacts}{%
+  \ifboolexpr{test {\ifdefempty{\Telephone}} and test {\ifdefempty{\Courriel}}
+      and test {\ifdefempty{\Ville}} and test {\ifdefempty{\SiteWeb}}}%
+    {\integris@contactsfalse}{\integris@contactstrue}}
+
+% ---------------------------------------------------------------- En-tête
+% Dessiné dans le texte (pas en surimpression) ; origine : coin haut gauche de la zone de texte,
+% le bloc part du coin de la page (1,6 cm à gauche, 1 cm plus haut) et sa hauteur suit le
+% contenu. Photo (ou, sans photo, simple rectangle Accent) à cheval sur le bord droit du bloc ;
+% dessous, l'accroche à gauche et les coordonnées dans la colonne de droite.
+\newcommand{\integris@entete}{%
+  \integris@sicontacts
+  \IntegrisSiPhoto{\setlength{\integris@largeurnom}{12.3cm}}{\setlength{\integris@largeurnom}{13.6cm}}%
+  \integris@preparenom
+  \noindent\begin{tikzpicture}[x=1cm,y=1cm]
+    \node[anchor=north west, inner sep=0pt, text width=\integris@largeurnom] (nom) at (0,-0.5)
+      {\integris@nom};
+    \IntegrisSiVide{\TitreVise}{\coordinate (titre) at (nom.south west);}{%
+      \node[anchor=north west, inner sep=0pt, text width=\integris@largeurnom] (titre)
+        at ([yshift=-11pt]nom.south west)
+        {\raggedright\integris@sanscoupure\integris@demigras\color{AccentVif}%
+          \textls[110]{\MakeUppercase{\TitreVise}}\par};}
+    % Bas du bloc : sous le contenu, et au moins 3,6 cm sous le haut de la zone de texte
+    \path let \p1 = (titre.south) in coordinate (bas) at (0,{min(\y1-0.65cm,-3.6cm)});
+    \IntegrisSiPhoto{%
+      % Photo recadrée en 3,5 x 4 cm (le bas du portrait est coupé)
+      \begin{scope}
+        \clip (13.4,-0.1) rectangle (16.9,-4.1);
+        \node[anchor=north west, inner sep=0pt] at (13.4,-0.1) {\IntegrisPhotoImage{3.5cm}};
+      \end{scope}
+      \coordinate (fin) at (17.32,-4.52);
+      \begin{pgfonlayer}{fond}
+        \fill[Primaire] (-1.6,1) rectangle (bas -| 14.4,0);
+        \fill[Accent] (13.82,-0.52) rectangle (fin);
+      \end{pgfonlayer}}{%
+      % Sans photo : bande Accent décalée sous le coin du bloc, à fond perdu à droite
+      \coordinate (fin) at ($(bas -| 17.8,0)+(0,-0.38)$);
+      \begin{pgfonlayer}{fond}
+        \fill[Accent] ($(bas -| 12.4,0)+(0,0.55)$) rectangle ($(bas -| 19.4,0)+(0,-0.38)$);
+        \fill[Primaire] (-1.6,1) rectangle (bas -| 15.4,0);
+      \end{pgfonlayer}}
+    \IntegrisSiVide{\Accroche}{\coordinate (accroche) at (bas);}{%
+      \node[anchor=north west, inner sep=0pt, text width=12.3cm] (accroche)
+        at ([yshift=-0.5cm]bas)
+        {\fontsize{10.5}{13.6}\integris@leger\color{Texte}\raggedright\Accroche\par};}
+    \ifintegris@contacts
+      \path let \p1 = (bas), \p2 = (fin) in
+        node[anchor=north west, inner sep=0pt, text width=4.4cm] (contacts)
+        at (13.4,{min(\y1-0.5cm,\y2-0.4cm)}) {\integris@coordonnees};
+    \else
+      \coordinate (contacts) at (fin);
+    \fi
+    \path let \p1 = (accroche.south), \p2 = (fin), \p3 = (contacts.south) in
+      coordinate (limite) at (17.8,{min(\y1,\y2,\y3)});
+    \pgfresetboundingbox
+    \useasboundingbox (0,0) rectangle (limite);
+  \end{tikzpicture}\par}
+
+% ---------------------------------------------------------------- Bandeau des cercles
+% Les compétences et les langues de \begin{IntegrisLaterale} sont collectées puis dessinées en
+% cercles dans un bandeau teinté, à fond perdu à droite. Toute autre rubrique placée dans
+% IntegrisLaterale s'affiche normalement sous le bandeau.
+\newif\ifintegris@laterale
+\newif\ifintegris@collecte
+\newcount\integris@nbcomp
+\newcount\integris@nblang
+\newcount\integris@unites
+\newlength{\integris@cellcomp}
+\newlength{\integris@celllang}
+\newlength{\integris@groupecomp}
+\newlength{\integris@groupelang}
+\newsavebox{\integris@autresbox}
+\newsavebox{\integris@bandebox}
+\gdef\integris@listecomp{}\gdef\integris@listelang{}
+\gdef\integris@titrecomp{}\gdef\integris@titrelang{}
+
+% Compétence : anneau rempli sur n cinquièmes, niveau au centre
+\newcommand{\integris@anneau}[2]{%
+  \parbox[t]{\integris@cellcomp}{\centering
+    \begin{tikzpicture}[baseline=(c.base)]
+      \draw[white, line width=4.2pt] (0,0) circle (0.5);
+      \ifnum#2>4\relax \draw[Primaire, line width=4.2pt] (0,0) circle (0.5);
+      \else\ifnum#2>0\relax
+        \draw[Primaire, line width=4.2pt, line cap=round]
+          (90:0.5) arc[start angle=90, end angle={90-72*#2}, radius=0.5];
+      \fi\fi
+      \node[inner sep=0pt] (c) at (0,0)
+        {\fontsize{14}{14}\integris@noir\color{Primaire}#2\fontsize{7}{7}\integris@demigras\color{Gris}/5};
+      \path (-0.6,-0.6) rectangle (0.6,0.6);
+    \end{tikzpicture}\par\vspace{5pt}%
+    {\fontsize{7.6}{9.2}\selectfont\integris@moyen\color{Texte}\integris@sanscoupure
+      \leftskip=0.1cm plus 1fil\rightskip=0.1cm plus 1fil\parfillskip=0pt #1\par}}}
+% Langue : deux cercles concentriques, le disque intérieur grandit avec le niveau
+\newcommand{\integris@cible}[3]{%
+  \parbox[t]{\integris@celllang}{\centering
+    \begin{tikzpicture}[baseline=(c.base)]
+      \fill[white] (0,0) circle (0.5);
+      \draw[Accent, line width=0.8pt] (0,0) circle (0.5);
+      \ifnum#3>0\relax\fill[Accent] (0,0) circle ({0.084*min(#3,5)});\fi
+      \fill[white] (0,0) circle (0.045);
+      \node[inner sep=0pt] (c) at (0,0) {\phantom{\fontsize{14}{14}\integris@noir 5}};
+      \path (-0.6,-0.6) rectangle (0.6,0.6);
+    \end{tikzpicture}\par\vspace{5pt}%
+    {\fontsize{8.4}{10}\integris@demigras\color{Texte}\integris@sanscoupure #1\par}%
+    {\fontsize{7.2}{8.8}\selectfont\color{Gris}\integris@sanscoupure
+      \leftskip=0.1cm plus 1fil\rightskip=0.1cm plus 1fil\parfillskip=0pt #2\par}}}
+\newcommand{\integris@titregroupe}[1]{%
+  {\fontsize{9}{11}\integris@noir\color{Primaire}\vphantom{ÉÀ}\textls[120]{\MakeUppercase{#1}}\par}%
+  \vspace{7pt}}
+\newcommand{\integris@groupe}[3]{% largeur, titre, cellules
+  \parbox[t]{#1}{\raggedright\lineskip=10pt
+    \ifx#2\empty\else\integris@titregroupe{#2}\fi
+    \leavevmode#3\par}}
+
+\newif\ifintegris@listeouverte
+\renewenvironment{IntegrisLaterale}{%
+  \global\integris@lateraletrue\global\integris@collectefalse\integris@listeouvertefalse
+  \begin{lrbox}{\integris@autresbox}\begin{minipage}[t]{\textwidth}}{%
+  \ifintegris@listeouverte\integris@finliste\fi
+  \end{minipage}\end{lrbox}%
+  \global\setbox\integris@autresbox=\box\integris@autresbox
+  \global\integris@lateralefalse
+  \integris@bandeau}
+
+\newcommand{\integris@bandeau}{%
+  \ifnum\numexpr\integris@nbcomp+\integris@nblang\relax>0
+    % Largeur des cellules : une compétence compte 1, une langue 0,75 ; 3 cm au plus.
+    \integris@unites=\numexpr\integris@nbcomp*20+\integris@nblang*15\relax
+    \setlength{\integris@cellcomp}{\dimexpr 16.9cm*20/\integris@unites\relax}%
+    \ifdim\integris@cellcomp>3cm\setlength{\integris@cellcomp}{3cm}\fi
+    \ifdim\integris@cellcomp<2.05cm
+      % Trop de cercles pour une rangée : les deux groupes l'un sous l'autre
+      \setlength{\integris@cellcomp}{2.4cm}\setlength{\integris@celllang}{2.2cm}%
+      \sbox\integris@bandebox{\parbox[t]{\textwidth}{%
+        \ifnum\integris@nbcomp>0
+          \integris@groupe{\textwidth}{\integris@titrecomp}{\integris@listecomp}\par
+          \ifnum\integris@nblang>0\vspace{14pt}\fi\fi
+        \ifnum\integris@nblang>0
+          \integris@groupe{\textwidth}{\integris@titrelang}{\integris@listelang}\par\fi}}%
+    \else
+      \setlength{\integris@celllang}{0.75\integris@cellcomp}%
+      \setlength{\integris@groupecomp}{\integris@nbcomp\integris@cellcomp}%
+      \setlength{\integris@groupelang}{\integris@nblang\integris@celllang}%
+      \sbox\integris@bandebox{%
+        \ifnum\integris@nbcomp>0
+          \integris@groupe{\integris@groupecomp}{\integris@titrecomp}{\integris@listecomp}\fi
+        \ifnum\integris@nbcomp>0\ifnum\integris@nblang>0
+          \hspace{0.4cm}{\color{TeinteFonce}\vrule width 0.8pt}\hspace{0.4cm}\fi\fi
+        \ifnum\integris@nblang>0
+          \integris@groupe{\integris@groupelang}{\integris@titrelang}{\integris@listelang}\fi}%
+    \fi
+    \par\vspace{0.55cm plus 0.3cm minus 0.2cm}%
+    \noindent\begin{tikzpicture}[x=1cm,y=1cm]
+      \node[anchor=north west, inner sep=0pt] (b) at (0,0) {\usebox\integris@bandebox};
+      \begin{pgfonlayer}{fond}
+        \fill[Teinte] (-0.55,0.4) rectangle ($(b.south west -| 19.4,0)+(0,-0.35)$);
+        \fill[Primaire] (-0.55,0.4) rectangle (-0.35,-1.2);
+      \end{pgfonlayer}
+      \pgfresetboundingbox
+      \useasboundingbox (0,0.4) rectangle ($(b.south west -| 17.8,0)+(0,-0.35)$);
+    \end{tikzpicture}\par
+  \fi
+  \ifdim\dimexpr\ht\integris@autresbox+\dp\integris@autresbox\relax>1pt
+    \par\vspace{4pt}\noindent\usebox\integris@autresbox\par
+  \fi}
+
+% ---------------------------------------------------------------- Mise en page
+\renewenvironment{IntegrisCV}{\integris@entete}{}
+% Colonne principale : retrait de 1,8 cm où se placent les numéros des rubriques
+\newlength{\integris@retrait}
+\setlength{\integris@retrait}{1.8cm}
+\newcounter{integrisrubrique}
+\newif\ifintegris@premiere
+\newcommand{\integris@debutliste}{%
+  \begin{list}{}{\setlength{\leftmargin}{\integris@retrait}\setlength{\labelwidth}{0pt}%
+    \setlength{\labelsep}{0pt}\setlength{\itemindent}{0pt}\setlength{\listparindent}{0pt}%
+    \setlength{\topsep}{0pt}\setlength{\partopsep}{0pt}\setlength{\parsep}{0pt}%
+    \setlength{\itemsep}{0pt}}\item\relax}
+\newcommand{\integris@finliste}{\end{list}}
+% Fin du CV : sur une première page presque pleine (moins de 4,5 cm libres), les espaces
+% extensibles entre rubriques et entrées répartissent le reste pour finir sur la marge du bas.
+\renewenvironment{IntegrisPrincipale}{%
+  \par\global\integris@premieretrue\integris@debutliste}{%
+  \integris@finliste\par
+  \ifnum\value{page}=1
+    \ifdim\dimexpr\pagegoal-\pagetotal\relax<4.5cm\relax
+      \ifdim\pagegoal<\maxdimen\flushbottom\vspace{0pt}\penalty-10000\fi
+    \fi
+  \fi}
+
+% Titre de rubrique : numéro en grand dans la marge, titre très gras, filet jusqu'au bord
+\renewcommand{\Rubrique}[2][]{%
+  \ifintegris@laterale
+    \ifstrequal{#1}{skills}{\global\integris@collectetrue\gdef\integris@titrecomp{#2}}{%
+    \ifstrequal{#1}{languages}{\global\integris@collectetrue\gdef\integris@titrelang{#2}}{%
+      \global\integris@collectefalse
+      \ifintegris@listeouverte\else\integris@listeouvertetrue\integris@debutliste\fi
+      \integris@titreprincipal{#2}}}%
+  \else
+    \integris@titreprincipal{#2}%
+  \fi}
+\newcommand{\integris@titreprincipal}[1]{%
+  \par\global\integris@interetfalse
+  \ifintegris@premiere\vspace{0.55cm plus 0.3cm minus 0.25cm}\global\integris@premierefalse\else\vspace{12pt plus 12pt minus 6pt}\fi
+  \stepcounter{integrisrubrique}%
+  \noindent\llap{\makebox[\integris@retrait][l]{\fontsize{24}{24}\integris@tresleger
+    \color{Accent}\ifnum\value{integrisrubrique}<10 0\fi\arabic{integrisrubrique}}}%
+  {\fontsize{13.5}{16}\integris@noir\color{Primaire}\integris@sanscoupure\textls[-10]{#1}}%
+  \hspace{10pt}{\color{TeinteFonce}\leaders\hrule height 4pt depth -3.2pt\hfill}\par
+  \vspace{3pt}}
+
+% Expérience ou formation : intitulé gras, période dans un pavé de couleur, organisme et lieu
+\renewcommand{\Entree}[4]{%
+  \par\vspace{7pt plus 6pt minus 4pt}%
+  {\integris@sanscoupure
+    {\fontsize{10.5}{13}\integris@demigras\color{Texte}#2}%
+    \ifstrempty{#1}{}{\hfill\hskip 6pt\mbox{\fboxsep=2.2pt\colorbox{Primaire}{%
+      \fontsize{7.8}{8}\integris@demigras\color{white}\textls[40]{#1}}}}\par}%
+  \ifboolexpr{test {\ifstrempty{#3}} and test {\ifstrempty{#4}}}{}{%
+    \vspace{1pt}{\small\integris@moyen\color{Primaire}#3%
+      \ifboolexpr{test {\ifstrempty{#3}} or test {\ifstrempty{#4}}}{}{%
+        \enspace{\color{Accent}/}\enspace}{\normalfont\color{Gris}#4}\par}}%
+  \vspace{2pt}}
+\renewenvironment{Details}{%
+  \begin{itemize}[label={\color{Accent}\rule[0.25ex]{3.2pt}{3.2pt}}, leftmargin=1em,
+    labelsep=0.55em, itemsep=1pt plus 1pt minus 1pt, topsep=1.5pt plus 1.5pt minus 1.5pt, parsep=0pt]\small}{\end{itemize}}
+
+% Compétence et langue : collectées pour le bandeau, ou en ligne dans la colonne principale
+\renewcommand{\Competence}[2]{%
+  \ifintegris@laterale
+    \global\advance\integris@nbcomp 1
+    \g@addto@macro\integris@listecomp{\integris@anneau{#1}{#2}\allowbreak}%
+  \else
+    \par{\integris@demigras#1}\enspace{\color{Gris}\IntegrisNiveauTexte{#2}}\par
+  \fi\ignorespaces}
+\renewcommand{\Langue}[3]{%
+  \ifintegris@laterale
+    \global\advance\integris@nblang 1
+    \g@addto@macro\integris@listelang{\integris@cible{#1}{#2}{#3}\allowbreak}%
+  \else
+    \par{\integris@demigras#1}\enspace{\color{Gris}#2}\par
+  \fi\ignorespaces}
+% Centres d'intérêt en ligne, séparés par une barre oblique colorée
+\newif\ifintegris@interet
+\renewcommand{\Interet}[1]{%
+  \unskip
+  \ifintegris@interet\hskip 0.6em plus 0.2em{\color{Accent}\integris@demigras/}\hskip 0.6em plus 0.2em
+  \else\par\vspace{6pt plus 3pt minus 2pt}\leavevmode\global\integris@interettrue\fi
+  #1\ignorespaces}
+\renewcommand{\ReferencesSurDemande}{\par\vspace{6pt plus 3pt minus 2pt}{\color{Gris}\IntegrisLangue{Références
+  disponibles sur demande.}{References available on request.}\par}}
+\renewcommand{\Reference}[3]{\par\vspace{6pt}{\integris@demigras#1}, #2\par{\small\color{Gris}#3}\par}

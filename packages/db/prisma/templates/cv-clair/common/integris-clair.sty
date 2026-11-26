@@ -1,0 +1,148 @@
+% integris-clair.sty — mise en page du CV « Clair » d'Integris LaTeX.
+% Lisible par les logiciels de recrutement (ATS) : une seule colonne dans l'ordre de lecture, ni
+% icône, ni tableau, ni texte dans un dessin, titres de rubrique usuels, une seule couleur pour
+% les titres et le filet de l'en-tête. Mise en page aérée : la période sur sa propre ligne, au-dessus
+% de l'intitulé du poste. Police sans empattement Libertinus Sans, texte copiable avec les accents.
+% Petite photo en haut à droite de l'en-tête (sans texte, elle ne change pas l'ordre de lecture).
+% Une page avec l'exemple, deux au plus.
+% Vous pouvez modifier ce fichier librement : il appartient à votre projet.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{integris-clair}[2026/11/25 Integris LaTeX, CV Clair]
+
+\RequirePackage{fix-cm}% polices mathématiques à toutes les tailles (nom en grand corps)
+\RequirePackage[T1]{fontenc}
+\RequirePackage[sans,sfdefault,lining,proportional]{libertinus-type1}
+\RequirePackage{microtype}
+\RequirePackage[a4paper,top=1.35cm,bottom=1.2cm,left=2.1cm,right=2.1cm]{geometry}
+\RequirePackage{xcolor}
+\RequirePackage{tikz}
+\usetikzlibrary{babel}
+\RequirePackage{enumitem}
+\RequirePackage[hidelinks]{hyperref}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+\linespread{1.05}
+\raggedbottom
+
+% ---------------------------------------------------------------- Palettes
+% \IntegrisPalette : vertor (vert et or), nuit (bleu nuit), bordeaux, noiretblanc.
+% Le CV n'emploie qu'une couleur (Primaire) pour les titres et le filet ; le texte reste foncé.
+\providecommand{\IntegrisPalette}{vertor}
+\def\integris@nuit{nuit}\def\integris@bordeaux{bordeaux}\def\integris@noiretblanc{noiretblanc}
+\ifx\IntegrisPalette\integris@nuit
+  \definecolor{Primaire}{HTML}{1F3A64}\definecolor{PrimaireFonce}{HTML}{112442}
+  \definecolor{Accent}{HTML}{4F7FB0}\definecolor{AccentClair}{HTML}{C9D8EA}
+  \definecolor{Doux}{HTML}{EEF2F8}
+\else\ifx\IntegrisPalette\integris@bordeaux
+  \definecolor{Primaire}{HTML}{7A2236}\definecolor{PrimaireFonce}{HTML}{4A1220}
+  \definecolor{Accent}{HTML}{A8834A}\definecolor{AccentClair}{HTML}{E6D7BE}
+  \definecolor{Doux}{HTML}{F8EFF1}
+\else\ifx\IntegrisPalette\integris@noiretblanc
+  \definecolor{Primaire}{HTML}{1A1A1A}\definecolor{PrimaireFonce}{HTML}{000000}
+  \definecolor{Accent}{HTML}{7A7A7A}\definecolor{AccentClair}{HTML}{D4D4D4}
+  \definecolor{Doux}{HTML}{F3F3F3}
+\else
+  \definecolor{Primaire}{HTML}{1D5A3E}\definecolor{PrimaireFonce}{HTML}{0F3324}
+  \definecolor{Accent}{HTML}{A47E2C}\definecolor{AccentClair}{HTML}{E4D5AE}
+  \definecolor{Doux}{HTML}{EDF5F0}
+\fi\fi\fi
+\definecolor{Texte}{HTML}{1F2226}
+\definecolor{Gris}{HTML}{575C63}
+\color{Texte}
+
+% ---------------------------------------------------------------- Mesures
+\newlength{\integris@photol}\setlength{\integris@photol}{2.25cm}% largeur de la photo
+\newlength{\integris@gouttiere}\setlength{\integris@gouttiere}{0.8cm}% entre texte et photo
+\newlength{\integris@entete}% largeur du texte de l'en-tête
+
+\newcommand{\integris@sanscoupure}{\hyphenpenalty=10000 \exhyphenpenalty=10000 }
+
+% ---------------------------------------------------------------- Coordonnées
+% Texte simple sur une ou deux lignes, séparé par « | ». Le séparateur n'est posé qu'entre deux
+% champs remplis ; si la ligne se coupe à cet endroit, il disparaît (le passage à la ligne suffit).
+\newif\ifintegris@premier
+\newcommand{\integris@separateur}{%
+  \ifintegris@premier\global\integris@premierfalse
+  \else\unskip\discretionary{}{}{\hbox{\enspace{\color{Gris}|}\enspace}}\fi}
+\newcommand{\integris@champ}[1]{%
+  \IntegrisSiVide{#1}{}{\integris@separateur\mbox{#1}}}
+\newcommand{\integris@coordonnees}{%
+  \global\integris@premiertrue\exhyphenpenalty=0\relax
+  \integris@champ{\Telephone}\integris@champ{\Courriel}%
+  \integris@champ{\Ville}\integris@champ{\SiteWeb}}
+
+% ---------------------------------------------------------------- En-tête
+% Photo portrait 3:4 aux coins légèrement arrondis (image seule : aucun texte dans le dessin).
+\newcommand{\integris@photo}{%
+  \begin{tikzpicture}[baseline=(p.north)]
+    \begin{scope}
+      \clip[rounded corners=3pt] (0,0) rectangle (\integris@photol,1.3333\integris@photol);
+      \node[anchor=south west, inner sep=0pt, outer sep=0pt] at (0,0)
+        {\IntegrisPhotoImage{\integris@photol}};
+    \end{scope}
+    \coordinate (p) at (0,1.3333\integris@photol);
+  \end{tikzpicture}}
+% Nom (réduit s'il est trop long pour une ligne), titre visé, coordonnées
+\newcommand{\integris@identite}{%
+  \raggedright\integris@sanscoupure
+  \sbox0{\fontsize{27}{31}\selectfont\bfseries\Nom}%
+  {\ifdim\wd0>\linewidth\fontsize{21}{25}\else\fontsize{27}{31}\fi
+   \selectfont\bfseries\color{Primaire}\Nom\par}
+  \IntegrisSiVide{\TitreVise}{}{\vspace{5pt}{\fontsize{14}{17.5}\selectfont\color{Texte}\TitreVise\par}}
+  \vspace{9pt}
+  {\color{Texte}\integris@coordonnees\par}}
+\renewenvironment{IntegrisCV}{%
+  \noindent
+  \IntegrisSiPhoto{%
+    \setlength{\integris@entete}{\dimexpr\linewidth-\integris@photol-\integris@gouttiere\relax}%
+    \begin{minipage}[t]{\integris@entete}\vspace{0pt}\integris@identite\end{minipage}%
+    \hfill
+    \begin{minipage}[t]{\integris@photol}\vspace{2pt}\integris@photo\end{minipage}\par}{%
+    \begin{minipage}[t]{\linewidth}\integris@identite\end{minipage}\par}
+  \vspace{11pt}
+  {\color{Primaire}\hrule height 0.5pt}
+  \IntegrisSiVide{\Accroche}{}{%
+    \vspace{9pt}
+    {\color{Texte}\Accroche\par}}}{}
+\renewenvironment{IntegrisLaterale}{}{}
+\renewenvironment{IntegrisPrincipale}{\raggedright}{\par}
+
+% ---------------------------------------------------------------- Rubriques
+% Titre usuel en toutes lettres, en couleur, sans filet ni espacement de lettres
+\newif\ifintegris@interet
+\renewcommand{\Rubrique}[2][]{%
+  \par\addvspace{15pt minus 4pt}\global\integris@interetfalse
+  {\fontsize{14}{17}\selectfont\bfseries\color{Primaire}\integris@sanscoupure #2\par}%
+  \nopagebreak\vspace{4pt minus 1pt}}
+% \Entree{période}{intitulé}{organisme}{lieu} : la période sur sa ligne, puis
+% « Intitulé — Organisme, Lieu »
+\renewcommand{\Entree}[4]{%
+  \par\addvspace{7.5pt minus 3pt}%
+  \ifstrempty{#1}{}{{\small\color{Gris}#1\par}\nopagebreak\vspace{0.5pt}}%
+  {\bfseries #2}\ifstrempty{#3#4}{}{\ \textendash\ #3\ifstrempty{#3}{}{\ifstrempty{#4}{}{, }}#4}%
+  \par\nopagebreak\vspace{1pt}}
+\renewenvironment{Details}{\begin{itemize}}{\end{itemize}}
+\setlist[itemize]{label=\textendash, leftmargin=1.2em, labelsep=0.5em,
+  itemsep=1.5pt minus 1pt, parsep=0pt, topsep=3pt minus 1pt, partopsep=0pt}
+% Compétence : « Intitulé : niveau en lettres », une par ligne (« : » sans espace avant en anglais)
+\renewcommand{\Competence}[2]{%
+  \par\addvspace{1.5pt minus 1pt}#1\IntegrisLangue{ :}{:} {\color{Gris}\IntegrisNiveauTexte{#2}}\par}
+% Langue : « Langue : niveau », une par ligne
+\renewcommand{\Langue}[3]{%
+  \par\addvspace{1.5pt minus 1pt}#1\IntegrisLangue{ :}{:} {\color{Gris}#2}\par}
+% Centres d'intérêt : sur une ligne, séparés par « · »
+\renewcommand{\Interet}[1]{%
+  \ifintegris@interet
+    \unskip\enspace·\enspace
+  \else\global\integris@interettrue\fi
+  #1\ignorespaces}
+\renewcommand{\ReferencesSurDemande}{\par\IntegrisLangue{Références disponibles sur
+  demande.}{References available on request.}\par}
+\renewcommand{\Reference}[3]{%
+  \par\addvspace{6pt}{\bfseries #1}\ifstrempty{#2}{}{, #2}\par
+  \ifstrempty{#3}{}{{\color{Gris}#3\par}}}
+\newcommand{\integris@titrepublications}[1]{%
+  \par\addvspace{8pt}{\bfseries #1\par}\nopagebreak\vspace{3pt}}
+\AtBeginDocument{\@ifpackageloaded{biblatex}{%
+  \defbibheading{subbibliography}[]{\integris@titrepublications{#1}}}{}}

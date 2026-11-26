@@ -1,0 +1,256 @@
+% integris-pilier.sty — mise en page du CV « Pilier » d'Integris LaTeX.
+% Bandeau étroit coloré sur toute la hauteur de la page, à gauche, qui porte les coordonnées
+% (icônes droites, texte vertical) et le nom en dos de livre ; grand en-tête (nom, titre visé,
+% accroche, photo aux coins arrondis) ; chaque rubrique est une carte arrondie sur fond clair,
+% dans une seule colonne. Une page avec l'exemple ; le bandeau se répète sur chaque page.
+% Vous pouvez modifier ce fichier librement : il appartient à votre projet.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{integris-pilier}[2026/11/25 Integris LaTeX, CV Pilier]
+
+\RequirePackage[T1]{fontenc}
+\RequirePackage[lining]{montserrat}% titres (\sffamily)
+\RequirePackage[default,lining]{lato}% texte courant
+\RequirePackage[letterspace=120]{microtype}
+\RequirePackage[a4paper,top=1.15cm,bottom=1.1cm,left=2.75cm,right=1.15cm]{geometry}
+\RequirePackage{xcolor}
+\RequirePackage{tikz}
+\usetikzlibrary{calc,babel}
+\RequirePackage{fontawesome5}
+\RequirePackage{enumitem}
+\RequirePackage[hidelinks]{hyperref}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+
+% ---------------------------------------------------------------- Palettes
+% \IntegrisPalette : vertor (vert et or), nuit (bleu nuit), bordeaux, noiretblanc.
+\providecommand{\IntegrisPalette}{vertor}
+\def\integris@nuit{nuit}\def\integris@bordeaux{bordeaux}\def\integris@noiretblanc{noiretblanc}
+\ifx\IntegrisPalette\integris@nuit
+  \definecolor{Primaire}{HTML}{1B2B4D}\definecolor{PrimaireFonce}{HTML}{0D1731}
+  \definecolor{Accent}{HTML}{4A8BD0}\definecolor{AccentClair}{HTML}{DDE9F7}
+  \definecolor{Doux}{HTML}{F0F4FA}
+\else\ifx\IntegrisPalette\integris@bordeaux
+  \definecolor{Primaire}{HTML}{6E1E31}\definecolor{PrimaireFonce}{HTML}{40101C}
+  \definecolor{Accent}{HTML}{C49A5A}\definecolor{AccentClair}{HTML}{F4EADB}
+  \definecolor{Doux}{HTML}{FAF2F3}
+\else\ifx\IntegrisPalette\integris@noiretblanc
+  \definecolor{Primaire}{HTML}{222222}\definecolor{PrimaireFonce}{HTML}{000000}
+  \definecolor{Accent}{HTML}{767676}\definecolor{AccentClair}{HTML}{E4E4E4}
+  \definecolor{Doux}{HTML}{F3F3F3}
+\else
+  \definecolor{Primaire}{HTML}{17523B}\definecolor{PrimaireFonce}{HTML}{0B2D20}
+  \definecolor{Accent}{HTML}{BD8E2D}\definecolor{AccentClair}{HTML}{F4E8CB}
+  \definecolor{Doux}{HTML}{F0F6F2}
+\fi\fi\fi
+\definecolor{Texte}{HTML}{23262B}
+\definecolor{Gris}{HTML}{5D636A}
+\color{Texte}
+
+\newcommand{\integris@titres}{\fontfamily{Montserrat-LF}\selectfont}
+\newcommand{\integris@sanscoupure}{\hyphenpenalty=10000 \exhyphenpenalty=10000 }
+
+% ---------------------------------------------------------------- Bandeau (toutes les pages)
+% Largeur du bandeau ; la marge gauche de geometry laisse 0,95 cm de blanc après lui.
+\newlength{\integris@bandeau}\setlength{\integris@bandeau}{1.8cm}
+\newsavebox{\integris@dos}
+% Une coordonnée : pastille avec l'icône droite, puis le texte vertical (de bas en haut).
+\newcommand{\integris@contact}[2]{%
+  \node[circle, fill=Accent, text=white, minimum size=0.66cm, inner sep=0pt, anchor=south,
+    font=\small] (i) at ($(fin)+(0,0.45cm)$) {#1};
+  \node[rotate=90, anchor=west, inner sep=0pt, text=white, font=\small] (t)
+    at ($(i.north)+(0,0.2cm)$) {\strut#2};
+  \coordinate (fin) at (t.east);}
+\newcommand{\integris@coordonnees}{%
+  \IntegrisSiVide{\Telephone}{}{\integris@contact{\faPhone*}{\Telephone}}%
+  \IntegrisSiVide{\Courriel}{}{\integris@contact{\faEnvelope}{\Courriel}}%
+  \IntegrisSiVide{\Ville}{}{\integris@contact{\faMapMarker*}{\Ville}}%
+  \IntegrisSiVide{\SiteWeb}{}{\integris@contact{\faGlobeAfrica}{\SiteWeb}}}
+\newdimen\integris@hautcontacts
+\AddToHook{shipout/background}{%
+  \put(0,-\paperheight){\begin{tikzpicture}[x=1cm,y=1cm]
+    \useasboundingbox (0,0) rectangle (\paperwidth,\paperheight);
+    \fill[Primaire] (0,0) rectangle (\integris@bandeau,\paperheight);
+    \fill[PrimaireFonce] (0,\paperheight) rectangle (\integris@bandeau,\paperheight-0.5cm);
+    \fill[Accent] (\integris@bandeau-2pt,0) rectangle (\integris@bandeau,\paperheight);
+    \coordinate (fin) at (0.5\integris@bandeau-1pt,0.55cm);
+    \integris@coordonnees
+    \path (fin); \pgfgetlastxy{\integris@x}{\integris@y}%
+    \global\integris@hautcontacts=\integris@y\relax
+    % Le nom en dos de livre, en haut, s'il ne touche pas les coordonnées
+    \ifdim\dimexpr\integris@hautcontacts+\wd\integris@dos+2.2cm\relax<\paperheight
+      \node[rotate=90, anchor=east, inner sep=0pt]
+        at (0.5\integris@bandeau-1pt,\paperheight-1.1cm) {\usebox{\integris@dos}};
+      \fill[Accent] (0.5\integris@bandeau-2.5pt,\paperheight-1.4cm-\wd\integris@dos)
+        rectangle ++(3pt,-0.9cm);
+    \fi
+  \end{tikzpicture}}}
+
+% ---------------------------------------------------------------- Photo
+% Portrait aux coins arrondis, posé sur un aplat décalé de la couleur d'accent.
+\newlength{\integris@photol}\setlength{\integris@photol}{2.75cm}
+\newcommand{\integris@photo}{%
+  \begin{tikzpicture}[baseline=(current bounding box.north)]
+    \fill[AccentClair, rounded corners=9pt] (0.22,-0.22) rectangle ++(\integris@photol,-3.67cm);
+    \fill[Accent, rounded corners=9pt] (0.22,-2.4) rectangle ++(\integris@photol,-1.49);
+    \begin{scope}
+      \clip[rounded corners=9pt] (0,0) rectangle ++(\integris@photol,-3.67cm);
+      \node[anchor=north west, inner sep=0pt] at (0,0) {\IntegrisPhotoImage{\integris@photol}};
+    \end{scope}
+  \end{tikzpicture}}
+
+% ---------------------------------------------------------------- En-tête
+\newcommand{\integris@entete}{%
+  {\integris@titres\fontseries{eb}\fontsize{29}{32}\selectfont\color{Primaire}\raggedright
+    \integris@sanscoupure\Nom\par}
+  \IntegrisSiVide{\TitreVise}{}{\vspace{7pt}%
+    {\integris@titres\fontseries{sb}\fontsize{11.5}{14.5}\selectfont\color{Accent}\raggedright
+      \integris@sanscoupure\textls[60]{\MakeUppercase{\TitreVise}}\par}}%
+  \vspace{9pt}{\color{Accent}\rule{1.4cm}{2.5pt}}\par
+  \IntegrisSiVide{\Accroche}{}{\vspace{8pt}%
+    {\fontsize{9.5}{13}\selectfont\color{Gris}\raggedright\Accroche\par}}}
+\renewenvironment{IntegrisCV}{%
+  \global\setbox\integris@dos=\hbox{{\integris@titres\fontseries{sb}\fontsize{9}{9}\selectfont
+    \color{AccentClair}\textls[280]{\MakeUppercase{\Nom}}}}%
+  \ifdim\wd\integris@dos>11cm
+    \global\setbox\integris@dos=\hbox{\resizebox{11cm}{!}{\box\integris@dos}}\fi
+  \IntegrisSiPhoto{%
+    \begin{minipage}[t]{\dimexpr\linewidth-\integris@photol-0.9cm\relax}
+      \vspace{0pt}\integris@entete\end{minipage}%
+    \hfill\begin{minipage}[t]{\dimexpr\integris@photol+0.25cm\relax}
+      \vspace{0pt}\raggedleft\integris@photo\end{minipage}\par}%
+    {\integris@entete}%
+  \vspace{13pt}}{}
+
+% ---------------------------------------------------------------- Cartes
+% Chaque rubrique est mise dans une boîte, du \Rubrique au suivant (ou à la fin de la colonne),
+% puis dessinée sur une carte arrondie. Une carte plus haute que la place restante est coupée en
+% deux morceaux, de part et d'autre du saut de page.
+\newlength{\integris@padh}\setlength{\integris@padh}{14pt}
+\newlength{\integris@padv}\setlength{\integris@padv}{8.5pt}
+\newlength{\integris@ecart}\setlength{\integris@ecart}{7pt}
+\newsavebox{\integris@carte}
+\newsavebox{\integris@morceau}
+\newdimen\integris@reste
+\newif\ifintegris@ouverte
+
+\newcommand{\integris@dessiner}[1]{%
+  \par\noindent
+  \begin{tikzpicture}
+    \fill[Doux, rounded corners=8pt] (0,0) rectangle
+      (\linewidth,-\ht#1-\dp#1-2\integris@padv);
+    \fill[Accent, rounded corners=1.5pt] (0,-\integris@padv-1pt) rectangle ++(3pt,-0.42cm);
+    \node[anchor=north west, inner sep=0pt] at (\integris@padh,-\integris@padv) {\box#1};
+  \end{tikzpicture}\par}
+\newcommand{\integris@emettre}{%
+  \par\penalty-50\relax
+  \integris@reste=\pagegoal
+  \ifdim\integris@reste=\maxdimen \integris@reste=\textheight\fi
+  \advance\integris@reste by -\pagetotal
+  \advance\integris@reste by -2\integris@padv
+  \advance\integris@reste by -3pt
+  \dimen@=\ht\integris@carte \advance\dimen@ by \dp\integris@carte
+  \ifdim\dimen@>\integris@reste
+    \ifdim\integris@reste>3cm
+      {\vbadness=10000 \splittopskip=0pt
+        \global\setbox\integris@morceau=\vsplit\integris@carte to \integris@reste
+        \global\setbox\integris@morceau=\vbox{\unvbox\integris@morceau}%
+        % La coupe peut avoir comprimé des espaces : jamais plus haut que la place restante
+        \ifdim\ht\integris@morceau>\integris@reste
+          \global\setbox\integris@morceau=\vbox to \integris@reste{\unvbox\integris@morceau}\fi}%
+      \integris@dessiner\integris@morceau
+      \newpage
+    \else
+      \newpage
+    \fi
+    \expandafter\integris@emettre
+  \else
+    \integris@dessiner\integris@carte
+    \vskip\integris@ecart\relax
+  \fi}
+\newcommand{\integris@fermer}{%
+  \ifintegris@ouverte
+    \par\egroup
+    \global\integris@ouvertefalse
+    \integris@emettre
+  \fi}
+
+\newcommand{\integris@icone}[1]{%
+  \ifstrequal{#1}{experience}{\faBriefcase}{%
+  \ifstrequal{#1}{education}{\faGraduationCap}{%
+  \ifstrequal{#1}{publications}{\faBookOpen}{%
+  \ifstrequal{#1}{references}{\faUserCheck}{%
+  \ifstrequal{#1}{skills}{\faTools}{%
+  \ifstrequal{#1}{languages}{\faComments}{%
+  \ifstrequal{#1}{interests}{\faHeart}{\faCircle}}}}}}}}
+\renewcommand{\Rubrique}[2][]{%
+  \integris@fermer
+  \par
+  \global\integris@ouvertetrue
+  \setbox\integris@carte=\vbox\bgroup
+    \hsize=\dimexpr\linewidth-2\integris@padh\relax
+    \linewidth=\hsize \columnwidth=\hsize
+    \parindent=0pt \raggedright \lineskiplimit=0pt \lineskip=4pt
+    {\integris@titres\fontseries{bold}\fontsize{10.5}{13}\selectfont\color{Primaire}%
+      \makebox[1.5em][l]{\color{Accent}\small\integris@icone{#1}}%
+      \textls[110]{\MakeUppercase{#2}}\par}%
+    \vspace{5pt}}
+\renewenvironment{IntegrisPrincipale}{}{\integris@fermer}
+% Une colonne latérale éventuelle (modele.json « aside ») suit le même flux de cartes.
+\renewenvironment{IntegrisLaterale}{}{\integris@fermer}
+
+% ---------------------------------------------------------------- Parcours
+% Période en pastille à droite de l'intitulé ; organisme et lieu dessous.
+\newsavebox{\integris@periode}
+\renewcommand{\Entree}[4]{%
+  \par\vspace{4pt}%
+  \sbox{\integris@periode}{\ifstrempty{#1}{}{\tikz[baseline=(p.base)]\node[fill=AccentClair,
+    rounded corners=5pt, inner xsep=6pt, inner ysep=2.5pt, text=PrimaireFonce,
+    font=\integris@titres\fontseries{sb}\fontsize{8}{9}\selectfont] (p) {#1};}}%
+  \parbox[t]{\dimexpr\linewidth-\wd\integris@periode-1em\relax}{\leavevmode\raggedright
+    \integris@titres\fontseries{sb}\fontsize{10.5}{13}\selectfont\color{Texte}#2}%
+  \hfill\usebox{\integris@periode}\par
+  \vspace{1.5pt}%
+  {\fontsize{9.5}{12}\selectfont\color{Primaire}\itshape#3\ifstrempty{#4}{}{%
+    \ifstrempty{#3}{}{\enspace\textcolor{Accent}{\textbullet}\enspace}#4}\par}%
+  \vspace{2pt}\fontsize{9.5}{12.5}\selectfont}
+\renewenvironment{Details}{\begin{itemize}}{\end{itemize}}
+\setlist[itemize]{label={\color{Accent}\rule[0.22em]{0.32em}{0.32em}}, leftmargin=1.1em,
+  labelsep=0.5em, itemsep=1pt, parsep=0pt, topsep=1.5pt, before=\fontsize{9.5}{12.5}\selectfont}
+
+% ---------------------------------------------------------------- Compétences et langues
+% Grille de deux (compétences) ou trois (langues) colonnes, niveau en cinq segments.
+\newcommand{\integris@segments}[1]{%
+  \begin{tikzpicture}[baseline=-0.5ex]
+    \foreach \i in {1,...,5} {
+      \ifnum\i>#1\relax \fill[Primaire!14, rounded corners=1pt] (\i*0.34-0.34,-0.055) rectangle ++(0.28,0.11);
+      \else \fill[Primaire, rounded corners=1pt] (\i*0.34-0.34,-0.055) rectangle ++(0.28,0.11); \fi}
+  \end{tikzpicture}}
+\newlength{\integris@col}
+\renewcommand{\Competence}[2]{%
+  \leavevmode
+  \setlength{\integris@col}{\dimexpr(\linewidth-1.4em)/2-0.5pt\relax}%
+  \vtop{\hsize=\integris@col \rightskip=0pt
+    \parbox[t]{\dimexpr\integris@col-1.95cm\relax}{\raggedright\fontsize{9.5}{12}\selectfont#1}%
+    \hfill\raisebox{0.3ex}{\integris@segments{#2}}\par\vspace{5pt}}%
+  \hskip 1.4em plus 1fil\relax\ignorespaces}
+\renewcommand{\Langue}[3]{%
+  \leavevmode
+  \setlength{\integris@col}{\dimexpr(\linewidth-2.8em)/3-0.5pt\relax}%
+  \vtop{\hsize=\integris@col \raggedright
+    {\integris@titres\fontseries{sb}\fontsize{9.5}{12}\selectfont#1\par}%
+    {\fontsize{8.5}{11}\selectfont\color{Gris}#2\par}\vspace{2.5pt}%
+    \integris@segments{#3}\par\vspace{4pt}}%
+  \hskip 1.4em plus 1fil\relax\ignorespaces}
+
+% ---------------------------------------------------------------- Centres d'intérêt et références
+\renewcommand{\Interet}[1]{%
+  \leavevmode
+  \tikz[baseline=(e.base)]\node[fill=white, draw=AccentClair, line width=0.8pt,
+    rounded corners=7pt, inner xsep=8pt, inner ysep=4pt, text=Texte,
+    font=\fontsize{9}{11}\selectfont] (e) {#1};%
+  \hskip 5pt plus 2pt\relax\ignorespaces}
+\renewcommand{\ReferencesSurDemande}{{\fontsize{9.5}{12}\selectfont\color{Gris}%
+  \IntegrisLangue{Références disponibles sur demande.}{References available on request.}\par}}
+\renewcommand{\Reference}[3]{{\fontsize{9.5}{12.5}\selectfont
+  \textbf{#1}\ifstrempty{#2}{}{, #2}\par{\color{Gris}#3}\par\vspace{4pt}}}

@@ -1,0 +1,14 @@
+{
+  "style": "integris-tremplin",
+  "category": "cv",
+  "fields": [],
+  "cv": {
+    "sample": "debutant",
+    "aside": ["skills", "languages"],
+    "fontSize": 10,
+    "person": {
+      "name": "Ousmane BAZIÉ",
+      "gender": "m"
+    }
+  }
+}

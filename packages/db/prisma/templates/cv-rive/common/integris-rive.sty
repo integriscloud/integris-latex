@@ -1,0 +1,194 @@
+% integris-rive.sty — mise en page du CV « Rive » d'Integris LaTeX.
+% Deux colonnes : colonne principale aérée à gauche (nom, titre visé, accroche, parcours) et
+% colonne latérale claire teintée à droite (photo carrée, coordonnées, compétences notées en
+% points, langues, centres d'intérêt). Une page.
+% Vous pouvez modifier ce fichier librement : il appartient à votre projet.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{integris-rive}[2026/11/25 Integris LaTeX, CV Rive]
+
+\RequirePackage[T1]{fontenc}
+\RequirePackage[default,lining,proportional]{lato}
+\RequirePackage[letterspace=120]{microtype}
+% Colonne latérale de 6,2 cm à droite ; la colonne principale s'arrête 0,9 cm avant elle.
+\RequirePackage[a4paper,top=1.5cm,bottom=1.2cm,left=1.6cm,right=7.1cm]{geometry}
+\RequirePackage{xcolor}
+\RequirePackage{tikz}
+\usetikzlibrary{babel}
+\RequirePackage{fontawesome5}
+\RequirePackage{enumitem}
+\RequirePackage[hidelinks]{hyperref}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+\linespread{1.12}\selectfont
+
+% ---------------------------------------------------------------- Palettes
+% \IntegrisPalette : vertor (vert et or), nuit (bleu nuit), bordeaux, noiretblanc.
+% Primaire : titres et points ; Accent : détails ; Teinte : fond de la colonne latérale.
+\providecommand{\IntegrisPalette}{vertor}
+\def\integris@nuit{nuit}\def\integris@bordeaux{bordeaux}\def\integris@noiretblanc{noiretblanc}
+\ifx\IntegrisPalette\integris@nuit
+  \definecolor{Primaire}{HTML}{1C2B4B}\definecolor{Accent}{HTML}{3F7CB8}
+  \definecolor{Teinte}{HTML}{EDF2F8}\definecolor{TeinteFonce}{HTML}{CBD7E6}
+\else\ifx\IntegrisPalette\integris@bordeaux
+  \definecolor{Primaire}{HTML}{6B1D2F}\definecolor{Accent}{HTML}{A8823E}
+  \definecolor{Teinte}{HTML}{F7EFEF}\definecolor{TeinteFonce}{HTML}{E6CFD3}
+\else\ifx\IntegrisPalette\integris@noiretblanc
+  \definecolor{Primaire}{HTML}{1A1A1A}\definecolor{Accent}{HTML}{6E6E6E}
+  \definecolor{Teinte}{HTML}{F2F2F2}\definecolor{TeinteFonce}{HTML}{D6D6D6}
+\else
+  \definecolor{Primaire}{HTML}{184A34}\definecolor{Accent}{HTML}{A27A22}
+  \definecolor{Teinte}{HTML}{EEF5F0}\definecolor{TeinteFonce}{HTML}{C9DDD0}
+\fi\fi\fi
+\definecolor{Texte}{HTML}{24272B}
+\definecolor{Gris}{HTML}{5F656C}
+\color{Texte}
+
+\newcommand{\integris@sanscoupure}{\hyphenpenalty=10000 \exhyphenpenalty=10000 }
+\newcommand{\integris@leger}{\fontseries{l}\selectfont}
+\newcommand{\integris@demigras}{\fontseries{sb}\selectfont}
+
+% ---------------------------------------------------------------- Colonne latérale
+% Les rubriques de \begin{IntegrisLaterale} sont mises en boîte, puis dessinées dans la colonne
+% teintée (sous la photo et les coordonnées) au moment où la première page est expédiée.
+\newif\ifintegris@laterale
+\newif\ifintegris@colonnefaite
+\newsavebox{\integris@lateralebox}
+\newlength{\integris@largeurlaterale}
+\setlength{\integris@largeurlaterale}{5.1cm}
+\renewenvironment{IntegrisLaterale}{%
+  \global\integris@lateraletrue
+  \begin{lrbox}{\integris@lateralebox}%
+    \begin{minipage}[t]{\integris@largeurlaterale}\raggedright\color{Texte}}{%
+  \end{minipage}\end{lrbox}%
+  \global\setbox\integris@lateralebox=\box\integris@lateralebox
+  \global\integris@lateralefalse}
+
+% Photo carrée aux coins arrondis, posée sur un carré décalé couleur Accent
+\newcommand{\integris@photo}{%
+  \begin{tikzpicture}
+    \fill[Accent, rounded corners=5pt] (0.2,-0.2) rectangle (3.8,3.4);
+    \begin{scope}
+      \clip[rounded corners=5pt] (0,0) rectangle (3.6,3.6);
+      \node[anchor=north, inner sep=0pt] at (1.8,3.95) {\IntegrisPhotoImage{3.6cm}};
+    \end{scope}
+  \end{tikzpicture}}
+% Titre de rubrique de la colonne latérale
+\newcommand{\integris@titrelaterale}[1]{%
+  \par\vspace{17pt}%
+  {\small\integris@demigras\color{Primaire}\textls[140]{\MakeUppercase{#1}}\par}%
+  \nointerlineskip\vspace{5pt}%
+  \leavevmode{\color{TeinteFonce}\rule{\linewidth}{0.6pt}}\par\nointerlineskip\vspace{8pt}}
+\newcommand{\integris@contact}[2]{%
+  \parbox[t]{0.55cm}{\footnotesize\textcolor{Primaire}{#1}}%
+  \parbox[t]{\dimexpr\integris@largeurlaterale-0.55cm\relax}{\raggedright\small
+    \integris@sanscoupure #2\strut}\par
+  \vspace{6pt}}
+% Le titre « Contact » n'apparaît que si au moins un champ est rempli.
+\newcommand{\integris@coordonnees}{%
+  \ifboolexpr{test {\ifdefempty{\Telephone}} and test {\ifdefempty{\Courriel}}
+      and test {\ifdefempty{\Ville}} and test {\ifdefempty{\SiteWeb}}}{}{%
+    \integris@titrelaterale{\IntegrisLangue{Contact}{Contact}}%
+    \IntegrisSiVide{\Telephone}{}{\integris@contact{\faPhone*}{\Telephone}}%
+    \IntegrisSiVide{\Courriel}{}{\integris@contact{\faEnvelope[regular]}{\IntegrisCoupable{\Courriel}}}%
+    \IntegrisSiVide{\Ville}{}{\integris@contact{\faMapMarker*}{\Ville}}%
+    \IntegrisSiVide{\SiteWeb}{}{\integris@contact{\faLink}{\IntegrisCoupable{\SiteWeb}}}}}
+\newcommand{\integris@contenulaterale}{%
+  \normalfont\normalsize\color{Texte}%
+  \IntegrisSiPhoto{\vspace*{2pt}\integris@photo\par\vspace{-3pt}}{\vspace*{-13pt}}%
+  \integris@coordonnees
+  \usebox{\integris@lateralebox}}
+
+% ---------------------------------------------------------------- Fond de page
+% Colonne teintée à droite sur chaque page ; son contenu sur la première seulement.
+\AddToHook{shipout/background}{%
+  \put(0,-\paperheight){\begin{tikzpicture}[x=1cm,y=1cm]
+    \useasboundingbox (0,0) rectangle (\paperwidth,\paperheight);
+    \fill[Teinte] (\paperwidth-6.2cm,0) rectangle (\paperwidth,\paperheight);
+    \fill[Primaire] (\paperwidth-6.2cm,\paperheight-0.28cm) rectangle (\paperwidth,\paperheight);
+    \ifintegris@colonnefaite\else
+      \node[anchor=north west, inner sep=0pt, text width=\integris@largeurlaterale, align=left]
+        at (\paperwidth-5.65cm,\paperheight-1.5cm) {\integris@contenulaterale};
+    \fi
+  \end{tikzpicture}}%
+  \global\integris@colonnefaitetrue}
+
+% ---------------------------------------------------------------- En-tête et colonne principale
+\newsavebox{\integris@nombox}
+\renewenvironment{IntegrisCV}{%
+  % Nom en 34 pt s'il tient sur une ligne, sinon en 26 pt
+  \sbox\integris@nombox{\fontsize{34}{38}\selectfont\integris@leger\Nom}%
+  {\ifdim\wd\integris@nombox>\linewidth\fontsize{26}{30}\else\fontsize{34}{38}\fi\selectfont
+    \integris@leger\color{Primaire}\raggedright\integris@sanscoupure\Nom\par}%
+  \IntegrisSiVide{\TitreVise}{}{\vspace{7pt}%
+    {\small\integris@demigras\color{Accent}\raggedright\integris@sanscoupure
+      \textls[130]{\MakeUppercase{\TitreVise}}\par}}%
+  \vspace{11pt}{\color{Accent}\rule{1.4cm}{1.6pt}\par}%
+  \IntegrisSiVide{\Accroche}{}{\vspace{9pt}%
+    {\color{Gris}\linespread{1.22}\selectfont\raggedright\Accroche\par}}%
+  \vspace{4pt}}{}
+\renewenvironment{IntegrisPrincipale}{}{}
+
+% Titre de rubrique : capitales espacées, filet fin jusqu'à la colonne latérale
+\renewcommand{\Rubrique}[2][]{%
+  \ifintegris@laterale
+    \integris@titrelaterale{#2}%
+  \else
+    \par\vspace{24pt minus 10pt}%
+    {\integris@demigras\color{Primaire}\textls[140]{\MakeUppercase{#2}}%
+      \hspace{8pt}{\color{TeinteFonce}\leaders\hrule height 2.9pt depth -2.3pt\hfill}\par}%
+    \vspace{5pt}%
+  \fi}
+% Expérience ou formation : période en petites capitales colorées, intitulé, organisme et lieu
+\renewcommand{\Entree}[4]{%
+  \par\vspace{13pt minus 5pt}%
+  \ifstrempty{#1}{}{{\footnotesize\integris@demigras\color{Accent}%
+    \textls[80]{\MakeUppercase{#1}}\par}\vspace{1.5pt}}%
+  {\bfseries\color{Texte}#2\par}%
+  \ifboolexpr{test {\ifstrempty{#3}} and test {\ifstrempty{#4}}}{}{%
+    {\small\color{Primaire}#3\ifboolexpr{test {\ifstrempty{#3}} or test {\ifstrempty{#4}}}{}{%
+      \enspace{\color{Accent}\textbullet}\enspace}{\color{Gris}#4}\par}}%
+  \vspace{2pt}\small}
+\renewenvironment{Details}{\begin{itemize}}{\end{itemize}}
+\setlist[itemize]{label={\color{Accent}\textendash}, leftmargin=1.1em, labelsep=0.45em,
+  itemsep=3pt minus 1.5pt, topsep=3pt minus 1.5pt, parsep=0pt, before=\small}
+
+% Cinq points de niveau
+\newcommand{\integris@points}[1]{%
+  \begin{tikzpicture}[baseline=-0.6ex]
+    \foreach \i in {1,...,5} {
+      \ifnum\i>#1\relax \fill[TeinteFonce] (\i*0.26,0) circle (0.08);
+      \else \fill[Primaire] (\i*0.26,0) circle (0.08); \fi}
+  \end{tikzpicture}}
+% Compétence notée en points (colonne latérale) ou en ligne
+\renewcommand{\Competence}[2]{%
+  \ifintegris@laterale
+    \parbox[t]{\dimexpr\integris@largeurlaterale-1.5cm\relax}{\raggedright\small #1\strut}%
+    \hfill\integris@points{#2}\par\vspace{8pt}%
+  \else
+    {\small #1\hfill\integris@points{#2}\par}\vspace{4pt}%
+  \fi}
+% Langue, niveau en toutes lettres et en points
+\renewcommand{\Langue}[3]{%
+  \ifintegris@laterale
+    \parbox[t]{\dimexpr\integris@largeurlaterale-1.5cm\relax}{\raggedright
+      {\small\integris@demigras #1}\\[-1pt]{\footnotesize\color{Gris}#2\strut}}%
+    \hfill\integris@points{#3}\par\vspace{8pt}%
+  \else
+    {\small\integris@demigras #1}\enspace{\small\color{Gris}#2}\hfill\integris@points{#3}\par
+    \vspace{4pt}%
+  \fi}
+% Centre d'intérêt : ligne précédée d'un petit losange
+\renewcommand{\Interet}[1]{%
+  \ifintegris@laterale
+    {\small\hangindent=0.45cm\hangafter=1
+      \makebox[0.45cm][l]{\tikz[baseline=-0.45ex]\fill[Accent, rotate=45]
+        (-0.05,-0.05) rectangle (0.05,0.05);}#1\par}%
+    \vspace{5pt}%
+  \else
+    {\small\textbullet~#1\par}%
+  \fi}
+\renewcommand{\ReferencesSurDemande}{{\small\itshape\color{Gris}\IntegrisLangue{Références
+  disponibles sur demande.}{References available on request.}\par}}
+\renewcommand{\Reference}[3]{\par\vspace{3pt}{\small\textbf{#1}, #2\par
+  {\color{Gris}#3}\par}}

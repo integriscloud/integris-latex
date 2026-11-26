@@ -102,6 +102,8 @@ export const TEMPLATE_FIELDS = [
   'title',
   'subtitle',
   'author',
+  'jobTitle',
+  'summary',
   'ministry',
   'institution',
   'school',
@@ -124,14 +126,35 @@ export const TEMPLATE_FIELDS = [
   'date',
   'email',
   'phone',
+  'city',
+  'website',
   'country',
   'motto',
   'palette',
   'profile',
   'domain',
   'cover',
+  'photo',
+  'sections',
+  'publications',
+  'ats',
 ] as const;
 export type TemplateField = (typeof TEMPLATE_FIELDS)[number];
+
+/**
+ * Sections of a CV (family 2), offered as checkboxes by the wizard and pre-filled with editable
+ * samples. Publications only in the academic CVs (`publications` marker).
+ */
+export const CV_SECTIONS = [
+  'experience',
+  'education',
+  'skills',
+  'languages',
+  'interests',
+  'references',
+  'publications',
+] as const;
+export type CvSection = (typeof CV_SECTIONS)[number];
 
 /**
  * Institution profiles of the wizard (docs/spec.md, "Lot Perfectionnement V1", point 7): the
@@ -163,7 +186,21 @@ export const TEMPLATE_COVERS = ['design', 'conforme'] as const;
 export type TemplateCover = (typeof TEMPLATE_COVERS)[number];
 
 /** Fields the wizard asks as choices rather than text. */
-export const TEMPLATE_CHOICE_FIELDS = ['palette', 'profile', 'domain', 'cover'] as const;
+export const TEMPLATE_CHOICE_FIELDS = [
+  'palette',
+  'profile',
+  'domain',
+  'cover',
+  'photo',
+  'sections',
+] as const;
+
+/**
+ * Markers that only describe the template to the wizard, never sent back: `publications` (an
+ * academic CV, whose Publications section is offered) and `ats` (a CV laid out for applicant
+ * tracking systems, whose photo option carries an advice).
+ */
+export const TEMPLATE_MARKER_FIELDS = ['publications', 'ats'] as const;
 
 /**
  * Colour palettes a template may offer (`% @field palette` on the line naming it): one set of
@@ -224,14 +261,25 @@ export const TEMPLATE_COUNTRIES = [
 ] as const;
 export type TemplateCountry = (typeof TEMPLATE_COUNTRIES)[number];
 
+type NonTextField =
+  (typeof TEMPLATE_CHOICE_FIELDS)[number] | (typeof TEMPLATE_MARKER_FIELDS)[number];
+
 /** Fields typed as text in the wizard (the palette is a choice among TEMPLATE_PALETTES). */
 export const TEMPLATE_TEXT_FIELDS = TEMPLATE_FIELDS.filter(
-  (field): field is Exclude<TemplateField, (typeof TEMPLATE_CHOICE_FIELDS)[number]> =>
-    !(TEMPLATE_CHOICE_FIELDS as readonly string[]).includes(field),
+  (field): field is Exclude<TemplateField, NonTextField> =>
+    !(TEMPLATE_CHOICE_FIELDS as readonly string[]).includes(field) &&
+    !(TEMPLATE_MARKER_FIELDS as readonly string[]).includes(field),
 );
 
 /** Longest value of a field, after cleaning. */
 export const TEMPLATE_FIELD_MAX = 200;
+/** Longest summary of a CV (a few sentences, typed on three lines in the wizard). */
+export const TEMPLATE_SUMMARY_MAX = 600;
+
+/** Longest value of a given field. */
+export function templateFieldMax(field: TemplateField): number {
+  return field === 'summary' ? TEMPLATE_SUMMARY_MAX : TEMPLATE_FIELD_MAX;
+}
 
 /**
  * A field marker: the value is the last brace group of a line ending with `% @field <key>`, e.g.
@@ -262,15 +310,15 @@ const LATEX_SPECIALS: Record<string, string> = {
   '~': '\\textasciitilde{}',
 };
 
-/** One line of text, without control characters, at most TEMPLATE_FIELD_MAX characters. */
-export function cleanFieldValue(value: string): string {
+/** One line of text, without control characters, at most `max` characters. */
+export function cleanFieldValue(value: string, max = TEMPLATE_FIELD_MAX): string {
   return Array.from(
     value
       .replace(/[\p{Cc}\u2028\u2029]+/gu, ' ')
       .replace(/\s+/g, ' ')
       .trim(),
   )
-    .slice(0, TEMPLATE_FIELD_MAX)
+    .slice(0, max)
     .join('');
 }
 
@@ -285,14 +333,15 @@ export function escapeLatex(value: string): string {
  */
 export function fillTemplateFields(
   text: string,
-  values: Partial<Record<TemplateField, string>>,
+  values: Partial<Record<TemplateField, unknown>>,
 ): string {
   return text
     .split('\n')
     .map((line) => {
       const match = FIELD_LINE.exec(line);
       const key = match?.[4] as TemplateField | undefined;
-      const value = key && Object.hasOwn(values, key) ? cleanFieldValue(values[key] ?? '') : '';
+      const given = key && Object.hasOwn(values, key) ? values[key] : undefined;
+      const value = typeof given === 'string' ? cleanFieldValue(given, templateFieldMax(key!)) : '';
       return match && value ? `${match[1]}${escapeLatex(value)}${match[3]}` : line;
     })
     .join('\n');
@@ -302,14 +351,15 @@ export const templateFieldValuesSchema = z
   .object({
     ...(Object.fromEntries(
       TEMPLATE_TEXT_FIELDS.map((field) => [field, z.string().max(1000).optional()]),
-    ) as Record<
-      Exclude<TemplateField, (typeof TEMPLATE_CHOICE_FIELDS)[number]>,
-      z.ZodOptional<z.ZodString>
-    >),
+    ) as Record<Exclude<TemplateField, NonTextField>, z.ZodOptional<z.ZodString>>),
     palette: z.enum(TEMPLATE_PALETTES).optional(),
     profile: z.enum(TEMPLATE_PROFILE_IDS).optional(),
     domain: z.enum(TEMPLATE_DOMAINS).optional(),
     cover: z.enum(TEMPLATE_COVERS).optional(),
+    /** A CV with its photo (true by default): photo.jpg, the sample or the user's own. */
+    photo: z.boolean().optional(),
+    /** Sections of a CV, in any order (the template orders them); all by default. */
+    sections: z.array(z.enum(CV_SECTIONS)).max(CV_SECTIONS.length).optional(),
   })
   .strict();
 export type TemplateFieldValues = z.infer<typeof templateFieldValuesSchema>;

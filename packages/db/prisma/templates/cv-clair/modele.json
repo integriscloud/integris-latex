@@ -1,0 +1,15 @@
+{
+  "style": "integris-clair",
+  "category": "cv",
+  "fields": [],
+  "cv": {
+    "sample": "standard",
+    "aside": [],
+    "fontSize": 11,
+    "ats": true,
+    "person": {
+      "name": "Salamata KONÉ",
+      "gender": "f"
+    }
+  }
+}

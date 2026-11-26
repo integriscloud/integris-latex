@@ -1,0 +1,14 @@
+{
+  "style": "integris-frise",
+  "category": "cv",
+  "fields": [],
+  "cv": {
+    "sample": "standard",
+    "aside": [],
+    "fontSize": 10,
+    "person": {
+      "name": "Rasmata ZOUNGRANA",
+      "gender": "f"
+    }
+  }
+}

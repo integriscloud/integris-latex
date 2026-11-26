@@ -1,0 +1,14 @@
+{
+  "style": "integris-grand-livre",
+  "category": "cv",
+  "fields": [],
+  "cv": {
+    "sample": "standard",
+    "aside": ["skills", "languages", "interests"],
+    "fontSize": 11,
+    "person": {
+      "name": "Mariam BARRY",
+      "gender": "f"
+    }
+  }
+}

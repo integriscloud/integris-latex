@@ -1,0 +1,14 @@
+{
+  "style": "integris-envol",
+  "category": "cv",
+  "fields": [],
+  "cv": {
+    "sample": "debutant",
+    "aside": ["skills", "languages", "interests"],
+    "fontSize": 11,
+    "person": {
+      "name": "Aïcha TIENDRÉBÉOGO",
+      "gender": "f"
+    }
+  }
+}

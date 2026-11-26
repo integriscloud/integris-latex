@@ -1,0 +1,14 @@
+{
+  "style": "integris-chancellerie",
+  "category": "cv",
+  "fields": [],
+  "cv": {
+    "sample": "standard",
+    "aside": [],
+    "fontSize": 11,
+    "person": {
+      "name": "Awa SOMÉ",
+      "gender": "f"
+    }
+  }
+}

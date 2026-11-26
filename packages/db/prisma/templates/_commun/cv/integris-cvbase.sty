@@ -1,0 +1,95 @@
+% integris-cvbase.sty — moteur commun des CV d'Integris LaTeX.
+% Il définit les commandes des rubriques (fichiers de rubriques/) avec une mise en forme simple ;
+% le style du modèle, chargé après lui, les redéfinit (\renewcommand, \renewenvironment).
+% Vous pouvez modifier ce fichier librement : il appartient à votre projet.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{integris-cvbase}[2026/11/25 Integris LaTeX, moteur des CV]
+
+% Texte copiable et lisible par les logiciels de recrutement (accents et ligatures compris).
+\input{glyphtounicode}
+\pdfgentounicode=1
+% Espaces réels entre les mots dans le texte copié, quelle que soit la police.
+\pdfinterwordspaceon
+\RequirePackage{etoolbox}
+\RequirePackage{graphicx}
+
+% ---------------------------------------------------------------- Outils
+% Libellé bilingue : \IntegrisLangue{français}{anglais}
+\newcommand{\IntegrisLangue}[2]{\iflanguage{english}{#2}{#1}}
+% Photo présente ou non : \IntegrisSiPhoto{avec photo}{sans photo} (\Photo vide : sans photo)
+\newcommand{\IntegrisSiPhoto}[2]{\ifx\Photo\empty #2\else #1\fi}
+% Champ vide ou non : \IntegrisSiVide{\SiteWeb}{si vide}{sinon}
+\newcommand{\IntegrisSiVide}[3]{\ifx#1\empty #2\else #3\fi}
+% Photo (portrait 3:4), à la largeur donnée ; le style la recadre (cercle, carré) s'il le veut.
+\newcommand{\IntegrisPhotoImage}[1]{\includegraphics[width=#1]{\Photo}}
+% Adresse e-mail ou web qui peut passer à la ligne après « . », « / » ou « - » (colonnes
+% étroites) : \IntegrisCoupable{\Courriel}
+\ExplSyntaxOn
+\tl_new:N \l__integris_coupable_tl
+\NewDocumentCommand{\IntegrisCoupable}{m}{
+  \tl_set:No \l__integris_coupable_tl {#1}
+  \tl_replace_all:Nnn \l__integris_coupable_tl { . } { . \allowbreak }
+  \tl_replace_all:Nnn \l__integris_coupable_tl { / } { / \allowbreak }
+  \tl_replace_all:Nnn \l__integris_coupable_tl { - } { - \allowbreak }
+  \tl_use:N \l__integris_coupable_tl
+}
+\ExplSyntaxOff
+% Niveau en toutes lettres (1 à 5), pour les styles sans jauge
+\newcommand{\IntegrisNiveauTexte}[1]{\ifcase\numexpr#1\relax
+  \or\IntegrisLangue{Notions}{Basic}%
+  \or\IntegrisLangue{Élémentaire}{Elementary}%
+  \or\IntegrisLangue{Intermédiaire}{Intermediate}%
+  \or\IntegrisLangue{Avancé}{Advanced}%
+  \or\IntegrisLangue{Expert}{Expert}%
+  \fi}
+
+% Relit un texte défini dans le préambule avec les règles typographiques du document : babel
+% français n'ajoute l'espace insécable avant « ; : ! ? » qu'aux textes lus après \begin{document}.
+% Les coordonnées ne sont pas relues (un « : » d'adresse web ne prend pas d'espace).
+\newcommand{\IntegrisRelire}[1]{%
+  \ifdefined#1\begingroup\everyeof{\noexpand}\endlinechar=-1
+    \edef\integris@relu{\noexpand\scantokens{\noexpand\gdef\noexpand#1{\detokenize\expandafter{#1}}}}%
+    \integris@relu\endgroup\fi}
+\AtBeginDocument{\IntegrisRelire\Accroche\IntegrisRelire\TitreVise}
+
+% ---------------------------------------------------------------- Mise en page
+% \begin{IntegrisCV} : tout le CV ; le style y place l'en-tête (\Nom, \TitreVise, \Accroche,
+% coordonnées, photo). \begin{IntegrisLaterale} : rubriques de la colonne latérale (si le style
+% en a une). \begin{IntegrisPrincipale} : les autres rubriques.
+\newenvironment{IntegrisCV}{%
+  {\LARGE\bfseries\Nom\par}
+  \IntegrisSiVide{\TitreVise}{}{{\large\TitreVise\par}}
+  \smallskip
+  \Telephone\IntegrisSiVide{\Courriel}{}{ · \Courriel}\IntegrisSiVide{\Ville}{}{ · \Ville}%
+  \IntegrisSiVide{\SiteWeb}{}{ · \SiteWeb}\par
+  \IntegrisSiVide{\Accroche}{}{\medskip\Accroche\par}}{}
+\newenvironment{IntegrisLaterale}{}{}
+\newenvironment{IntegrisPrincipale}{}{}
+
+% ---------------------------------------------------------------- Rubriques
+% \Rubrique[identifiant]{Titre} : identifiant parmi experience, education, skills, languages,
+% interests, references, publications (pour une icône propre à la rubrique, par exemple).
+\newcommand{\Rubrique}[2][]{\par\bigskip{\large\bfseries #2\par}\smallskip}
+% \Entree{période}{intitulé}{organisme}{lieu}, suivie au besoin d'un paragraphe ou de Details
+\newcommand{\Entree}[4]{\par\smallskip\textbf{#2}\hfill #1\par
+  #3\ifstrempty{#4}{}{, #4}\par}
+\newenvironment{Details}{\begin{itemize}}{\end{itemize}}
+% \Competence{nom}{niveau de 1 à 5}
+\newcommand{\Competence}[2]{#1 (\IntegrisNiveauTexte{#2})\par}
+% \Langue{langue}{niveau en toutes lettres}{niveau de 1 à 5}
+\newcommand{\Langue}[3]{#1 : #2\par}
+% \Interet{centre d'intérêt}
+\newcommand{\Interet}[1]{#1\par}
+% Références : la phrase par défaut, ou des références détaillées
+\newcommand{\ReferencesSurDemande}{\IntegrisLangue{Références disponibles sur
+  demande.}{References available on request.}\par}
+% \Reference{Nom}{Fonction, organisme}{Téléphone, courriel}
+\newcommand{\Reference}[3]{\textbf{#1}, #2\par #3\par}
+% Publications de publications.bib, par catégorie (biblatex, moteur BibTeX)
+\newcommand{\IntegrisPublications}{%
+  \printbibliography[type=article, heading=subbibliography,
+    title={\IntegrisLangue{Articles dans des revues à comité de lecture}{Peer-reviewed journal articles}}]%
+  \printbibliography[type=inproceedings, heading=subbibliography,
+    title={\IntegrisLangue{Communications dans des colloques}{Conference papers}}]%
+  \printbibliography[type=incollection, heading=subbibliography,
+    title={\IntegrisLangue{Chapitres d'ouvrages}{Book chapters}}]}

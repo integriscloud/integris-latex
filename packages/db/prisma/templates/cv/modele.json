@@ -1,0 +1,14 @@
+{
+  "style": "integris-cv",
+  "category": "cv",
+  "fields": [],
+  "cv": {
+    "sample": "standard",
+    "aside": ["skills", "languages", "interests"],
+    "fontSize": 10,
+    "person": {
+      "name": "Aminata NIKIÉMA",
+      "gender": "f"
+    }
+  }
+}

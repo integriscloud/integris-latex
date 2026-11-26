@@ -83,3 +83,70 @@ describe('keepsDefaultAssembly', () => {
     expect(keepsDefaultAssembly(variant, { cover: 'conforme' })).toBe(false);
   });
 });
+
+describe('CV projects', () => {
+  const photo: ExtractedFile = {
+    path: 'cv/photo.jpg',
+    bytes: new Uint8Array([0xff, 0xd8, 0xff, 1]),
+    kind: 'BINARY',
+  };
+  const cvLibrary = [
+    text(
+      'cv/fr.tex',
+      '%%% titre--standard\nGestionnaire\n%%% experience--standard\n\\Entree{a}{b}{c}{d}\n',
+    ),
+    text('cv/integris-cvbase.sty', '% moteur des CV'),
+    photo,
+  ];
+  const meta = {
+    style: 'integris-cv',
+    category: 'cv' as const,
+    fields: [],
+    cv: {
+      sample: 'standard' as const,
+      aside: [],
+      ats: false,
+      fontSize: 10 as const,
+      person: { name: 'Awa SOMÉ', gender: 'f' as const },
+    },
+  };
+  const cvVariant: ExtractedFile[] = [
+    ...[
+      ...assembleTemplate({
+        language: 'fr',
+        templateName: 'Sève',
+        meta,
+        styleFiles: new Map([['integris-cv.sty', '% style']]),
+        common: new Map(
+          cvLibrary
+            .filter((item) => item.kind === 'TEXT')
+            .map((item) => [item.path, decoder.decode(item.bytes)]),
+        ),
+        values: {},
+      }),
+    ].map(([path, content]) => text(path, content)),
+    { path: 'photo.jpg', bytes: photo.bytes, kind: 'BINARY' },
+  ];
+
+  it('copies the sample photo from the library, or leaves it out', () => {
+    const files = assembleVariant(cvVariant, cvLibrary, { author: 'Awa' }, 'fr', 'Sève');
+    expect(files?.filter((item) => item.path === 'photo.jpg')).toEqual([
+      { path: 'photo.jpg', bytes: photo.bytes, kind: 'BINARY' },
+    ]);
+    expect(file(files, 'main.tex')).toContain('\\newcommand{\\Nom}{Awa}');
+    const without = assembleVariant(cvVariant, cvLibrary, { photo: false }, 'fr', 'Sève');
+    expect(without?.some((item) => item.path === 'photo.jpg')).toBe(false);
+    expect(file(without, 'main.tex')).toContain('\\newcommand{\\Photo}{} % @field photo');
+  });
+
+  it('keeps the gallery cache only with the photo and every section', () => {
+    expect(keepsDefaultAssembly(cvVariant, { author: 'Awa' })).toBe(true);
+    expect(keepsDefaultAssembly(cvVariant, { photo: false })).toBe(false);
+    expect(keepsDefaultAssembly(cvVariant, { sections: ['experience'] })).toBe(false);
+    expect(
+      keepsDefaultAssembly(cvVariant, {
+        sections: ['experience', 'education', 'skills', 'languages', 'interests', 'references'],
+      }),
+    ).toBe(true);
+  });
+});

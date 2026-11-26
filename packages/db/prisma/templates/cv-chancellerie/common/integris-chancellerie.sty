@@ -1,0 +1,201 @@
+% integris-chancellerie.sty — mise en page du CV « Chancellerie » d'Integris LaTeX.
+% Très formel : un double filet fin encadre chaque page, en-tête classique (nom en capitales
+% espacées, titre visé en italique, coordonnées et photo dans un cadre rectangulaire), accroche
+% dans un encadré gris clair, titres de rubrique soulignés d'un double trait, dates alignées à
+% droite. Une colonne, police Baskerville. Une page avec l'exemple.
+% Vous pouvez modifier ce fichier librement : il appartient à votre projet.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{integris-chancellerie}[2026/11/25 Integris LaTeX, CV Chancellerie]
+
+\RequirePackage[T1]{fontenc}
+\RequirePackage[lining,proportional]{baskervillef}
+\RequirePackage[letterspace=120]{microtype}
+\RequirePackage[a4paper,top=1.75cm,bottom=1.6cm,left=2cm,right=2cm]{geometry}
+\RequirePackage{xcolor}
+\RequirePackage{tikz}
+\usetikzlibrary{calc,babel}
+\RequirePackage{enumitem}
+\RequirePackage[hidelinks]{hyperref}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+\frenchspacing
+
+% ---------------------------------------------------------------- Palettes
+% \IntegrisPalette : vertor (vert et or), nuit (bleu nuit), bordeaux, noiretblanc.
+\providecommand{\IntegrisPalette}{vertor}
+\def\integris@nuit{nuit}\def\integris@bordeaux{bordeaux}\def\integris@noiretblanc{noiretblanc}
+\ifx\IntegrisPalette\integris@nuit
+  \definecolor{Primaire}{HTML}{1C2B4B}\definecolor{PrimaireFonce}{HTML}{0F1830}
+  \definecolor{Accent}{HTML}{4F7FB0}\definecolor{AccentClair}{HTML}{DCE8F5}
+  \definecolor{Doux}{HTML}{EEF2F8}
+\else\ifx\IntegrisPalette\integris@bordeaux
+  \definecolor{Primaire}{HTML}{6B1D2F}\definecolor{PrimaireFonce}{HTML}{3E0F1A}
+  \definecolor{Accent}{HTML}{A8844A}\definecolor{AccentClair}{HTML}{F3EBDD}
+  \definecolor{Doux}{HTML}{F8EFF1}
+\else\ifx\IntegrisPalette\integris@noiretblanc
+  \definecolor{Primaire}{HTML}{1A1A1A}\definecolor{PrimaireFonce}{HTML}{000000}
+  \definecolor{Accent}{HTML}{7A7A7A}\definecolor{AccentClair}{HTML}{E6E6E6}
+  \definecolor{Doux}{HTML}{F3F3F3}
+\else
+  \definecolor{Primaire}{HTML}{184A34}\definecolor{PrimaireFonce}{HTML}{0C261C}
+  \definecolor{Accent}{HTML}{A9822C}\definecolor{AccentClair}{HTML}{F2E6C8}
+  \definecolor{Doux}{HTML}{EDF5F0}
+\fi\fi\fi
+\definecolor{Texte}{HTML}{222428}
+\definecolor{Gris}{HTML}{5E6268}
+% Encadré de l'accroche : gris clair neutre, quelle que soit la palette
+\definecolor{integris@fondgris}{HTML}{F1F1F0}
+\definecolor{integris@filetgris}{HTML}{C9CACC}
+\color{Texte}
+
+% Fin de paragraphe qui retire l'espace laissé après une grille ou une liste en ligne
+\newcommand{\integris@par}{\ifhmode\unskip\unskip\fi\par}
+\newcommand{\integris@sanscoupure}{\hyphenpenalty=10000 \exhyphenpenalty=10000 }
+
+% ---------------------------------------------------------------- Double filet de page
+% Dessiné sur chaque page (une deuxième page garde son cadre) : filet extérieur un peu plus
+% marqué, filet intérieur fin, dans la couleur principale.
+\AddToHook{shipout/background}{%
+  \put(0,-\paperheight){\begin{tikzpicture}[x=1cm,y=1cm]
+    \useasboundingbox (0,0) rectangle (\paperwidth,\paperheight);
+    \draw[Primaire, line width=0.9pt]
+      (1,1) rectangle ($(\paperwidth,\paperheight)-(1,1)$);
+    \draw[Primaire, line width=0.35pt]
+      (1.12,1.12) rectangle ($(\paperwidth,\paperheight)-(1.12,1.12)$);
+  \end{tikzpicture}}}
+
+% ---------------------------------------------------------------- En-tête
+% Photo dans un cadre rectangulaire formel : filet fin collé à la photo et second filet en
+% retrait, comme un passe-partout.
+\newlength{\integris@photolargeur}
+\setlength{\integris@photolargeur}{2.5cm}
+\newcommand{\integris@photo}{%
+  \begin{tikzpicture}[baseline=(p.north)]
+    \node[inner sep=0pt, outer sep=0pt] (p) {\IntegrisPhotoImage{\integris@photolargeur}};
+    \draw[Primaire, line width=0.4pt] (p.south west) rectangle (p.north east);
+    \draw[Primaire, line width=0.8pt]
+      ([shift={(-3pt,-3pt)}]p.south west) rectangle ([shift={(3pt,3pt)}]p.north east);
+  \end{tikzpicture}}
+
+% Coordonnées : grille de deux colonnes « libellé  valeur » (avec photo) ou une ligne centrée
+% (sans photo). Un champ vide ne laisse ni libellé ni séparateur, les autres se resserrent.
+\newlength{\integris@libelle}
+\setlength{\integris@libelle}{1.75cm}
+\newlength{\integris@cellule}
+\newcommand{\integris@ligne}[2]{%
+  \leavevmode\parbox[t]{\integris@cellule}{%
+    \parbox[t]{\integris@libelle}{\leavevmode\small\scshape\color{Gris}#1}%
+    \parbox[t]{\dimexpr\integris@cellule-\integris@libelle\relax}{\raggedright\small#2}}%
+  \hskip 0.45cm plus 2pt\relax}
+\newcommand{\integris@coordonneesliste}{%
+  {\raggedright\lineskiplimit=0pt\lineskip=4pt
+  \setlength{\integris@cellule}{\dimexpr(\linewidth-0.45cm)/2-1pt\relax}%
+  \IntegrisSiVide{\Telephone}{}{\integris@ligne{\IntegrisLangue{téléphone}{phone}}{\Telephone}}%
+  \IntegrisSiVide{\Courriel}{}{\integris@ligne{\IntegrisLangue{courriel}{email}}{\Courriel}}%
+  \IntegrisSiVide{\Ville}{}{\integris@ligne{\IntegrisLangue{adresse}{address}}{\Ville}}%
+  \IntegrisSiVide{\SiteWeb}{}{\integris@ligne{\IntegrisLangue{site web}{website}}{\SiteWeb}}%
+  \par}}
+\newif\ifintegris@premier
+\newcommand{\integris@element}[1]{%
+  \ifintegris@premier\global\integris@premierfalse
+  \else\unskip\discretionary{}{}{\hbox{\kern0.75em
+    {\color{Accent}\raisebox{0.55ex}{\rotatebox{45}{\rule{2.6pt}{2.6pt}}}}\kern0.75em}}\fi
+  \mbox{#1}}
+\newcommand{\integris@coordonneesligne}{%
+  \global\integris@premiertrue
+  \IntegrisSiVide{\Telephone}{}{\integris@element{\Telephone}}%
+  \IntegrisSiVide{\Courriel}{}{\integris@element{\Courriel}}%
+  \IntegrisSiVide{\Ville}{}{\integris@element{\Ville}}%
+  \IntegrisSiVide{\SiteWeb}{}{\integris@element{\SiteWeb}}}
+\newcommand{\integris@sicoordonnees}[1]{%
+  \ifx\Telephone\empty\ifx\Courriel\empty\ifx\Ville\empty\ifx\SiteWeb\empty
+  \else#1\fi\else#1\fi\else#1\fi\else#1\fi}
+
+% Nom en capitales espacées ; un nom trop long pour une ligne passe en corps plus petit.
+\newcommand{\integris@nom}{%
+  {\fontsize{24.88}{28}\selectfont
+   \setbox0=\hbox{\textls[110]{\MakeUppercase{\Nom}}}%
+   \ifdim\wd0>\linewidth\fontsize{17.28}{21}\selectfont\fi
+   \color{Primaire}\integris@sanscoupure
+   \textls[110]{\MakeUppercase{\Nom}}\par}}
+\newcommand{\integris@titre}{%
+  \IntegrisSiVide{\TitreVise}{}{\vspace{5pt}%
+    {\large\itshape\color{Gris}\integris@sanscoupure\TitreVise\par}}}
+
+% Avec photo : nom, titre, filet et coordonnées à gauche, photo à droite.
+\newcommand{\integris@enteteavecphoto}{%
+  \begin{minipage}[t]{\dimexpr\linewidth-\integris@photolargeur-1.1cm\relax}
+    \vspace{0pt}\raggedright
+    \integris@nom\integris@titre
+    \integris@sicoordonnees{\vspace{8pt}{\color{Accent}\rule{2.2cm}{0.6pt}}\par\vspace{7pt}%
+      \integris@coordonneesliste}%
+  \end{minipage}\hfill
+  \begin{minipage}[t]{\dimexpr\integris@photolargeur+7pt\relax}
+    \vspace{3pt}\raggedleft\integris@photo
+  \end{minipage}\par}
+% Sans photo : en-tête centré, coordonnées sur une ligne.
+\newcommand{\integris@enteteseul}{%
+  {\centering
+    \integris@nom\integris@titre
+    \integris@sicoordonnees{\vspace{9pt}{\color{Accent}\rule{2.2cm}{0.6pt}}\par\vspace{7pt}%
+      {\small\integris@coordonneesligne\par}}%
+  \par}}
+
+\newcommand{\integris@accroche}{%
+  \IntegrisSiVide{\Accroche}{}{%
+    \par\vspace{12pt}\noindent
+    {\setlength{\fboxsep}{8pt}\setlength{\fboxrule}{0.4pt}%
+     \fcolorbox{integris@filetgris}{integris@fondgris}{%
+       \parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}{%
+         \leavevmode\itshape\color{Texte}\Accroche\par}}}\par}}
+
+\renewenvironment{IntegrisCV}{%
+  \IntegrisSiPhoto{\integris@enteteavecphoto}{\integris@enteteseul}%
+  \integris@accroche
+  \vspace{2pt}}{\par}
+\renewenvironment{IntegrisLaterale}{}{}
+\renewenvironment{IntegrisPrincipale}{}{\integris@par}
+\AtBeginDocument{\hypersetup{pdfauthor={\Nom}, pdftitle={\Nom}}}
+
+% ---------------------------------------------------------------- Rubriques
+% Titre en petites capitales, souligné d'un double trait à la longueur du titre.
+\renewcommand{\Rubrique}[2][]{%
+  \integris@par\addvspace{11pt}%
+  \global\integris@premiertrue
+  {\setbox0=\hbox{\large\color{Primaire}\scshape\textls[50]{#2}}%
+   \leavevmode\vtop{\copy0\par\kern2.5pt\hrule width\wd0 height0.7pt\kern1.6pt
+     {\color{Accent}\hrule width\wd0 height0.35pt}}\par}%
+  \nopagebreak\vspace{5pt}\nopagebreak}
+% Expérience ou formation : intitulé et dates (à droite), organisme et lieu (à droite)
+\renewcommand{\Entree}[4]{%
+  \par\addvspace{5pt}%
+  {\raggedright\leavevmode{\bfseries#2}\nobreak\hfill\nobreak\hskip1em\mbox{\itshape\color{Primaire}#1}\par}%
+  \nopagebreak
+  {\raggedright\leavevmode{\itshape#3}\ifstrempty{#4}{}{\nobreak\hfill\nobreak\hskip1em
+    \mbox{\small\scshape\color{Gris}#4}}\par}%
+  \vspace{1.5pt}}
+\renewenvironment{Details}{\begin{itemize}}{\end{itemize}}
+\setlist[itemize]{label={\color{Accent}\textendash}, leftmargin=1.1em, labelsep=0.45em,
+  itemsep=0.5pt, topsep=1pt, parsep=0pt}
+
+% Compétences et langues : grille alignée, nom et niveau reliés par des points de conduite
+\newcommand{\integris@points}{\leaders\hbox to 0.55em{\hss{\color{Gris}.}\hss}\hfill}
+\newcommand{\integris@case}[3]{% largeur, nom, niveau
+  \leavevmode\vtop{\hsize=#1\relax\lineskiplimit=\normallineskiplimit\raggedright
+    \hangindent=0.8em\strut#2\nobreak
+    \integris@points\nobreak\hbox{\itshape\color{Gris}#3}\strut}}
+\newcommand{\integris@grille}[3]{% colonnes, nom, niveau
+  \ifintegris@premier\global\integris@premierfalse
+    \par\lineskiplimit=\maxdimen\lineskip=1.5pt\parfillskip=0pt plus 1fil\fi
+  \integris@case{\dimexpr(\linewidth-0.9cm*(#1-1))/#1-1pt\relax}{#2}{#3}%
+  \hskip 0.9cm plus 3pt\relax\ignorespaces}
+\renewcommand{\Competence}[2]{\integris@grille{2}{#1}{\IntegrisNiveauTexte{#2}}}
+\renewcommand{\Langue}[3]{\integris@grille{3}{#1}{#2}}
+% Centres d'intérêt sur une ligne, séparés par un losange
+\renewcommand{\Interet}[1]{%
+  \ifintegris@premier\par\leavevmode\raggedright\fi\integris@element{#1}}
+\renewcommand{\ReferencesSurDemande}{{\itshape\color{Gris}\IntegrisLangue{Références disponibles
+  sur demande.}{References available on request.}\par}}
+\renewcommand{\Reference}[3]{%
+  \par\addvspace{3pt}{\bfseries#1}, {\itshape#2}\par{\small\color{Gris}#3}\par}

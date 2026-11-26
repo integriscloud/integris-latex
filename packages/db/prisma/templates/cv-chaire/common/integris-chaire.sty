@@ -1,0 +1,261 @@
+% integris-chaire.sty — mise en page du CV « Chaire » d'Integris LaTeX.
+% Académique et classique : une colonne, police à empattements (EB Garamond) avec petites
+% capitales et chiffres elzéviriens, filets fins. En-tête aligné à gauche (surtitre
+% « Curriculum vitæ », nom, titre visé en italique, coordonnées précédées de libellés en petites
+% capitales), photo discrète encadrée d'un filet à droite. Publications de publications.bib
+% numérotées par catégorie ([A1], [C1], [O1]), années alignées à droite, nom du titulaire en gras.
+% En-tête courant (nom) à partir de la deuxième page ; pied : date de mise à jour et « 1 / 2 ».
+% Deux pages avec l'exemple académique.
+% Vous pouvez modifier ce fichier librement : il appartient à votre projet.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{integris-chaire}[2026/11/25 Integris LaTeX, CV Chaire]
+
+\RequirePackage{fix-cm}% polices mathématiques à toutes les tailles (nom en grand corps)
+\RequirePackage[T1]{fontenc}
+\RequirePackage[osf,semibold,scale=1.05]{ebgaramond}
+\RequirePackage[letterspace=120]{microtype}
+\RequirePackage[a4paper,top=1.9cm,bottom=1.7cm,left=2.3cm,right=2.3cm,headheight=14pt,
+  headsep=16pt]{geometry}
+\RequirePackage{xcolor}
+\RequirePackage{tikz}
+\usetikzlibrary{babel}
+\RequirePackage{enumitem}
+\RequirePackage{fancyhdr}
+\RequirePackage{lastpage}
+\RequirePackage{needspace}
+\RequirePackage[hidelinks]{hyperref}
+% Vraies espaces entre les mots dans le PDF : le texte copié ou extrait garde ses espaces (les
+% espaces serrées d'EB Garamond se perdent sinon à l'extraction).
+\ifdefined\pdfinterwordspaceon\pdfinterwordspaceon\fi
+\linespread{1.06}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+\clubpenalty=10000
+\widowpenalty=10000
+\raggedbottom
+
+% ---------------------------------------------------------------- Palettes
+% \IntegrisPalette : vertor (vert et or), nuit (bleu nuit), bordeaux, noiretblanc.
+\providecommand{\IntegrisPalette}{vertor}
+\def\integris@nuit{nuit}\def\integris@bordeaux{bordeaux}\def\integris@noiretblanc{noiretblanc}
+\ifx\IntegrisPalette\integris@nuit
+  \definecolor{Primaire}{HTML}{1F3258}\definecolor{PrimaireFonce}{HTML}{111D36}
+  \definecolor{Accent}{HTML}{5A77A3}\definecolor{AccentClair}{HTML}{DCE4F0}
+  \definecolor{Doux}{HTML}{EFF2F7}
+\else\ifx\IntegrisPalette\integris@bordeaux
+  \definecolor{Primaire}{HTML}{6E1F31}\definecolor{PrimaireFonce}{HTML}{40101B}
+  \definecolor{Accent}{HTML}{9C7743}\definecolor{AccentClair}{HTML}{F1E8DA}
+  \definecolor{Doux}{HTML}{F8F0F1}
+\else\ifx\IntegrisPalette\integris@noiretblanc
+  \definecolor{Primaire}{HTML}{1A1A1A}\definecolor{PrimaireFonce}{HTML}{000000}
+  \definecolor{Accent}{HTML}{6E6E6E}\definecolor{AccentClair}{HTML}{E4E4E4}
+  \definecolor{Doux}{HTML}{F3F3F3}
+\else
+  \definecolor{Primaire}{HTML}{1D4A36}\definecolor{PrimaireFonce}{HTML}{0E271C}
+  \definecolor{Accent}{HTML}{9A7426}\definecolor{AccentClair}{HTML}{F0E5C9}
+  \definecolor{Doux}{HTML}{EEF4F0}
+\fi\fi\fi
+\definecolor{Texte}{HTML}{23262A}
+\definecolor{Gris}{HTML}{62676E}
+\color{Texte}
+
+\newcommand{\integris@sanscoupure}{\hyphenpenalty=10000 \exhyphenpenalty=10000 }
+% Filet fin qui remplit la fin de la ligne, à mi-hauteur des petites capitales
+\newcommand{\integris@filet}[1]{{\color{#1}\leaders\hrule height \dimexpr0.6ex+0.2pt\relax depth -\dimexpr0.6ex-0.2pt\relax\hfill}}
+
+% ---------------------------------------------------------------- En-tête et pieds de page
+% Filet fin doré en haut de chaque page ; au-dessus, rien en première page, le nom en petites
+% capitales et « Curriculum vitæ » sur les pages suivantes.
+% Pied de toutes les pages : date de mise à jour et numéro de page.
+\newcommand{\integris@pied}{%
+  \fancyfoot[L]{\footnotesize\itshape\color{Gris}\IntegrisLangue{Mis à jour le}{Last updated}
+    \today}%
+  \fancyfoot[R]{\footnotesize\color{Gris}\thepage\,/\,\pageref*{LastPage}}%
+  \renewcommand{\footrulewidth}{0pt}}
+\newcommand{\integris@filethaut}{\renewcommand{\headrule}{{\color{Accent}\hrule height 0.4pt}}}
+\fancypagestyle{integris@premiere}{\fancyhf{}\integris@filethaut\integris@pied}
+\fancypagestyle{integris@suite}{%
+  \fancyhf{}%
+  \fancyhead[L]{\small\color{Primaire}\scshape\textls[60]{\Nom}}%
+  \fancyhead[R]{\small\color{Gris}\itshape Curriculum vit\ae}%
+  \integris@filethaut\integris@pied}
+\pagestyle{integris@suite}
+
+% ---------------------------------------------------------------- Coordonnées
+\newif\ifintegris@premier
+\newif\ifintegris@droite
+% Coordonnées sur deux colonnes, chacune précédée de son libellé en petites capitales (libellés
+% alignés à gauche) ; un champ vide disparaît avec son libellé et la grille se resserre.
+\newlength{\integris@etiq}
+\newlength{\integris@demi}
+\newlength{\integris@valeur}
+\newcommand{\integris@etiquette}[1]{{\color{Accent}\scshape\MakeLowercase{#1}}}
+\newcommand{\integris@mesure}[1]{%
+  \settowidth{\@tempdima}{\integris@etiquette{#1}}%
+  \ifdim\@tempdima>\integris@etiq\setlength{\integris@etiq}{\@tempdima}\fi}
+\newcommand{\integris@contact}[2]{%
+  \ifintegris@droite\else\par\vspace{1pt}\noindent\fi
+  \makebox[\integris@etiq][l]{\integris@etiquette{#1}}\enspace
+  \parbox[t]{\integris@valeur}{\raggedright #2}%
+  \ifintegris@droite\global\integris@droitefalse\par
+  \else\global\integris@droitetrue\hfill\fi}
+\newcommand{\integris@coordonnees}{%
+  {\small\global\integris@droitefalse
+   \setlength{\integris@etiq}{0pt}%
+   \integris@mesure{\IntegrisLangue{Tél.}{Tel.}}\integris@mesure{\IntegrisLangue{Courriel}{Email}}%
+   \integris@mesure{\IntegrisLangue{Adresse}{Address}}\integris@mesure{Web}%
+   \setlength{\integris@demi}{0.5\linewidth}\addtolength{\integris@demi}{-0.6em}%
+   \setlength{\integris@valeur}{\integris@demi}\addtolength{\integris@valeur}{-\integris@etiq}%
+   \addtolength{\integris@valeur}{-0.5em}%
+   \IntegrisSiVide{\Telephone}{}{\integris@contact{\IntegrisLangue{Tél.}{Tel.}}{\Telephone}}%
+   \IntegrisSiVide{\Courriel}{}{\integris@contact{\IntegrisLangue{Courriel}{Email}}{\Courriel}}%
+   \IntegrisSiVide{\Ville}{}{\integris@contact{\IntegrisLangue{Adresse}{Address}}{\Ville}}%
+   \IntegrisSiVide{\SiteWeb}{}{\integris@contact{Web}{\SiteWeb}}%
+   \par\global\integris@droitefalse}}
+
+% Photo discrète : petit portrait 3:4 dans un passe-partout bordé d'un filet
+\newlength{\integris@photol}
+\setlength{\integris@photol}{2.25cm}
+\newcommand{\integris@photo}{%
+  \begin{tikzpicture}
+    \node[inner sep=2.2pt, outer sep=0pt, draw=Accent, line width=0.4pt]
+      {\IntegrisPhotoImage{\integris@photol}};
+  \end{tikzpicture}}
+
+\newlength{\integris@entetel}
+\newcommand{\integris@identite}{%
+  {\color{Accent}\small\scshape\textls[160]{curriculum vit\ae}\par}
+  \vspace{5pt}
+  {\fontsize{25}{28}\selectfont\color{Primaire}\integris@sanscoupure\raggedright\Nom\par}
+  \IntegrisSiVide{\TitreVise}{}{\vspace{4pt}%
+    {\large\itshape\color{Gris}\integris@sanscoupure\raggedright\TitreVise\par}}
+  \vspace{9pt}
+  {\color{Primaire}\hrule height 0.4pt}
+  \vspace{6pt}
+  \integris@coordonnees}
+
+\renewenvironment{IntegrisCV}{%
+  \thispagestyle{integris@premiere}%
+  \vspace*{-0.5cm}%
+  \IntegrisSiPhoto{%
+    \setlength{\integris@entetel}{\linewidth}%
+    \addtolength{\integris@entetel}{-\integris@photol}%
+    \addtolength{\integris@entetel}{-1.1cm}%
+    \parbox[b]{\integris@entetel}{\integris@identite}\hfill
+    \raisebox{-2pt}{\integris@photo}\par}{%
+    \integris@identite}
+  \vspace{8pt}
+  {\color{Primaire}\hrule height 0.9pt}
+  \vspace{1.6pt}
+  {\color{Primaire}\hrule height 0.3pt}
+  \IntegrisSiVide{\Accroche}{}{%
+    \vspace{11pt}%
+    {\setlength{\parfillskip}{0pt plus 1fil}%
+     {\color{Primaire}\scshape\textls[60]{\IntegrisLangue{profil}{profile}}}\enspace
+     {\color{Accent}\textbullet}\enspace\itshape\Accroche\par}}}{}
+\renewenvironment{IntegrisLaterale}{}{}
+\renewenvironment{IntegrisPrincipale}{}{}
+
+% ---------------------------------------------------------------- Rubriques
+% Titre en petites capitales espacées, suivi d'un filet fin jusqu'à la marge
+\renewcommand{\Rubrique}[2][]{%
+  \par\Needspace{5\baselineskip}\vspace{22pt}
+  \global\integris@premiertrue\global\integris@droitefalse
+  {\leavevmode\color{Primaire}\large\scshape\textls[70]{#2}\enspace\integris@filet{Accent}\par}
+  \nobreak\vspace{6pt}\nobreak}
+% Poste ou diplôme : intitulé et période sur la première ligne, organisme en italique ensuite
+\renewcommand{\Entree}[4]{%
+  \par\vspace{10pt}
+  {\integris@sanscoupure\parfillskip=0pt\leavevmode\textbf{#2}\hskip 1em plus 1fill
+   {\color{Gris}\small #1}\par}
+  \nobreak\vspace{1pt}\nobreak
+  {\itshape\color{Primaire}#3\ifstrempty{#4}{}{\upshape\color{Gris}, #4}\par}
+  \vspace{2pt}}
+\renewenvironment{Details}{\begin{itemize}}{\end{itemize}}
+\setlist[itemize]{label={\color{Accent}\textendash}, leftmargin=1.2em, labelsep=0.5em,
+  itemsep=2pt, topsep=3pt, parsep=0pt}
+
+% Compétences et langues sur deux colonnes : intitulé, points de conduite, niveau en lettres
+\newlength{\integris@cellule}
+\newcommand{\integris@case}[2]{%
+  \setlength{\integris@cellule}{0.5\linewidth}\addtolength{\integris@cellule}{-1.2em}%
+  \ifintegris@premier\global\integris@premierfalse\par\vspace{2pt}\fi
+  \ifintegris@droite\else\par\vspace{4pt}\noindent\fi
+  \parbox[t]{\integris@cellule}{\raggedright\parfillskip=0pt\integris@sanscoupure #1%
+    {\color{Accent}\nobreak\leaders\hbox to 0.5em{\hss.\hss}\hskip 1.5em plus 1fill}%
+    \nobreak\hbox{\small\itshape\color{Gris}#2}}%
+  \ifintegris@droite\global\integris@droitefalse\par
+  \else\global\integris@droitetrue\hfill\kern0pt\fi}
+\renewcommand{\Competence}[2]{%
+  \unskip\integris@case{#1}{\IntegrisNiveauTexte{#2}}\ignorespaces}
+\renewcommand{\Langue}[3]{%
+  \unskip\integris@case{{\scshape #1}}{#2}\ignorespaces}
+
+% Centres d'intérêt en ligne, séparés d'un point
+\newcommand{\integris@separateur}{%
+  \ifintegris@premier\global\integris@premierfalse\par\vspace{5pt}\leavevmode
+  \else\unskip\nobreak\hskip 0.7em{\color{Accent}\textbullet}\hskip 0.7em plus 0.3em\fi}
+\renewcommand{\Interet}[1]{\unskip\integris@separateur\mbox{#1}\ignorespaces}
+
+\renewcommand{\ReferencesSurDemande}{%
+  \par\vspace{5pt}{\itshape\color{Gris}\IntegrisLangue{Références disponibles
+  sur demande.}{References available on request.}\par}}
+\renewcommand{\Reference}[3]{%
+  \par\vspace{6pt}{\textbf{#1}\par\nobreak{\itshape #2}\par\nobreak{\small\color{Gris}#3}\par}}
+
+% ---------------------------------------------------------------- Publications
+% Une liste par catégorie, numérotée [A1], [C1], [O1] ; l'année est rejetée à droite ; le nom
+% du titulaire du CV (un mot de \Nom égal au nom de famille de l'auteur) est en gras.
+\newcommand{\integris@prefixe}{}
+\newcommand{\integris@soustitre}[1]{%
+  \par\Needspace{3\baselineskip}\vspace{9pt}
+  {\color{Primaire}\itshape #1\par}\nobreak\vspace{3pt}\nobreak}
+\newcommand{\IntegrisPublicationsCategorie}[3]{%
+  \renewcommand{\integris@prefixe}{#2}%
+  \printbibliography[type=#1, heading=subbibliography, resetnumbers=true, title={#3}]}
+\renewcommand{\IntegrisPublications}{%
+  \IntegrisPublicationsCategorie{article}{\IntegrisLangue{A}{J}}%
+    {\IntegrisLangue{Articles dans des revues à comité de lecture}{Peer-reviewed journal articles}}%
+  \IntegrisPublicationsCategorie{inproceedings}{C}%
+    {\IntegrisLangue{Communications dans des colloques}{Conference papers}}%
+  \IntegrisPublicationsCategorie{incollection}{\IntegrisLangue{O}{B}}%
+    {\IntegrisLangue{Chapitres d'ouvrages}{Book chapters}}}
+
+\newlength{\integris@annee}
+\setlength{\integris@annee}{3.2em}
+\newcommand{\integris@siauteur}[3]{%
+  \ifx\Nom\empty #3\else
+    \protected@edef\integris@test{\noexpand\in@{ #1 }{ \Nom\space}}\integris@test
+    \ifin@ #2\else #3\fi
+  \fi}
+
+\@ifpackageloaded{biblatex}{%
+  \defbibheading{subbibliography}[]{\integris@soustitre{#1}}
+  \DeclareFieldFormat{labelnumberwidth}{%
+    {\color{Primaire}\mkbibbrackets{\integris@prefixe#1}}}
+  \defbibenvironment{bibliography}
+    {\list{\printtext[labelnumberwidth]{\printfield{labelnumber}}}
+      {\settowidth{\labelwidth}{\mkbibbrackets{C00}}%
+       \setlength{\labelsep}{0.8em}%
+       \setlength{\leftmargin}{\labelwidth}\addtolength{\leftmargin}{\labelsep}%
+       \setlength{\rightmargin}{\integris@annee}%
+       \setlength{\itemsep}{5pt}\setlength{\parsep}{0pt}\setlength{\topsep}{3pt}}%
+      \renewcommand*{\makelabel}[1]{\hss##1}}
+    {\endlist}
+    {\item\leavevmode\rlap{\hskip\linewidth\makebox[\integris@annee][r]{%
+       \color{Gris}\thefield{year}}}}
+  \renewbibmacro*{date}{}
+  \renewcommand*{\mkbibcompletename}[1]{%
+    \integris@siauteur{\namepartfamily}{\textbf{#1}}{#1}}
+  \DeclareFieldFormat*{title}{#1}
+  \DeclareFieldFormat[article]{volume}{\bibstring{volume}~#1}
+  \DeclareFieldFormat[article]{number}{\bibstring{number}~#1}
+  \renewbibmacro*{volume+number+eid}{%
+    \printfield{volume}\setunit{\addcomma\space}\printfield{number}%
+    \setunit{\addcomma\space}\printfield{eid}}
+  \renewbibmacro*{issue+date}{%
+    \iffieldundef{issue}{}{\printtext[parens]{\printfield{issue}}}\newunit}
+  \renewbibmacro*{in:}{%
+    \ifentrytype{article}{\setunit{\addcomma\space}}{\printtext{\bibstring{in}\intitlepunct}}}
+  \renewcommand*{\bibfont}{\normalsize}
+}{}

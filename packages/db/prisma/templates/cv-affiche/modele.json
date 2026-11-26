@@ -1,0 +1,14 @@
+{
+  "style": "integris-affiche",
+  "category": "cv",
+  "fields": [],
+  "cv": {
+    "sample": "standard",
+    "aside": ["skills", "languages"],
+    "fontSize": 10,
+    "person": {
+      "name": "Moussa ILBOUDO",
+      "gender": "m"
+    }
+  }
+}

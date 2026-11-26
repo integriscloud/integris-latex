@@ -281,7 +281,7 @@ test('stays usable through a real network cut and syncs when it comes back', asy
   await eraseAllProjects(page);
 });
 
-test('completes citations and labels of a project made from the "Mémoire" template', async ({
+test('completes citations and labels of a project made from the "Toge" template', async ({
   page,
 }) => {
   test.setTimeout(120_000);
@@ -290,7 +290,7 @@ test('completes citations and labels of a project made from the "Mémoire" templ
     id: string;
     name: string;
   }[];
-  const memoire = templates.find((template) => template.name === 'Mémoire')!;
+  const memoire = templates.find((template) => template.name === 'Toge')!;
   const response = await page.request.post('/api/projects', {
     headers: writeHeaders(page),
     data: { name: 'MémoireTest', templateId: memoire.id },
@@ -301,17 +301,23 @@ test('completes citations and labels of a project made from the "Mémoire" templ
     headers: writeHeaders(page, 'application/octet-stream'),
     data: Buffer.from(BIB),
   });
+  // The samples have no label of their own: a chapter brings one.
+  await page.request.put(`/api/projects/${id}/files/upload?path=chapitres/revue.tex`, {
+    headers: writeHeaders(page, 'application/octet-stream'),
+    data: Buffer.from('\\chapter{Revue}\\label{chap:revue}\n'),
+  });
 
   await page.goto(`/fr/app/projects/${id}`);
   await page.getByRole('link', { name: 'Ouvrir', exact: true }).click();
-  await expect(code(page, 'main.tex')).toContainText('\\documentclass');
+  // The first lines: on a phone, the editor only draws what is on screen.
+  await expect(code(page, 'main.tex')).toContainText('Modèle « Toge »');
   const notice = page.getByRole('button', { name: 'Fermer ce message' });
   if (await notice.isVisible()) await notice.click();
 
   // The keys are offered as soon as the brace is typed, for every citation command.
   for (const command of ['\\cite{', '\\citep{', '\\citet{', '\\autocite{']) {
     await typeAtEnd(page, 'main.tex', `\n${command}`);
-    for (const key of ['knuth1984', 'lamport1994', 'ouedraogo2021']) {
+    for (const key of ['beven2012', 'nash1970', 'ouedraogo2021']) {
       await expect(page.getByRole('option', { name: new RegExp(key) })).toBeVisible();
     }
     await page.keyboard.press('Escape');
