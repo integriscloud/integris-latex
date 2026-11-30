@@ -201,8 +201,9 @@ test('the FREE plan blocks a 4th project with an upgrade offer', async ({ page }
   await page.getByRole('dialog').getByRole('button', { name: 'Mettre à la corbeille' }).click();
   await page.goto('/fr/app/new?tab=template');
   await expect(page).toHaveURL(/\/fr\/app\/templates$/);
-  await page.getByRole('link', { name: 'Mémoire', exact: true }).click();
-  await expect(page.getByLabel('Nom du projet')).toHaveValue('Mémoire');
+  // The Master's thesis template (slug "memoire"); the project is named after the template.
+  await page.getByRole('link', { name: 'Toge', exact: true }).click();
+  await expect(page.getByLabel('Nom du projet')).toHaveValue('Toge');
   await page.getByRole('button', { name: 'Créer mon document' }).click();
   await expect(page.getByRole('button', { name: 'chapitres', exact: true })).toBeVisible();
 

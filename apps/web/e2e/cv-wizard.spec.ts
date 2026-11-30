@@ -244,7 +244,14 @@ test('the form reopened after LaTeX changes keeps the layout and asks before rep
 
   await page.goto(`/fr/app/projects/${id}/formulaire`);
   await expect(page.getByText(/cv-donnees\.tex a été modifié à la main/)).toBeVisible();
-  await page.getByRole('button', { name: 'Suivant', exact: true }).click();
+  // A click before hydration is lost (first compilation of the page in dev): clicked again only
+  // while the first step is still shown, so that no step is skipped.
+  await expect(async () => {
+    if (await page.getByText(/^Étape 1 sur /).isVisible()) {
+      await page.getByRole('button', { name: 'Suivant', exact: true }).click({ timeout: 2000 });
+    }
+    await expect(page.getByText(/^Étape 2 sur /)).toBeVisible({ timeout: 2000 });
+  }).toPass({ timeout: 30_000 });
   await expect(page.getByLabel(/^Titre visé/)).toHaveValue('Comptable principal');
   await page.getByLabel(/^Nom complet/).fill('Moussa ILBOUDO-SOMÉ');
   await toStep(page, 'Vérification');

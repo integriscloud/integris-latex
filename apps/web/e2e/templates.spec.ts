@@ -117,10 +117,13 @@ test('a visitor picks a template, signs up and gets a filled title page', async 
   await expect(page.getByRole('radio', { name: /Couverture conforme au profil/ })).toBeChecked();
   await expect(page.getByText("Conforme aux consignes de l'établissement")).toBeVisible();
   await expect(page.getByLabel(/^Président du jury/)).toBeVisible();
-  await page.getByLabel(/^Textes d'exemple/).selectOption('gestion');
+  // A choice made before hydration is reset by React: both are made again until they hold.
+  const samples = page.getByLabel(/^Textes d'exemple/);
   await expect(async () => {
+    await samples.selectOption('gestion');
     await page.getByLabel('Nom du projet').fill('Mémoire ESI');
     await expect(page.getByLabel('Nom du projet')).toHaveValue('Mémoire ESI', { timeout: 500 });
+    await expect(samples).toHaveValue('gestion', { timeout: 500 });
   }).toPass({ timeout: 20_000 });
   await page.getByRole('button', { name: 'Créer mon document' }).click();
   await expect(page.getByRole('button', { name: 'chapitres', exact: true })).toBeVisible();

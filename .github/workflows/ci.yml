@@ -91,3 +91,82 @@ jobs:
 
       - name: Compile the templates
         run: node scripts/check-templates.mjs --shard ${{ matrix.shard }}/4
+
+  # The whole e2e suite (desktop, mobile, chromium-120) against the stack of latex-dev rebuilt on
+  # the runner: docker/dev.yml, the four apps in `pnpm dev` (the simulated LigdiCash page is a
+  # development page), compilations in gVisor with the TeX Live image, test values of
+  # .env.example only, SMS and e-mails written to the logs.
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+
+      # Compilations run in gVisor as on the compile servers (SANDBOX_RUNTIME=runsc).
+      - name: gVisor
+        run: |
+          curl -fsSL https://gvisor.dev/archive.key | sudo gpg --dearmor -o /usr/share/keyrings/gvisor-archive-keyring.gpg
+          echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/gvisor-archive-keyring.gpg] https://storage.googleapis.com/gvisor/releases release main" \
+            | sudo tee /etc/apt/sources.list.d/gvisor.list
+          sudo apt-get update -q && sudo apt-get install -y -q runsc
+          sudo runsc install
+          sudo systemctl restart docker
+          docker run --rm --runtime=runsc --network none alpine true
+
+      - name: Environment
+        run: |
+          cp .env.example .env
+          echo PAYMENT_PROVIDER=simulated >> .env
+
+      - name: Services
+        run: docker compose -f docker/dev.yml up -d --wait
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: TeX Live image
+        run: pnpm texlive:build
+
+      - name: Database, buckets and access keys
+        run: |
+          pnpm turbo run build --filter=@integris/db --filter=@integris/shared
+          pnpm --filter @integris/db db:migrate:deploy
+          pnpm db:seed
+          pnpm minio:users
+
+      - name: Browsers
+        run: |
+          pnpm --filter @integris/web exec playwright install --with-deps chromium
+          PLAYWRIGHT_DOWNLOAD_HOST=https://playwright.download.prss.microsoft.com/dbazure/download/playwright \
+            node apps/web/node_modules/playwright-chromium-120/cli.js install chromium
+
+      - name: Start the apps
+        run: |
+          nohup pnpm dev > dev.log 2>&1 &
+          for url in http://127.0.0.1:4000/api/health http://127.0.0.1:1234/collab/health http://127.0.0.1:3000/fr; do
+            timeout 300 sh -c "until curl -fsS -o /dev/null $url; do sleep 2; done" || { tail -100 dev.log; exit 1; }
+          done
+
+      - name: e2e
+        run: pnpm --filter @integris/web test:e2e
+
+      - name: Logs and reports
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e
+          path: |
+            dev.log
+            apps/web/test-results/
+          retention-days: 7

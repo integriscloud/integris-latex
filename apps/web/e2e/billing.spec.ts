@@ -59,7 +59,9 @@ test('Standard yearly paid on the simulated LigdiCash: active plan and receipt b
   await expect(page).toHaveURL(/\/fr\/app\/billing\/checkout/);
   await page.getByRole('button', { name: 'Continuer sans le code' }).click();
 
-  await expect(page).toHaveURL(/\/fr\/dev\/pay\/sim_/);
+  // The simulated payment page is compiled on its first visit in dev: the navigation can take
+  // longer than the default 5 s.
+  await expect(page).toHaveURL(/\/fr\/dev\/pay\/sim_/, { timeout: 30_000 });
   await expect(page.getByText('aucun paiement réel', { exact: false })).toBeVisible();
   // A click before hydration is lost (first compilation of the page in dev): until it takes.
   const simulatedPay = page.getByRole('button', { name: 'Payer', exact: true });
