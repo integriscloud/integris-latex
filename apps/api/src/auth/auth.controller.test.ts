@@ -125,12 +125,15 @@ describe('auth API', () => {
       expect(me.body.user.id).toBe(ctx.prisma.users[0]?.id);
     });
 
-    it('signs in with a code and refuses unknown numbers only after the code', async () => {
-      await post('otp', { ...LOCAL, purpose: 'login', locale: 'en' }).expect(200);
-      expect(await ctx.redis.client.get(devSmsKey(PHONE))).toMatch(/^Integris LaTeX: your code/);
-      await post('login/otp', { ...LOCAL, code: await lastCode() }).expect(404, {
-        code: 'no_account',
+    it('sends no sign-in SMS to a number without account, and answers the same (step 15)', async () => {
+      await post('otp', { ...LOCAL, purpose: 'login', locale: 'en' }).expect(200, {
+        resendAfter: 60,
       });
+      expect(await ctx.redis.client.get(devSmsKey(PHONE))).toBeNull();
+      // A code is pending all the same: a guess is refused like for an account.
+      await post('login/otp', { ...LOCAL, code: '000000' }).expect(400, { code: 'invalid_code' });
+      // The resend delay applies too.
+      await post('otp', { ...LOCAL, purpose: 'login', locale: 'en' }).expect(429);
 
       ctx.prisma.addUser({ phone: PHONE });
       await clearResendDelay();

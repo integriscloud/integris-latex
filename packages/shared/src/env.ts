@@ -354,6 +354,42 @@ export const collabEnvSchema = z
 export type CollabEnv = z.infer<typeof collabEnvSchema>;
 
 /**
+ * Sandbox of one compilation, the same for every plan (docs/spec.md, "Compilation"); read by
+ * the worker, which asks for it, and by the socket proxy, which refuses anything else.
+ */
+const sandboxShape = {
+  SANDBOX_IMAGE: z.string().min(1).default('integris/texlive:2026'),
+  // gVisor. `runc` is only accepted outside production (CI machines without gVisor).
+  SANDBOX_RUNTIME: z.enum(['runsc', 'runc']).default('runsc'),
+  COMPILE_CPUS: z.coerce.number().positive().max(64).default(2),
+  COMPILE_MEMORY_MB: positiveInt(2048),
+  COMPILE_PIDS: positiveInt(128),
+  // Working directory (sources, cache and results) and /tmp, both in memory.
+  COMPILE_WORKDIR_MB: positiveInt(1024),
+  COMPILE_TMP_MB: positiveInt(256),
+  COMPILE_MAX_PDF_MB: positiveInt(200),
+};
+
+function checkSandbox(
+  env: {
+    NODE_ENV: string;
+    SANDBOX_RUNTIME: string;
+    COMPILE_WORKDIR_MB: number;
+    COMPILE_TMP_MB: number;
+    COMPILE_MEMORY_MB: number;
+  },
+  ctx: z.RefinementCtx,
+): void {
+  if (env.NODE_ENV === 'production' && env.SANDBOX_RUNTIME !== 'runsc') {
+    ctx.addIssue({ code: 'custom', path: ['SANDBOX_RUNTIME'], message: 'gVisor required' });
+  }
+  if (env.COMPILE_WORKDIR_MB + env.COMPILE_TMP_MB >= env.COMPILE_MEMORY_MB) {
+    // Both are tmpfs, counted in the memory of the container.
+    ctx.addIssue({ code: 'custom', path: ['COMPILE_MEMORY_MB'], message: 'Below tmpfs sizes' });
+  }
+}
+
+/**
  * Environment read by apps/worker. Workers only reach Redis and MinIO: no app secrets here. The
  * MinIO key of the worker only reads and writes the compilation buckets; project files come as
  * presigned URLs in the jobs. Container limits are the same for every plan (docs/spec.md,
@@ -374,22 +410,11 @@ export const workerEnvSchema = z
     // Jobs compiled at the same time by this worker, and on-demand previews of the wizard v2.
     COMPILE_CONCURRENCY: positiveInt(2),
     WIZARD_PREVIEW_CONCURRENCY: positiveInt(1),
-    SANDBOX_IMAGE: z.string().min(1).default('integris/texlive:2026'),
-    // gVisor. `runc` is only accepted outside production (CI machines without gVisor).
-    SANDBOX_RUNTIME: z.enum(['runsc', 'runc']).default('runsc'),
-    COMPILE_CPUS: z.coerce.number().positive().max(64).default(2),
-    COMPILE_MEMORY_MB: positiveInt(2048),
-    COMPILE_PIDS: positiveInt(128),
-    // Working directory (sources, cache and results) and /tmp, both in memory.
-    COMPILE_WORKDIR_MB: positiveInt(1024),
-    COMPILE_TMP_MB: positiveInt(256),
-    COMPILE_MAX_PDF_MB: positiveInt(200),
+    ...sandboxShape,
   })
   .superRefine((env, ctx) => {
+    checkSandbox(env, ctx);
     if (env.NODE_ENV === 'production') {
-      if (env.SANDBOX_RUNTIME !== 'runsc') {
-        ctx.addIssue({ code: 'custom', path: ['SANDBOX_RUNTIME'], message: 'gVisor required' });
-      }
       // Workers reach Redis over a public IP: TLS only (CLAUDE.md, "Security rules").
       if (!env.REDIS_URL.startsWith('rediss://')) {
         ctx.addIssue({ code: 'custom', path: ['REDIS_URL'], message: 'TLS required' });
@@ -405,12 +430,26 @@ export const workerEnvSchema = z
         ctx.addIssue({ code: 'custom', path: ['MINIO_WORKER_SECRET_KEY'], message: 'Placeholder' });
       }
     }
-    if (env.COMPILE_WORKDIR_MB + env.COMPILE_TMP_MB >= env.COMPILE_MEMORY_MB) {
-      // Both are tmpfs, counted in the memory of the container.
-      ctx.addIssue({ code: 'custom', path: ['COMPILE_MEMORY_MB'], message: 'Below tmpfs sizes' });
-    }
   });
 export type WorkerEnv = z.infer<typeof workerEnvSchema>;
+
+/**
+ * Filtering proxy of the Docker socket on the compilation servers (step 15, docs/spec.md "Mise
+ * en production"): the worker reaches Docker only through it, and it lets through nothing but
+ * sandboxes with these very settings. No Redis, MinIO or application secret here.
+ */
+export const sandboxProxyEnvSchema = z
+  .object({
+    NODE_ENV: nodeEnv,
+    // Unix socket served to the worker, and the real socket of the Docker daemon.
+    SANDBOX_PROXY_SOCKET: z.string().startsWith('/').default('/run/integris-sandbox/docker.sock'),
+    DOCKER_SOCKET: z.string().startsWith('/').default('/var/run/docker.sock'),
+    // Sandboxes existing at the same time, all workers of the server together.
+    SANDBOX_MAX_CONTAINERS: positiveInt(6),
+    ...sandboxShape,
+  })
+  .superRefine(checkSandbox);
+export type SandboxProxyEnv = z.infer<typeof sandboxProxyEnvSchema>;
 
 /**
  * Environment read by the database seed (packages/db). On latex-dev it uploads templates with the

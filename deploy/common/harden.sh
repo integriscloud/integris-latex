@@ -25,7 +25,7 @@ KIND=${ROLE%[12]}
 require_root
 load_inventory APP_IP DATA_IP COMPILE1_IP COMPILE2_IP ADMIN_IPS ADMIN_USER \
   ADMIN_AUTHORIZED_KEYS_FILE DNS_SERVERS NTP_SERVERS
-[ "$KIND" = data ] && load_inventory BACKUP_HOST_IP BACKUP_PORT
+[ "$KIND" = data ] && load_inventory BACKUP_HOST_IP
 
 . /etc/os-release
 [ "${VERSION_ID:-}" = 13 ] || warn "ce kit est écrit pour Debian 13 (trouvé : ${PRETTY_NAME:-inconnu})"
@@ -182,6 +182,11 @@ if ! $DRY_RUN; then
   # Every server reaches the data server by its internal name: the certificates carry it.
   sed -i "/[[:space:]]$INTERNAL_DATA_HOST\$/d" /etc/hosts
   printf '%s %s\n' "$DATA_IP" "$INTERNAL_DATA_HOST" >>/etc/hosts
+  # The data server reaches the backup host by the name of its certificate.
+  if [ "$KIND" = data ]; then
+    sed -i '/[[:space:]]backup\.latex\.internal$/d' /etc/hosts
+    printf '%s backup.latex.internal\n' "$BACKUP_HOST_IP" >>/etc/hosts
+  fi
   # Services nobody needs on these servers (absent ones are skipped).
   for unit in rpcbind.service rpcbind.socket avahi-daemon.service cups.service exim4.service; do
     systemctl disable --now "$unit" 2>/dev/null || true
@@ -204,7 +209,7 @@ trap 'rm -f "$RULES"' EXIT
     NFT_ADMIN_IPS NFT_DNS_SERVERS NFT_NTP_SERVERS OUTPUT_POLICY
   echo
   render "$DEPLOY/common/nftables/$KIND.nft.tmpl" - \
-    APP_IP DATA_IP COMPILE1_IP COMPILE2_IP BACKUP_HOST_IP BACKUP_PORT
+    APP_IP DATA_IP COMPILE1_IP COMPILE2_IP BACKUP_HOST_IP
 } >"$RULES"
 
 if $DRY_RUN; then

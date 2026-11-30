@@ -5,7 +5,8 @@
 #   sudo /opt/integris/deploy/backup/backup.sh --db-only  database only (before a migration)
 # In this order: dump of PostgreSQL (custom format) and of its roles; mirror of every MinIO
 # bucket into the staging directory; encrypted snapshot of that directory with restic to the
-# off-site repository; retention; result written to ops/backup-status.json, which the API shows
+# off-site repository (append-only: retention runs on the backup host); result written to
+# ops/backup-status.json, which the API shows
 # to the monitoring (GET /api/health/backup).
 set -Eeuo pipefail
 . "$(dirname "$0")/../common/lib.sh"
@@ -20,16 +21,8 @@ set -a
 # shellcheck disable=SC1090
 . "$ENV_FILE"
 set +a
-# sftp repositories use the key of root made by gen-secrets.sh.
 export RESTIC_CACHE_DIR=/var/cache/restic
-if [[ $RESTIC_REPOSITORY == sftp:* ]]; then
-  SSH_HOST=${RESTIC_REPOSITORY#sftp:}
-  SSH_HOST=${SSH_HOST%%:*}
-  RESTIC_OPTIONS=(-o "sftp.command=ssh -i /root/.ssh/integris-backup -o BatchMode=yes -o StrictHostKeyChecking=accept-new $SSH_HOST -s sftp")
-else
-  RESTIC_OPTIONS=()
-fi
-restic_run() { restic "${RESTIC_OPTIONS[@]}" "$@"; }
+restic_run() { restic "$@"; }
 
 STAGING=$SRV/backup/staging
 DC=$DEPLOY/ops/dc
@@ -74,12 +67,12 @@ else
 fi
 
 say "restic : instantané chiffré vers $RESTIC_REPOSITORY"
+# The first night creates the repository (allowed in append-only mode).
 restic_run cat config >/dev/null 2>&1 || restic_run init
 restic_run backup --host integris-data "${TAGS[@]}" "${PATHS[@]}"
 
-say "restic : rétention (7 quotidiennes, 4 hebdomadaires, 3 mensuelles)"
-restic_run forget --host integris-data --tag integris-latex \
-  --keep-daily 7 --keep-weekly 4 --keep-monthly 3 --prune
+# Retention (7 daily, 4 weekly, 3 monthly) and pruning run on the backup host itself
+# (backup/storage/prune.sh): the repository refuses any deletion from this server.
 # A sample of the data is read back every night (all of it within a month).
 restic_run check --read-data-subset="$(( $(date +%-d) % 30 + 1 ))/30"
 

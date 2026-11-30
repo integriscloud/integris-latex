@@ -1,5 +1,5 @@
 # Data server (docs/spec.md: PostgreSQL, Redis, MinIO). Run through deploy/ops/dc, which passes
-# /etc/integris-latex/release.env (DATA_IP). Every service listens on the host network: nftables
+# /opt/integris/deploy/secrets/release.env (DATA_IP). Every service listens on the host network: nftables
 # lets only the application and compilation servers in, each service speaks TLS only.
 name: integris-data
 
@@ -8,7 +8,7 @@ services:
     image: postgres:18@sha256:2ea8630df176ad090ec92136dee850397c5af8781e4bcf2e4162593691c61bbc
     network_mode: host
     restart: unless-stopped
-    env_file: ${SECRETS_DIR:-/etc/integris-latex}/postgres.env
+    env_file: ${SECRETS_DIR:?}/postgres.env
     command:
       - postgres
       - -c
@@ -31,8 +31,8 @@ services:
       - log_disconnections=on
     volumes:
       - ${SRV_DIR:-/srv/integris}/postgres:/var/lib/postgresql
-      - ${SECRETS_DIR:-/etc/integris-latex}/tls/postgres:/tls:ro
-      - ${SECRETS_DIR:-/etc/integris-latex}/pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
+      - ${SECRETS_DIR:?}/tls/postgres:/tls:ro
+      - ${SECRETS_DIR:?}/pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
       - ./postgres/init-roles.sh:/docker-entrypoint-initdb.d/10-roles.sh:ro
     shm_size: 256m
     stop_grace_period: 60s
@@ -46,13 +46,13 @@ services:
     image: redis:8@sha256:1f88291b4c57bdf249f02eb085a8669889b2d2954e91d4de5118a5da6b78dd53
     network_mode: host
     restart: unless-stopped
-    env_file: ${SECRETS_DIR:-/etc/integris-latex}/redis.env
+    env_file: ${SECRETS_DIR:?}/redis.env
     command: ['redis-server', '/etc/redis/redis.conf']
     volumes:
       - ${SRV_DIR:-/srv/integris}/redis:/data
-      - ${SECRETS_DIR:-/etc/integris-latex}/redis/redis.conf:/etc/redis/redis.conf:ro
-      - ${SECRETS_DIR:-/etc/integris-latex}/redis/users.acl:/etc/redis/users.acl:ro
-      - ${SECRETS_DIR:-/etc/integris-latex}/tls/redis:/tls:ro
+      - ${SECRETS_DIR:?}/redis/redis.conf:/etc/redis/redis.conf:ro
+      - ${SECRETS_DIR:?}/redis/users.acl:/etc/redis/users.acl:ro
+      - ${SECRETS_DIR:?}/tls/redis:/tls:ro
     healthcheck:
       test:
         - CMD-SHELL
@@ -67,7 +67,7 @@ services:
     image: cgr.dev/chainguard/minio@sha256:7618b82bba99aadd77fcf59eb6cfd89b4b8b8e01ac796c474d57a1c1abf17e79
     network_mode: host
     restart: unless-stopped
-    env_file: ${SECRETS_DIR:-/etc/integris-latex}/minio.env
+    env_file: ${SECRETS_DIR:?}/minio.env
     environment:
       # mc inside the container (healthcheck, setup, backups) trusts the internal CA.
       SSL_CERT_FILE: /certs/CAs/ca.crt
@@ -83,7 +83,7 @@ services:
       - /certs
     volumes:
       - ${SRV_DIR:-/srv/integris}/minio:/data
-      - ${SECRETS_DIR:-/etc/integris-latex}/tls/minio:/certs:ro
+      - ${SECRETS_DIR:?}/tls/minio:/certs:ro
       # Staging of the nightly mirror (deploy/backup/backup.sh).
       - ${SRV_DIR:-/srv/integris}/backup/staging/minio:/backup
     healthcheck:

@@ -7,6 +7,6 @@
 
   # Nightly backups to the off-site space, nothing else.
   chain role_output {
-    ip daddr ${BACKUP_HOST_IP} tcp dport ${BACKUP_PORT} accept
+    ip daddr ${BACKUP_HOST_IP} tcp dport 443 accept
   }
 }

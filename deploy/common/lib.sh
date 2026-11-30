@@ -6,7 +6,9 @@ set -euo pipefail
 KIT_ROOT=${KIT_ROOT:-/opt/integris}
 DEPLOY=$KIT_ROOT/deploy
 # Overridable for a test bench only; production always uses the defaults.
-SECRETS=${SECRETS_DIR:-/etc/integris-latex}
+# Secrets generated on this server (scripts/gen-secrets.sh): root only, never in the repository
+# (deploy/.gitignore keeps only secrets/.gitkeep).
+SECRETS=${SECRETS_DIR:-$DEPLOY/secrets}
 SRV=${SRV_DIR:-/srv/integris}
 LETSENCRYPT=${LETSENCRYPT_DIR:-/etc/letsencrypt}
 export SECRETS_DIR=$SECRETS SRV_DIR=$SRV LETSENCRYPT_DIR=$LETSENCRYPT
@@ -19,7 +21,11 @@ die() {
   exit 1
 }
 
-require_root() { [ "$(id -u)" -eq 0 ] || die "lancez ce script avec sudo"; }
+# Root only; the secrets directory is put back to 700 (a new copy of the kit may have widened it).
+require_root() {
+  [ "$(id -u)" -eq 0 ] || die "lancez ce script avec sudo"
+  if [ -d "$SECRETS" ]; then chmod 700 "$SECRETS"; fi
+}
 
 # Loads deploy/inventory.env and checks the values a script needs: load_inventory APP_IP ...
 load_inventory() {

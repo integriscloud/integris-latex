@@ -45,12 +45,14 @@ WORKDIR /repo
 COPY --from=pruned --chown=root:root /repo /repo
 # The processes run unprivileged and cannot change their own code; Next.js only writes its page
 # cache (ISR) under .next.
-RUN chown -R node:node /repo/apps/web/.next
+RUN chown -R node:node /repo/apps/web/.next \
+ && install -d -o node -g node -m 0700 /run/integris-sandbox
 USER node
 CMD ["node", "apps/api/dist/main.js"]
 
-# The compilation worker: same code, plus the Docker CLI. It reaches the daemon of its server
-# through the socket mounted by deploy/compile/compose.yml (group of the socket, not root).
+# The compilation worker: same code, plus the Docker CLI. It reaches Docker only through the
+# filtering proxy (apps/worker/src/socket-proxy, its own container in deploy/compile/compose.yml),
+# whose socket lives in /run/integris-sandbox (a volume created from this image, owned by node).
 FROM runtime AS worker
 COPY --from=docker:29-cli@sha256:4e60c31615e83523afbb59773b25d055c0da9edcd5f80a4c6a6eebad49de1a25 \
      /usr/local/bin/docker /usr/local/bin/docker

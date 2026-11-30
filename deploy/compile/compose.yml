@@ -1,26 +1,49 @@
 # Compilation server (docs/spec.md: worker + TeX Live sandboxes). Run through deploy/ops/dc.
 # The worker only reaches Redis and MinIO; it starts one disposable gVisor container per job
-# through the Docker socket (image integris/texlive:2026, built on this server).
+# through the filtering proxy of the Docker socket (image integris/texlive:2026, built here).
 name: integris-compile
 
+x-worker-image: &image
+  image: ${IMAGE_REPO:?}-worker:${IMAGE_TAG:-none}
+  init: true
+  cap_drop: [ALL]
+  security_opt: ['no-new-privileges:true']
+  read_only: true
+  tmpfs: [/tmp]
+
 services:
-  worker:
-    image: ${IMAGE_REPO:?}-worker:${IMAGE_TAG:-none}
-    network_mode: host
+  # The only process with the Docker socket: no network at all, no secret, and it lets through
+  # nothing but sandboxes with the settings of sandbox.env (apps/worker/src/socket-proxy).
+  sandbox-proxy:
+    <<: *image
+    network_mode: none
     restart: unless-stopped
-    init: true
-    env_file: ${SECRETS_DIR:-/etc/integris-latex}/worker.env
-    environment:
-      NODE_EXTRA_CA_CERTS: /certs/ca.crt
-    # The socket gives the worker the control of Docker on this server: it holds no other
-    # secret than its Redis and MinIO keys, and the firewall only lets it reach the data server.
+    env_file:
+      - ${SECRETS_DIR:?}/sandbox.env
+    command: ['node', 'apps/worker/dist/socket-proxy/main.js']
     group_add: ['${DOCKER_GID:?}']
-    cap_drop: [ALL]
-    security_opt: ['no-new-privileges:true']
-    read_only: true
-    tmpfs: [/tmp]
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
-      - ${SECRETS_DIR:-/etc/integris-latex}/tls/ca.crt:/certs/ca.crt:ro
+      - sandbox-socket:/run/integris-sandbox
+
+  worker:
+    <<: *image
+    network_mode: host
+    restart: unless-stopped
+    depends_on: [sandbox-proxy]
+    env_file:
+      - ${SECRETS_DIR:?}/worker.env
+      - ${SECRETS_DIR:?}/sandbox.env
+    environment:
+      NODE_EXTRA_CA_CERTS: /certs/ca.crt
+      # The Docker CLI of the worker speaks to the proxy, never to the daemon.
+      DOCKER_HOST: unix:///run/integris-sandbox/docker.sock
+    volumes:
+      - sandbox-socket:/run/integris-sandbox
+      - ${SECRETS_DIR:?}/tls/ca.crt:/certs/ca.crt:ro
     # A stop waits for the compilations in progress (BullMQ worker.close()).
     stop_grace_period: 10m
+
+volumes:
+  # Holds the proxy's socket only; created from the image, owned by the user of both containers.
+  sandbox-socket:

@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Generates every random secret ON THE SERVER and writes the environment files of its role in
-# /etc/integris-latex (mode 600, root). No secret is in the repository (deploy/README.md).
-#   sudo deploy/secrets/gen-secrets.sh data
-#   sudo deploy/secrets/gen-secrets.sh app      --bundle /home/<admin>/app.bundle.env
-#   sudo deploy/secrets/gen-secrets.sh compile1 --bundle /home/<admin>/compile.bundle.env
-#   sudo deploy/secrets/gen-secrets.sh compile2 --bundle /home/<admin>/compile.bundle.env
+# /opt/integris/deploy/secrets (mode 600, root). No secret is in the repository (deploy/README.md).
+#   sudo deploy/scripts/gen-secrets.sh data
+#   sudo deploy/scripts/gen-secrets.sh app      --bundle /home/<admin>/app.bundle.env
+#   sudo deploy/scripts/gen-secrets.sh compile1 --bundle /home/<admin>/compile.bundle.env
+#   sudo deploy/scripts/gen-secrets.sh compile2 --bundle /home/<admin>/compile.bundle.env
 # The data server generates the passwords of PostgreSQL, Redis and MinIO and leaves two bundles
 # in the home of the administration account: app.bundle.env and compile.bundle.env. Copy them
 # through your workstation (the servers do not talk SSH to each other); they are erased once used.
@@ -25,7 +25,7 @@ load_inventory APP_IP DATA_IP ADMIN_USER APP_DOMAIN FILES_DOMAIN IMAGE_REPO
 install -d -m 0700 "$SECRETS"
 umask 077
 
-# Renders a template of deploy/env into /etc/integris-latex unless the file exists.
+# Renders a template of deploy/env into /opt/integris/deploy/secrets unless the file exists.
 write_env() {
   local name=$1
   shift
@@ -70,7 +70,7 @@ sha() { printf '%s' "$1" | sha256sum | cut -d' ' -f1; }
 
 case "$ROLE" in
   data)
-    load_inventory BACKUP_REPOSITORY
+    load_inventory BACKUP_HOST_IP
     SHARED=$SECRETS/shared.env
     if [ ! -e "$SHARED" ]; then
       say "Génération des mots de passe du serveur Données"
@@ -79,7 +79,7 @@ case "$ROLE" in
         for name in DB_SUPERUSER_PASSWORD DB_OWNER_PASSWORD DB_APP_PASSWORD MINIO_ROOT_PASSWORD \
           MINIO_API_SECRET_KEY MINIO_WORKER_SECRET_KEY MINIO_BACKUP_SECRET_KEY \
           REDIS_HEALTH_PASSWORD REDIS_API_PASSWORD REDIS_WORKER_PASSWORD REDIS_COLLAB_PASSWORD \
-          RESTIC_PASSWORD; do
+          RESTIC_PASSWORD BACKUP_REST_PASSWORD; do
           echo "$name=$(random_hex 32)"
         done
       } >"$SHARED"
@@ -100,7 +100,8 @@ case "$ROLE" in
     write_env minio.env MINIO_ROOT_PASSWORD
     write_env redis.env REDIS_HEALTH_PASSWORD
     write_env seed.env DB_OWNER_PASSWORD MINIO_ROOT_PASSWORD
-    write_env backup.env BACKUP_REPOSITORY RESTIC_PASSWORD MINIO_BACKUP_SECRET_KEY
+    export SECRETS_DIR=$SECRETS
+    write_env backup.env BACKUP_REST_PASSWORD RESTIC_PASSWORD MINIO_BACKUP_SECRET_KEY SECRETS_DIR
     install -d -m 0755 "$SECRETS/redis"
     # The ACL file holds SHA-256 hashes only, readable by the Redis user of the container.
     render "$DEPLOY/data/redis/users.acl.tmpl" "$SECRETS/redis/users.acl" \
@@ -119,19 +120,6 @@ case "$ROLE" in
     install -d -m 0700 -o 999 -g 999 "$SRV/postgres" "$SRV/redis"
     install -d -m 0700 "$SRV/backup" "$SRV/backup/staging"
     install -d -m 0700 -o 65532 -g 65532 "$SRV/minio" "$SRV/backup/staging/minio"
-
-    # sftp backups: a key of root for the backup host only (its public key goes there).
-    if [[ $BACKUP_REPOSITORY == sftp:* ]]; then
-      env_set "$SECRETS/backup.env" AWS_ACCESS_KEY_ID ""
-      env_set "$SECRETS/backup.env" AWS_SECRET_ACCESS_KEY ""
-      if [ ! -e /root/.ssh/integris-backup ]; then
-        install -d -m 0700 /root/.ssh
-        ssh-keygen -q -t ed25519 -N '' -C "integris-backup@$(hostname)" -f /root/.ssh/integris-backup
-      fi
-      echo
-      echo "Clé publique à autoriser sur l'espace de sauvegarde (authorized_keys du compte sftp) :"
-      cat /root/.ssh/integris-backup.pub
-    fi
 
     say "Bundles pour les autres serveurs (dans /home/$ADMIN_USER, à copier par votre poste)"
     HOME_DIR=/home/$ADMIN_USER
@@ -154,9 +142,13 @@ case "$ROLE" in
     write_release
     cat <<MSG
 
-Mot de passe de chiffrement des sauvegardes (RESTIC_PASSWORD) : notez-le MAINTENANT dans votre
-gestionnaire de mots de passe, hors des serveurs. Sans lui, aucune sauvegarde n'est lisible.
+À noter MAINTENANT dans votre gestionnaire de mots de passe (affichés une seule fois) :
+  - mot de passe de chiffrement des sauvegardes (RESTIC_PASSWORD), à installer aussi sur
+    l'espace de sauvegarde pour la rétention ; sans lui, aucune sauvegarde n'est lisible :
     $RESTIC_PASSWORD
+  - mot de passe du compte « integris-data » du serveur REST de l'espace de sauvegarde
+    (deploy/README.md, 3.5) :
+    $BACKUP_REST_PASSWORD
 MSG
     ;;
 
@@ -187,6 +179,7 @@ MSG
     export WORKER_NAME=compile-${ROLE#compile}
     say "Fichiers du serveur $WORKER_NAME"
     write_env worker.env WORKER_NAME REDIS_WORKER_PASSWORD MINIO_WORKER_SECRET_KEY
+    write_env sandbox.env
     write_release
     # Group of the Docker socket, given to the worker container (it starts the sandboxes).
     env_set "$SECRETS/release.env" DOCKER_GID "$(getent group docker | cut -d: -f3)"

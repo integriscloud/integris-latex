@@ -6,6 +6,7 @@ import {
   forgetMessages,
   lastMailLink,
   lastSmsCode,
+  noSmsSent,
   resetLimits,
   signUp as signUpAs,
   testPhone,
@@ -54,7 +55,9 @@ test('sign up by SMS code, log out, log in again with a new code', async ({ page
   await expect(page).toHaveURL(/\/fr\/app$/);
 });
 
-test('an unknown number is told to sign up only after entering the code', async ({ page }) => {
+test('an unknown number gets no SMS, the same screen and a way to sign up (step 15)', async ({
+  page,
+}) => {
   const phone = testPhone(test.info().project.name, 2);
   await deleteTestUsers([phone.e164]);
   await resetLimits([phone.e164]);
@@ -63,10 +66,20 @@ test('an unknown number is told to sign up only after entering the code', async 
   await page.goto('/fr/login');
   await page.getByLabel('Numéro de téléphone').fill(phone.local);
   await page.getByRole('button', { name: 'Recevoir le code' }).click();
-  await enterCode(page, await lastSmsCode(phone.e164));
+  // The same screen as for an account: nothing tells whether the number has one.
+  await expect(page.getByText(`Code envoyé par SMS au +226 ${phone.local}.`)).toBeVisible();
+  await expect(
+    page.getByText("Pas de SMS ? Le code n'est envoyé qu'à un numéro qui a déjà un compte."),
+  ).toBeVisible();
+  await enterCode(page, '000000');
   await page.getByRole('button', { name: 'Se connecter', exact: true }).click();
-  await expect(page.getByText("Aucun compte n'existe pour ce numéro.")).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Créer un compte avec ce numéro' })).toBeVisible();
+  await expect(page.getByText("Ce code n'est pas le bon.")).toBeVisible();
+  expect(await noSmsSent(phone.e164)).toBe(true);
+  await page
+    .getByRole('tabpanel', { name: 'Téléphone' })
+    .getByRole('link', { name: 'Créer un compte', exact: true })
+    .click();
+  await expect(page).toHaveURL(/\/fr\/signup$/);
 });
 
 test('wrong codes lead to the anti-robot check', async ({ page }) => {

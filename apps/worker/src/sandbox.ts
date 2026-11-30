@@ -10,12 +10,32 @@ const ENGINE_FLAGS: Record<EngineValue, string> = {
 };
 
 /** Uid of the `tex` user of the image (docker/texlive/Dockerfile). */
-const SANDBOX_USER = '10001:10001';
+export const SANDBOX_USER = '10001:10001';
 
 /** Time given to start and stop a gVisor container on top of the plan's duration. */
 const GRACE_SECONDS = 20;
 
-const LABEL = 'integris.compile=1';
+/** Label of every sandbox: the socket proxy only acts on containers that carry it. */
+export const SANDBOX_LABEL = 'integris.compile';
+const LABEL = `${SANDBOX_LABEL}=1`;
+
+/** Engine, main file, seconds and preview mode given to compile.sh (Cmd of the container). */
+export const SANDBOX_ENGINES = Object.values(ENGINE_FLAGS);
+
+/**
+ * In-memory directories and file limits of a sandbox, written as the Docker CLI sends them:
+ * shared by `sandboxArgs` and by the socket proxy, which refuses any other value.
+ */
+export function sandboxMounts(limits: SandboxLimits) {
+  const workBytes = limits.COMPILE_WORKDIR_MB * 1024 * 1024;
+  return {
+    tmpfs: {
+      '/work': `rw,nosuid,nodev,size=${limits.COMPILE_WORKDIR_MB}m,mode=0700,uid=10001,gid=10001`,
+      '/tmp': `rw,nosuid,nodev,size=${limits.COMPILE_TMP_MB}m,mode=1777`,
+    },
+    ulimits: { nofile: 1024, fsize: workBytes, core: 0 },
+  };
+}
 
 export type SandboxRun =
   | {
@@ -75,7 +95,7 @@ export function sandboxArgs(
   limits: SandboxLimits,
   request: SandboxRequest,
 ): string[] {
-  const workBytes = limits.COMPILE_WORKDIR_MB * 1024 * 1024;
+  const { tmpfs, ulimits } = sandboxMounts(limits);
   return [
     'run',
     '--interactive',
@@ -92,11 +112,8 @@ export function sandboxArgs(
     `--memory=${limits.COMPILE_MEMORY_MB}m`,
     `--memory-swap=${limits.COMPILE_MEMORY_MB}m`,
     `--pids-limit=${limits.COMPILE_PIDS}`,
-    '--ulimit=nofile=1024:1024',
-    `--ulimit=fsize=${workBytes}:${workBytes}`,
-    '--ulimit=core=0:0',
-    `--tmpfs=/work:rw,nosuid,nodev,size=${limits.COMPILE_WORKDIR_MB}m,mode=0700,uid=10001,gid=10001`,
-    `--tmpfs=/tmp:rw,nosuid,nodev,size=${limits.COMPILE_TMP_MB}m,mode=1777`,
+    ...Object.entries(ulimits).map(([name, value]) => `--ulimit=${name}=${value}:${value}`),
+    ...Object.entries(tmpfs).map(([path, options]) => `--tmpfs=${path}:${options}`),
     '--log-driver=none',
     '--hostname=sandbox',
     // No resolver of the host shown in /etc/resolv.conf, and no shared memory segment.
@@ -114,8 +131,14 @@ export function sandboxArgs(
   ];
 }
 
-/** The docker CLI gets no variable of the worker (Redis and MinIO credentials) but PATH. */
-const dockerEnv = () => ({ PATH: process.env.PATH ?? '/usr/local/bin:/usr/bin:/bin' });
+/**
+ * The docker CLI gets no variable of the worker (Redis and MinIO credentials) but PATH and, on
+ * the servers, DOCKER_HOST: the socket of the filtering proxy, never the daemon's own.
+ */
+const dockerEnv = () => ({
+  PATH: process.env.PATH ?? '/usr/local/bin:/usr/bin:/bin',
+  ...(process.env.DOCKER_HOST ? { DOCKER_HOST: process.env.DOCKER_HOST } : {}),
+});
 
 function docker(args: string[], timeoutMs = 30_000): Promise<{ code: number; stdout: string }> {
   return new Promise((resolve) => {

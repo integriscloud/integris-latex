@@ -2,3 +2,7 @@
 inventory.env
 authorized_keys
 *.bundle.env
+# Secrets generated on each server by scripts/gen-secrets.sh (mode 600 in a 700 directory):
+# only the placeholder of the directory is committed.
+secrets/*
+!secrets/.gitkeep

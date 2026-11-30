@@ -1,5 +1,5 @@
 # Application server (docs/spec.md: web, api, collab, Nginx). Run through deploy/ops/dc, which
-# passes /etc/integris-latex/release.env (IMAGE_REPO, IMAGE_TAG). Every process listens on the
+# passes /opt/integris/deploy/secrets/release.env (IMAGE_REPO, IMAGE_TAG). Every process listens on the
 # loopback (packages/shared/src/ports.ts) except Nginx, the only public entry (80, 443).
 name: integris-app
 
@@ -14,12 +14,12 @@ x-node: &node
     # Every connection to the data server checks its certificate against the internal CA.
     NODE_EXTRA_CA_CERTS: /certs/ca.crt
   volumes:
-    - ${SECRETS_DIR:-/etc/integris-latex}/tls/ca.crt:/certs/ca.crt:ro
+    - ${SECRETS_DIR:?}/tls/ca.crt:/certs/ca.crt:ro
 
 services:
   api:
     <<: *node
-    env_file: ${SECRETS_DIR:-/etc/integris-latex}/api.env
+    env_file: ${SECRETS_DIR:?}/api.env
     command: ['node', 'apps/api/dist/main.js']
     read_only: true
     tmpfs: [/tmp]
@@ -39,7 +39,7 @@ services:
 
   collab:
     <<: *node
-    env_file: ${SECRETS_DIR:-/etc/integris-latex}/collab.env
+    env_file: ${SECRETS_DIR:?}/collab.env
     command: ['node', 'apps/collab/dist/main.js']
     read_only: true
     tmpfs: [/tmp]
@@ -59,7 +59,7 @@ services:
   # Next.js writes its page cache (ISR) under .next: the only writable place of the image.
   web:
     <<: *node
-    env_file: ${SECRETS_DIR:-/etc/integris-latex}/web.env
+    env_file: ${SECRETS_DIR:?}/web.env
     working_dir: /repo/apps/web
     command:
       [
@@ -97,7 +97,7 @@ services:
     tmpfs: [/var/cache/nginx, /run, /tmp]
     volumes:
       # Rendered by deploy/app/nginx/render.sh from the templates of the kit.
-      - ${SECRETS_DIR:-/etc/integris-latex}/nginx:/etc/nginx/conf.d:ro
+      - ${SECRETS_DIR:?}/nginx:/etc/nginx/conf.d:ro
       - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
       - ./nginx/maintenance.html:/usr/share/nginx/maintenance/maintenance.html:ro
       - ${LETSENCRYPT_DIR:-/etc/letsencrypt}:/etc/letsencrypt:ro
@@ -113,20 +113,20 @@ services:
     image: ${IMAGE_REPO:?}-tools:${IMAGE_TAG:-none}
     profiles: [tools]
     network_mode: host
-    env_file: ${SECRETS_DIR:-/etc/integris-latex}/migrate.env
+    env_file: ${SECRETS_DIR:?}/migrate.env
     environment:
       NODE_EXTRA_CA_CERTS: /certs/ca.crt
     working_dir: /repo/packages/db
     command: ['node_modules/.bin/prisma', 'migrate', 'deploy']
     volumes:
-      - ${SECRETS_DIR:-/etc/integris-latex}/tls/ca.crt:/certs/ca.crt:ro
+      - ${SECRETS_DIR:?}/tls/ca.crt:/certs/ca.crt:ro
 
   # Super-administrator role (docs/spec.md, "décisions étape 14"): command line only.
   superadmin:
     <<: *node
     profiles: [tools]
     restart: 'no'
-    env_file: ${SECRETS_DIR:-/etc/integris-latex}/api.env
+    env_file: ${SECRETS_DIR:?}/api.env
     entrypoint: ['node', 'apps/api/scripts/superadmin.mjs']
     command: ['list']
 

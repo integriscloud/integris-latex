@@ -77,7 +77,7 @@ build_images() {
 
 case $ROLE in
   app) check_filled "$SECRETS/api.env" "$SECRETS/collab.env" "$SECRETS/migrate.env" ;;
-  compile1 | compile2) check_filled "$SECRETS/worker.env" ;;
+  compile1 | compile2) check_filled "$SECRETS/worker.env" "$SECRETS/sandbox.env" ;;
 esac
 
 [ "$TAG" = "$CURRENT" ] || $ROLLBACK || env_set "$RELEASE" IMAGE_TAG_PREVIOUS "$CURRENT"
@@ -98,7 +98,8 @@ case $ROLE in
   compile1 | compile2)
     docker image inspect integris/texlive:2026 >/dev/null 2>&1 ||
       die "image integris/texlive:2026 absente (compile/build-texlive.sh)"
-    "$DC" up -d --remove-orphans worker
+    "$DC" up -d --remove-orphans sandbox-proxy worker
+    wait_healthy sandbox-proxy
     wait_healthy worker
     ;;
   app)

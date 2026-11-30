@@ -16,13 +16,6 @@ set -a
 . "$SECRETS/backup.env"
 set +a
 export RESTIC_CACHE_DIR=/var/cache/restic
-if [[ $RESTIC_REPOSITORY == sftp:* ]]; then
-  SSH_HOST=${RESTIC_REPOSITORY#sftp:}
-  SSH_HOST=${SSH_HOST%%:*}
-  RESTIC_OPTIONS=(-o "sftp.command=ssh -i /root/.ssh/integris-backup -o BatchMode=yes $SSH_HOST -s sftp")
-else
-  RESTIC_OPTIONS=()
-fi
 DC=$DEPLOY/ops/dc
 SCRATCH=$SRV/restore-test
 CONTAINER=integris-restore-test
@@ -38,7 +31,7 @@ cleanup
 install -d -m 0700 "$SCRATCH"
 
 say "Restauration de l'instantané $SNAPSHOT dans $SCRATCH"
-restic "${RESTIC_OPTIONS[@]}" restore "$SNAPSHOT" --host integris-data --target "$SCRATCH"
+restic restore "$SNAPSHOT" --host integris-data --target "$SCRATCH"
 DUMP=$(find "$SCRATCH" -name integris_latex.dump -print -quit)
 [ -s "$DUMP" ] || die "aucun dump PostgreSQL dans l'instantané"
 MIRROR=$(dirname "$(dirname "$DUMP")")/minio

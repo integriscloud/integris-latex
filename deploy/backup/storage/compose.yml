@@ -1,0 +1,23 @@
+# Off-site backup space (docs/spec.md, "décisions étape 15"): restic REST server in APPEND-ONLY
+# mode on the backup host, outside the 4 servers. The data server may add backups and read them
+# (restore), never delete or change one: retention and pruning run here (prune.sh), with the
+# repository password kept on this host only. Installed by deploy/README.md, "Stockage".
+name: integris-backup-storage
+
+services:
+  rest-server:
+    image: restic/rest-server@sha256:5922067eb6f1ed8a632bc56101677ab4968a3b88a28806423e95ebb5eeecdebb
+    restart: unless-stopped
+    # Users only reach their own repository (/<user>/); nothing is ever deleted through HTTP.
+    environment:
+      PASSWORD_FILE: /etc/rest-server/htpasswd
+      OPTIONS: >-
+        --append-only --private-repos --tls
+        --tls-cert /etc/rest-server/tls/server.crt --tls-key /etc/rest-server/tls/server.key
+    ports:
+      # Opened by the firewall of this host to the data server only.
+      - '443:8000'
+    volumes:
+      - /srv/integris-backup/repositories:/data
+      - /etc/integris-backup/htpasswd:/etc/rest-server/htpasswd
+      - /etc/integris-backup/tls:/etc/rest-server/tls:ro

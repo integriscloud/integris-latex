@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# `docker compose` of this server's role, with its variables (/etc/integris-latex/release.env):
+# `docker compose` of this server's role, with its variables (/opt/integris/deploy/secrets/release.env):
 #   sudo /opt/integris/deploy/ops/dc ps | logs -f api | exec … | up -d …
 set -euo pipefail
 . "$(dirname "$0")/../common/lib.sh"

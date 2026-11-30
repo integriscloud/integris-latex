@@ -1,6 +1,7 @@
 import type { Locale, OtpPurpose } from '@integris/shared';
 import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
 import { randomInt, timingSafeEqual } from 'node:crypto';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { ApiError } from '../common/api-error.js';
 import { ApiConfig } from '../config/api-config.js';
 import { RedisService } from '../redis/redis.service.js';
@@ -49,8 +50,19 @@ export class OtpService {
     return keyedHash(this.config.env.AUTH_SECRET, `${purpose}:${phone}:${code}`);
   }
 
-  /** Sends a new code unless the resend delay or a sending limit forbids it. */
-  async send(phone: string, purpose: OtpPurpose, locale: Locale, ip: string): Promise<number> {
+  /**
+   * Sends a new code unless the resend delay or a sending limit forbids it. With `deliver` false
+   * (a sign-in code for a number without account, step 15), everything happens the same way, a
+   * code is even stored so that typing one answers "invalid code" as for an account, but no SMS
+   * leaves and none is counted in the daily budget.
+   */
+  async send(
+    phone: string,
+    purpose: OtpPurpose,
+    locale: Locale,
+    ip: string,
+    deliver = true,
+  ): Promise<number> {
     const env = this.config.env;
     const cooldownKey = `otp:cooldown:${keyedHash(env.AUTH_SECRET, phone)}`;
     const free = await this.redis.client.set(cooldownKey, '1', 'EX', env.OTP_RESEND_SECONDS, 'NX');
@@ -59,7 +71,7 @@ export class OtpService {
       throw new ApiError(HttpStatus.TOO_MANY_REQUESTS, 'rate_limited', Math.max(ttl, 1));
     }
     await this.limits.consumeSend(phone, ip);
-    await consumeSmsBudget(this.redis.client, env.SMS_DAILY_LIMIT, this.logger);
+    if (deliver) await consumeSmsBudget(this.redis.client, env.SMS_DAILY_LIMIT, this.logger);
 
     const code = randomInt(0, 10 ** env.OTP_LENGTH)
       .toString()
@@ -71,7 +83,12 @@ export class OtpService {
       .hset(key, { hash: this.codeHash(purpose, phone, code), attempts: 0 })
       .expire(key, env.OTP_TTL_SECONDS)
       .exec();
-    await this.sms.send(phone, smsText[locale](code, Math.ceil(env.OTP_TTL_SECONDS / 60)));
+    if (deliver) {
+      await this.sms.send(phone, smsText[locale](code, Math.ceil(env.OTP_TTL_SECONDS / 60)));
+    } else {
+      // About the time of a call to the SMS provider: the answer does not tell either.
+      await sleep(randomInt(150, 600));
+    }
     return env.OTP_RESEND_SECONDS;
   }
 

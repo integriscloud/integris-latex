@@ -89,15 +89,20 @@ export class AuthService {
   }
 
   /**
-   * Sends a code. The answer never depends on whether an account exists for the number: only the
-   * owner of the phone learns it, after entering the code.
+   * Sends a code. The answer never depends on whether an account exists for the number. A
+   * sign-in code for a number without account is never sent (no SMS, no cost), but the request
+   * goes through the same limits and delays (docs/spec.md, "décisions étape 15").
    */
   async requestOtp(body: OtpRequest, ip: string): Promise<{ resendAfter: number }> {
     const phone = this.phone(body.phone, body.dialCode);
     const state = await this.limits.checkAttempt(phone, ip);
     await this.captcha.enforce(state, body.captcha, 'otp', phone);
     if (body.purpose === 'signup' && this.beta.closed) await this.checkInvite(phone, ip, body);
-    const resendAfter = await this.otp.send(phone, body.purpose, body.locale, ip);
+    const deliver =
+      body.purpose !== 'login' ||
+      (await this.prisma.client.user.findUnique({ where: { phone }, select: { id: true } })) !==
+        null;
+    const resendAfter = await this.otp.send(phone, body.purpose, body.locale, ip, deliver);
     return { resendAfter };
   }
 

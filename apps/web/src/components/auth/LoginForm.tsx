@@ -135,6 +135,13 @@ export function LoginForm({ config, locale }: { config: AuthConfig; locale: stri
                 <>
                   {captcha}
                   {resent && <Alert tone="success">{t('code.resent')}</Alert>}
+                  {/* No sign-in SMS goes to a number without account (step 15). */}
+                  <p className={styles.muted}>
+                    {t('login.noSms')}{' '}
+                    <Link href="/signup" className={styles.inlineLink}>
+                      {t('login.createAccount')}
+                    </Link>
+                  </p>
                 </>
               }
               onSubmit={onCode}

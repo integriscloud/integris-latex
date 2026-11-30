@@ -273,7 +273,8 @@
       "noAccount": "No account yet?",
       "createAccount": "Create an account",
       "noAccountForNumber": "There is no account for this number.",
-      "createWithNumber": "Create an account with this number"
+      "createWithNumber": "Create an account with this number",
+      "noSms": "No SMS? The code is only sent to a number that already has an account."
     },
     "code": {
       "sentTo": "Code sent by SMS to {phone}.",

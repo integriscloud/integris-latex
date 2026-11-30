@@ -58,6 +58,11 @@ export async function resetLimits(identifiers: string[]): Promise<void> {
   await redis().del(...keys);
 }
 
+/** Whether no fake SMS was written for a number since forgetMessages (step 15). */
+export async function noSmsSent(e164: string): Promise<boolean> {
+  return (await redis().get(`dev:sms:${e164}`)) === null;
+}
+
 /** The code of the last fake SMS sent to a number. */
 export async function lastSmsCode(e164: string): Promise<string> {
   for (let attempt = 0; attempt < 20; attempt++) {

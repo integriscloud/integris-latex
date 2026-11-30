@@ -1,23 +1,23 @@
 # Valeurs à fournir pour la mise en production
 
 Tout le reste (mots de passe, clés, secrets) est **généré sur les serveurs** par
-`deploy/secrets/gen-secrets.sh`. Aucune de ces valeurs n'est écrite dans le dépôt.
+`deploy/scripts/gen-secrets.sh`. Aucune de ces valeurs n'est écrite dans le dépôt.
 
 ## Dans `deploy/inventory.env` (poste d'administration, rien de secret)
 
-| Valeur                                               | Exemple                                                | Usage                                           |
-| ---------------------------------------------------- | ------------------------------------------------------ | ----------------------------------------------- |
-| `APP_IP`, `DATA_IP`, `COMPILE1_IP`, `COMPILE2_IP`    | 102.204.24.220 … 223                                   | Pare-feu, certificat interne, `/etc/hosts`      |
-| `ADMIN_IPS`                                          | 41.138.x.x,196.28.x.x/29                               | Seules adresses autorisées en SSH               |
-| `ADMIN_USER`                                         | integris-admin                                         | Compte d'administration créé sur les 4 serveurs |
-| `deploy/authorized_keys`                             | `ssh-ed25519 AAAA… prenom@poste`                       | Clés publiques des administrateurs              |
-| `DNS_SERVERS`, `NTP_SERVERS`                         | résolveurs de l'hébergeur                              | Seuls flux sortants 53 et 123                   |
-| `APP_DOMAIN`, `FILES_DOMAIN`                         | latex.integriscloud.com, latex-files.integriscloud.com | Enregistrements A vers `APP_IP`                 |
-| `LETSENCRYPT_EMAIL`                                  | admin@integriscloud.com                                | Avis d'expiration Let's Encrypt                 |
-| `IMAGE_REPO`                                         | ghcr.io/integris-cloud/integris-latex                  | Registre des images (minuscules)                |
-| `BACKUP_REPOSITORY`, `BACKUP_HOST_IP`, `BACKUP_PORT` | sftp:backup@203.0.113.10:/srv/restic/integris-latex    | Espace de sauvegarde hors site                  |
+| Valeur                                            | Exemple                                                | Usage                                                                        |
+| ------------------------------------------------- | ------------------------------------------------------ | ---------------------------------------------------------------------------- |
+| `APP_IP`, `DATA_IP`, `COMPILE1_IP`, `COMPILE2_IP` | 102.204.24.220 … 223                                   | Pare-feu, certificat interne, `/etc/hosts`                                   |
+| `ADMIN_IPS`                                       | 41.138.x.x,196.28.x.x/29                               | Seules adresses autorisées en SSH                                            |
+| `ADMIN_USER`                                      | integris-admin                                         | Compte d'administration créé sur les 4 serveurs                              |
+| `deploy/authorized_keys`                          | `ssh-ed25519 AAAA… prenom@poste`                       | Clés publiques des administrateurs                                           |
+| `DNS_SERVERS`, `NTP_SERVERS`                      | résolveurs de l'hébergeur                              | Seuls flux sortants 53 et 123                                                |
+| `APP_DOMAIN`, `FILES_DOMAIN`                      | latex.integriscloud.com, latex-files.integriscloud.com | Enregistrements A vers `APP_IP`                                              |
+| `LETSENCRYPT_EMAIL`                               | admin@integriscloud.com                                | Avis d'expiration Let's Encrypt                                              |
+| `IMAGE_REPO`                                      | ghcr.io/integris-cloud/integris-latex                  | Registre des images (minuscules)                                             |
+| `BACKUP_HOST_IP`                                  | 203.0.113.10                                           | Espace de sauvegarde hors site (serveur REST restic en ajout seul, port 443) |
 
-## Dans `/etc/integris-latex/api.env` (serveur Application, `sudoedit`)
+## Dans `/opt/integris/deploy/secrets/api.env` (serveur Application, `sudoedit`)
 
 | Valeur                                                                             | Source                                                                                                |
 | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
@@ -30,18 +30,12 @@ Tout le reste (mots de passe, clés, secrets) est **généré sur les serveurs**
 
 L'API refuse de démarrer tant qu'une de ces valeurs manque (`update.sh` le vérifie avant).
 
-## Dans `/etc/integris-latex/backup.env` (serveur Données)
-
-| Valeur                                       | Quand                                                                       |
-| -------------------------------------------- | --------------------------------------------------------------------------- |
-| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | Seulement pour un dépôt S3 ; vides pour sftp (le script les vide tout seul) |
-
 ## Ailleurs
 
-| Valeur                                                | Où                                                                                |
-| ----------------------------------------------------- | --------------------------------------------------------------------------------- |
-| Jeton GitHub en lecture des paquets (`read:packages`) | `docker login ghcr.io` sur chaque serveur                                         |
-| Clé publique de sauvegarde                            | Affichée par `gen-secrets.sh data`, à autoriser sur l'espace de sauvegarde (sftp) |
-| Mot de passe des sauvegardes (`RESTIC_PASSWORD`)      | Affiché une fois par `gen-secrets.sh data` : à noter hors des serveurs            |
-| Clé de l'autorité interne (`ca.key`)                  | Créée sur le poste d'administration, à garder hors ligne                          |
-| Textes « À COMPLÉTER » des pages légales              | `apps/web/messages/{fr,en}.json`, namespace `Legal` (nouvelle version à déployer) |
+| Valeur                                                                    | Où                                                                                                                                |
+| ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Jeton GitHub en lecture des paquets (`read:packages`)                     | `docker login ghcr.io` sur chaque serveur                                                                                         |
+| Machine de l'espace de sauvegarde                                         | Debian avec Docker, hors des 4 serveurs, pare-feu : 443 depuis `DATA_IP` seulement                                                |
+| Mots de passe des sauvegardes (`RESTIC_PASSWORD`, compte `integris-data`) | Affichés une fois par `gen-secrets.sh data` : à noter hors des serveurs, puis à installer sur l'espace de sauvegarde (README 3.5) |
+| Clé de l'autorité interne (`ca.key`)                                      | Créée sur le poste d'administration, à garder hors ligne                                                                          |
+| Textes « À COMPLÉTER » des pages légales                                  | `apps/web/messages/{fr,en}.json`, namespace `Legal` (nouvelle version à déployer)                                                 |

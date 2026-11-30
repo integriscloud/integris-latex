@@ -1,16 +1,20 @@
 #!/usr/bin/env bash
 # Internal certificate authority of Integris LaTeX (docs/spec.md, "Certificats internes").
 # Run ON THE ADMINISTRATION WORKSTATION, never on a server: the CA key must not leave it.
-#   deploy/ca/make-ca.sh <DATA_IP> [directory]        (default: ~/integris-latex-ca)
-# The CA may only sign data.latex.internal and the data server's IP (name constraints): it is
-# trusted by the API for every TLS connection, a stolen key could not impersonate anything else.
+#   deploy/ca/make-ca.sh <DATA_IP> <BACKUP_HOST_IP> [directory]   (default: ~/integris-latex-ca)
+# The CA may only sign data.latex.internal, backup.latex.internal and their two IPs (name
+# constraints): it is trusted by the API for every TLS connection, a stolen key could not
+# impersonate anything else.
 # Creates ca.key (EC P-256, mode 600) and ca.crt (10 years). Keep ca.key offline and backed up
 # (e.g. on an encrypted USB key): it signs the certificates of the data server.
 set -euo pipefail
 
-DATA_IP=${1:?usage : make-ca.sh <DATA_IP> [répertoire]}
-[[ $DATA_IP =~ ^[0-9]{1,3}(\.[0-9]{1,3}){3}$ ]] || { echo "IP invalide : $DATA_IP" >&2; exit 1; }
-DIR=${2:-$HOME/integris-latex-ca}
+DATA_IP=${1:?usage : make-ca.sh <DATA_IP> <BACKUP_HOST_IP> [répertoire]}
+BACKUP_IP=${2:?usage : make-ca.sh <DATA_IP> <BACKUP_HOST_IP> [répertoire]}
+for ip in "$DATA_IP" "$BACKUP_IP"; do
+  [[ $ip =~ ^[0-9]{1,3}(\.[0-9]{1,3}){3}$ ]] || { echo "IP invalide : $ip" >&2; exit 1; }
+done
+DIR=${3:-$HOME/integris-latex-ca}
 umask 077
 mkdir -p "$DIR"
 cd "$DIR"
@@ -23,7 +27,7 @@ openssl req -x509 -new -key ca.key -sha256 -days 3650 -out ca.crt \
   -subj "/O=Integris Cloud/CN=Integris LaTeX internal CA" \
   -addext "basicConstraints=critical,CA:TRUE,pathlen:0" \
   -addext "keyUsage=critical,keyCertSign,cRLSign" \
-  -addext "nameConstraints=critical,permitted;DNS:data.latex.internal,permitted;IP:$DATA_IP/255.255.255.255" \
+  -addext "nameConstraints=critical,permitted;DNS:data.latex.internal,permitted;DNS:backup.latex.internal,permitted;IP:$DATA_IP/255.255.255.255,permitted;IP:$BACKUP_IP/255.255.255.255" \
   -addext "subjectKeyIdentifier=hash"
 chmod 600 ca.key
 chmod 644 ca.crt
