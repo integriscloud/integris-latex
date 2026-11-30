@@ -2,30 +2,30 @@
 % établissements fictifs. Une rubrique par emplacement « %%% nom--profil » ; standard : profil
 % expérimenté, academique : enseignant-chercheur, debutant : premier emploi ou stage.
 % Variante féminine d'une rubrique : « %%% nom--profil--f » (intitulés féminisés).
+% Expériences et formations : \Experience et \Formation (moteur integris-cvbase.sty), comme le
+% formulaire les écrit dans cv-donnees.tex.
 %%% titre--standard
 Gestionnaire de projets de développement
 %%% accroche--standard
 Huit ans d'expérience dans la conduite de projets de développement rural, du montage au suivi-évaluation. J'ai l'habitude de coordonner des équipes pluridisciplinaires et de rendre compte aux partenaires financiers ; je recherche un poste de responsable de programme.
 %%% experience--standard
-\Entree{2021 -- aujourd'hui}{Chef de projet}{Organisation non gouvernementale de développement rural}{Ouagadougou}
-\begin{Details}
-  \item Pilotage d'un programme de sécurité alimentaire de 1,8 milliard de FCFA dans trois régions.
-  \item Coordination d'une équipe de douze personnes et de quatre partenaires de mise en œuvre.
-  \item Mise en place d'un dispositif de suivi-évaluation et de rapports trimestriels aux bailleurs.
-\end{Details}
-\Entree{2018 -- 2021}{Chargé de suivi-évaluation}{Cabinet d'études et de conseil}{Bobo-Dioulasso}
-\begin{Details}
-  \item Conception des cadres logiques et des indicateurs de quinze projets.
-  \item Enquêtes de référence et évaluations finales auprès de 3\,000 ménages.
-\end{Details}
-\Entree{2016 -- 2018}{Assistant de programme}{Direction régionale de l'agriculture}{Koudougou}
-\begin{Details}
-  \item Suivi des campagnes agricoles et appui à l'organisation de quarante groupements de producteurs.
-\end{Details}
+\Experience{Chef de projet}{Organisation non gouvernementale de développement rural}{Ouagadougou}{2021}{\EnCours}{
+  \Mission{Pilotage d'un programme de sécurité alimentaire de 1,8 milliard de FCFA dans trois régions.}
+  \Mission{Coordination d'une équipe de douze personnes et de quatre partenaires de mise en œuvre.}
+  \Mission{Mise en place d'un dispositif de suivi-évaluation et de rapports trimestriels aux bailleurs.}
+}
+\Experience{Chargé de suivi-évaluation}{Cabinet d'études et de conseil}{Bobo-Dioulasso}{2018}{2021}{
+  \Mission{Conception des cadres logiques et des indicateurs de quinze projets.}
+  \Mission{Enquêtes de référence et évaluations finales auprès de 3\,000 ménages.}
+}
+\Experience{Assistant de programme}{Direction régionale de l'agriculture}{Koudougou}{2016}{2018}{
+  \Mission{Suivi des campagnes agricoles et appui à l'organisation de quarante groupements de producteurs.}
+}
 %%% education--standard
-\Entree{2014 -- 2016}{Master en gestion de projets}{Université publique}{Ouagadougou}
-Mémoire : le suivi participatif des projets d'irrigation villageoise.
-\Entree{2011 -- 2014}{Licence en économie}{Université publique}{Ouagadougou}
+\Formation{Master en gestion de projets}{Université publique}{Ouagadougou}{2014}{2016}{
+  \Detail{Mémoire : le suivi participatif des projets d'irrigation villageoise.}
+}
+\Formation{Licence en économie}{Université publique}{Ouagadougou}{2011}{2014}{}
 %%% skills--standard
 \Competence{Gestion de projet (cadre logique, planification)}{5}
 \Competence{Suivi-évaluation et enquêtes}{5}
@@ -45,25 +45,23 @@ Enseignant-chercheur en économie du développement
 %%% accroche--academique
 Maître de conférences, spécialiste de l'économie agricole et de l'évaluation des politiques publiques. Mes travaux portent sur l'accès au crédit des exploitations familiales et sur l'impact des programmes de transferts monétaires.
 %%% experience--academique
-\Entree{2022 -- aujourd'hui}{Maître de conférences}{Université publique, UFR Sciences économiques et de gestion}{Ouagadougou}
-\begin{Details}
-  \item Cours de microéconomie (Licence 2) et d'évaluation d'impact (Master 2), 192 heures par an.
-  \item Responsable du Master Économie du développement depuis 2023.
-  \item Encadrement de six mémoires de Master et de deux thèses de doctorat.
-\end{Details}
-\Entree{2018 -- 2022}{Assistant}{Université publique, UFR Sciences économiques et de gestion}{Ouagadougou}
-\begin{Details}
-  \item Travaux dirigés de statistique et d'économétrie ; coordination des stages de Licence.
-\end{Details}
-\Entree{2016 -- 2018}{Chercheur associé}{Laboratoire d'analyse des politiques économiques}{Ouagadougou}
-\begin{Details}
-  \item Enquête nationale sur le financement des exploitations agricoles (2\,400 ménages).
-\end{Details}
+\Experience{Maître de conférences}{Université publique, UFR Sciences économiques et de gestion}{Ouagadougou}{2022}{\EnCours}{
+  \Mission{Cours de microéconomie (Licence 2) et d'évaluation d'impact (Master 2), 192 heures par an.}
+  \Mission{Responsable du Master Économie du développement depuis 2023.}
+  \Mission{Encadrement de six mémoires de Master et de deux thèses de doctorat.}
+}
+\Experience{Assistant}{Université publique, UFR Sciences économiques et de gestion}{Ouagadougou}{2018}{2022}{
+  \Mission{Travaux dirigés de statistique et d'économétrie ; coordination des stages de Licence.}
+}
+\Experience{Chercheur associé}{Laboratoire d'analyse des politiques économiques}{Ouagadougou}{2016}{2018}{
+  \Mission{Enquête nationale sur le financement des exploitations agricoles (2\,400 ménages).}
+}
 %%% education--academique
-\Entree{2013 -- 2017}{Doctorat en sciences économiques}{Université publique}{Ouagadougou}
-Thèse : crédit rural et productivité des exploitations familiales. Mention très honorable.
-\Entree{2011 -- 2013}{Master en économie du développement}{Université publique}{Ouagadougou}
-\Entree{2008 -- 2011}{Licence en économie}{Université publique}{Ouagadougou}
+\Formation{Doctorat en sciences économiques}{Université publique}{Ouagadougou}{2013}{2017}{
+  \Detail{Thèse : crédit rural et productivité des exploitations familiales. Mention très honorable.}
+}
+\Formation{Master en économie du développement}{Université publique}{Ouagadougou}{2011}{2013}{}
+\Formation{Licence en économie}{Université publique}{Ouagadougou}{2008}{2011}{}
 %%% skills--academique
 \Competence{Économétrie et évaluation d'impact}{5}
 \Competence{Stata, R}{5}
@@ -82,21 +80,21 @@ Comptable junior
 %%% accroche--debutant
 Titulaire d'une Licence en comptabilité et gestion, j'ai le goût de la rigueur et des chiffres ; je recherche un premier emploi ou un stage de six mois en cabinet comptable ou en entreprise.
 %%% experience--debutant
-\Entree{Avril -- juillet 2026}{Stagiaire comptable}{Cabinet d'expertise comptable}{Ouagadougou}
-\begin{Details}
-  \item Saisie des pièces et rapprochements bancaires de huit petites entreprises.
-  \item Préparation des déclarations de TVA mensuelles.
-\end{Details}
-\Entree{Juillet -- août 2025}{Stagiaire administratif}{Institution de microfinance}{Koudougou}
-\begin{Details}
-  \item Classement et contrôle des dossiers de crédit, accueil de la clientèle.
-\end{Details}
-\Entree{2024 -- 2026}{Trésorier}{Association des étudiants en gestion}{Ouagadougou}
-Tenue des comptes et organisation d'une journée carrière de 300 participants.
+\Experience{Stagiaire comptable}{Cabinet d'expertise comptable}{Ouagadougou}{Avril}{juillet 2026}{
+  \Mission{Saisie des pièces et rapprochements bancaires de huit petites entreprises.}
+  \Mission{Préparation des déclarations de TVA mensuelles.}
+}
+\Experience{Stagiaire administratif}{Institution de microfinance}{Koudougou}{Juillet}{août 2025}{
+  \Mission{Classement et contrôle des dossiers de crédit, accueil de la clientèle.}
+}
+\Experience{Trésorier}{Association des étudiants en gestion}{Ouagadougou}{2024}{2026}{
+  \Mission{Tenue des comptes et organisation d'une journée carrière de 300 participants.}
+}
 %%% education--debutant
-\Entree{2023 -- 2026}{Licence en comptabilité et gestion}{Institut supérieur de gestion}{Ouagadougou}
-Projet de fin de cycle : la mise en place d'un tableau de bord de trésorerie dans une PME.
-\Entree{2023}{Baccalauréat série G2 (techniques quantitatives de gestion)}{Lycée technique}{Koudougou}
+\Formation{Licence en comptabilité et gestion}{Institut supérieur de gestion}{Ouagadougou}{2023}{2026}{
+  \Detail{Projet de fin de cycle : la mise en place d'un tableau de bord de trésorerie dans une PME.}
+}
+\Formation{Baccalauréat série G2 (techniques quantitatives de gestion)}{Lycée technique}{Koudougou}{2023}{}{}
 %%% skills--debutant
 \Competence{Comptabilité générale (SYSCOHADA)}{4}
 \Competence{Excel : tableaux croisés, fonctions de recherche}{4}
@@ -115,49 +113,42 @@ Projet de fin de cycle : la mise en place d'un tableau de bord de trésorerie da
 % Pour donner une référence, remplacez la ligne ci-dessus par une ou plusieurs lignes :
 % \Reference{M. Prénom NOM}{Directeur administratif et financier, Nom de l'organisme}{+226 70 00 00 00 · prenom.nom@exemple.com}
 %%% experience--standard--f
-\Entree{2021 -- aujourd'hui}{Cheffe de projet}{Organisation non gouvernementale de développement rural}{Ouagadougou}
-\begin{Details}
-  \item Pilotage d'un programme de sécurité alimentaire de 1,8 milliard de FCFA dans trois régions.
-  \item Coordination d'une équipe de douze personnes et de quatre partenaires de mise en œuvre.
-  \item Mise en place d'un dispositif de suivi-évaluation et de rapports trimestriels aux bailleurs.
-\end{Details}
-\Entree{2018 -- 2021}{Chargée de suivi-évaluation}{Cabinet d'études et de conseil}{Bobo-Dioulasso}
-\begin{Details}
-  \item Conception des cadres logiques et des indicateurs de quinze projets.
-  \item Enquêtes de référence et évaluations finales auprès de 3\,000 ménages.
-\end{Details}
-\Entree{2016 -- 2018}{Assistante de programme}{Direction régionale de l'agriculture}{Koudougou}
-\begin{Details}
-  \item Suivi des campagnes agricoles et appui à l'organisation de quarante groupements de producteurs.
-\end{Details}
+\Experience{Cheffe de projet}{Organisation non gouvernementale de développement rural}{Ouagadougou}{2021}{\EnCours}{
+  \Mission{Pilotage d'un programme de sécurité alimentaire de 1,8 milliard de FCFA dans trois régions.}
+  \Mission{Coordination d'une équipe de douze personnes et de quatre partenaires de mise en œuvre.}
+  \Mission{Mise en place d'un dispositif de suivi-évaluation et de rapports trimestriels aux bailleurs.}
+}
+\Experience{Chargée de suivi-évaluation}{Cabinet d'études et de conseil}{Bobo-Dioulasso}{2018}{2021}{
+  \Mission{Conception des cadres logiques et des indicateurs de quinze projets.}
+  \Mission{Enquêtes de référence et évaluations finales auprès de 3\,000 ménages.}
+}
+\Experience{Assistante de programme}{Direction régionale de l'agriculture}{Koudougou}{2016}{2018}{
+  \Mission{Suivi des campagnes agricoles et appui à l'organisation de quarante groupements de producteurs.}
+}
 %%% titre--academique--f
 Enseignante-chercheuse en économie du développement
 %%% accroche--academique--f
 Maîtresse de conférences, spécialiste de l'économie agricole et de l'évaluation des politiques publiques. Mes travaux portent sur l'accès au crédit des exploitations familiales et sur l'impact des programmes de transferts monétaires.
 %%% experience--academique--f
-\Entree{2022 -- aujourd'hui}{Maîtresse de conférences}{Université publique, UFR Sciences économiques et de gestion}{Ouagadougou}
-\begin{Details}
-  \item Cours de microéconomie (Licence 2) et d'évaluation d'impact (Master 2), 192 heures par an.
-  \item Responsable du Master Économie du développement depuis 2023.
-  \item Encadrement de six mémoires de Master et de deux thèses de doctorat.
-\end{Details}
-\Entree{2018 -- 2022}{Assistante}{Université publique, UFR Sciences économiques et de gestion}{Ouagadougou}
-\begin{Details}
-  \item Travaux dirigés de statistique et d'économétrie ; coordination des stages de Licence.
-\end{Details}
-\Entree{2016 -- 2018}{Chercheuse associée}{Laboratoire d'analyse des politiques économiques}{Ouagadougou}
-\begin{Details}
-  \item Enquête nationale sur le financement des exploitations agricoles (2\,400 ménages).
-\end{Details}
+\Experience{Maîtresse de conférences}{Université publique, UFR Sciences économiques et de gestion}{Ouagadougou}{2022}{\EnCours}{
+  \Mission{Cours de microéconomie (Licence 2) et d'évaluation d'impact (Master 2), 192 heures par an.}
+  \Mission{Responsable du Master Économie du développement depuis 2023.}
+  \Mission{Encadrement de six mémoires de Master et de deux thèses de doctorat.}
+}
+\Experience{Assistante}{Université publique, UFR Sciences économiques et de gestion}{Ouagadougou}{2018}{2022}{
+  \Mission{Travaux dirigés de statistique et d'économétrie ; coordination des stages de Licence.}
+}
+\Experience{Chercheuse associée}{Laboratoire d'analyse des politiques économiques}{Ouagadougou}{2016}{2018}{
+  \Mission{Enquête nationale sur le financement des exploitations agricoles (2\,400 ménages).}
+}
 %%% experience--debutant--f
-\Entree{Avril -- juillet 2026}{Stagiaire comptable}{Cabinet d'expertise comptable}{Ouagadougou}
-\begin{Details}
-  \item Saisie des pièces et rapprochements bancaires de huit petites entreprises.
-  \item Préparation des déclarations de TVA mensuelles.
-\end{Details}
-\Entree{Juillet -- août 2025}{Stagiaire administrative}{Institution de microfinance}{Koudougou}
-\begin{Details}
-  \item Classement et contrôle des dossiers de crédit, accueil de la clientèle.
-\end{Details}
-\Entree{2024 -- 2026}{Trésorière}{Association des étudiants en gestion}{Ouagadougou}
-Tenue des comptes et organisation d'une journée carrière de 300 participants.
+\Experience{Stagiaire comptable}{Cabinet d'expertise comptable}{Ouagadougou}{Avril}{juillet 2026}{
+  \Mission{Saisie des pièces et rapprochements bancaires de huit petites entreprises.}
+  \Mission{Préparation des déclarations de TVA mensuelles.}
+}
+\Experience{Stagiaire administrative}{Institution de microfinance}{Koudougou}{Juillet}{août 2025}{
+  \Mission{Classement et contrôle des dossiers de crédit, accueil de la clientèle.}
+}
+\Experience{Trésorière}{Association des étudiants en gestion}{Ouagadougou}{2024}{2026}{
+  \Mission{Tenue des comptes et organisation d'une journée carrière de 300 participants.}
+}

@@ -31,6 +31,7 @@ import { guessMainFile, readProjectZip, ZipError } from '../projects/zip-import.
 import { RedisService } from '../redis/redis.service.js';
 import { StorageService } from '../storage/storage.service.js';
 import { CompileQueueService, PREVIEW_JOB_PREFIX } from './compile-queue.service.js';
+import { PalettePreviewsService } from './palette-previews.service.js';
 
 const SWEEP_MS = 60_000;
 
@@ -75,6 +76,7 @@ export class TemplatePreviewsService implements OnApplicationBootstrap, OnModule
     private readonly redis: RedisService,
     private readonly queue: CompileQueueService,
     private readonly config: ApiConfig,
+    private readonly palettes: PalettePreviewsService,
   ) {}
 
   onApplicationBootstrap(): void {
@@ -95,6 +97,8 @@ export class TemplatePreviewsService implements OnApplicationBootstrap, OnModule
       const lock = await this.redis.client.set('lock:template-previews', '1', 'PX', SWEEP_MS, 'NX');
       if (lock !== 'OK') return;
       await this.sweep();
+      // The palettes of the CVs once their gallery preview is ready (wizard v2).
+      await this.palettes.sweep();
     } catch (error) {
       this.logger.error({ err: (error as Error).message }, 'Template preview sweep failed');
     }
@@ -222,6 +226,7 @@ export class TemplatePreviewsService implements OnApplicationBootstrap, OnModule
 
   /** Stores the images of a finished job, when the template still has the same sources. */
   async finish(jobId: string, result: TemplatePreviewResult | null): Promise<void> {
+    if (this.palettes.handles(jobId)) return this.palettes.finish(jobId, result);
     const match = /^tpl-(.+)-([0-9a-f]{16})$/.exec(jobId);
     if (!match) return;
     const [, templateId, hashStart] = match;

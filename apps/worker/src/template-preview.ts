@@ -132,7 +132,7 @@ export async function templatePreview(
       worker: workerName,
       engine: 'PDFLATEX',
       mainFile: variant.mainFile,
-      seconds: TEMPLATE_PREVIEW_SECONDS,
+      seconds: variant.seconds ?? TEMPLATE_PREVIEW_SECONDS,
       input,
       preview: variant.folder,
       previewPages: variant.pages,

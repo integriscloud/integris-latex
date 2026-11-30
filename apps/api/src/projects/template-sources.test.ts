@@ -133,10 +133,10 @@ describe('CV projects', () => {
     expect(files?.filter((item) => item.path === 'photo.jpg')).toEqual([
       { path: 'photo.jpg', bytes: photo.bytes, kind: 'BINARY' },
     ]);
-    expect(file(files, 'main.tex')).toContain('\\newcommand{\\Nom}{Awa}');
+    expect(file(files, 'cv-donnees.tex')).toContain('\\renewcommand{\\Nom}{Awa} % @field author');
     const without = assembleVariant(cvVariant, cvLibrary, { photo: false }, 'fr', 'Sève');
     expect(without?.some((item) => item.path === 'photo.jpg')).toBe(false);
-    expect(file(without, 'main.tex')).toContain('\\newcommand{\\Photo}{} % @field photo');
+    expect(file(without, 'cv-donnees.tex')).toContain('\\renewcommand{\\Photo}{} % @field photo');
   });
 
   it('keeps the gallery cache only with the photo and every section', () => {

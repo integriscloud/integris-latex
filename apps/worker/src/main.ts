@@ -1,5 +1,11 @@
 import './load-env.js';
-import { COMPILE_QUEUE, parseEnv, TEMPLATE_PREVIEW_JOB, workerEnvSchema } from '@integris/shared';
+import {
+  COMPILE_QUEUE,
+  parseEnv,
+  TEMPLATE_PREVIEW_JOB,
+  WIZARD_PREVIEW_QUEUE,
+  workerEnvSchema,
+} from '@integris/shared';
 import { type Job, Worker } from 'bullmq';
 import { hostname } from 'node:os';
 import { pino } from 'pino';
@@ -36,17 +42,34 @@ const worker = new Worker(
   },
 );
 
-worker.on('ready', () => logger.info({ queue: COMPILE_QUEUE }, 'worker connected to Redis'));
-// Job data holds presigned URLs: only ids are logged.
-worker.on('failed', (job, error) =>
-  logger.warn({ jobId: job?.id, err: error.message }, 'job failed'),
+// On-demand previews of the wizard v2: a queue of their own, so they never wait behind nor delay
+// the compilations; same sandbox and same checks as the gallery's previews.
+const previews = new Worker(
+  WIZARD_PREVIEW_QUEUE,
+  (job: Job) => templatePreview(deps, job.id ?? '', job.data),
+  {
+    connection: { url: env.REDIS_URL, maxRetriesPerRequest: null },
+    concurrency: env.WIZARD_PREVIEW_CONCURRENCY,
+    lockDuration: 60_000,
+  },
 );
-worker.on('error', (error) => logger.error({ err: error.message }, 'worker error'));
+
+for (const [queue, item] of [
+  [COMPILE_QUEUE, worker],
+  [WIZARD_PREVIEW_QUEUE, previews],
+] as const) {
+  item.on('ready', () => logger.info({ queue }, 'worker connected to Redis'));
+  // Job data holds presigned URLs: only ids are logged.
+  item.on('failed', (job, error) =>
+    logger.warn({ queue, jobId: job?.id, err: error.message }, 'job failed'),
+  );
+  item.on('error', (error) => logger.error({ queue, err: error.message }, 'worker error'));
+}
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, () => {
     logger.info({ signal }, 'worker stopping');
-    void worker.close().then(() => {
+    void Promise.all([worker.close(), previews.close()]).then(() => {
       storage.destroy();
       process.exit(0);
     });

@@ -134,6 +134,38 @@ export class StorageService implements OnModuleDestroy {
     } while (token);
   }
 
+  /** Keys of the objects under a prefix. */
+  async listKeys(bucket: string, prefix: string): Promise<string[]> {
+    const keys: string[] = [];
+    let token: string | undefined;
+    do {
+      const page = await this.s3.send(
+        new ListObjectsV2Command({ Bucket: bucket, Prefix: prefix, ContinuationToken: token }),
+      );
+      for (const object of page.Contents ?? []) if (object.Key) keys.push(object.Key);
+      token = page.IsTruncated ? page.NextContinuationToken : undefined;
+    } while (token);
+    return keys;
+  }
+
+  /** Deletes the objects of a prefix last written before `before`. */
+  async deleteOlderThan(bucket: string, prefix: string, before: Date): Promise<number> {
+    let token: string | undefined;
+    let deleted = 0;
+    do {
+      const page = await this.s3.send(
+        new ListObjectsV2Command({ Bucket: bucket, Prefix: prefix, ContinuationToken: token }),
+      );
+      const keys = (page.Contents ?? []).flatMap((object) =>
+        object.Key && object.LastModified && object.LastModified < before ? [object.Key] : [],
+      );
+      if (keys.length) await this.deleteKeys(bucket, keys);
+      deleted += keys.length;
+      token = page.IsTruncated ? page.NextContinuationToken : undefined;
+    } while (token);
+    return deleted;
+  }
+
   onModuleDestroy(): void {
     this.s3.destroy();
   }

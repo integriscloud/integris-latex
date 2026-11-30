@@ -459,6 +459,8 @@ export const templatePreviewJobSchema = z.object({
         outputKeys: z.array(previewKeySchema).min(1).max(TEMPLATE_PREVIEW_PAGES),
         /** Where the compile cache of the variant goes in compile-output. */
         cacheKey: previewCacheKeySchema.optional(),
+        /** Shorter limit of an on-demand preview of the wizard v2 (TEMPLATE_PREVIEW_SECONDS at most). */
+        seconds: z.number().int().min(5).max(TEMPLATE_PREVIEW_SECONDS).optional(),
       }),
     )
     .min(1)
@@ -599,6 +601,13 @@ export const templateSummarySchema = z.object({
       height: z.number().int().positive(),
     }),
   ),
+  /**
+   * CVs of the wizard v2, one template only: signed links of the first page in each preset
+   * palette, per language, when made (palette → link).
+   */
+  palettePreviews: z
+    .partialRecord(z.enum(TEMPLATE_LANGUAGES), z.record(z.string(), z.string()))
+    .optional(),
 });
 export type TemplateSummary = z.infer<typeof templateSummarySchema>;
 

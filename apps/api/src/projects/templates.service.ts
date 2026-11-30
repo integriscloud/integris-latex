@@ -1,6 +1,8 @@
 import type { Prisma, Template } from '@integris/db';
 import {
   PDF_LINK_SECONDS,
+  type PalettePreviewLinks,
+  palettePreviewsSchema,
   TEMPLATE_FIELDS,
   TEMPLATE_LANGUAGES,
   TEMPLATES_BUCKET,
@@ -145,7 +147,28 @@ export class TemplatesService {
     if (!template || templatePreviewState(template) !== 'ready') {
       throw new ApiError(HttpStatus.NOT_FOUND, 'not_found');
     }
-    return this.summary(template);
+    return { ...this.summary(template), palettePreviews: this.paletteLinks(template) };
+  }
+
+  /** Signed links of the CV's first page in each preset palette (wizard v2), when made. */
+  private paletteLinks(template: Template): PalettePreviewLinks {
+    const parsed = palettePreviewsSchema.safeParse(template.palettePreviews);
+    if (!parsed.success || parsed.data.hash !== template.sourceHash) return {};
+    const base = this.config.env.FILES_PUBLIC_URL.replace(/\/+$/, '');
+    const expires =
+      template.scope === 'PUBLIC'
+        ? previewLinkExpiry()
+        : Math.floor(Date.now() / 1000) + PDF_LINK_SECONDS;
+    const links: PalettePreviewLinks = {};
+    for (const [language, images] of Object.entries(parsed.data.images)) {
+      links[language as TemplateLanguage] = Object.fromEntries(
+        Object.entries(images ?? {}).map(([palette, image]) => [
+          palette,
+          `${base}/preview/${signFileLink(this.linkKey, { key: image.key, expires, download: false })}/preview.jpg`,
+        ]),
+      );
+    }
+    return links;
   }
 
   /** A template the user may use; "not found" otherwise. */

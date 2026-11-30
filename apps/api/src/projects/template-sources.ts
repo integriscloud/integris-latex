@@ -3,6 +3,7 @@ import {
   assembledBinaries,
   assembleTemplate,
   chosenCvSections,
+  type CvData,
   cvSectionsOf,
   parseTemplateFields,
   readStyleMeta,
@@ -110,6 +111,8 @@ export function assembleVariant(
   language: TemplateLanguage,
   templateName: string,
   now = new Date(),
+  /** A CV filled in with the wizard v2, and the template it comes from (cv-donnees.tex). */
+  cv: { data?: CvData; templateId?: string } = {},
 ): ExtractedFile[] | null {
   const main = files.find((file) => file.path === 'main.tex');
   const meta = main ? readStyleMeta(decoder.decode(main.bytes)) : null;
@@ -131,9 +134,11 @@ export function assembleVariant(
     ),
     values,
     now,
+    cvData: cv.data,
+    templateId: cv.templateId,
   });
   // Images of the library the project needs (the sample photo of a CV).
-  const images = assembledBinaries(meta, values).flatMap(([path, source]) => {
+  const images = assembledBinaries(meta, values, cv.data).flatMap(([path, source]) => {
     const image = library.find((file) => file.path === source && file.kind === 'BINARY');
     return image ? [{ ...image, path }] : [];
   });

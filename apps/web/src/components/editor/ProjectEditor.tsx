@@ -61,6 +61,7 @@ import {
   useSyncExternalStore,
 } from 'react';
 import { getPathname } from '../../i18n/navigation';
+import { useCvActions } from '../templates/cv-wizard/use-cv-actions';
 import { apiRead, apiRequest, type ApiResult, type ClientErrorCode } from '../../lib/api-client';
 import { anchorOf, rangeOf } from '../../lib/collab/anchors';
 import { collabUrl, ProjectCollab } from '../../lib/collab/project-collab';
@@ -267,6 +268,8 @@ export function ProjectEditor({
 
   // The open files are written to storage first: the archive holds what was typed.
   const download = useProjectDownload(project.id, flushAll);
+  // A CV of the wizard v2: its form, and the samples left listed before a download.
+  const cv = useCvActions(project, canEdit, flushAll);
   // Owner and editors download the project, read-only projects included (reading); only the
   // owner for an exam paper.
   const canDownload = project.rights.download;
@@ -1074,6 +1077,7 @@ export function ProjectEditor({
             documentKey={lastPdf.id}
             url={lastPdf.pdf.url}
             downloadUrl={lastPdf.pdf.downloadUrl}
+            onDownload={cv.onDownload}
             highlight={highlight}
             onInverse={compiler.synctex ? showInCode : undefined}
             labels={{
@@ -1263,6 +1267,7 @@ export function ProjectEditor({
                   {t('wordCountRecount')}
                 </Button>
               </section>
+              {cv.formButton}
               {canDownload && (
                 <Button
                   variant="secondary"
@@ -1351,6 +1356,7 @@ export function ProjectEditor({
       />
       {files.dialogs}
       {download.dialog}
+      {cv.dialog}
     </>
   );
 }

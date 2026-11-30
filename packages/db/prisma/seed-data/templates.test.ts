@@ -1,4 +1,5 @@
-import { extname } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { extname, join } from 'node:path';
 import {
   ALLOWED_PROJECT_EXTENSIONS,
   MAX_PROJECT_FILE_BYTES,
@@ -7,6 +8,8 @@ import {
   TEMPLATE_DOMAINS,
   TEMPLATE_STYLES,
   templateGroupOf,
+  CV_PALETTES,
+  textOn,
 } from '@integris/shared';
 import { unzipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
@@ -16,6 +19,7 @@ import {
   describeTemplate,
   listTemplateFiles,
   PUBLIC_TEMPLATES,
+  TEMPLATES_DIR,
   templateFiles,
   templateStyle,
   zipCommon,
@@ -47,6 +51,21 @@ describe('public templates', () => {
     }
   });
 
+  it('draws the CVs with the twelve palettes of the wizard', () => {
+    const engine = readFileSync(join(TEMPLATES_DIR, '_commun/cv/integris-cvbase.sty'), 'utf8');
+    const table = [
+      ...engine.matchAll(/^\\integris@palette\{(\w+)\}\{(\w{6})\}\{(\w{6})\}\{(\w{6})\}$/gm),
+    ];
+    expect(table.map((row) => row.slice(1))).toEqual(
+      CV_PALETTES.map((palette) => [
+        palette.id,
+        palette.primary,
+        palette.accent,
+        textOn(palette.accent) === 'white' ? 'FFFFFF' : '1A1A1A',
+      ]),
+    );
+  });
+
   it('ships the 15 CVs of family 2, assembled, each with its own style package', () => {
     const cvs = PUBLIC_TEMPLATES.filter((template) => template.category === 'cv');
     expect(cvs).toHaveLength(15);
@@ -58,7 +77,8 @@ describe('public templates', () => {
       const files = listTemplateFiles(slug);
       expect(files).toContain(`fr/${meta.style}.sty`);
       expect(files).toContain('fr/photo.jpg');
-      expect(files).toContain('en/rubriques/experience.tex');
+      expect(files).toContain('en/cv-donnees.tex');
+      expect(files).toContain('en/cv-exemples.tex');
     }
     // Two CVs for applicant tracking systems, two academic CVs with their publications.
     expect(cvs.filter(({ slug }) => templateStyle(slug)!.cv!.ats)).toHaveLength(2);

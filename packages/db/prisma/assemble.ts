@@ -11,6 +11,8 @@ import { dirname, join } from 'node:path';
 import {
   assembledBinaries,
   assembleTemplate,
+  type CvData,
+  cvDataSchema,
   TEMPLATE_PROFILES,
   type TemplateCover,
   type TemplateDomain,
@@ -29,8 +31,57 @@ import {
 
 /** Template every profile is checked with. */
 const WITNESS = 'memoire';
-/** CV checked with a reduced choice of sections. */
+/** CV checked with a reduced choice of sections, and filled in with a custom palette. */
 const CV_WITNESS = 'cv';
+const FILLED_CV = cvDataSchema.parse({
+  palette: { kind: 'custom', primary: '5A2D82', accent: 'E8A33D' },
+  author: 'Awa KABORÉ',
+  jobTitle: 'Juriste d’affaires & médiatrice',
+  phone: '+226 76 12 34 56',
+  email: 'awa_kabore@exemple.com',
+  city: 'Bobo-Dioulasso, Burkina Faso',
+  website: 'https://www.exemple.com/~awa',
+  summary:
+    'Dix ans de conseil aux PME ; 100 % des dossiers suivis jusqu’au jugement. Je recherche un poste de responsable juridique.',
+  experience: [
+    {
+      title: 'Juriste principale',
+      organisation: 'Cabinet de conseil {Kaboré}',
+      place: 'Bobo-Dioulasso',
+      start: '2019',
+      current: true,
+      details: ['Rédaction des contrats', 'Contentieux commercial', 'Formation des équipes #1'],
+    },
+    {
+      title: 'Stagiaire',
+      organisation: 'Tribunal de commerce',
+      place: 'Ouagadougou',
+      start: '2018',
+      end: '2019',
+    },
+  ],
+  education: [
+    {
+      title: 'Master en droit des affaires',
+      organisation: 'Université publique',
+      start: '2016',
+      end: '2018',
+      details: ['Mention bien'],
+    },
+  ],
+  skills: [
+    { name: 'Droit OHADA', level: 5 },
+    { name: 'Négociation_contrats', level: 4 },
+  ],
+  languages: [
+    { name: 'Français', level: 'Courant', score: 5 },
+    { name: 'Dioula', level: 'Maternelle', score: 5 },
+  ],
+  interests: ['Lecture', 'Théâtre'],
+  references: [
+    { name: 'Me Issa SANOU', role: 'Avocat', organisation: 'Barreau', contact: '+226 70 11 22 33' },
+  ],
+});
 
 function write(out: string, files: Map<string, string | Uint8Array>): void {
   for (const [path, content] of files) {
@@ -43,6 +94,7 @@ function assemble(
   slug: string,
   language: TemplateLanguage,
   values: TemplateFieldValues,
+  cvData?: CvData,
 ): Map<string, string | Uint8Array> {
   const meta = templateStyle(slug);
   if (!meta) throw new Error(`${slug} is not an assembled template`);
@@ -62,9 +114,10 @@ function assemble(
     styleFiles: style,
     common: commonFiles(),
     values,
+    cvData,
   });
   const binaries = commonBinaries();
-  for (const [path, source] of assembledBinaries(meta, values)) {
+  for (const [path, source] of assembledBinaries(meta, values, cvData)) {
     const data = binaries.get(source);
     if (data) files.set(path, data);
   }
@@ -109,6 +162,9 @@ if (args[0] === '--all' && args[1]) {
       join(out, 'cv-deux-rubriques-fr'),
       assemble(CV_WITNESS, 'fr', { sections: ['experience', 'education'] }),
     );
+    count += 1;
+    // The wizard v2: a custom palette, every section filled in, no sample left.
+    write(join(out, 'cv-perso-fr'), assemble(CV_WITNESS, 'fr', {}, FILLED_CV));
     count += 1;
   }
   console.log(`${count} variants written to ${out}`);

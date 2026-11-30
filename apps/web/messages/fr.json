@@ -719,7 +719,13 @@
     "not_read_only": "Ce projet est déjà modifiable.",
     "release_required": "Toutes les places de projets modifiables de votre offre sont prises : choisissez le projet qui passe en lecture seule.",
     "invalid_release": "Le projet choisi n'est plus modifiable. Rechargez la page et choisissez-en un autre.",
-    "read_only_editor": "Ce projet est en lecture seule (au-delà des limites de votre offre) : il ne se partage qu'en lecture (Lecteur, Relecteur ou Encadrant)."
+    "read_only_editor": "Ce projet est en lecture seule (au-delà des limites de votre offre) : il ne se partage qu'en lecture (Lecteur, Relecteur ou Encadrant).",
+    "not_a_cv": "Ce modèle n'est pas un CV du formulaire.",
+    "template_library_missing": "Les modèles ne sont pas encore prêts sur ce serveur. Réessayez plus tard.",
+    "preview_busy": "Un aperçu est déjà en préparation.",
+    "preview_unavailable": "Ce projet est trop volumineux pour un aperçu : compilez-le dans l'éditeur.",
+    "data_file_missing": "Ce projet n'a pas de fichier cv-donnees.tex : il ne peut pas être modifié avec le formulaire.",
+    "data_file_modified": "Le fichier cv-donnees.tex a changé depuis son ouverture dans le formulaire."
   },
   "Editor": {
     "metaTitle": "Éditeur",
@@ -3031,5 +3037,235 @@
       "summaryExample": "Exemple : {title} avec plusieurs années d'expérience, j'aime mener des projets concrets avec des équipes variées. Je recherche un poste où mettre ces compétences au service de votre organisation.",
       "summaryExampleGeneric": "Exemple : deux ou trois phrases sur votre parcours, vos points forts et le poste que vous recherchez."
     }
+  },
+  "CvWizard": {
+    "progress": "Étape {current} sur {total}",
+    "optional": "(facultatif)",
+    "steps": {
+      "style": "Style",
+      "identity": "Identité",
+      "contact": "Coordonnées",
+      "summary": "Accroche",
+      "experience": "Expériences",
+      "education": "Formation",
+      "skills": "Compétences",
+      "languages": "Langues",
+      "interests": "Centres d'intérêt",
+      "references": "Références",
+      "publications": "Publications",
+      "review": "Vérification"
+    },
+    "intro": {
+      "style": "Choisissez les couleurs de votre CV et votre photo.",
+      "identity": "Votre nom et le poste que vous visez.",
+      "contact": "Comment un recruteur peut vous joindre.",
+      "summary": "Deux ou trois phrases sur votre profil et ce que vous recherchez.",
+      "experience": "Ajoutez vos postes un par un, du plus récent au plus ancien.",
+      "education": "Ajoutez vos diplômes un par un, du plus récent au plus ancien.",
+      "skills": "Vos principales compétences et votre niveau.",
+      "languages": "Les langues que vous parlez.",
+      "interests": "Quelques centres d'intérêt qui vous présentent.",
+      "references": "Par défaut : « Références disponibles sur demande ». Vous pouvez aussi en donner jusqu'à trois.",
+      "publications": "Vos publications viennent du fichier publications.bib du projet.",
+      "review": "Vérifiez ce qui reste à compléter avant de créer votre CV."
+    },
+    "languageNames": {
+      "fr": "Français",
+      "en": "Anglais"
+    },
+    "style": {
+      "language": "Langue du CV",
+      "palette": "Couleurs",
+      "primary": "Couleur principale",
+      "primaryHelp": "Fonds colorés avec texte blanc, et titres.",
+      "accent": "Couleur d'accent",
+      "accentHelp": "Filets, puces et détails.",
+      "hex": "code hexadécimal",
+      "unreadable": "Texte peu lisible sur cette couleur ({color}) : le contraste est inférieur à 4,5:1.",
+      "useShade": "Utiliser la teinte proposée ({hex})",
+      "photoLegend": "Photo",
+      "photo": "Inclure une photo",
+      "photoAts": "Pour une candidature déposée sur un site de recrutement, retirez la photo : ces logiciels la lisent mal.",
+      "photoPreview": "Votre photo, recadrée au format du CV",
+      "photoKept": "Votre photo est enregistrée avec le brouillon.",
+      "photoSample": "Sans photo de votre part, le CV montre une silhouette d'exemple.",
+      "photoReplace": "Remplacer la photo",
+      "photoUpload": "Choisir ma photo",
+      "photoHint": "JPG ou PNG, recadrée automatiquement au format portrait 3:4.",
+      "photoInvalid": "Choisissez une image JPG ou PNG.",
+      "photoTooLarge": "Cette image dépasse la taille autorisée.",
+      "photoUnreadable": "Cette image ne peut pas être lue. Essayez une autre photo."
+    },
+    "palettes": {
+      "vertor": "Vert et or",
+      "nuit": "Bleu nuit",
+      "bordeaux": "Bordeaux",
+      "noiretblanc": "Noir et blanc",
+      "terre": "Terre cuite et sable",
+      "canard": "Bleu canard et corail",
+      "prune": "Prune et rose",
+      "olive": "Olive et moutarde",
+      "ardoise": "Ardoise et cuivre",
+      "indigo": "Indigo et ciel",
+      "sahel": "Ocre et brun",
+      "cacao": "Cacao et caramel",
+      "perso": "Mes couleurs"
+    },
+    "fields": {
+      "author": "Nom complet",
+      "jobTitle": "Titre visé",
+      "phone": "Téléphone",
+      "email": "E-mail",
+      "city": "Ville",
+      "website": "Site web ou LinkedIn",
+      "keepSample": "Laissé vide, l'exemple est gardé et signalé « À compléter ».",
+      "summary": "Accroche",
+      "summaryHelp": "{count} / {max, plural, one {# caractère} other {# caractères}}. Laissée vide, l'accroche d'exemple est gardée et signalée « À compléter ».",
+      "summaryExample": "Par exemple : {title} avec cinq ans d'expérience, je recherche un poste où mettre mes compétences au service d'une équipe.",
+      "summaryExampleGeneric": "Par exemple : cinq ans d'expérience dans mon domaine, je recherche un poste où mettre mes compétences au service d'une équipe."
+    },
+    "sections": {
+      "show": "Afficher la rubrique « {section} »",
+      "keepSample": "Sans élément ajouté, la rubrique garde l'exemple fictif du modèle, signalé « À compléter ».",
+      "hidden": "Cette rubrique n'apparaîtra pas dans votre CV."
+    },
+    "publications": {
+      "help": "Modifiez vos publications dans le fichier publications.bib du projet, avec l'éditeur LaTeX."
+    },
+    "review": {
+      "pending": "Ces éléments gardent l'exemple fictif du modèle et sont signalés « À compléter » dans votre CV :",
+      "complete": "Toutes les rubriques affichées sont complétées.",
+      "name": "Nom du projet",
+      "create": "Créer mon CV",
+      "creating": "Création…",
+      "save": "Enregistrer dans le projet"
+    },
+    "draft": {
+      "saving": "Enregistrement du brouillon…",
+      "saved": "Brouillon enregistré",
+      "error": "Brouillon non enregistré : vérifiez votre connexion.",
+      "resumed": "Nous avons repris votre brouillon là où vous l'aviez laissé.",
+      "restart": "Recommencer"
+    },
+    "latex": {
+      "edit": "Éditer en LaTeX",
+      "back": "Retour à l'éditeur LaTeX"
+    },
+    "form": {
+      "modified": "Le fichier cv-donnees.tex a été modifié à la main depuis le dernier enregistrement du formulaire. Enregistrer remplacera ces modifications : une confirmation vous sera demandée.",
+      "unreadable": "Le fichier cv-donnees.tex ne peut pas être entièrement relu par le formulaire : il repart des valeurs qu'il a pu lire.",
+      "useRead": "Repartir des valeurs relues",
+      "stay": "Rester dans l'éditeur",
+      "confirmTitle": "Remplacer les modifications faites à la main ?",
+      "confirm": "Le fichier cv-donnees.tex a été modifié à la main. Enregistrer remplacera ces modifications. La mise en page (main.tex et le style) n'est pas touchée.",
+      "cancel": "Annuler",
+      "replace": "Enregistrer quand même"
+    },
+    "preview": {
+      "alt": "Aperçu de la première page de votre CV",
+      "empty": "L'aperçu de votre CV apparaîtra ici.",
+      "busy": "Préparation de l'aperçu…",
+      "failed": "L'aperçu n'a pas pu être préparé. Vous pouvez continuer : votre CV sera vérifié dans l'éditeur.",
+      "refresh": "Actualiser l'aperçu",
+      "show": "Voir mon CV",
+      "label": "Aperçu de mon CV",
+      "close": "Fermer",
+      "back": "Revenir au formulaire"
+    },
+    "nav": {
+      "previous": "Précédent",
+      "next": "Suivant",
+      "skip": "Passer"
+    },
+    "items": {
+      "screen": "écran {current} sur {total}",
+      "cancel": "Annuler",
+      "up": "Monter « {item} »",
+      "down": "Descendre « {item} »",
+      "edit": "Modifier « {item} »",
+      "remove": "Supprimer « {item} »",
+      "max": "{max, plural, one {# élément au plus} other {# éléments au plus}} dans cette rubrique."
+    },
+    "levels": {
+      "1": "Notions",
+      "2": "Élémentaire",
+      "3": "Intermédiaire",
+      "4": "Avancé",
+      "5": "Expert"
+    },
+    "entry": {
+      "place": "Lieu",
+      "dates": "Dates",
+      "start": "Début",
+      "startExample": "2021",
+      "end": "Fin",
+      "endExample": "2024",
+      "now": "aujourd'hui"
+    },
+    "experience": {
+      "title": "Poste",
+      "organisation": "Organisation",
+      "current": "J'occupe ce poste actuellement",
+      "detailsHelp": "Trois missions ou réalisations au plus, une par ligne.",
+      "detail": "Mission {number}",
+      "add": "Ajouter une expérience",
+      "save": "Enregistrer l'expérience",
+      "empty": "Aucune expérience ajoutée.",
+      "item": "Expérience"
+    },
+    "education": {
+      "title": "Diplôme",
+      "organisation": "Établissement",
+      "current": "Formation en cours",
+      "detailsHelp": "Mention, mémoire ou spécialité : trois lignes au plus.",
+      "detail": "Détail {number}",
+      "add": "Ajouter une formation",
+      "save": "Enregistrer la formation",
+      "empty": "Aucune formation ajoutée.",
+      "item": "Formation"
+    },
+    "skills": {
+      "name": "Compétence",
+      "level": "Niveau",
+      "add": "Ajouter une compétence",
+      "save": "Enregistrer la compétence",
+      "empty": "Aucune compétence ajoutée.",
+      "item": "Compétence"
+    },
+    "languages": {
+      "name": "Langue",
+      "level": "Niveau en toutes lettres",
+      "levelExample": "Courant (B2)",
+      "score": "Niveau sur la jauge",
+      "add": "Ajouter une langue",
+      "save": "Enregistrer la langue",
+      "empty": "Aucune langue ajoutée.",
+      "item": "Langue"
+    },
+    "interests": {
+      "name": "Centre d'intérêt",
+      "add": "Ajouter un centre d'intérêt",
+      "save": "Enregistrer",
+      "empty": "Aucun centre d'intérêt ajouté.",
+      "item": "Centre d'intérêt"
+    },
+    "references": {
+      "name": "Nom",
+      "role": "Fonction",
+      "organisation": "Organisation",
+      "contact": "Téléphone ou e-mail",
+      "add": "Ajouter une référence",
+      "save": "Enregistrer la référence",
+      "empty": "Références disponibles sur demande (par défaut).",
+      "item": "Référence"
+    },
+    "download": {
+      "title": "Votre CV contient encore des exemples",
+      "intro": "Ces éléments gardent l'exemple fictif du modèle et sont signalés « À compléter » dans le PDF :",
+      "anyway": "Télécharger quand même",
+      "complete": "Compléter"
+    },
+    "openForm": "Modifier avec le formulaire",
+    "metaTitle": "Modifier mon CV avec le formulaire"
   }
 }

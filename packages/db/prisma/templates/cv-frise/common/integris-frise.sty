@@ -24,7 +24,9 @@
 \setlength{\parskip}{0pt}
 
 % ---------------------------------------------------------------- Palettes
-% \IntegrisPalette : vertor (vert et or), nuit (bleu nuit), bordeaux, noiretblanc.
+% \IntegrisPalette : une des douze palettes du moteur (vertor, nuit, bordeaux, noiretblanc,
+% terre, canard, prune, olive, ardoise, indigo, sahel, cacao) ou perso ; les quatre premières
+% ont leurs teintes réglées à la main ci-dessous.
 % Primaire : nom et titres ; Jalon1 à Jalon4 : couleurs des jalons, tour à tour ;
 % Ligne : la ligne de la frise ; Teinte : fond du bandeau.
 \providecommand{\IntegrisPalette}{vertor}
@@ -44,12 +46,23 @@
   \definecolor{Jalon1}{HTML}{1A1A1A}\definecolor{Jalon2}{HTML}{5A5A5A}
   \definecolor{Jalon3}{HTML}{333333}\definecolor{Jalon4}{HTML}{787878}
   \definecolor{Ligne}{HTML}{CCCCCC}\definecolor{Teinte}{HTML}{F3F3F3}
-\else
+\else\ifx\IntegrisPalette\integris@vertor
   \definecolor{Primaire}{HTML}{163F2E}
   \definecolor{Jalon1}{HTML}{1F6B4A}\definecolor{Jalon2}{HTML}{B07E1E}
   \definecolor{Jalon3}{HTML}{B4532F}\definecolor{Jalon4}{HTML}{23767A}
   \definecolor{Ligne}{HTML}{CBDCD2}\definecolor{Teinte}{HTML}{F2F6F2}
-\fi\fi\fi
+\else
+  % Autres palettes et palette personnalisée : couleurs tirées des deux couleurs de
+  % la palette (moteur des CV), éclaircies (!20!white) ou assombries (!55!black).
+  \IntegrisCouleursDeBase
+  \colorlet{Primaire}{IntegrisPrincipale}
+  \colorlet{Jalon1}{IntegrisPrincipale}
+  \colorlet{Jalon2}{IntegrisAccent!80!black}
+  \colorlet{Jalon3}{IntegrisPrincipale!55!IntegrisAccent}
+  \colorlet{Jalon4}{IntegrisAccent!45!IntegrisPrincipale}
+  \colorlet{Ligne}{IntegrisPrincipale!20!white}
+  \colorlet{Teinte}{IntegrisPrincipale!7!white}
+\fi\fi\fi\fi
 \definecolor{Texte}{HTML}{25282C}
 \definecolor{Gris}{HTML}{5F656C}
 \color{Texte}

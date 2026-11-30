@@ -3,6 +3,7 @@ import {
   projectListSchema,
   isTemplateCategory,
   profilesFor,
+  templateDraftResponseSchema,
   templateSummarySchema,
 } from '@integris/shared';
 import { Badge, PageHeader } from '@integris/ui';
@@ -18,6 +19,7 @@ import { previewOf } from '../../../../../../components/templates/template-displ
 import { TemplatePages } from '../../../../../../components/templates/TemplatePages';
 import styles from '../../../../../../components/templates/templates.module.css';
 import { TemplateWizard } from '../../../../../../components/templates/TemplateWizard';
+import { CvWizard } from '../../../../../../components/templates/cv-wizard/CvWizard';
 import { getPathname, redirect } from '../../../../../../i18n/navigation';
 import { serverGet } from '../../../../../../lib/server-api';
 import { atProjectLimit } from '../../../../../../lib/usage';
@@ -51,6 +53,11 @@ export default async function TemplateWizardPage({ params, searchParams }: PageP
   ]);
   if (!list || !limits) return redirect({ href: '/login', locale });
   if (!template) notFound();
+  // A CV of the wizard v2: the progressive form with its own preview, and the user's draft.
+  const cv = template.fields.includes('sections');
+  const draft = cv
+    ? await serverGet(`template-drafts/${encodeURIComponent(id)}`, templateDraftResponseSchema)
+    : null;
   const t = await getTranslations('Templates');
   const category =
     template.scope === 'ORGANIZATION'
@@ -71,33 +78,46 @@ export default async function TemplateWizardPage({ params, searchParams }: PageP
         title={template.name}
         subtitle={template.description ?? category}
       />
-      <div className={styles.detail}>
-        <div className={styles.detailPreview}>
-          <TemplatePages name={template.name} images={previewOf(template, locale)} />
-          <div className={styles.meta}>
-            <Badge tone="neutral">{category}</Badge>
-            {template.scope === 'ORGANIZATION' && (
-              <Badge tone="accent" icon={BadgeCheck}>
-                {t('gallery.official', { organization: template.organizationName ?? '' })}
-              </Badge>
-            )}
-          </div>
-          <p className={styles.muted}>
-            {t('wizard.languages', {
-              languages: template.languages.map((item) => t(`languages.${item}`)).join(', '),
-            })}
-          </p>
-        </div>
-        {atProjectLimit(list.usage) ? (
+      {cv ? (
+        atProjectLimit(list.usage) ? (
           <UsageBanner usage={list.usage} />
         ) : (
-          <TemplateWizard
+          <CvWizard
+            mode="template"
             template={template}
             limits={limits}
-            initialProfile={profilesFor(template.category).find((item) => item.id === profil)?.id}
+            draft={draft?.draft ?? null}
           />
-        )}
-      </div>
+        )
+      ) : (
+        <div className={styles.detail}>
+          <div className={styles.detailPreview}>
+            <TemplatePages name={template.name} images={previewOf(template, locale)} />
+            <div className={styles.meta}>
+              <Badge tone="neutral">{category}</Badge>
+              {template.scope === 'ORGANIZATION' && (
+                <Badge tone="accent" icon={BadgeCheck}>
+                  {t('gallery.official', { organization: template.organizationName ?? '' })}
+                </Badge>
+              )}
+            </div>
+            <p className={styles.muted}>
+              {t('wizard.languages', {
+                languages: template.languages.map((item) => t(`languages.${item}`)).join(', '),
+              })}
+            </p>
+          </div>
+          {atProjectLimit(list.usage) ? (
+            <UsageBanner usage={list.usage} />
+          ) : (
+            <TemplateWizard
+              template={template}
+              limits={limits}
+              initialProfile={profilesFor(template.category).find((item) => item.id === profil)?.id}
+            />
+          )}
+        </div>
+      )}
     </AppFrame>
   );
 }

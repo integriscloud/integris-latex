@@ -4,6 +4,8 @@ import {
   COMPILE_CACHE_BUCKET,
   COMPILE_OUTPUT_BUCKET,
   compileCacheKey,
+  CV_PHOTO,
+  type CvData,
   TEMPLATE_LIBRARY_KEY,
   type ImportResult,
   MAX_PROJECT_FILE_BYTES,
@@ -24,6 +26,7 @@ import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { ApiError } from '../common/api-error.js';
 import { ApiConfig } from '../config/api-config.js';
+import { TemplateDraftsService } from './template-drafts.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { RedisService } from '../redis/redis.service.js';
 import { StorageService } from '../storage/storage.service.js';
@@ -112,6 +115,7 @@ export class ProjectsService {
     private readonly redis: RedisService,
     private readonly events: ProjectEventsService,
     private readonly alerts: UsageAlertsService,
+    private readonly drafts: TemplateDraftsService,
   ) {
     this.importSlots = new Slots(config.env.ZIP_MAX_CONCURRENT_IMPORTS);
   }
@@ -313,7 +317,13 @@ export class ProjectsService {
     owner: { id: string; displayName: string },
     name: string,
     templateId: string,
-    wizard: { language?: TemplateLanguage; fields?: TemplateFieldValues } = {},
+    wizard: {
+      language?: TemplateLanguage;
+      fields?: TemplateFieldValues;
+      /** A CV of the wizard v2, with the draft's photo when `fromDraft` (then deleted). */
+      cv?: CvData;
+      fromDraft?: boolean;
+    } = {},
   ): Promise<ProjectSummary> {
     const template = await this.templates.visible(owner.id, templateId);
     const archive = await this.storage.get(this.templates.bucket, template.storageKey);
@@ -325,19 +335,31 @@ export class ProjectsService {
     const variant = variantOf(content, template.languages, language);
     if (!variant.files.length) fail(HttpStatus.UNPROCESSABLE_ENTITY, 'template_empty');
     const values = wizard.fields ?? {};
-    const assembled = assembleVariant(
+    let assembled = assembleVariant(
       variant.files,
       await this.templateLibrary(),
       values,
       language,
       template.name,
+      new Date(),
+      { data: wizard.cv, templateId: template.id },
     );
+    const photo =
+      wizard.cv?.photo && wizard.fromDraft
+        ? await this.drafts.photoOf(owner.id, template.id)
+        : null;
+    if (assembled && photo) {
+      assembled = assembled.map((file) =>
+        file.path === CV_PHOTO ? { ...file, bytes: photo, kind: 'BINARY' as const } : file,
+      );
+    }
     const project = await this.createWithFiles(
       owner,
       name,
       assembled ?? fillFields(variant.files, values),
       { templateId: template.id, folders: variant.folders },
     );
+    if (wizard.fromDraft) await this.drafts.remove(owner.id, template.id);
     // The preview's cache (aux, toc, bbl) matches the gallery's assembly only.
     if (keepsDefaultAssembly(variant.files, values)) {
       await this.seedTemplateCache(template, language, project.id);

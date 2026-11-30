@@ -719,7 +719,13 @@
     "not_read_only": "This project is already writable.",
     "release_required": "Every writable project place of your plan is taken: choose the project that becomes read-only.",
     "invalid_release": "The chosen project is no longer writable. Reload the page and choose another one.",
-    "read_only_editor": "This project is read-only (beyond the limits of your plan): it can only be shared for reading (Viewer, Reviewer or Supervisor)."
+    "read_only_editor": "This project is read-only (beyond the limits of your plan): it can only be shared for reading (Viewer, Reviewer or Supervisor).",
+    "not_a_cv": "This template is not a CV of the form.",
+    "template_library_missing": "Templates are not ready on this server yet. Try again later.",
+    "preview_busy": "A preview is already being prepared.",
+    "preview_unavailable": "This project is too large for a preview: compile it in the editor.",
+    "data_file_missing": "This project has no cv-donnees.tex file: it cannot be edited with the form.",
+    "data_file_modified": "The cv-donnees.tex file changed since the form opened it."
   },
   "Editor": {
     "metaTitle": "Editor",
@@ -3031,5 +3037,235 @@
       "summaryExample": "Example: {title} with several years of experience, I enjoy running practical projects with diverse teams. I am looking for a position where I can put these skills to work for your organisation.",
       "summaryExampleGeneric": "Example: two or three sentences about your background, your strengths and the position you are looking for."
     }
+  },
+  "CvWizard": {
+    "progress": "Step {current} of {total}",
+    "optional": "(optional)",
+    "steps": {
+      "style": "Style",
+      "identity": "Identity",
+      "contact": "Contact details",
+      "summary": "Summary",
+      "experience": "Experience",
+      "education": "Education",
+      "skills": "Skills",
+      "languages": "Languages",
+      "interests": "Interests",
+      "references": "References",
+      "publications": "Publications",
+      "review": "Check"
+    },
+    "intro": {
+      "style": "Choose the colours of your CV and your photo.",
+      "identity": "Your name and the job you are applying for.",
+      "contact": "How a recruiter can reach you.",
+      "summary": "Two or three sentences about your profile and what you are looking for.",
+      "experience": "Add your jobs one at a time, the most recent first.",
+      "education": "Add your degrees one at a time, the most recent first.",
+      "skills": "Your main skills and your level.",
+      "languages": "The languages you speak.",
+      "interests": "A few interests that tell who you are.",
+      "references": "By default: \"References available on request\". You may also give up to three.",
+      "publications": "Your publications come from the project's publications.bib file.",
+      "review": "Check what is left to complete before creating your CV."
+    },
+    "languageNames": {
+      "fr": "French",
+      "en": "English"
+    },
+    "style": {
+      "language": "Language of the CV",
+      "palette": "Colours",
+      "primary": "Main colour",
+      "primaryHelp": "Coloured backgrounds with white text, and titles.",
+      "accent": "Accent colour",
+      "accentHelp": "Rules, bullets and details.",
+      "hex": "hex code",
+      "unreadable": "Text is hard to read on this colour ({color}): the contrast is below 4.5:1.",
+      "useShade": "Use the suggested shade ({hex})",
+      "photoLegend": "Photo",
+      "photo": "Include a photo",
+      "photoAts": "For an application on a recruitment website, remove the photo: such software reads it poorly.",
+      "photoPreview": "Your photo, cropped to the CV format",
+      "photoKept": "Your photo is saved with the draft.",
+      "photoSample": "Without a photo of yours, the CV shows a sample silhouette.",
+      "photoReplace": "Replace the photo",
+      "photoUpload": "Choose my photo",
+      "photoHint": "JPG or PNG, cropped automatically to a 3:4 portrait.",
+      "photoInvalid": "Choose a JPG or PNG image.",
+      "photoTooLarge": "This image is larger than allowed.",
+      "photoUnreadable": "This image cannot be read. Try another photo."
+    },
+    "palettes": {
+      "vertor": "Green and gold",
+      "nuit": "Midnight blue",
+      "bordeaux": "Burgundy",
+      "noiretblanc": "Black and white",
+      "terre": "Terracotta and sand",
+      "canard": "Teal and coral",
+      "prune": "Plum and pink",
+      "olive": "Olive and mustard",
+      "ardoise": "Slate and copper",
+      "indigo": "Indigo and sky",
+      "sahel": "Ochre and brown",
+      "cacao": "Cocoa and caramel",
+      "perso": "My colours"
+    },
+    "fields": {
+      "author": "Full name",
+      "jobTitle": "Job title",
+      "phone": "Phone",
+      "email": "E-mail",
+      "city": "City",
+      "website": "Website or LinkedIn",
+      "keepSample": "Left empty, the sample stays and is flagged \"To complete\".",
+      "summary": "Summary",
+      "summaryHelp": "{count} / {max, plural, one {# character} other {# characters}}. Left empty, the sample summary stays and is flagged \"To complete\".",
+      "summaryExample": "For example: {title} with five years of experience, I am looking for a position where my skills serve a team.",
+      "summaryExampleGeneric": "For example: five years of experience in my field, I am looking for a position where my skills serve a team."
+    },
+    "sections": {
+      "show": "Show the \"{section}\" section",
+      "keepSample": "Without any item, the section keeps the template's fictitious sample, flagged \"To complete\".",
+      "hidden": "This section will not appear in your CV."
+    },
+    "publications": {
+      "help": "Edit your publications in the project's publications.bib file, with the LaTeX editor."
+    },
+    "review": {
+      "pending": "These items keep the template's fictitious sample and are flagged \"To complete\" in your CV:",
+      "complete": "Every section shown is complete.",
+      "name": "Project name",
+      "create": "Create my CV",
+      "creating": "Creating…",
+      "save": "Save in the project"
+    },
+    "draft": {
+      "saving": "Saving the draft…",
+      "saved": "Draft saved",
+      "error": "Draft not saved: check your connection.",
+      "resumed": "We resumed your draft where you left it.",
+      "restart": "Start again"
+    },
+    "latex": {
+      "edit": "Edit in LaTeX",
+      "back": "Back to the LaTeX editor"
+    },
+    "form": {
+      "modified": "The cv-donnees.tex file was edited by hand since the form last saved it. Saving will replace those changes: you will be asked to confirm.",
+      "unreadable": "The form cannot fully read the cv-donnees.tex file: it starts again from the values it could read.",
+      "useRead": "Start from the values read",
+      "stay": "Stay in the editor",
+      "confirmTitle": "Replace the changes made by hand?",
+      "confirm": "The cv-donnees.tex file was edited by hand. Saving will replace those changes. The layout (main.tex and the style) is not touched.",
+      "cancel": "Cancel",
+      "replace": "Save anyway"
+    },
+    "preview": {
+      "alt": "Preview of the first page of your CV",
+      "empty": "The preview of your CV will appear here.",
+      "busy": "Preparing the preview…",
+      "failed": "The preview could not be prepared. You may go on: your CV will be checked in the editor.",
+      "refresh": "Refresh the preview",
+      "show": "See my CV",
+      "label": "Preview of my CV",
+      "close": "Close",
+      "back": "Back to the form"
+    },
+    "nav": {
+      "previous": "Previous",
+      "next": "Next",
+      "skip": "Skip"
+    },
+    "items": {
+      "screen": "screen {current} of {total}",
+      "cancel": "Cancel",
+      "up": "Move \"{item}\" up",
+      "down": "Move \"{item}\" down",
+      "edit": "Edit \"{item}\"",
+      "remove": "Remove \"{item}\"",
+      "max": "{max, plural, one {# item at most} other {# items at most}} in this section."
+    },
+    "levels": {
+      "1": "Basic",
+      "2": "Elementary",
+      "3": "Intermediate",
+      "4": "Advanced",
+      "5": "Expert"
+    },
+    "entry": {
+      "place": "Place",
+      "dates": "Dates",
+      "start": "Start",
+      "startExample": "2021",
+      "end": "End",
+      "endExample": "2024",
+      "now": "present"
+    },
+    "experience": {
+      "title": "Job",
+      "organisation": "Organisation",
+      "current": "I currently hold this job",
+      "detailsHelp": "Three tasks or achievements at most, one per line.",
+      "detail": "Task {number}",
+      "add": "Add an experience",
+      "save": "Save the experience",
+      "empty": "No experience added.",
+      "item": "Experience"
+    },
+    "education": {
+      "title": "Degree",
+      "organisation": "Institution",
+      "current": "Studies in progress",
+      "detailsHelp": "Honours, thesis or major: three lines at most.",
+      "detail": "Detail {number}",
+      "add": "Add a degree",
+      "save": "Save the degree",
+      "empty": "No degree added.",
+      "item": "Degree"
+    },
+    "skills": {
+      "name": "Skill",
+      "level": "Level",
+      "add": "Add a skill",
+      "save": "Save the skill",
+      "empty": "No skill added.",
+      "item": "Skill"
+    },
+    "languages": {
+      "name": "Language",
+      "level": "Level in words",
+      "levelExample": "Fluent (B2)",
+      "score": "Level on the gauge",
+      "add": "Add a language",
+      "save": "Save the language",
+      "empty": "No language added.",
+      "item": "Language"
+    },
+    "interests": {
+      "name": "Interest",
+      "add": "Add an interest",
+      "save": "Save",
+      "empty": "No interest added.",
+      "item": "Interest"
+    },
+    "references": {
+      "name": "Name",
+      "role": "Position",
+      "organisation": "Organisation",
+      "contact": "Phone or e-mail",
+      "add": "Add a reference",
+      "save": "Save the reference",
+      "empty": "References available on request (default).",
+      "item": "Reference"
+    },
+    "download": {
+      "title": "Your CV still holds samples",
+      "intro": "These items keep the template's fictitious sample and are flagged \"To complete\" in the PDF:",
+      "anyway": "Download anyway",
+      "complete": "Complete"
+    },
+    "openForm": "Edit with the form",
+    "metaTitle": "Edit my CV with the form"
   }
 }

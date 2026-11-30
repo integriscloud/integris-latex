@@ -11,6 +11,7 @@ import {
   escapeLatex,
 } from './templates.js';
 import { assembleCv, type CvLayout, cvBinaries, cvLayoutSchema } from './cv-assembly.js';
+import type { CvData } from './cv-data.js';
 
 // Assembled templates (docs/spec.md, "Lot Perfectionnement V1", point 7): a project created from
 // the gallery combines the template's style, an institution profile and the sample contents of a
@@ -806,7 +807,7 @@ function parseCvLayout(text: string | undefined): CvLayout | null {
 
 /** Files of an assembled project that the generator writes (the rest is the template's style). */
 export const ASSEMBLED_PATHS =
-  /^(main\.tex|profil\.tex|integris-profil\.sty|couverture-conforme\.tex|references\.bib|liminaires\/|chapitres\/|annexes\/|integris-cvbase\.sty|rubriques\/|publications\.bib|photo\.jpg$)/;
+  /^(main\.tex|profil\.tex|integris-profil\.sty|couverture-conforme\.tex|references\.bib|liminaires\/|chapitres\/|annexes\/|integris-cvbase\.sty|cv-donnees\.tex|cv-exemples\.tex|publications\.bib|photo\.jpg$)/;
 
 /**
  * Binary files of an assembled project, as [path in the project, path in the library]: the sample
@@ -815,8 +816,9 @@ export const ASSEMBLED_PATHS =
 export function assembledBinaries(
   meta: TemplateStyleMeta,
   values: TemplateFieldValues,
+  cvData?: CvData,
 ): [string, string][] {
-  return meta.category === 'cv' ? cvBinaries(values) : [];
+  return meta.category === 'cv' ? cvBinaries(values, cvData) : [];
 }
 
 /** Current academic year, "2026--2027" from September. */
@@ -864,6 +866,12 @@ export interface AssemblyInput {
   common: ReadonlyMap<string, string>;
   values: TemplateFieldValues;
   now?: Date;
+  /** CV: what the wizard v2 collected (cv-donnees.tex). */
+  cvData?: CvData;
+  /** CV: template the project comes from, written in cv-donnees.tex. */
+  templateId?: string;
+  /** CV: a gallery preview, with no "À compléter" flags. */
+  gallery?: boolean;
 }
 
 /** Field macros of every assembled project, in the order of main.tex. */
@@ -985,6 +993,9 @@ export function assembleTemplate(input: AssemblyInput): Map<string, string> {
       slots: parseSlots(common.get(`cv/${language}.tex`) ?? ''),
       common,
       values,
+      data: input.cvData,
+      templateId: input.templateId,
+      gallery: input.gallery,
     });
   }
   const profile = templateProfile(values.profile);

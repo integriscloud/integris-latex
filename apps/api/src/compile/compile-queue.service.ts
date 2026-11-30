@@ -68,10 +68,14 @@ export class CompileQueueService implements OnModuleDestroy {
    * compilation. A job id already in the queue (or kept for an hour after it ended) is not added
    * again.
    */
-  async addPreview(jobId: string, data: TemplatePreviewJob): Promise<void> {
+  async addPreview(
+    jobId: string,
+    data: TemplatePreviewJob,
+    priority = TEMPLATE_PREVIEW_PRIORITY,
+  ): Promise<void> {
     await this.queue.add(TEMPLATE_PREVIEW_JOB, data, {
       jobId,
-      priority: TEMPLATE_PREVIEW_PRIORITY,
+      priority,
       attempts: 1,
       removeOnComplete: { age: 3600 },
       removeOnFail: { age: 3600 },

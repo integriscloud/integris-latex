@@ -1,30 +1,30 @@
 % Sample contents of the CVs (family 2), to edit in the project. Fictitious people, organisations
 % and institutions. One section per slot "%%% name--profile"; standard: experienced professional,
 % academique: academic, debutant: first job or internship.
+% Experience and education: \Experience and \Formation (engine integris-cvbase.sty), as the form
+% writes them in cv-donnees.tex.
 %%% titre--standard
 Development project manager
 %%% accroche--standard
 Eight years of experience running rural development projects, from design to monitoring and evaluation. Used to coordinating multidisciplinary teams and reporting to funding partners, I am looking for a programme manager position.
 %%% experience--standard
-\Entree{2021 -- present}{Project manager}{Rural development non-governmental organisation}{Ouagadougou}
-\begin{Details}
-  \item Led a 1.8 billion CFA franc food security programme in three regions.
-  \item Coordinated a team of twelve and four implementing partners.
-  \item Set up a monitoring and evaluation system and quarterly reports to donors.
-\end{Details}
-\Entree{2018 -- 2021}{Monitoring and evaluation officer}{Consulting firm}{Bobo-Dioulasso}
-\begin{Details}
-  \item Designed the logical frameworks and indicators of fifteen projects.
-  \item Baseline surveys and final evaluations with 3,000 households.
-\end{Details}
-\Entree{2016 -- 2018}{Programme assistant}{Regional directorate of agriculture}{Koudougou}
-\begin{Details}
-  \item Monitored farming seasons and supported forty producer groups.
-\end{Details}
+\Experience{Project manager}{Rural development non-governmental organisation}{Ouagadougou}{2021}{\EnCours}{
+  \Mission{Led a 1.8 billion CFA franc food security programme in three regions.}
+  \Mission{Coordinated a team of twelve and four implementing partners.}
+  \Mission{Set up a monitoring and evaluation system and quarterly reports to donors.}
+}
+\Experience{Monitoring and evaluation officer}{Consulting firm}{Bobo-Dioulasso}{2018}{2021}{
+  \Mission{Designed the logical frameworks and indicators of fifteen projects.}
+  \Mission{Baseline surveys and final evaluations with 3,000 households.}
+}
+\Experience{Programme assistant}{Regional directorate of agriculture}{Koudougou}{2016}{2018}{
+  \Mission{Monitored farming seasons and supported forty producer groups.}
+}
 %%% education--standard
-\Entree{2014 -- 2016}{Master's degree in project management}{Public university}{Ouagadougou}
-Thesis: participatory monitoring of village irrigation projects.
-\Entree{2011 -- 2014}{Bachelor's degree in economics}{Public university}{Ouagadougou}
+\Formation{Master's degree in project management}{Public university}{Ouagadougou}{2014}{2016}{
+  \Detail{Thesis: participatory monitoring of village irrigation projects.}
+}
+\Formation{Bachelor's degree in economics}{Public university}{Ouagadougou}{2011}{2014}{}
 %%% skills--standard
 \Competence{Project management (logical framework, planning)}{5}
 \Competence{Monitoring, evaluation and surveys}{5}
@@ -44,25 +44,23 @@ Lecturer in development economics
 %%% accroche--academique
 Associate professor specialising in agricultural economics and public policy evaluation. My research focuses on access to credit for family farms and on the impact of cash transfer programmes.
 %%% experience--academique
-\Entree{2022 -- present}{Associate professor}{Public university, Faculty of economics and management}{Ouagadougou}
-\begin{Details}
-  \item Microeconomics (2nd year) and impact evaluation (Master's) courses, 192 hours a year.
-  \item Head of the Master's programme in development economics since 2023.
-  \item Supervised six Master's theses and two doctoral theses.
-\end{Details}
-\Entree{2018 -- 2022}{Assistant lecturer}{Public university, Faculty of economics and management}{Ouagadougou}
-\begin{Details}
-  \item Statistics and econometrics tutorials; coordination of undergraduate internships.
-\end{Details}
-\Entree{2016 -- 2018}{Associate researcher}{Economic policy analysis laboratory}{Ouagadougou}
-\begin{Details}
-  \item National survey on the financing of farms (2,400 households).
-\end{Details}
+\Experience{Associate professor}{Public university, Faculty of economics and management}{Ouagadougou}{2022}{\EnCours}{
+  \Mission{Microeconomics (2nd year) and impact evaluation (Master's) courses, 192 hours a year.}
+  \Mission{Head of the Master's programme in development economics since 2023.}
+  \Mission{Supervised six Master's theses and two doctoral theses.}
+}
+\Experience{Assistant lecturer}{Public university, Faculty of economics and management}{Ouagadougou}{2018}{2022}{
+  \Mission{Statistics and econometrics tutorials; coordination of undergraduate internships.}
+}
+\Experience{Associate researcher}{Economic policy analysis laboratory}{Ouagadougou}{2016}{2018}{
+  \Mission{National survey on the financing of farms (2,400 households).}
+}
 %%% education--academique
-\Entree{2013 -- 2017}{PhD in economics}{Public university}{Ouagadougou}
-Thesis: rural credit and productivity of family farms. Highest honours.
-\Entree{2011 -- 2013}{Master's degree in development economics}{Public university}{Ouagadougou}
-\Entree{2008 -- 2011}{Bachelor's degree in economics}{Public university}{Ouagadougou}
+\Formation{PhD in economics}{Public university}{Ouagadougou}{2013}{2017}{
+  \Detail{Thesis: rural credit and productivity of family farms. Highest honours.}
+}
+\Formation{Master's degree in development economics}{Public university}{Ouagadougou}{2011}{2013}{}
+\Formation{Bachelor's degree in economics}{Public university}{Ouagadougou}{2008}{2011}{}
 %%% skills--academique
 \Competence{Econometrics and impact evaluation}{5}
 \Competence{Stata, R}{5}
@@ -81,21 +79,21 @@ Junior accountant
 %%% accroche--debutant
 Holder of a Bachelor's degree in accounting and management, rigorous and comfortable with figures, I am looking for a first job or a six-month internship in an accounting firm or a company.
 %%% experience--debutant
-\Entree{April -- July 2026}{Accounting intern}{Chartered accounting firm}{Ouagadougou}
-\begin{Details}
-  \item Bookkeeping and bank reconciliations for eight small businesses.
-  \item Preparation of monthly VAT returns.
-\end{Details}
-\Entree{July -- August 2025}{Administrative intern}{Microfinance institution}{Koudougou}
-\begin{Details}
-  \item Filing and checking loan files, welcoming customers.
-\end{Details}
-\Entree{2024 -- 2026}{Treasurer}{Management students' association}{Ouagadougou}
-Kept the accounts and organised a careers day with 300 participants.
+\Experience{Accounting intern}{Chartered accounting firm}{Ouagadougou}{April}{July 2026}{
+  \Mission{Bookkeeping and bank reconciliations for eight small businesses.}
+  \Mission{Preparation of monthly VAT returns.}
+}
+\Experience{Administrative intern}{Microfinance institution}{Koudougou}{July}{August 2025}{
+  \Mission{Filing and checking loan files, welcoming customers.}
+}
+\Experience{Treasurer}{Management students' association}{Ouagadougou}{2024}{2026}{
+  \Mission{Kept the accounts and organised a careers day with 300 participants.}
+}
 %%% education--debutant
-\Entree{2023 -- 2026}{Bachelor's degree in accounting and management}{Higher institute of management}{Ouagadougou}
-Final project: setting up a cash-flow dashboard in a small business.
-\Entree{2023}{Baccalaureate in quantitative management techniques}{Technical high school}{Koudougou}
+\Formation{Bachelor's degree in accounting and management}{Higher institute of management}{Ouagadougou}{2023}{2026}{
+  \Detail{Final project: setting up a cash-flow dashboard in a small business.}
+}
+\Formation{Baccalaureate in quantitative management techniques}{Technical high school}{Koudougou}{2023}{}{}
 %%% skills--debutant
 \Competence{Financial accounting (SYSCOHADA)}{4}
 \Competence{Excel: pivot tables, lookup functions}{4}

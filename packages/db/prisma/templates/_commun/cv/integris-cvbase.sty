@@ -1,9 +1,11 @@
 % integris-cvbase.sty — moteur commun des CV d'Integris LaTeX.
-% Il définit les commandes des rubriques (fichiers de rubriques/) avec une mise en forme simple ;
-% le style du modèle, chargé après lui, les redéfinit (\renewcommand, \renewenvironment).
+% Il lit les données du CV (cv-donnees.tex, écrit par le formulaire) et définit les commandes des
+% rubriques avec une mise en forme simple ; le style du modèle, chargé après lui, les redéfinit
+% (\renewcommand, \renewenvironment). Les exemples fictifs gardés tels quels sont signalés
+% « À compléter » (comparaison avec cv-exemples.tex).
 % Vous pouvez modifier ce fichier librement : il appartient à votre projet.
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{integris-cvbase}[2026/11/25 Integris LaTeX, moteur des CV]
+\ProvidesPackage{integris-cvbase}[2026/11/26 Integris LaTeX, moteur des CV]
 
 % Texte copiable et lisible par les logiciels de recrutement (accents et ligatures compris).
 \input{glyphtounicode}
@@ -12,6 +14,43 @@
 \pdfinterwordspaceon
 \RequirePackage{etoolbox}
 \RequirePackage{graphicx}
+\RequirePackage{xcolor}
+
+% ---------------------------------------------------------------- Couleurs
+% Les douze palettes de l'assistant : \integris@palette{nom}{principale}{accent}{texte sur
+% l'accent}. La couleur principale porte du texte blanc et colore les titres ; le texte posé sur
+% l'accent est noir ou blanc, au plus lisible des deux (contraste d'au moins 4,5:1).
+\newcommand{\integris@palette}[4]{\@namedef{integris@palette@#1}{%
+  \definecolor{IntegrisPrincipale}{HTML}{#2}\definecolor{IntegrisAccent}{HTML}{#3}%
+  \definecolor{IntegrisSurAccent}{HTML}{#4}}}
+\integris@palette{vertor}{184A34}{B38A30}{1A1A1A}
+\integris@palette{nuit}{1C2B4B}{3D7AB6}{FFFFFF}
+\integris@palette{bordeaux}{6B1D2F}{B08A45}{1A1A1A}
+\integris@palette{noiretblanc}{1A1A1A}{767676}{FFFFFF}
+\integris@palette{terre}{8A3B22}{D9B382}{1A1A1A}
+\integris@palette{canard}{0E5A64}{E07A5F}{1A1A1A}
+\integris@palette{prune}{5B2A4E}{D48BA6}{1A1A1A}
+\integris@palette{olive}{4F5B1F}{D1A429}{1A1A1A}
+\integris@palette{ardoise}{2F3E4C}{B87333}{1A1A1A}
+\integris@palette{indigo}{2E2A6B}{6FA8DC}{1A1A1A}
+\integris@palette{sahel}{5C3A1E}{C8862A}{1A1A1A}
+\integris@palette{cacao}{4A2C21}{C08A55}{1A1A1A}
+\def\integris@vertor{vertor}
+% Palette personnalisée (\IntegrisPalette vaut perso) : ses couleurs sont dans cv-donnees.tex,
+% \IntegrisCouleurPrincipale, \IntegrisCouleurAccent et \IntegrisCouleurSurAccent (six chiffres
+% hexadécimaux). Le style appelle \IntegrisCouleursDeBase avant d'en tirer ses teintes.
+\newcommand{\IntegrisCouleursDeBase}{%
+  \ifcsname integris@palette@\IntegrisPalette\endcsname
+    \csname integris@palette@\IntegrisPalette\endcsname
+  \else
+    \definecolor{IntegrisPrincipale}{HTML}{\IntegrisCouleurPrincipale}%
+    \definecolor{IntegrisAccent}{HTML}{\IntegrisCouleurAccent}%
+    \definecolor{IntegrisSurAccent}{HTML}{\IntegrisCouleurSurAccent}%
+  \fi}
+\newcommand{\IntegrisPalette}{vertor}
+\providecommand{\IntegrisCouleurPrincipale}{184A34}
+\providecommand{\IntegrisCouleurAccent}{B38A30}
+\providecommand{\IntegrisCouleurSurAccent}{1A1A1A}
 
 % ---------------------------------------------------------------- Outils
 % Libellé bilingue : \IntegrisLangue{français}{anglais}
@@ -50,7 +89,121 @@
   \ifdefined#1\begingroup\everyeof{\noexpand}\endlinechar=-1
     \edef\integris@relu{\noexpand\scantokens{\noexpand\gdef\noexpand#1{\detokenize\expandafter{#1}}}}%
     \integris@relu\endgroup\fi}
-\AtBeginDocument{\IntegrisRelire\Accroche\IntegrisRelire\TitreVise}
+\ExplSyntaxOn
+\AtBeginDocument{\IntegrisRelire\Accroche\IntegrisRelire\TitreVise
+  \clist_map_inline:nn {experience,education,skills,languages,interests,references}
+    {\exp_after:wN \IntegrisRelire \cs:w integris@donnees@#1 \cs_end:}}
+\ExplSyntaxOff
+
+% ---------------------------------------------------------------- Données (cv-donnees.tex)
+% Valeurs vides par défaut ; cv-donnees.tex les remplace (\renewcommand).
+\newcommand{\Nom}{}
+\newcommand{\TitreVise}{}
+\newcommand{\Telephone}{}
+\newcommand{\Courriel}{}
+\newcommand{\Ville}{}
+\newcommand{\SiteWeb}{}
+\newcommand{\Photo}{}
+\newcommand{\Accroche}{}
+% Rubriques affichées (identifiants séparés par des virgules) : les autres ne sont pas dessinées.
+\newcommand{\IntegrisRubriques}{}
+
+\ExplSyntaxOn
+% \IntegrisDonnees{rubrique}{contenu} : le contenu d'une rubrique (\Experience, \Formation,
+% \Competence, \Langue, \Interet, \Reference ou \Referent, \ReferencesSurDemande).
+\NewDocumentCommand{\IntegrisDonnees}{m +m}{
+  \tl_gset:cn {integris@donnees@#1} {#2}
+  \cs_if_exist:cT {integris@exemple@#1}
+    {
+      \str_if_eq:eeTF { \tl_to_str:n {#2} } { \use:c {integris@exemple@#1} }
+        { \cs_gset:cpn {integris@acompleter@#1} {} }
+        { \cs_undefine:c {integris@acompleter@#1} }
+    }
+}
+% \IntegrisDefExemple{identifiant}{texte} : exemple fictif du modèle (cv-exemples.tex).
+\NewDocumentCommand{\IntegrisDefExemple}{m +m}{ \str_gset:cn {integris@exemple@#1} {#2} }
+
+% Champs comparés à leur exemple au début du document.
+\seq_new:N \g__integris_acompleter_seq
+\cs_new_protected:Npn \__integris_comparer:nN #1#2
+  {
+    \cs_if_exist:cT {integris@exemple@#1}
+      {
+        \str_if_eq:eeT { \tl_to_str:N #2 } { \use:c {integris@exemple@#1} }
+          { \seq_gput_right:Nn \g__integris_acompleter_seq { \__integris_libelle:n {#1} } }
+      }
+  }
+\cs_new_protected:Npn \__integris_comparer_champs:
+  {
+    \seq_gclear:N \g__integris_acompleter_seq
+    \__integris_comparer:nN {author} \Nom
+    \__integris_comparer:nN {jobTitle} \TitreVise
+    \__integris_comparer:nN {summary} \Accroche
+    \__integris_comparer:nN {phone} \Telephone
+    \__integris_comparer:nN {email} \Courriel
+    \__integris_comparer:nN {city} \Ville
+    \__integris_comparer:nN {website} \SiteWeb
+  }
+\cs_new:Npn \__integris_libelle:n #1
+  {
+    \str_case:nn {#1}
+      {
+        {author} {\IntegrisLangue{nom}{name}}
+        {jobTitle} {\IntegrisLangue{titre~visé}{job~title}}
+        {summary} {\IntegrisLangue{accroche}{summary}}
+        {phone} {\IntegrisLangue{téléphone}{phone}}
+        {email} {\IntegrisLangue{e-mail}{e-mail}}
+        {city} {\IntegrisLangue{ville}{city}}
+        {website} {\IntegrisLangue{site~web}{website}}
+      }
+  }
+\AtBeginDocument{ \__integris_comparer_champs: }
+
+% « À compléter » : étiquette à droite du titre d'une rubrique dont le contenu est l'exemple du
+% modèle (sans largeur ni hauteur : la mise en page ne bouge pas), et encadré en haut de la
+% première page pour l'identité, les coordonnées et l'accroche. Les aperçus de la galerie
+% (\IntegrisApercuGalerie défini) n'en montrent aucun.
+\definecolor{IntegrisSurligne}{HTML}{FFE173}
+\newcommand{\IntegrisEtiquetteACompleter}{%
+  \colorbox{IntegrisSurligne}{\normalfont\color[HTML]{1A1A1A}\footnotesize\bfseries
+    \IntegrisLangue{À~compléter}{To~complete}}}
+\AtBeginDocument{\providecommand{\texorpdfstring}[2]{#1}}
+\newcommand{\integris@marque}{%
+  \texorpdfstring{\NoCaseChange{\rlap{\smash{\hspace{0.6em}\IntegrisEtiquetteACompleter}}}}{}}
+\AtBeginDocument
+  {
+    \cs_if_exist:NF \IntegrisApercuGalerie
+      {
+        \seq_if_empty:NF \g__integris_acompleter_seq
+          {
+            \AddToHookNext{shipout/foreground}
+              {
+                \put(\dim_eval:n {\paperwidth / 2}, -4mm)
+                  {
+                    \makebox(0,0)[t]{\colorbox{IntegrisSurligne}{\color[HTML]{1A1A1A}\footnotesize
+                      \textbf{\IntegrisLangue{À~compléter}{To~complete}~:}~
+                      \seq_use:Nn \g__integris_acompleter_seq {,~}}}
+                  }
+              }
+          }
+      }
+  }
+
+% \IntegrisRubrique{identifiant}{Titre} : la rubrique, si elle est cochée dans \IntegrisRubriques.
+\NewDocumentCommand{\IntegrisRubrique}{mm}{
+  \clist_if_in:NnT \IntegrisRubriques {#1}
+    {
+      \bool_lazy_and:nnTF
+        { \cs_if_exist_p:c {integris@acompleter@#1} }
+        { ! \cs_if_exist_p:N \IntegrisApercuGalerie }
+        { \Rubrique[#1]{#2\integris@marque} }
+        { \Rubrique[#1]{#2} }
+      \str_if_eq:nnTF {#1} {publications}
+        { \nocite{*}\IntegrisPublications }
+        { \use:c {integris@donnees@#1} }
+    }
+}
+\ExplSyntaxOff
 
 % ---------------------------------------------------------------- Mise en page
 % \begin{IntegrisCV} : tout le CV ; le style y place l'en-tête (\Nom, \TitreVise, \Accroche,
@@ -85,6 +238,20 @@
   demande.}{References available on request.}\par}
 % \Reference{Nom}{Fonction, organisme}{Téléphone, courriel}
 \newcommand{\Reference}[3]{\textbf{#1}, #2\par #3\par}
+% \Referent{Nom}{Fonction}{Organisme}{Téléphone, courriel} (écrit par le formulaire)
+\newcommand{\Referent}[4]{\Reference{#1}{#2\ifblank{#3}{}{, #3}}{#4}}
+
+% Données des rubriques : chaque élément se dessine avec les commandes ci-dessus, que le style
+% redéfinit. Période : début et fin (\EnCours pour un poste actuel), ou une seule date.
+\newcommand{\EnCours}{\IntegrisLangue{aujourd'hui}{present}}
+\newcommand{\IntegrisPeriode}[2]{\ifblank{#1}{#2}{#1\ifblank{#2}{}{ -- #2}}}
+% \Experience{poste}{organisme}{lieu}{début}{fin}{\Mission{…} \Mission{…}}
+\newcommand{\Experience}[6]{\Entree{\IntegrisPeriode{#4}{#5}}{#1}{#2}{#3}%
+  \ifblank{#6}{}{\begin{Details}#6\end{Details}}}
+\newcommand{\Mission}[1]{\item #1}
+% \Formation{diplôme}{établissement}{lieu}{début}{fin}{\Detail{…}}
+\newcommand{\Formation}[6]{\Entree{\IntegrisPeriode{#4}{#5}}{#1}{#2}{#3}#6}
+\newcommand{\Detail}[1]{#1\par}
 % Publications de publications.bib, par catégorie (biblatex, moteur BibTeX)
 \newcommand{\IntegrisPublications}{%
   \printbibliography[type=article, heading=subbibliography,

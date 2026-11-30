@@ -128,6 +128,10 @@ export const apiEnvSchema = z
     ZIP_IMPORTS_PER_HOUR: positiveInt(20),
     // Project downloads (ZIP) per account and per hour; one download at a time per project.
     ZIP_EXPORTS_PER_HOUR: positiveInt(20),
+    // On-demand previews of the wizard v2 per account and per hour, and at the same time (never
+    // counted in the compile quota; a cached preview is free).
+    WIZARD_PREVIEWS_PER_HOUR: positiveInt(60),
+    WIZARD_PREVIEWS_IN_FLIGHT: positiveInt(1),
     // Files in one project (uploads and new files; an import is limited by ZIP_MAX_FILES).
     PROJECT_MAX_FILES: positiveInt(2000),
     // How often projects deleted more than 30 days ago are erased.
@@ -352,8 +356,9 @@ export const workerEnvSchema = z
       .string()
       .regex(/^[A-Za-z0-9._-]{1,100}$/)
       .optional(),
-    // Jobs compiled at the same time by this worker.
+    // Jobs compiled at the same time by this worker, and on-demand previews of the wizard v2.
     COMPILE_CONCURRENCY: positiveInt(2),
+    WIZARD_PREVIEW_CONCURRENCY: positiveInt(1),
     SANDBOX_IMAGE: z.string().min(1).default('integris/texlive:2026'),
     // gVisor. `runc` is only accepted outside production (CI machines without gVisor).
     SANDBOX_RUNTIME: z.enum(['runsc', 'runc']).default('runsc'),

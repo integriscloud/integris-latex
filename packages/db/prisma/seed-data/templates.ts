@@ -546,6 +546,8 @@ export function templateFiles(slug: string, now = new Date()): Map<string, Uint8
       common,
       values: {},
       now,
+      // The gallery shows the samples without their "À compléter" flags.
+      gallery: true,
     });
     for (const [path, content] of assembled)
       files.set(`${language}/${path}`, encoder.encode(content));

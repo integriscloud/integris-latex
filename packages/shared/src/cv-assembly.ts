@@ -1,10 +1,20 @@
 import { z } from 'zod';
 import {
+  CV_DATA_FILE,
+  CV_DATA_SECTIONS,
+  CV_SAMPLES_FILE,
+  CV_TEXT_FIELDS,
+  type CvData,
+  type CvDataSection,
+  cvDataSchema,
+  type CvSamples,
+  type CvTextField,
+  writeCvData,
+  writeCvSamples,
+} from './cv-data.js';
+import {
   CV_SECTIONS,
   type CvSection,
-  cleanFieldValue,
-  escapeLatex,
-  templateFieldMax,
   type TemplateField,
   type TemplateFieldValues,
   type TemplateLanguage,
@@ -61,17 +71,6 @@ export function cvSectionsOf(sample: CvSample): readonly CvSection[] {
   return SAMPLE_SECTIONS[sample];
 }
 
-/** File of each section in the project. */
-const SECTION_FILES: Record<CvSection, string> = {
-  experience: 'experience',
-  education: 'formation',
-  skills: 'competences',
-  languages: 'langues',
-  interests: 'interets',
-  references: 'references',
-  publications: 'publications',
-};
-
 const SECTION_TITLES: Record<CvSection, Text> = {
   experience: t('Expérience professionnelle', 'Professional experience'),
   education: t('Formation', 'Education'),
@@ -87,16 +86,6 @@ const SAMPLE_TITLES: Partial<Record<CvSample, Partial<Record<CvSection, Text>>>>
   academique: { experience: t('Postes et fonctions', 'Academic positions') },
   debutant: { experience: t('Stages et expériences', 'Internships and experience') },
 };
-
-/** Contact macros of a CV, in the order of main.tex. */
-const CV_MACROS: readonly [TemplateField, string][] = [
-  ['author', 'Nom'],
-  ['jobTitle', 'TitreVise'],
-  ['phone', 'Telephone'],
-  ['email', 'Courriel'],
-  ['city', 'Ville'],
-  ['website', 'SiteWeb'],
-];
 
 /** "Aïcha TIENDRÉBÉOGO" → given name "Aïcha", family name "TIENDRÉBÉOGO". */
 function splitName(name: string): { given: string; family: string } {
@@ -145,64 +134,95 @@ export function chosenCvSections(
   return values.sections ? offered.filter((id) => values.sections!.includes(id)) : offered;
 }
 
+/** Data of the first wizard (one page of fields) as the wizard v2 writes it. */
+export function cvDataFromFields(values: TemplateFieldValues): CvData {
+  const text = (field: CvTextField) => {
+    const value = values[field as keyof TemplateFieldValues];
+    return typeof value === 'string' ? value : '';
+  };
+  return cvDataSchema.parse({
+    palette: values.palette ? { kind: 'preset', id: values.palette } : undefined,
+    photo: values.photo !== false,
+    sections: values.sections,
+    ...Object.fromEntries(CV_TEXT_FIELDS.map((field) => [field, text(field)])),
+  });
+}
+
+/** Samples of a CV: its person's contact details, and the library's texts for its sample. */
+export function cvSamples(
+  layout: CvLayout,
+  language: TemplateLanguage,
+  slots: ReadonlyMap<string, string>,
+): CvSamples {
+  const { sample } = layout;
+  const gender = layout.person.gender;
+  // The person's gender first (feminine job titles), then the sample, then the common text.
+  const slot = (name: string) =>
+    (
+      slots.get(`${name}--${sample}--${gender}`) ??
+      slots.get(`${name}--${sample}`) ??
+      slots.get(name) ??
+      ''
+    ).trim();
+  const contacts = sampleContacts(layout.person, language);
+  const samples = new Map<CvTextField | CvDataSection, string>([
+    ['author', contacts.author],
+    ['jobTitle', slot('titre')],
+    ['phone', contacts.phone],
+    ['email', contacts.email],
+    ['city', contacts.city],
+    ['website', contacts.website],
+    ['summary', slot('accroche')],
+  ]);
+  for (const id of CV_DATA_SECTIONS) samples.set(id, slot(id));
+  return samples;
+}
+
 export interface CvAssemblyInput {
   language: TemplateLanguage;
   templateName: string;
   style: string;
   layout: CvLayout;
-  /** Fields the style shows (`modele.json`), marked for the wizard. */
+  /** Fields the style shows (`modele.json`), listed in main.tex. */
   fields: readonly TemplateField[];
   styleFiles: ReadonlyMap<string, string>;
   /** Slots of `_commun/cv/<language>.tex`. */
   slots: ReadonlyMap<string, string>;
   common: ReadonlyMap<string, string>;
+  /** What the wizard collected; the first wizard's values when absent. */
+  data?: CvData;
   values: TemplateFieldValues;
+  /** Template the project comes from, written in the header of cv-donnees.tex. */
+  templateId?: string;
+  /** A gallery preview: no "À compléter" flags on the samples. */
+  gallery?: boolean;
 }
 
 /** Files of a CV project (texts; the photo is copied from the library by the caller). */
 export function assembleCv(input: CvAssemblyInput): Map<string, string> {
-  const { language, layout, slots, values } = input;
+  const { language, layout, slots } = input;
   const lang = (text: Text) => text[language];
   const sample = layout.sample;
-  const gender = layout.person.gender;
-  // The person's gender first (feminine job titles), then the sample, then the common text.
-  const slot = (name: string) =>
-    slots.get(`${name}--${sample}--${gender}`) ??
-    slots.get(`${name}--${sample}`) ??
-    slots.get(name) ??
-    '';
-  const given = (field: TemplateField) => {
-    const value = values[field as keyof TemplateFieldValues];
-    const clean = typeof value === 'string' ? cleanFieldValue(value, templateFieldMax(field)) : '';
-    return clean || null;
-  };
+  const offered = SAMPLE_SECTIONS[sample];
+  const data = input.data ?? cvDataFromFields(input.values);
+  const samples = cvSamples(layout, language, slots);
   const contacts = sampleContacts(layout.person, language);
-  const sections = chosenCvSections(layout, values);
-  const withPhoto = values.photo !== false;
-  const marked = new Set<TemplateField>([
-    ...input.fields,
-    'author',
-    'jobTitle',
-    'summary',
-    'phone',
-    'email',
-    'city',
-    'website',
-  ]);
 
   const files = new Map<string, string>();
   for (const [path, content] of input.styleFiles) files.set(path, content);
   files.set('integris-cvbase.sty', input.common.get('cv/integris-cvbase.sty') ?? '');
+  files.set(CV_SAMPLES_FILE, writeCvSamples(samples, offered, language));
+  files.set(
+    CV_DATA_FILE,
+    writeCvData({
+      data,
+      header: { language, ...(input.templateId ? { template: input.templateId } : {}) },
+      offered,
+      samples,
+    }),
+  );
 
-  for (const id of sections) {
-    const title = lang(SAMPLE_TITLES[sample]?.[id] ?? SECTION_TITLES[id]);
-    const content = id === 'publications' ? '\\nocite{*}\n\\IntegrisPublications' : slot(id);
-    files.set(
-      `rubriques/${SECTION_FILES[id]}.tex`,
-      `\\Rubrique[${id}]{${title}}\n${content.trim()}\n`,
-    );
-  }
-  const publications = sections.includes('publications');
+  const publications = offered.includes('publications');
   if (publications) {
     // The sample's owner is the CV's person ("NOM, Prénom" in the library).
     const bib =
@@ -212,25 +232,20 @@ export function assembleCv(input: CvAssemblyInput): Map<string, string> {
     files.set('publications.bib', bib.replaceAll(BIB_OWNER[language], contacts.bibName));
   }
 
-  const fieldLines = CV_MACROS.map(([field, macro]) => {
-    const raw = given(field);
-    const sampleValue =
-      field === 'jobTitle' ? slot('titre') : contacts[field as keyof typeof contacts];
-    const value = raw === null ? sampleValue : escapeLatex(raw);
-    return `\\newcommand{\\${macro}}{${value}}${marked.has(field) ? ` % @field ${field}` : ''}`;
-  });
-
-  const aside = sections.filter((id) => layout.aside.includes(id));
-  const main = sections.filter((id) => !layout.aside.includes(id));
-  const inputs = (ids: readonly CvSection[]) =>
-    ids.map((id) => `\\input{rubriques/${SECTION_FILES[id]}}`);
+  const aside = offered.filter((id) => layout.aside.includes(id));
+  const main = offered.filter((id) => !layout.aside.includes(id));
+  const sections = (ids: readonly CvSection[]) =>
+    ids.map(
+      (id) =>
+        `\\IntegrisRubrique{${id}}{${lang(SAMPLE_TITLES[sample]?.[id] ?? SECTION_TITLES[id])}}`,
+    );
   const body = [
     '\\begin{IntegrisCV}',
     ...(layout.aside.length
-      ? ['\\begin{IntegrisLaterale}', ...inputs(aside), '\\end{IntegrisLaterale}']
+      ? ['\\begin{IntegrisLaterale}', ...sections(aside), '\\end{IntegrisLaterale}']
       : []),
     '\\begin{IntegrisPrincipale}',
-    ...inputs(main),
+    ...sections(main),
     '\\end{IntegrisPrincipale}',
     '\\end{IntegrisCV}',
   ];
@@ -239,16 +254,15 @@ export function assembleCv(input: CvAssemblyInput): Map<string, string> {
     'main.tex',
     [
       `% Modèle « ${input.templateName} » d'Integris LaTeX : CV.`,
-      `% Assemblé par l'assistant de démarrage : la mise en page est dans ${input.style}.sty, chaque`,
-      '% rubrique dans un fichier de rubriques/ (retirez sa ligne \\input pour la retirer).',
+      `% Mise en page : ce fichier, ${input.style}.sty et integris-cvbase.sty. Vos informations sont`,
+      `% dans ${CV_DATA_FILE}, que le formulaire réécrit (« Modifier avec le formulaire ») : il ne`,
+      '% touche jamais à ce fichier. Chaque \\IntegrisRubrique ne dessine sa rubrique que si elle est',
+      `% cochée dans ${CV_DATA_FILE} ; changez leur ordre ou leurs titres ici.`,
       `% @integris-style ${input.style}`,
       '% @integris-category cv',
       `% @integris-cv ${JSON.stringify(layout)}`,
       `% @integris-fields ${input.fields.join(' ')}`,
       `\\documentclass[${layout.fontSize}pt,a4paper]{article}`,
-      '',
-      '% Couleurs du CV : vertor (vert et or), nuit (bleu nuit), bordeaux ou noiretblanc',
-      `\\newcommand{\\IntegrisPalette}{${values.palette ?? 'vertor'}} % @field palette`,
       '',
       `\\usepackage[${language === 'fr' ? 'french' : 'english'}]{babel}`,
       ...(publications
@@ -258,24 +272,17 @@ export function assembleCv(input: CvAssemblyInput): Map<string, string> {
             '\\addbibresource{publications.bib} % @field publications',
           ]
         : []),
+      ...(input.gallery ? ['\\newcommand{\\IntegrisApercuGalerie}{}'] : []),
       '\\usepackage{integris-cvbase}',
-      `\\usepackage{${input.style}}`,
-      '',
-      "% Vos coordonnées (remplies par l'assistant ; modifiables ici)",
-      ...fieldLines,
-      '% Photo au format portrait 3:4 : remplacez photo.jpg par la vôtre (même nom), ou laissez',
-      '% les accolades vides pour un CV sans photo.',
-      `\\newcommand{\\Photo}{${withPhoto ? CV_PHOTO : ''}} % @field photo`,
-      "% Rubriques choisies dans l'assistant (voir les \\input ci-dessous)",
-      `\\newcommand{\\IntegrisRubriques}{${sections.join(',')}} % @field sections`,
+      `\\input{${CV_SAMPLES_FILE.replace(/\.tex$/, '')}}`,
+      `\\input{${CV_DATA_FILE.replace(/\.tex$/, '')}}`,
       ...(layout.ats
         ? [
             '% Mise en page lisible par les logiciels de recrutement : une colonne, ni tableau ni icône.',
             '\\newcommand{\\IntegrisLecturePlateformes}{oui} % @field ats',
           ]
         : []),
-      '% Accroche : deux ou trois phrases sur votre profil et ce que vous recherchez',
-      `\\newcommand{\\Accroche}{${given('summary') === null ? slot('accroche').trim() : escapeLatex(given('summary')!)}} % @field summary`,
+      `\\usepackage{${input.style}}`,
       '',
       '\\begin{document}',
       '',
@@ -289,6 +296,6 @@ export function assembleCv(input: CvAssemblyInput): Map<string, string> {
 }
 
 /** Binary files of a CV, as [path in the project, path in the library]. */
-export function cvBinaries(values: TemplateFieldValues): [string, string][] {
-  return values.photo === false ? [] : [[CV_PHOTO, CV_SAMPLE_PHOTO]];
+export function cvBinaries(values: TemplateFieldValues, data?: CvData): [string, string][] {
+  return (data ? !data.photo : values.photo === false) ? [] : [[CV_PHOTO, CV_SAMPLE_PHOTO]];
 }

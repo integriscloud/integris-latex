@@ -28,6 +28,7 @@ export {
 } from './button/Button';
 export { CaptchaBox, type CaptchaBoxProps, type CaptchaState } from './captcha-box/CaptchaBox';
 export { Checkbox, type CheckboxProps } from './checkbox/Checkbox';
+export { ColorField, type ColorFieldProps } from './color-field/ColorField';
 export {
   ChoiceCards,
   type ChoiceCardOption,
@@ -138,3 +139,4 @@ export {
   TemplateGalleryGrid,
 } from './template-gallery/TemplateGalleryCard';
 export { TemplatePreview, type TemplatePreviewProps } from './template-gallery/TemplatePreview';
+export { ProgressBar, type ProgressBarProps } from './progress-bar/ProgressBar';

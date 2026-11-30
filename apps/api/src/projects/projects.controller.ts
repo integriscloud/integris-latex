@@ -92,6 +92,8 @@ export class ProjectsController {
       ? this.projects.createFromTemplate(auth.user, body.name, body.templateId, {
           language: body.language,
           fields: body.fields,
+          cv: body.cv,
+          fromDraft: body.fromDraft,
         })
       : this.projects.createBlank(auth.user, body.name, auth.user.locale);
   }

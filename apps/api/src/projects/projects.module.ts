@@ -12,6 +12,10 @@ import {
 } from './projects.controller.js';
 import { ProjectsService } from './projects.service.js';
 import { QuotaService } from './quota.service.js';
+import { CvFormService } from './cv-form.service.js';
+import { CvFormController, TemplateDraftsController } from './wizard.controller.js';
+import { TemplateDraftsService } from './template-drafts.service.js';
+import { TemplateFilesService } from './template-files.service.js';
 import { TemplatesService } from './templates.service.js';
 import { TrashPurgeService } from './trash-purge.service.js';
 import { UsageAlertsService } from './usage-alerts.service.js';
@@ -25,6 +29,8 @@ import { ProjectArchiveService } from './zip-export.js';
     TemplatesController,
     PublicTemplatesController,
     UsageController,
+    TemplateDraftsController,
+    CvFormController,
   ],
   providers: [
     FilesService,
@@ -35,12 +41,19 @@ import { ProjectArchiveService } from './zip-export.js';
     ProjectArchiveService,
     ProjectsService,
     QuotaService,
+    CvFormService,
+    TemplateDraftsService,
+    TemplateFilesService,
     TemplatesService,
     TrashPurgeService,
     UsageAlertsService,
   ],
   exports: [
     ProjectsService,
+    CvFormService,
+    TemplateDraftsService,
+    TemplateFilesService,
+    TemplatesService,
     QuotaService,
     ProjectEventsService,
     FilesService,

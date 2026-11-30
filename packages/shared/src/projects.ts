@@ -1,3 +1,4 @@
+import { cvDataSchema } from './cv-data.js';
 import { TEMPLATE_LANGUAGES, templateFieldValuesSchema } from './templates.js';
 import { z } from 'zod';
 import { PLAN_CODES } from './plans.js';
@@ -270,6 +271,9 @@ export const createProjectSchema = z.object({
   templateId: id.optional(),
   language: z.enum(TEMPLATE_LANGUAGES).optional(),
   fields: templateFieldValuesSchema.optional(),
+  /** A CV of the wizard v2 (cv-donnees.tex); `fromDraft`: with the draft's photo, then deleted. */
+  cv: cvDataSchema.optional(),
+  fromDraft: z.boolean().optional(),
 });
 export type CreateProjectRequest = z.infer<typeof createProjectSchema>;
 

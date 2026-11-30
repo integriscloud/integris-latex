@@ -1,0 +1,349 @@
+/* Wizard v2 of a CV: the form, and its preview beside it from 960 px (behind a button below). */
+.wizard {
+  display: grid;
+  gap: var(--espace-6);
+  align-items: start;
+}
+
+@media (min-width: 960px) {
+  .wizard {
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 400px);
+  }
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-5);
+  min-width: 0;
+  padding: var(--espace-5);
+  border: 1px solid var(--bordure);
+  border-radius: var(--r-xl);
+  background: var(--surface);
+}
+
+@media (min-width: 600px) {
+  .form {
+    padding: var(--espace-8);
+  }
+}
+
+.top {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-3);
+}
+
+.topActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-3);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.saved {
+  display: inline-flex;
+  gap: var(--espace-1);
+  align-items: center;
+  font: var(--t-texte-sm);
+  color: var(--texte-3);
+}
+
+.stepTitle {
+  margin: 0;
+  font: var(--t-titre-3);
+  color: var(--texte);
+}
+
+.stepTitle:focus-visible,
+.itemTitle:focus-visible {
+  outline: 2px solid var(--action);
+  outline-offset: 4px;
+}
+
+.lead {
+  margin: 0;
+  font: var(--t-texte);
+  color: var(--texte-2);
+}
+
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-4);
+}
+
+.fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-3);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.legend,
+.label {
+  margin-bottom: var(--espace-2);
+  padding: 0;
+  font: var(--t-texte-sm);
+  font-weight: 600;
+  color: var(--texte);
+}
+
+.muted {
+  margin: 0;
+  font: var(--t-texte-sm);
+  color: var(--texte-3);
+}
+
+.notice {
+  margin: 0;
+  font: var(--t-texte-sm);
+  font-style: italic;
+  color: var(--texte-2);
+}
+
+.navigation {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-3);
+  justify-content: flex-end;
+}
+
+.navigation > :first-child {
+  margin-right: auto;
+}
+
+/* Palettes: twelve presets and the custom one. */
+.palettes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--espace-2);
+}
+
+@media (min-width: 600px) {
+  .palettes {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.palette {
+  position: relative;
+  display: flex;
+  gap: var(--espace-3);
+  align-items: center;
+  min-height: var(--cible-tactile);
+  padding: var(--espace-2) var(--espace-3);
+  border: 1px solid var(--bordure);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.palette:has(.radio:checked) {
+  border-color: var(--action);
+  box-shadow: 0 0 0 1px var(--action);
+}
+
+.palette:has(.radio:focus-visible) {
+  box-shadow: 0 0 0 3px var(--focus-halo);
+}
+
+.radio {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.swatch {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  overflow: hidden;
+  border-radius: var(--r-md);
+}
+
+.swatch svg {
+  display: block;
+}
+
+.swatchCheck {
+  position: absolute;
+  left: 7px;
+  color: var(--neutre-0);
+}
+
+.paletteName {
+  font: var(--t-texte-sm);
+  font-weight: 600;
+  color: var(--texte);
+}
+
+.custom {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-4);
+}
+
+/* Photo: the cropped preview (portrait 3:4) next to the file picker. */
+.photo {
+  display: grid;
+  gap: var(--espace-3);
+  align-items: start;
+}
+
+@media (min-width: 600px) {
+  .photo {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+}
+
+.photoPreview {
+  display: block;
+  width: 96px;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  border: 1px solid var(--bordure);
+  border-radius: var(--r-md);
+}
+
+/* Items of a section, entered one at a time. */
+.items {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-3);
+  align-items: flex-start;
+}
+
+.itemList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-2);
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-2);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--espace-2) var(--espace-3);
+  border: 1px solid var(--bordure);
+  border-radius: var(--r-lg);
+}
+
+.itemText {
+  min-width: 0;
+  font: var(--t-texte-sm);
+  color: var(--texte);
+  overflow-wrap: anywhere;
+}
+
+.itemActions {
+  display: flex;
+  gap: var(--espace-1);
+}
+
+.itemForm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-4);
+  padding: var(--espace-4);
+  border: 1px solid var(--bordure);
+  border-radius: var(--r-lg);
+  background: var(--surface-creuse);
+}
+
+.itemTitle {
+  margin: 0;
+  font: var(--t-titre-4);
+  color: var(--texte);
+}
+
+.dates {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-3);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.datesRow {
+  display: grid;
+  gap: var(--espace-3);
+}
+
+@media (min-width: 600px) {
+  .datesRow {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.pending {
+  margin: var(--espace-2) 0 0;
+  padding-left: var(--espace-5);
+}
+
+/* Preview: beside the form on a computer, in a dialog on a phone. */
+.side {
+  display: none;
+}
+
+@media (min-width: 960px) {
+  .side {
+    position: sticky;
+    top: var(--espace-6);
+    display: block;
+  }
+
+  .mobilePreview {
+    display: none;
+  }
+}
+
+.preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-3);
+  align-items: stretch;
+}
+
+.previewImage {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--bordure);
+  border-radius: var(--r-md);
+  box-shadow: var(--ombre-1);
+  background: var(--surface);
+}
+
+.previewEmpty {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 210 / 297;
+  margin: 0;
+  padding: var(--espace-4);
+  border: 1px dashed var(--bordure-forte);
+  border-radius: var(--r-md);
+  font: var(--t-texte-sm);
+  color: var(--texte-3);
+  text-align: center;
+}
+
+.previewState {
+  min-height: 20px;
+  margin: 0;
+  font: var(--t-texte-sm);
+  color: var(--texte-3);
+}

@@ -26,7 +26,9 @@
 \linespread{1.12}\selectfont
 
 % ---------------------------------------------------------------- Palettes
-% \IntegrisPalette : vertor (vert et or), nuit (bleu nuit), bordeaux, noiretblanc.
+% \IntegrisPalette : une des douze palettes du moteur (vertor, nuit, bordeaux, noiretblanc,
+% terre, canard, prune, olive, ardoise, indigo, sahel, cacao) ou perso ; les quatre premières
+% ont leurs teintes réglées à la main ci-dessous.
 % Primaire : nom, titres ; Accent : dates, points ; Teinte : encadré et carte ; Pastille :
 % fond des dates et des étiquettes.
 \providecommand{\IntegrisPalette}{vertor}
@@ -40,10 +42,18 @@
 \else\ifx\IntegrisPalette\envol@noiretblanc
   \definecolor{Primaire}{HTML}{1A1A1A}\definecolor{Accent}{HTML}{707070}
   \definecolor{Teinte}{HTML}{F3F3F3}\definecolor{Pastille}{HTML}{E2E2E2}
-\else
+\else\ifx\IntegrisPalette\integris@vertor
   \definecolor{Primaire}{HTML}{184A34}\definecolor{Accent}{HTML}{B38A30}
   \definecolor{Teinte}{HTML}{EDF5F0}\definecolor{Pastille}{HTML}{F3E8CC}
-\fi\fi\fi
+\else
+  % Autres palettes et palette personnalisée : couleurs tirées des deux couleurs de
+  % la palette (moteur des CV), éclaircies (!20!white) ou assombries (!55!black).
+  \IntegrisCouleursDeBase
+  \colorlet{Primaire}{IntegrisPrincipale}
+  \colorlet{Accent}{IntegrisAccent}
+  \colorlet{Teinte}{IntegrisPrincipale!7!white}
+  \colorlet{Pastille}{IntegrisAccent!20!white}
+\fi\fi\fi\fi
 \definecolor{Texte}{HTML}{24272B}
 \definecolor{Gris}{HTML}{5F656C}
 \color{Texte}

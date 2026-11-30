@@ -291,6 +291,7 @@ model User {
   shareLinksCreated     ShareLink[]
   commentsResolved      Comment[]            @relation("CommentResolvedBy")
   suggestionsDecided    Comment[]            @relation("SuggestionDecidedBy")
+  templateDrafts        TemplateDraft[]
 }
 
 // ───────────── Plans & billing ─────────────
@@ -797,36 +798,62 @@ model ShareLinkOpening {
 }
 
 model Template {
-  id             String        @id @default(cuid())
-  scope          TemplateScope
-  organizationId String?
-  organization   Organization? @relation(fields: [organizationId], references: [id])
-  name           String
-  description    String?
-  category       String // memoire, rapport, article, cv, beamer...
-  institution    String?
-  storageKey     String        @unique // ZIP of template files
-  isPublished    Boolean       @default(false)
+  id              String        @id @default(cuid())
+  scope           TemplateScope
+  organizationId  String?
+  organization    Organization? @relation(fields: [organizationId], references: [id])
+  name            String
+  description     String?
+  category        String // memoire, rapport, article, cv, beamer...
+  institution     String?
+  storageKey      String        @unique // ZIP of template files
+  isPublished     Boolean       @default(false)
   // Gallery and wizard (docs/spec.md, "Lot Perfectionnement V1"). Variants: with two languages
   // the ZIP holds fr/ and en/ folders. Fields: `% @field` markers found in the sources.
-  languages      String[]      @default(["fr"])
-  fields         String[]      @default([])
+  languages       String[]      @default(["fr"])
+  fields          String[]      @default([])
   // SHA-256 of the ZIP; null until the API has read it. Previews are redone when it changes.
-  sourceHash     String?
+  sourceHash      String?
   // First-page images per language ({"fr": "<compile-output key>"}), made from previewHash; a
   // failure also sets previewHash (no retry before the sources change), previewError and
   // previewDetail (missing main file, files found, first TeX errors) shown to its managers.
-  previews       Json          @default("{}")
-  previewHash    String?
-  previewError   String?
-  previewDetail  Json?
+  previews        Json          @default("{}")
+  previewHash     String?
+  previewError    String?
+  previewDetail   Json?
   // Style tag of the gallery (moderne, classique, colore, sobre, institutionnel), or none.
-  style          String?
+  style           String?
+  // CVs of the wizard v2: first page in each preset palette but the default one, made from
+  // sourceHash ({"hash": "<sha256>", "images": {"fr": {"nuit": {page, width, height}}}}).
+  palettePreviews Json          @default("{}")
   // Official template (ORGANIZATION): the owner or admin who added it.
-  createdById    String?
-  createdAt      DateTime      @default(now())
+  createdById     String?
+  createdAt       DateTime      @default(now())
 
   projects Project[]
+  drafts   TemplateDraft[]
+}
+
+// Draft of the wizard v2 (docs/spec.md, "Lot Perfectionnement V1", point 3 bis): one per account
+// and template, saved as the user types, deleted when the project is created, on "Recommencer" or
+// after 30 days without a change.
+model TemplateDraft {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  templateId String
+  template   Template @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  language   String
+  // What the wizard collected (cvDataSchema of @integris/shared), and the step reached.
+  data       Json
+  step       Int      @default(0)
+  // Photo uploaded in the wizard, cropped to 3:4 (projects bucket, drafts/<id>/photo.jpg).
+  photoKey   String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([userId, templateId])
+  @@index([updatedAt])
 }
 
 model ProjectVersion {

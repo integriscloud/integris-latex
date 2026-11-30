@@ -8,7 +8,7 @@ import type {
   PDFDocumentProxy,
   RenderTask,
 } from 'pdfjs-dist/legacy/build/pdf.mjs';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { type MouseEvent, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { PdfArea } from '../../lib/pdf/synctex';
 import styles from './pdf-viewer.module.css';
 
@@ -60,6 +60,8 @@ export interface PdfViewerProps {
   url: string;
   /** Link of the download button; none for a watermarked exam preview. */
   downloadUrl?: string;
+  /** A click on the download link (a CV lists its samples left first). */
+  onDownload?: (event: MouseEvent<HTMLAnchorElement>, url: string) => void;
   labels: PdfViewerLabels;
   /** Area to show (code → PDF), highlighted briefly. */
   highlight: (PdfArea & { at: number }) | null;
@@ -82,6 +84,7 @@ export function PdfViewer({
   documentKey,
   url,
   downloadUrl,
+  onDownload,
   labels,
   highlight,
   onInverse,
@@ -308,6 +311,7 @@ export function PdfViewer({
           <a
             className={styles.download}
             href={downloadUrl}
+            onClick={onDownload ? (event) => onDownload(event, downloadUrl) : undefined}
             rel="noopener noreferrer"
             aria-label={labels.download}
             title={labels.download}

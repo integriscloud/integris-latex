@@ -35,7 +35,9 @@
 \raggedbottom
 
 % ---------------------------------------------------------------- Palettes
-% \IntegrisPalette : vertor (vert et or), nuit (bleu nuit), bordeaux, noiretblanc.
+% \IntegrisPalette : une des douze palettes du moteur (vertor, nuit, bordeaux, noiretblanc,
+% terre, canard, prune, olive, ardoise, indigo, sahel, cacao) ou perso ; les quatre premières
+% ont leurs teintes réglées à la main ci-dessous.
 \providecommand{\IntegrisPalette}{vertor}
 \def\integris@nuit{nuit}\def\integris@bordeaux{bordeaux}\def\integris@noiretblanc{noiretblanc}
 \ifx\IntegrisPalette\integris@nuit
@@ -50,11 +52,20 @@
   \definecolor{Primaire}{HTML}{1A1A1A}\definecolor{PrimaireFonce}{HTML}{000000}
   \definecolor{Accent}{HTML}{6E6E6E}\definecolor{AccentClair}{HTML}{E4E4E4}
   \definecolor{Doux}{HTML}{F3F3F3}
-\else
+\else\ifx\IntegrisPalette\integris@vertor
   \definecolor{Primaire}{HTML}{1D4A36}\definecolor{PrimaireFonce}{HTML}{0E271C}
   \definecolor{Accent}{HTML}{9A7426}\definecolor{AccentClair}{HTML}{F0E5C9}
   \definecolor{Doux}{HTML}{EEF4F0}
-\fi\fi\fi
+\else
+  % Autres palettes et palette personnalisée : couleurs tirées des deux couleurs de
+  % la palette (moteur des CV), éclaircies (!20!white) ou assombries (!55!black).
+  \IntegrisCouleursDeBase
+  \colorlet{Primaire}{IntegrisPrincipale}
+  \colorlet{PrimaireFonce}{IntegrisPrincipale!55!black}
+  \colorlet{Accent}{IntegrisAccent}
+  \colorlet{AccentClair}{IntegrisAccent!25!white}
+  \colorlet{Doux}{IntegrisPrincipale!7!white}
+\fi\fi\fi\fi
 \definecolor{Texte}{HTML}{23262A}
 \definecolor{Gris}{HTML}{62676E}
 \color{Texte}

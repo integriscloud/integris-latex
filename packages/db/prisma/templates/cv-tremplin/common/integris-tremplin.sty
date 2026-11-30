@@ -24,7 +24,9 @@
 \linespread{1.08}\selectfont
 
 % ---------------------------------------------------------------- Palettes
-% \IntegrisPalette : vertor (vert et or), nuit (bleu nuit), bordeaux, noiretblanc.
+% \IntegrisPalette : une des douze palettes du moteur (vertor, nuit, bordeaux, noiretblanc,
+% terre, canard, prune, olive, ardoise, indigo, sahel, cacao) ou perso ; les quatre premières
+% ont leurs teintes réglées à la main ci-dessous.
 % Primaire : nom, titres, étiquettes de période ; Accent : filet du haut de page ; Vif : teinte
 % secondaire vive (aplat de la photo, jauges, barre des blocs) ; VifClair : bandeau, surlignage
 % des titres ; Doux : fond des blocs.
@@ -45,12 +47,24 @@
   \definecolor{Accent}{HTML}{8A8A8A}\definecolor{AccentClair}{HTML}{E6E6E6}
   \definecolor{Vif}{HTML}{6E6E6E}\definecolor{VifFonce}{HTML}{3C3C3C}
   \definecolor{VifClair}{HTML}{E9E9E9}\definecolor{Doux}{HTML}{F4F4F4}
-\else
+\else\ifx\IntegrisPalette\integris@vertor
   \definecolor{Primaire}{HTML}{17573D}\definecolor{PrimaireFonce}{HTML}{0D3424}
   \definecolor{Accent}{HTML}{D19A1E}\definecolor{AccentClair}{HTML}{F8EBC8}
   \definecolor{Vif}{HTML}{2DB37E}\definecolor{VifFonce}{HTML}{14805A}
   \definecolor{VifClair}{HTML}{DDF4E9}\definecolor{Doux}{HTML}{F2F8F4}
-\fi\fi\fi
+\else
+  % Autres palettes et palette personnalisée : couleurs tirées des deux couleurs de
+  % la palette (moteur des CV), éclaircies (!20!white) ou assombries (!55!black).
+  \IntegrisCouleursDeBase
+  \colorlet{Primaire}{IntegrisPrincipale}
+  \colorlet{PrimaireFonce}{IntegrisPrincipale!55!black}
+  \colorlet{Accent}{IntegrisAccent}
+  \colorlet{AccentClair}{IntegrisAccent!25!white}
+  \colorlet{Vif}{IntegrisPrincipale!65!white}
+  \colorlet{VifFonce}{IntegrisPrincipale!85!white}
+  \colorlet{VifClair}{IntegrisPrincipale!12!white}
+  \colorlet{Doux}{IntegrisPrincipale!7!white}
+\fi\fi\fi\fi
 \definecolor{Texte}{HTML}{23272B}
 \definecolor{Gris}{HTML}{5D646B}
 \color{Texte}
