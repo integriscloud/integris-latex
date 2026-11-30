@@ -1,0 +1,4 @@
+# Filled on the administration workstation, copied to the servers with the kit: never committed.
+inventory.env
+authorized_keys
+*.bundle.env

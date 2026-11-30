@@ -24,6 +24,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { RedisService } from '../redis/redis.service.js';
 import { emailVerificationMail, passwordResetMail } from './auth-messages.js';
 import type { AuthContext } from './auth.guard.js';
+import { BetaInvitationsService } from './beta-invitations.service.js';
 import { CaptchaService } from './captcha.service.js';
 import { sha256 } from './keys.js';
 import { OtpService } from './otp.service.js';
@@ -61,6 +62,7 @@ export class AuthService {
     private readonly passwords: PasswordService,
     private readonly sessions: SessionService,
     private readonly spaces: SpacesService,
+    private readonly beta: BetaInvitationsService,
     @Inject(MAIL_SENDER) private readonly mail: MailSender,
   ) {}
 
@@ -71,6 +73,7 @@ export class AuthService {
       otpLength: env.OTP_LENGTH,
       otpResendSeconds: env.OTP_RESEND_SECONDS,
       passwordMinLength: env.PASSWORD_MIN_LENGTH,
+      betaMode: env.BETA_MODE,
     };
   }
 
@@ -93,8 +96,21 @@ export class AuthService {
     const phone = this.phone(body.phone, body.dialCode);
     const state = await this.limits.checkAttempt(phone, ip);
     await this.captcha.enforce(state, body.captcha, 'otp', phone);
+    if (body.purpose === 'signup' && this.beta.closed) await this.checkInvite(phone, ip, body);
     const resendAfter = await this.otp.send(phone, body.purpose, body.locale, ip);
     return { resendAfter };
+  }
+
+  /**
+   * Closed beta: no signup SMS without a valid invitation code. A refused code counts as a failed
+   * attempt of the number and of the address (CAPTCHA, then lock), like a wrong SMS code, under
+   * an identifier of its own so that it never clears the failures of the SMS codes.
+   */
+  private async checkInvite(phone: string, ip: string, body: OtpRequest): Promise<void> {
+    const identifier = `invite:${phone}`;
+    await this.limits.beginAttempt(identifier, ip);
+    await this.beta.check(body.inviteCode);
+    await this.limits.release(identifier, ip);
   }
 
   /**
@@ -156,14 +172,18 @@ export class AuthService {
     let user = await this.prisma.client.user.findUnique({ where: { phone } });
     if (!user) {
       try {
-        user = await this.prisma.client.user.create({
-          data: {
-            phone,
-            phoneVerifiedAt: new Date(),
-            displayName: `${body.firstName} ${body.lastName}`,
-            locale: body.locale,
-          },
-        });
+        // Closed beta: the invitation code is counted with the account, or neither is written.
+        user = await this.prisma.client.$transaction(async (tx) =>
+          tx.user.create({
+            data: {
+              phone,
+              phoneVerifiedAt: new Date(),
+              displayName: `${body.firstName} ${body.lastName}`,
+              locale: body.locale,
+              betaInvitationId: await this.beta.consume(tx, body.inviteCode),
+            },
+          }),
+        );
         this.logger.log(`account created ${user.id}`);
         if (body.email) {
           await this.requestEmailVerification(user, body.email, body.locale, ip).catch(() => {

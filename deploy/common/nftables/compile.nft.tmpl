@@ -1,0 +1,9 @@
+  # Compilation: nothing comes in but SSH. The sandboxes have no network at all (--network none).
+  chain role_input {
+  }
+
+  # The worker only reaches Redis (queues) and MinIO (sources by presigned URL, results).
+  chain role_output {
+    ip daddr ${DATA_IP} tcp dport { 6379, 9000 } accept
+  }
+}

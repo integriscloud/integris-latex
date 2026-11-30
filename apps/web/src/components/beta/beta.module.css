@@ -1,0 +1,85 @@
+/* Closed beta banner and report button (step 15, screen without mockup). */
+
+.banner {
+  display: flex;
+  gap: var(--espace-2);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--espace-1) var(--espace-2) var(--espace-1) var(--espace-4);
+  border-bottom: 1px solid var(--or-300);
+  background: var(--or-50);
+  color: var(--or-900);
+}
+
+.text {
+  margin: 0;
+  font: var(--t-texte-sm);
+}
+
+.badge {
+  font-weight: 700;
+}
+
+.link {
+  min-height: var(--cible-tactile);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.hide {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--cible-tactile);
+  height: var(--cible-tactile);
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.link:focus-visible,
+.hide:focus-visible,
+.reportButton:focus-visible {
+  outline: 2px solid var(--action);
+  outline-offset: 2px;
+}
+
+.help {
+  margin: 0;
+  color: var(--texte-2);
+  font: var(--t-texte-sm);
+}
+
+.reportButton {
+  display: inline-flex;
+  gap: var(--espace-2);
+  align-items: center;
+  min-height: var(--cible-tactile);
+  padding: 0 var(--espace-3);
+  border: 1px solid var(--bordure);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--texte);
+  font: var(--t-texte-sm);
+  cursor: pointer;
+}
+
+/* Icon only on phones: the top bar is narrow. */
+@media (max-width: 599px) {
+  .reportButton span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

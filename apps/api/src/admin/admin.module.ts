@@ -4,6 +4,7 @@ import { OrganizationsModule } from '../organizations/organizations.module.js';
 import { OwnerLockService } from '../projects/owner-lock.service.js';
 import { ProjectsModule } from '../projects/projects.module.js';
 import { AdminAccountsService } from './admin-accounts.service.js';
+import { AdminBetaService } from './admin-beta.service.js';
 import { AdminCatalogService } from './admin-catalog.service.js';
 import { AdminController } from './admin.controller.js';
 import { AdminAuditInterceptor, SuperAdminGuard } from './admin.guard.js';
@@ -17,6 +18,7 @@ import { AdminStatsService } from './admin-stats.service.js';
   providers: [
     AdminAccountsService,
     AdminAuditInterceptor,
+    AdminBetaService,
     AdminCatalogService,
     AdminPlansService,
     AdminStatsService,

@@ -6,7 +6,9 @@ import {
   CreditCard,
   LayoutDashboard,
   LayoutTemplate,
+  MessageSquareWarning,
   ReceiptText,
+  TicketCheck,
   TicketPercent,
   Users,
 } from 'lucide-react';
@@ -22,7 +24,15 @@ import { AdminActionsProvider } from './admin-actions';
 const ICON = { size: 20, strokeWidth: 1.75, 'aria-hidden': true } as const;
 
 export type AdminSection =
-  'dashboard' | 'plans' | 'users' | 'organizations' | 'payments' | 'promoCodes' | 'templates';
+  | 'dashboard'
+  | 'plans'
+  | 'users'
+  | 'organizations'
+  | 'payments'
+  | 'promoCodes'
+  | 'templates'
+  | 'betaInvitations'
+  | 'problemReports';
 
 /** Frame of the back-office: its own side menu, the way back to the application. */
 export async function AdminFrame({
@@ -61,6 +71,9 @@ export async function AdminFrame({
         item('payments', '/admin/payments', <ReceiptText {...ICON} />),
         item('promoCodes', '/admin/promo-codes', <TicketPercent {...ICON} />),
         item('templates', '/admin/templates', <LayoutTemplate {...ICON} />),
+        // Closed beta (step 15).
+        item('betaInvitations', '/admin/beta-invitations', <TicketCheck {...ICON} />),
+        item('problemReports', '/admin/problem-reports', <MessageSquareWarning {...ICON} />),
         { href: href('/app'), label: t('nav.back'), icon: <ArrowLeft {...ICON} /> },
       ]}
       footer={<AppUser name={me.user.displayName} action={<LogoutButton inverse />} />}

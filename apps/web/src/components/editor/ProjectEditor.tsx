@@ -61,6 +61,7 @@ import {
   useSyncExternalStore,
 } from 'react';
 import { getPathname } from '../../i18n/navigation';
+import { ReportProblemMenuButton } from '../beta/BetaProvider';
 import { useCvActions } from '../templates/cv-wizard/use-cv-actions';
 import { apiRead, apiRequest, type ApiResult, type ClientErrorCode } from '../../lib/api-client';
 import { anchorOf, rangeOf } from '../../lib/collab/anchors';
@@ -1297,6 +1298,7 @@ export function ProjectEditor({
                   {t('settingsFailed')}
                 </p>
               )}
+              <ReportProblemMenuButton />
             </MenuButton>
             <IconButton
               icon={MessagesSquare}

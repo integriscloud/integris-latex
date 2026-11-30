@@ -1,4 +1,4 @@
-import type { Membership, Organization, User } from '@integris/db';
+import type { BetaInvitation, Membership, Organization, User } from '@integris/db';
 import { randomUUID } from 'node:crypto';
 
 type UserWhere = { id?: string; phone?: string; email?: string };
@@ -10,6 +10,26 @@ type UserWhere = { id?: string; phone?: string; email?: string };
 export class FakePrisma {
   users: User[] = [];
   memberships: (Membership & { organization: Organization })[] = [];
+  betaInvitations: BetaInvitation[] = [];
+
+  addBetaInvitation(data: Partial<BetaInvitation> & { code: string }): BetaInvitation {
+    const invitation: BetaInvitation = {
+      id: randomUUID(),
+      maxUses: null,
+      useCount: 0,
+      validUntil: null,
+      isActive: true,
+      note: '',
+      createdAt: new Date(),
+      ...data,
+    };
+    this.betaInvitations.push(invitation);
+    return invitation;
+  }
+
+  private invitation(code: string | undefined): BetaInvitation | null {
+    return this.betaInvitations.find((invitation) => invitation.code === code) ?? null;
+  }
 
   private find(where: UserWhere): User | null {
     return (
@@ -47,6 +67,7 @@ export class FakePrisma {
       businessTrialUsedAt: null,
       emailNotifications: [],
       isSuperAdmin: false,
+      betaInvitationId: null,
       disabledAt: null,
       createdAt: new Date(),
       updatedAt: new Date(),
@@ -57,6 +78,28 @@ export class FakePrisma {
   }
 
   readonly client = {
+    // Calls run one after the other: a transaction is the client itself.
+    $transaction: async <T>(fn: (tx: unknown) => Promise<T>): Promise<T> => fn(this.client),
+    betaInvitation: {
+      fields: { maxUses: 'maxUses' },
+      findUnique: async ({ where }: { where: { code: string } }) => this.invitation(where.code),
+      findUniqueOrThrow: async ({ where }: { where: { code: string } }) => {
+        const invitation = this.invitation(where.code);
+        if (!invitation) throw new Error('Not found');
+        return invitation;
+      },
+      // Only the shape used by BetaInvitationsService.consume: active, unexpired, below ceiling.
+      updateMany: async ({ where }: { where: { code: string } }) => {
+        const invitation = this.invitation(where.code);
+        const usable =
+          invitation?.isActive &&
+          (!invitation.validUntil || invitation.validUntil > new Date()) &&
+          (invitation.maxUses === null || invitation.useCount < invitation.maxUses);
+        if (!invitation || !usable) return { count: 0 };
+        invitation.useCount += 1;
+        return { count: 1 };
+      },
+    },
     user: {
       findUnique: async ({ where }: { where: UserWhere }) => this.find(where),
       findUniqueOrThrow: async ({ where }: { where: UserWhere }) => {

@@ -1,7 +1,9 @@
 import {
   addCreditSchema,
+  type AdminBetaInvitation,
   type AdminOrgDetail,
   type AdminPlan,
+  type AdminProblemReport,
   type AdminPromo,
   type AdminSession,
   type AdminStats,
@@ -10,6 +12,7 @@ import {
   adminPaymentsQuerySchema,
   adminSearchSchema,
   adminTemplateQuerySchema,
+  createBetaInvitationSchema,
   createPromoSchema,
   extendBusinessTrialSchema,
   type PlanRevisionView,
@@ -18,7 +21,9 @@ import {
   refundSchema,
   startBusinessTrialSchema,
   updateAdminTemplateSchema,
+  updateBetaInvitationSchema,
   updatePlanSchema,
+  updateProblemReportSchema,
   updatePromoSchema,
 } from '@integris/shared';
 import {
@@ -47,6 +52,7 @@ import { ApiConfig } from '../config/api-config.js';
 import { ProjectsService } from '../projects/projects.service.js';
 import type { AdminActor } from './admin-actor.js';
 import { AdminAccountsService } from './admin-accounts.service.js';
+import { AdminBetaService } from './admin-beta.service.js';
 import { AdminCatalogService } from './admin-catalog.service.js';
 import { AdminAuditInterceptor, Sensitive, SuperAdminGuard } from './admin.guard.js';
 import { AdminPlansService } from './admin-plans.service.js';
@@ -82,6 +88,7 @@ export class AdminController {
     private readonly plans: AdminPlansService,
     private readonly accounts: AdminAccountsService,
     private readonly catalog: AdminCatalogService,
+    private readonly beta: AdminBetaService,
     private readonly statistics: AdminStatsService,
     private readonly projects: ProjectsService,
     private readonly config: ApiConfig,
@@ -258,6 +265,53 @@ export class AdminController {
     @Req() request: Request,
   ): Promise<AdminPromo[]> {
     return this.catalog.updatePromo(actorOf(auth, request), idOf(id), body);
+  }
+
+  // ───────────── Closed beta (step 15) ─────────────
+
+  @Get('beta-invitations')
+  betaInvitations(): Promise<AdminBetaInvitation[]> {
+    return this.beta.invitations();
+  }
+
+  @Post('beta-invitations')
+  @Sensitive()
+  @ApiZodBody(createBetaInvitationSchema)
+  createBetaInvitation(
+    @Auth() auth: AuthContext,
+    @ZodBody(createBetaInvitationSchema) body: z.infer<typeof createBetaInvitationSchema>,
+    @Req() request: Request,
+  ): Promise<AdminBetaInvitation[]> {
+    return this.beta.createInvitation(actorOf(auth, request), body);
+  }
+
+  @Patch('beta-invitations/:id')
+  @Sensitive()
+  @ApiZodBody(updateBetaInvitationSchema)
+  updateBetaInvitation(
+    @Auth() auth: AuthContext,
+    @Param('id') id: string,
+    @ZodBody(updateBetaInvitationSchema) body: z.infer<typeof updateBetaInvitationSchema>,
+    @Req() request: Request,
+  ): Promise<AdminBetaInvitation[]> {
+    return this.beta.updateInvitation(actorOf(auth, request), idOf(id), body);
+  }
+
+  @Get('problem-reports')
+  problemReports(): Promise<AdminProblemReport[]> {
+    return this.beta.reports();
+  }
+
+  @Patch('problem-reports/:id')
+  @Sensitive()
+  @ApiZodBody(updateProblemReportSchema)
+  updateProblemReport(
+    @Auth() auth: AuthContext,
+    @Param('id') id: string,
+    @ZodBody(updateProblemReportSchema) body: z.infer<typeof updateProblemReportSchema>,
+    @Req() request: Request,
+  ): Promise<AdminProblemReport[]> {
+    return this.beta.updateReport(actorOf(auth, request), idOf(id), body);
   }
 
   // ───────────── Public templates ─────────────

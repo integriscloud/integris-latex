@@ -28,7 +28,8 @@
       "legal": "Legal",
       "terms": "Terms of use",
       "privacy": "Privacy",
-      "copyright": "© {year} Integris Cloud. All rights reserved."
+      "copyright": "© {year} Integris Cloud. All rights reserved.",
+      "legalNotice": "Legal notice"
     },
     "justNow": "just now"
   },
@@ -220,12 +221,6 @@
       "paid": "Choose {name}"
     }
   },
-  "ComingSoon": {
-    "text": "This page will be available soon.",
-    "back": "Back to the home page",
-    "terms": "Terms of use",
-    "privacy": "Privacy"
-  },
   "Auth": {
     "brandAside": {
       "title": "The academic writing platform of your institution.",
@@ -314,7 +309,10 @@
       "emailSent": "A confirmation link has been sent to {email}. Open it to confirm your address.",
       "open": "Open my space",
       "openInvitation": "Open the invitation",
-      "openTemplate": "Continue with the template"
+      "openTemplate": "Continue with the template",
+      "inviteCode": "Invitation code",
+      "inviteHelp": "During the beta, sign-up is by invitation.",
+      "inviteRequired": "Enter your invitation code."
     },
     "captcha": {
       "title": "Anti-robot check",
@@ -377,7 +375,11 @@
       "unknown": "Something went wrong. Try again.",
       "reauth_required": "First confirm your identity with a code received by SMS.",
       "no_phone": "No phone number is linked to this account. Contact Integris support.",
-      "sms_unavailable": "Sending SMS is paused for now. Try again later or log in with your e-mail and password."
+      "sms_unavailable": "Sending SMS is paused for now. Try again later or log in with your e-mail and password.",
+      "invite_required": "Enter your invitation code: during the beta, sign-up is by invitation.",
+      "invite_invalid": "This invitation code is not valid. Check it with the person who gave it to you.",
+      "invite_expired": "This invitation code has expired.",
+      "invite_exhausted": "This invitation code has already been used as many times as planned."
     }
   },
   "Spaces": {
@@ -2487,7 +2489,9 @@
       "payments": "Payments",
       "promoCodes": "Promo codes",
       "templates": "Public templates",
-      "back": "Back to the application"
+      "back": "Back to the application",
+      "betaInvitations": "Invitation codes",
+      "problemReports": "Problem reports"
     },
     "searchSubmit": "Search",
     "noResult": "No result.",
@@ -2756,6 +2760,40 @@
       "languageHelp": "A bilingual template keeps its variants in two folders fr/ and en/ at the root of the ZIP.",
       "fields": "Wizard fields: {fields}",
       "noFields": "No wizard field (% @field markers)"
+    },
+    "betaInvitations": {
+      "title": "Invitation codes",
+      "subtitle": "During the closed beta, every new account needs a code. A code can be shared, with an optional number of uses and end date.",
+      "createTitle": "New code",
+      "code": "Code",
+      "codeHelp": "3 to 32 letters, digits or hyphens.",
+      "max": "Number of uses",
+      "until": "End date",
+      "optionalHelp": "Optional",
+      "note": "Note",
+      "noteHelp": "For you: who the code was given to.",
+      "create": "Create the code",
+      "created": "Code created.",
+      "listTitle": "{count, plural, =0 {No code} one {# code} other {# codes}}",
+      "none": "No invitation code.",
+      "active": "Active",
+      "inactive": "Disabled",
+      "summary": "{used, plural, =0 {no account created} one {# account created} other {# accounts created}}{max, plural, =-1 {} other { out of #}}",
+      "untilDate": " · until {date}",
+      "activate": "Enable again",
+      "deactivate": "Disable"
+    },
+    "problemReports": {
+      "title": "Problem reports",
+      "subtitle": "Problems reported from the application during the beta: page, browser and message. No project content.",
+      "listTitle": "{count, plural, =0 {No report} one {# report} other {# reports}} · {open, plural, =0 {none to handle} one {# to handle} other {# to handle}}",
+      "none": "No report yet.",
+      "new": "To handle",
+      "handled": "Handled",
+      "meta": "{date} · {phone} · page {path} · language {locale} · screen {viewport}",
+      "browser": "Browser: {userAgent}",
+      "markHandled": "Mark as handled",
+      "reopen": "Back to handle"
     }
   },
   "AdminErrors": {
@@ -2773,7 +2811,11 @@
     "business_trial_not_found": "No running Business trial for this organization.",
     "business_trial_limit": "A Business trial never goes beyond 60 days in all.",
     "trial_seats_invalid": "This number of seats is not possible for the Business plan.",
-    "refund_below_payment": "To mark this duplicate payment as refunded, the refund must cover its whole amount."
+    "refund_below_payment": "To mark this duplicate payment as refunded, the refund must cover its whole amount.",
+    "beta_invitation_not_found": "This invitation code does not exist.",
+    "beta_invitation_code_taken": "This invitation code already exists.",
+    "beta_invitation_max_below_used": "The number of uses cannot go below the uses already made.",
+    "problem_report_not_found": "This report does not exist."
   },
   "Templates": {
     "categories": {
@@ -3267,5 +3309,202 @@
     },
     "openForm": "Edit with the form",
     "metaTitle": "Edit my CV with the form"
+  },
+  "Beta": {
+    "bannerLabel": "Beta version",
+    "badge": "Beta version",
+    "bannerText": "Integris LaTeX is being tested: some features may change.",
+    "report": "Report a problem",
+    "hideBanner": "Hide the banner",
+    "reportTitle": "Report a problem",
+    "message": "What happened?",
+    "messageHelp": "Describe what you were doing and what you expected. 2,000 characters at most.",
+    "privacy": "Sent with your message: the address of the page (without its parameters), your browser, the language and the screen size. None of your projects' content.",
+    "send": "Send",
+    "sending": "Sending…",
+    "sent": "Thank you, your report was sent to the Integris team.",
+    "cancel": "Cancel",
+    "close": "Close",
+    "signInFirst": "Sign in to report a problem."
+  },
+  "Legal": {
+    "version": "Working version of 30 November 2026",
+    "draftTitle": "Working version — beta, not final",
+    "draftText": "This text comes with the closed beta of Integris LaTeX. It will be reviewed and completed before the service opens to the public; the passages marked \"TO BE COMPLETED\" are not settled yet.",
+    "terms": {
+      "title": "Terms of use",
+      "sections": [
+        {
+          "title": "Purpose",
+          "paragraphs": [
+            "These terms govern the use of Integris LaTeX, a collaborative online LaTeX editor run by Integris Cloud (see the legal notice) and available at latex.integriscloud.com.",
+            "By creating an account, you accept these terms and the privacy policy."
+          ]
+        },
+        {
+          "title": "Closed beta",
+          "paragraphs": [
+            "The service is currently in closed beta: signing up requires an invitation code given by Integris Cloud. Features may change, and interruptions are possible during this period.",
+            "The \"Report a problem\" button lets you describe a difficulty; your message reaches us with the address of the page, your browser, your language and your screen size, without any content of your projects.",
+            "[TO BE COMPLETED: what becomes of accounts and projects at the end of the beta]"
+          ]
+        },
+        {
+          "title": "Account",
+          "paragraphs": [
+            "An account is created with a phone number checked by a code sent by SMS. You give accurate information and you keep the codes you receive and your password to yourself.",
+            "An e-mail address is optional; it becomes necessary at the first payment, to receive the receipts.",
+            "[TO BE COMPLETED: conditions for suspending or closing an account]"
+          ]
+        },
+        {
+          "title": "Plans, prices and payment",
+          "paragraphs": [
+            "The service offers the Free, Standard, Team and Business plans. Their prices, in CFA francs (XOF) including taxes, and their quotas are shown on the pricing page.",
+            "Payment is only made on the platform, through LigdiCash. An offer is only activated once the payment has been checked with LigdiCash. There is no automatic debit: reminders are sent before the due date.",
+            "After the due date, a 7-day grace period applies; the account then goes back to the Free plan. Nothing is deleted: projects beyond the limits of the Free plan become read-only.",
+            "Moving to a higher plan is immediate, the remaining days of the former plan being deducted from the price; moving to a lower plan takes effect at the end of the paid period.",
+            "Each payment gives a receipt sent by e-mail. No refund is made, except for an error or a duplicate payment; a duplicate payment is turned into credit, and its refund can be requested."
+          ]
+        },
+        {
+          "title": "Quotas",
+          "paragraphs": [
+            "Each plan sets quotas (projects, storage, compilations, collaborators…). A quota reached blocks the action concerned, with a clear message and an offer of a higher plan; no overage is billed automatically."
+          ]
+        },
+        {
+          "title": "Your content",
+          "paragraphs": [
+            "You remain the owner of your projects, files, comments and submissions. You allow Integris Cloud to store them, compile them and show them to the people you share them with, only as far as the service requires.",
+            "You are responsible for the content you upload. Unlawful content and any attempt to get around the isolation of the compilation, the limits of the service or the security of the platform are forbidden.",
+            "In an organization (Team or Business), the owner and the administrators see numbers (projects, storage, compilations), never the content of the members' projects."
+          ]
+        },
+        {
+          "title": "Sharing, supervision and submissions",
+          "paragraphs": [
+            "The owner of a project chooses who can open it and with which role (Editor, Supervisor, Reviewer, Viewer). A submission sends a frozen version of the project; only a Supervisor validates it, and the validation locks the submitted files."
+          ]
+        },
+        {
+          "title": "Liability",
+          "paragraphs": [
+            "[TO BE COMPLETED: limits of liability of Integris Cloud and availability commitments]"
+          ]
+        },
+        {
+          "title": "Changes to these terms",
+          "paragraphs": [
+            "These terms may change, in particular at the end of the beta. The version in force is the one published on this page; you will be told about important changes.",
+            "[TO BE COMPLETED: notice period and how changes are accepted]"
+          ]
+        },
+        {
+          "title": "Applicable law and contact",
+          "paragraphs": [
+            "[TO BE COMPLETED: applicable law and competent court]",
+            "For any question, write to the address given in the legal notice."
+          ]
+        }
+      ]
+    },
+    "privacy": {
+      "title": "Privacy policy",
+      "sections": [
+        {
+          "title": "Data controller",
+          "paragraphs": [
+            "The personal data processed by Integris LaTeX is processed by Integris Cloud, whose identity is given in the legal notice.",
+            "[TO BE COMPLETED: contact dedicated to personal data]"
+          ]
+        },
+        {
+          "title": "Data collected",
+          "paragraphs": [
+            "Account: first name, last name, phone number, e-mail address if you give it, language, and password if you choose one (only an encrypted fingerprint is kept).",
+            "Content: projects, files, comments, submissions, version history and compiled documents.",
+            "Use and security: compilations and usage, notifications, IP address recorded with sensitive actions (payments, sharing, roles, validations) and for the anti-abuse limits.",
+            "Payment: amounts, status and references of the payments. The payment itself is entered at LigdiCash.",
+            "Beta: the invitation code used to sign up and the reports you send (message, address of the page, browser, language, screen size)."
+          ]
+        },
+        {
+          "title": "Purposes",
+          "paragraphs": [
+            "Providing the service (editing, compilation, sharing, supervision), securing accounts (SMS codes, limits, anti-robot check), billing and sending receipts, sending notifications, and, during the beta, fixing the problems reported."
+          ]
+        },
+        {
+          "title": "Recipients",
+          "paragraphs": [
+            "Your content is only visible to the people you share it with. Acting for Integris Cloud: LigdiCash for payments and for sending SMS, and the mail server of Integris Cloud for e-mails.",
+            "No data is sold or used for advertising."
+          ]
+        },
+        {
+          "title": "Hosting and security",
+          "paragraphs": [
+            "[TO BE COMPLETED: hosting provider and location of the servers]",
+            "Exchanges with the service and between its servers are encrypted (TLS). Compiled documents are served from a separate domain through temporary links. Backups are encrypted and kept for three months at most."
+          ]
+        },
+        {
+          "title": "Retention periods",
+          "paragraphs": [
+            "A deleted project stays 30 days in the trash before it is erased.",
+            "[TO BE COMPLETED: retention periods of accounts, logs, problem reports and billing records]"
+          ]
+        },
+        {
+          "title": "Cookies and storage in the browser",
+          "paragraphs": [
+            "Integris LaTeX uses a session cookie, needed to stay signed in, and a cookie that remembers your language. The browser also keeps a few display settings (for example the beta banner hidden). No advertising cookie and no audience measurement tool."
+          ]
+        },
+        {
+          "title": "Your rights",
+          "paragraphs": [
+            "You can ask to access your data, to correct or erase it, and object to some processing, by writing to the address given in the legal notice.",
+            "[TO BE COMPLETED: competent data protection authority and references of the declaration]"
+          ]
+        }
+      ]
+    },
+    "legal": {
+      "title": "Legal notice",
+      "toComplete": "to be completed",
+      "companyName": "Publisher",
+      "rccm": "RCCM",
+      "ifu": "IFU",
+      "address": "Address",
+      "email": "Contact",
+      "sections": [
+        {
+          "title": "Publisher of the service",
+          "paragraphs": [
+            "Integris LaTeX is a service of Integris Cloud, whose identity is given above.",
+            "[TO BE COMPLETED: publication director]"
+          ]
+        },
+        {
+          "title": "Hosting",
+          "paragraphs": ["[TO BE COMPLETED: name, address and contact of the hosting provider]"]
+        },
+        {
+          "title": "User content",
+          "paragraphs": [
+            "Projects and documents are published under the responsibility of their authors. Compiled documents and images are served from the separate domain latex-files.integriscloud.com."
+          ]
+        },
+        {
+          "title": "Intellectual property",
+          "paragraphs": [
+            "The brand, the interface and the templates provided by Integris LaTeX belong to Integris Cloud or to their authors.",
+            "[TO BE COMPLETED: licences of the templates and fonts]"
+          ]
+        }
+      ]
+    }
   }
 }

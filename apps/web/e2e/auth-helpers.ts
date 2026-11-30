@@ -128,6 +128,26 @@ export async function deleteTestUsers(phones: string[]): Promise<void> {
   await prisma().user.deleteMany({ where: { phone: { in: phones } } });
 }
 
+/** Invitation code of the closed beta used by the tests, without ceiling (step 15). */
+export const E2E_BETA_INVITE = 'E2E-BETA';
+
+export async function ensureBetaInvite(): Promise<string> {
+  await prisma().betaInvitation.upsert({
+    where: { code: E2E_BETA_INVITE },
+    create: { code: E2E_BETA_INVITE, note: 'e2e' },
+    update: { isActive: true, maxUses: null, validUntil: null },
+  });
+  return E2E_BETA_INVITE;
+}
+
+/** Problem reports sent by an account, newest first (step 15). */
+export async function problemReportsOf(e164: string) {
+  return prisma().problemReport.findMany({
+    where: { user: { phone: e164 } },
+    orderBy: { createdAt: 'desc' },
+  });
+}
+
 /** Types a code in the digit boxes (paste spreads it across the boxes). */
 export async function enterCode(page: Page, code: string) {
   await page.getByRole('textbox', { name: 'Chiffre 1 sur 6' }).fill(code);
@@ -154,6 +174,9 @@ export async function signUp(
   await page.getByLabel('Nom', { exact: true }).fill('Kaboré');
   await page.getByLabel('Numéro de téléphone').fill(phone.local);
   if (email) await page.getByLabel('E-mail').fill(email);
+  // Closed beta (BETA_MODE=closed in .env): the invitation code of the tests.
+  const invite = page.getByLabel("Code d'invitation");
+  if (await invite.isVisible()) await invite.fill(await ensureBetaInvite());
   await page.getByRole('checkbox').check();
   await page.getByRole('button', { name: 'Recevoir le code par SMS' }).click();
 

@@ -1,0 +1,93 @@
+# Data server (docs/spec.md: PostgreSQL, Redis, MinIO). Run through deploy/ops/dc, which passes
+# /etc/integris-latex/release.env (DATA_IP). Every service listens on the host network: nftables
+# lets only the application and compilation servers in, each service speaks TLS only.
+name: integris-data
+
+services:
+  postgres:
+    image: postgres:18@sha256:2ea8630df176ad090ec92136dee850397c5af8781e4bcf2e4162593691c61bbc
+    network_mode: host
+    restart: unless-stopped
+    env_file: ${SECRETS_DIR:-/etc/integris-latex}/postgres.env
+    command:
+      - postgres
+      - -c
+      - listen_addresses=127.0.0.1,${DATA_IP:?}
+      - -c
+      - hba_file=/etc/postgresql/pg_hba.conf
+      - -c
+      - ssl=on
+      - -c
+      - ssl_cert_file=/tls/server.crt
+      - -c
+      - ssl_key_file=/tls/server.key
+      - -c
+      - ssl_min_protocol_version=TLSv1.2
+      - -c
+      - password_encryption=scram-sha-256
+      - -c
+      - log_connections=on
+      - -c
+      - log_disconnections=on
+    volumes:
+      - ${SRV_DIR:-/srv/integris}/postgres:/var/lib/postgresql
+      - ${SECRETS_DIR:-/etc/integris-latex}/tls/postgres:/tls:ro
+      - ${SECRETS_DIR:-/etc/integris-latex}/pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
+      - ./postgres/init-roles.sh:/docker-entrypoint-initdb.d/10-roles.sh:ro
+    shm_size: 256m
+    stop_grace_period: 60s
+    healthcheck:
+      test: ['CMD', 'gosu', 'postgres', 'pg_isready', '-d', 'integris_latex']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:8@sha256:1f88291b4c57bdf249f02eb085a8669889b2d2954e91d4de5118a5da6b78dd53
+    network_mode: host
+    restart: unless-stopped
+    env_file: ${SECRETS_DIR:-/etc/integris-latex}/redis.env
+    command: ['redis-server', '/etc/redis/redis.conf']
+    volumes:
+      - ${SRV_DIR:-/srv/integris}/redis:/data
+      - ${SECRETS_DIR:-/etc/integris-latex}/redis/redis.conf:/etc/redis/redis.conf:ro
+      - ${SECRETS_DIR:-/etc/integris-latex}/redis/users.acl:/etc/redis/users.acl:ro
+      - ${SECRETS_DIR:-/etc/integris-latex}/tls/redis:/tls:ro
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - redis-cli --tls --cacert /tls/ca.crt -h data.latex.internal --user health ping | grep -q PONG
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # MinIO no longer publishes community images: Chainguard builds it from the upstream sources.
+  # The console only listens on the loopback (SSH tunnel, deploy/README.md).
+  minio:
+    image: cgr.dev/chainguard/minio@sha256:7618b82bba99aadd77fcf59eb6cfd89b4b8b8e01ac796c474d57a1c1abf17e79
+    network_mode: host
+    restart: unless-stopped
+    env_file: ${SECRETS_DIR:-/etc/integris-latex}/minio.env
+    environment:
+      # mc inside the container (healthcheck, setup, backups) trusts the internal CA.
+      SSL_CERT_FILE: /certs/CAs/ca.crt
+      MC_HOST_self: https://data.latex.internal:9000
+    command:
+      - server
+      - /data
+      - --address
+      - ${DATA_IP:?}:9000
+      - --console-address
+      - 127.0.0.1:9001
+      - --certs-dir
+      - /certs
+    volumes:
+      - ${SRV_DIR:-/srv/integris}/minio:/data
+      - ${SECRETS_DIR:-/etc/integris-latex}/tls/minio:/certs:ro
+      # Staging of the nightly mirror (deploy/backup/backup.sh).
+      - ${SRV_DIR:-/srv/integris}/backup/staging/minio:/backup
+    healthcheck:
+      test: ['CMD', 'mc', 'ready', 'self']
+      interval: 10s
+      timeout: 5s
+      retries: 10

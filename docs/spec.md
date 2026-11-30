@@ -308,6 +308,8 @@ Les serveurs communiquent par leurs IP publiques (option B). Chaque serveur refu
 | Application | Internet | 443, 587 | API LigdiCash, API SMS, SMTP Integris |
 | Données | Espace de sauvegarde hors site | 22 ou 443 | Sauvegardes quotidiennes |
 | Les 4 serveurs | Dépôts Debian, registre Docker | 443 | Mises à jour |
+| Les 4 serveurs | Résolveurs DNS et serveurs NTP de l'hébergeur | 53, 123 | Résolution de noms, heure (décision étape 15) |
+| Internet (Let's Encrypt) | Application | 80 | Validation HTTP-01 des certificats (déjà couvert par la première ligne) |
 
 - **Pare-feu** : nftables, politique par défaut « refuser » en entrée sur les 4 serveurs, et en sortie sur Données et Compilation.
 - **PostgreSQL** : `pg_hba.conf` n'accepte que `hostssl` depuis l'IP de l'Application.
@@ -330,6 +332,20 @@ Les serveurs communiquent par leurs IP publiques (option B). Chaque serveur refu
 - **Journal d'audit** des actions sensibles : sièges, rôles, paiements, partages, validations.
 - **Tests** : unitaires sur quotas, droits, sièges, prix et prorata ; Playwright sur les parcours clés ; suite de fichiers `.tex` malveillants à chaque version.
 - **Légal** : CGU, politique de confidentialité et mentions légales dès la V1 ; déclaration à la CIL par Integris.
+
+### Mise en production et bêta fermée (décisions étape 15, 30 novembre 2026)
+
+- **Ordre du plan** : l'étape 15 est avancée avant P3 ter à P10. La production ouvre en bêta fermée avec le produit de P3 bis ; P3 ter à P10 sont livrées ensuite comme mises à jour de la bêta, par la procédure de mise à jour du kit `deploy/`.
+- **Kit de déploiement** : tout le déploiement est décrit dans `deploy/` et lancé par l'administrateur d'Integris, serveur par serveur (`deploy/README.md`) ; aucun secret dans le dépôt, les secrets aléatoires sont générés sur les serveurs. Images construites par la CI et publiées sur un registre GitHub privé (GHCR), étiquetées par commit ; construction sur le serveur possible en secours. L'image TeX Live est construite sur chaque serveur de compilation.
+- **Autorité de certification interne** : créée et gardée sur le poste d'administration, jamais sur un serveur. Les services joignent le serveur Données sous un nom interne unique (`data.latex.internal`, posé dans `/etc/hosts`), le même pour l'API et les workers (les URL présignées MinIO portent ce nom).
+- **Uptime Kuma** : hébergé hors des 4 serveurs ; il sonde les adresses publiques (page d'accueil, santé du web, santé détaillée de l'API : base, Redis, MinIO et workers actifs, sans détail sensible) et l'échéance des certificats.
+- **Mises à jour** : migrations de base additives seulement dans une version (une suppression attend la version suivante), pour qu'un retour arrière ne relance que les images précédentes ; sauvegarde de la base avant chaque mise à jour ; coupure de quelques secondes au redémarrage (page de maintenance) ; workers arrêtés un par un après leurs compilations en cours.
+- **Bêta fermée** (réglage `BETA_MODE=closed`, désactivé par défaut) :
+  - *Inscription sur invitation* : la création d'un compte demande un code d'invitation valide, saisi sur le formulaire d'inscription et contrôlé dès la demande du code SMS (aucun SMS sans code valide). Un compte existant se connecte sans code. Les liens d'invitation (projet, organisation) n'en dispensent pas pour créer un compte.
+  - *Codes d'invitation* : gérés au back-office (section « Codes d'invitation »), sur le modèle des codes promo : code de 3 à 32 caractères (lettres, chiffres, tirets, en majuscules), partageable, nombre d'utilisations et date de fin facultatifs, note interne ; désactivable, jamais supprimé ; le nombre d'utilisations ne descend pas sous le nombre déjà utilisé. Création et modification demandent la réauthentification par SMS et sont écrites au journal d'audit. Chaque compte garde le code qui a servi à le créer.
+  - *Bandeau « Version bêta »* sur toutes les pages, discret et non bloquant, avec un lien « Signaler un problème ».
+  - *Signaler un problème* : pour un utilisateur connecté, un message (2 000 caractères au plus) envoyé au back-office avec l'adresse de la page sans paramètres ni fragment (ils peuvent porter des jetons), le navigateur (User-Agent), la langue et la taille de l'écran ; aucun contenu de projet. 10 signalements par heure et par compte. Le back-office (section « Signalements ») les liste et les marque traités (journal d'audit).
+- **Pages légales** : CGU, politique de confidentialité et mentions légales publiées en version de travail, marquées « bêta, non définitive » ; l'identité d'Integris Cloud (raison sociale, RCCM, IFU, adresse, e-mail) vient de la configuration (`BILLING_*`), les points non tranchés sont signalés « à compléter » jusqu'à la version définitive.
 
 ## Lot Perfectionnement V1 (décision du 21 novembre 2026)
 
@@ -502,4 +518,6 @@ L'intégration des maquettes du designer se fait écran par écran à partir de 
 - [ ] RAM de latex-dev à passer de 8 à 16 Go
 - [ ] Durée de conservation des sujets d'examen figés (bucket `exam-papers`) : conservés sans limite en attendant
 - [ ] Précompilation du préambule de chaque projet (format TeX gardé en cache, reconstruit quand le préambule ou un fichier qu'il lit change) : environ 2 s gagnées par passage, soit un mémoire de 60 pages vers 15 s à froid au lieu de 21 s ; à étudier après la mise en production
+- [ ] Mise en production (étape 15) : résolveurs DNS et serveurs NTP de l'hébergeur ; espace de sauvegarde hors site (type, hôte, quota) ; machine d'Uptime Kuma et canal des alertes SMS ; organisation GitHub du registre d'images ; espace disque libre du serveur Données (le miroir MinIO local double l'occupation)
+- [ ] Pages légales définitives : directeur de la publication, hébergeur, contact données personnelles, autorité et références de la déclaration, durées de conservation, droit applicable, devenir des comptes à la fin de la bêta (passages « À COMPLÉTER »)
 - [ ] Barème de dégressivité Business au-delà de 100 sièges : taux, périodes concernées (annuel seul ou aussi mensuel), sièges concernés (tous ou seulement au-delà de 100)

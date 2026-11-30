@@ -1,5 +1,6 @@
 import { parsePhoneNumberFromString } from 'libphonenumber-js/min';
 import { z } from 'zod';
+import { BETA_INVITE_CODE, BETA_MODES } from './beta.js';
 import { LOCALES } from './i18n.js';
 
 /** Name of the session cookie. The `__Host-` prefix forces Secure, Path=/ and no Domain. */
@@ -34,6 +35,11 @@ export const AUTH_ERROR_CODES = [
   'reauth_required',
   'no_phone',
   'sms_unavailable',
+  // Closed beta (step 15): creating an account needs a valid invitation code.
+  'invite_required',
+  'invite_invalid',
+  'invite_expired',
+  'invite_exhausted',
 ] as const;
 export type AuthErrorCode = (typeof AUTH_ERROR_CODES)[number];
 
@@ -95,6 +101,13 @@ const token = z.string().regex(/^[A-Za-z0-9_-]{20,128}$/);
 // Base64 JSON payload produced by the ALTCHA solver.
 const captcha = z.string().max(4096).optional();
 const name = z.string().trim().min(1).max(60);
+// Closed beta invitation code, typed in any case (step 15). Only read while BETA_MODE=closed.
+const inviteCode = z
+  .string()
+  .trim()
+  .transform((value) => value.toUpperCase())
+  .pipe(z.string().regex(BETA_INVITE_CODE))
+  .optional();
 
 /** Purposes of a code requested through POST /auth/otp. */
 export const OTP_PURPOSES = ['signup', 'login'] as const;
@@ -122,6 +135,8 @@ export const otpRequestSchema = z.object({
   purpose: z.enum(OTP_PURPOSES),
   locale: z.enum(LOCALES),
   captcha,
+  // Signup codes are only sent for a valid invitation code in a closed beta.
+  inviteCode,
 });
 export type OtpRequest = z.infer<typeof otpRequestSchema>;
 
@@ -140,6 +155,7 @@ export const signupSchema = z.object({
   acceptTerms: z.literal(true),
   locale: z.enum(LOCALES),
   captcha,
+  inviteCode,
 });
 export type SignupRequest = z.infer<typeof signupSchema>;
 
@@ -231,5 +247,7 @@ export const authConfigSchema = z.object({
   otpLength: z.number().int(),
   otpResendSeconds: z.number().int(),
   passwordMinLength: z.number().int(),
+  // Closed beta: invitation code on the signup form, beta banner on every page (step 15).
+  betaMode: z.enum(BETA_MODES),
 });
 export type AuthConfig = z.infer<typeof authConfigSchema>;

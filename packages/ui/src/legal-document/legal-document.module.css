@@ -1,0 +1,122 @@
+/* Legal pages (step 15): a column of text sized for reading, on the background of the site. */
+
+.page {
+  padding-block: var(--espace-12);
+}
+
+.document {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-6);
+  max-width: 72ch;
+  margin-inline: auto;
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-2);
+}
+
+.title {
+  margin: 0;
+  font: var(--t-titre-1);
+  color: var(--texte);
+}
+
+.version {
+  margin: 0;
+  font: var(--t-texte-sm);
+  color: var(--texte-2);
+}
+
+.draft {
+  display: flex;
+  gap: var(--espace-3);
+  padding: var(--espace-4);
+  border: 1px solid var(--or-300);
+  border-radius: var(--r-lg);
+  background: var(--or-50);
+  color: var(--or-900);
+}
+
+.icon {
+  flex: none;
+}
+
+.draftTitle {
+  margin: 0;
+  font-weight: 700;
+}
+
+.draftText {
+  margin: var(--espace-1) 0 0;
+}
+
+.sections {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-8);
+  margin: 0;
+  padding-left: var(--espace-6);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-3);
+}
+
+.section::marker {
+  font: var(--t-titre-3);
+  color: var(--texte-2);
+}
+
+.sectionTitle {
+  margin: 0;
+  font: var(--t-titre-3);
+  color: var(--texte);
+}
+
+.paragraph {
+  margin: 0;
+  font: var(--t-texte);
+  color: var(--texte);
+  overflow-wrap: anywhere;
+}
+
+.facts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-2);
+  margin: 0;
+  padding: var(--espace-4);
+  border: 1px solid var(--bordure);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+
+.fact {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--espace-2);
+}
+
+.factLabel {
+  font-weight: 600;
+}
+
+.factValue {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 599px) {
+  .page {
+    padding-block: var(--espace-8);
+  }
+
+  .title {
+    font: var(--t-titre-2);
+  }
+}

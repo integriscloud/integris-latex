@@ -1,0 +1,139 @@
+# Application server (docs/spec.md: web, api, collab, Nginx). Run through deploy/ops/dc, which
+# passes /etc/integris-latex/release.env (IMAGE_REPO, IMAGE_TAG). Every process listens on the
+# loopback (packages/shared/src/ports.ts) except Nginx, the only public entry (80, 443).
+name: integris-app
+
+x-node: &node
+  image: ${IMAGE_REPO:?}-app:${IMAGE_TAG:-none}
+  network_mode: host
+  restart: unless-stopped
+  init: true
+  cap_drop: [ALL]
+  security_opt: ['no-new-privileges:true']
+  environment:
+    # Every connection to the data server checks its certificate against the internal CA.
+    NODE_EXTRA_CA_CERTS: /certs/ca.crt
+  volumes:
+    - ${SECRETS_DIR:-/etc/integris-latex}/tls/ca.crt:/certs/ca.crt:ro
+
+services:
+  api:
+    <<: *node
+    env_file: ${SECRETS_DIR:-/etc/integris-latex}/api.env
+    command: ['node', 'apps/api/dist/main.js']
+    read_only: true
+    tmpfs: [/tmp]
+    stop_grace_period: 30s
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:4000/api/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+
+  collab:
+    <<: *node
+    env_file: ${SECRETS_DIR:-/etc/integris-latex}/collab.env
+    command: ['node', 'apps/collab/dist/main.js']
+    read_only: true
+    tmpfs: [/tmp]
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:1234/collab/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+
+  # Next.js writes its page cache (ISR) under .next: the only writable place of the image.
+  web:
+    <<: *node
+    env_file: ${SECRETS_DIR:-/etc/integris-latex}/web.env
+    working_dir: /repo/apps/web
+    command:
+      [
+        'node',
+        'node_modules/next/dist/bin/next',
+        'start',
+        '--hostname',
+        '127.0.0.1',
+        '--port',
+        '3000',
+      ]
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3000/healthz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+
+  nginx:
+    image: nginx:1.29-alpine@sha256:5616878291a2eed594aee8db4dade5878cf7edcb475e59193904b198d9b830de
+    network_mode: host
+    restart: unless-stopped
+    environment:
+      NGINX_ENTRYPOINT_QUIET_LOGS: '1'
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE, CHOWN, SETUID, SETGID]
+    security_opt: ['no-new-privileges:true']
+    read_only: true
+    tmpfs: [/var/cache/nginx, /run, /tmp]
+    volumes:
+      # Rendered by deploy/app/nginx/render.sh from the templates of the kit.
+      - ${SECRETS_DIR:-/etc/integris-latex}/nginx:/etc/nginx/conf.d:ro
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/maintenance.html:/usr/share/nginx/maintenance/maintenance.html:ro
+      - ${LETSENCRYPT_DIR:-/etc/letsencrypt}:/etc/letsencrypt:ro
+      - ${SRV_DIR:-/srv/integris}/acme:/var/www/acme:ro
+    healthcheck:
+      test: ['CMD', 'nginx', '-t', '-q']
+      interval: 60s
+      timeout: 10s
+      retries: 3
+
+  # One-off tasks: sudo deploy/ops/dc run --rm migrate | certbot … | superadmin …
+  migrate:
+    image: ${IMAGE_REPO:?}-tools:${IMAGE_TAG:-none}
+    profiles: [tools]
+    network_mode: host
+    env_file: ${SECRETS_DIR:-/etc/integris-latex}/migrate.env
+    environment:
+      NODE_EXTRA_CA_CERTS: /certs/ca.crt
+    working_dir: /repo/packages/db
+    command: ['node_modules/.bin/prisma', 'migrate', 'deploy']
+    volumes:
+      - ${SECRETS_DIR:-/etc/integris-latex}/tls/ca.crt:/certs/ca.crt:ro
+
+  # Super-administrator role (docs/spec.md, "décisions étape 14"): command line only.
+  superadmin:
+    <<: *node
+    profiles: [tools]
+    restart: 'no'
+    env_file: ${SECRETS_DIR:-/etc/integris-latex}/api.env
+    entrypoint: ['node', 'apps/api/scripts/superadmin.mjs']
+    command: ['list']
+
+  certbot:
+    image: certbot/certbot@sha256:c5698da859429ccee0fcc299a8000368198222d1f9e789ab6e388b491e8ce06d
+    profiles: [tools]
+    network_mode: host
+    volumes:
+      - ${LETSENCRYPT_DIR:-/etc/letsencrypt}:/etc/letsencrypt
+      - ${SRV_DIR:-/srv/integris}/acme:/var/www/acme

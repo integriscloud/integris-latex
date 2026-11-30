@@ -29,6 +29,7 @@ import { serverGet } from '../../lib/server-api';
 import { AuthLanguages } from '../auth/AuthChrome';
 import { LogoutButton } from '../auth/LogoutButton';
 import { spaceLabels } from '../auth/space-labels';
+import { ReportProblemButton } from '../beta/BetaProvider';
 import { NotificationBell } from '../notifications/NotificationBell';
 
 const ICON = { size: 20, strokeWidth: 1.75, 'aria-hidden': true } as const;
@@ -182,6 +183,7 @@ export async function AppFrame({
       footer={<AppUser name={me.user.displayName} action={<LogoutButton inverse />} />}
       topBar={
         <>
+          <ReportProblemButton />
           <NotificationBell href={href('/app/notifications')} initial={unread} />
           <AuthLanguages locale={locale} path={path} />
         </>

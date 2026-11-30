@@ -1,0 +1,9 @@
+# PostgreSQL access (docs/spec.md, "Réseau et pare-feu"): TLS and scram-sha-256 only, from the
+# application server; the data server itself for the seed and the backups. Rendered by
+# deploy/secrets/gen-secrets.sh data into /etc/integris-latex/pg_hba.conf.
+# TYPE   DATABASE        USER             ADDRESS            METHOD
+local    all             postgres                            peer
+local    all             all                                 scram-sha-256
+hostssl  integris_latex  integris_app     ${APP_IP}/32       scram-sha-256
+hostssl  integris_latex  integris_owner   ${APP_IP}/32       scram-sha-256
+hostssl  integris_latex  integris_owner   ${DATA_IP}/32      scram-sha-256

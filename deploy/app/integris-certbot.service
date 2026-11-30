@@ -1,0 +1,9 @@
+[Unit]
+Description=Integris LaTeX: renewal of the Let's Encrypt certificates
+Wants=network-online.target docker.service
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/integris/deploy/ops/dc run --rm certbot renew --webroot -w /var/www/acme --quiet
+ExecStartPost=/opt/integris/deploy/ops/dc exec -T nginx nginx -s reload

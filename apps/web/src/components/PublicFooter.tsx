@@ -34,6 +34,7 @@ export async function PublicFooter({ locale }: { locale: Locale }) {
           links: [
             { href: page('/terms'), label: t('footer.terms') },
             { href: page('/privacy'), label: t('footer.privacy') },
+            { href: page('/legal'), label: t('footer.legalNotice') },
           ],
         },
       ]}

@@ -1,0 +1,19 @@
+# Redis of Integris LaTeX (docs/spec.md, "Réseau et pare-feu"): TLS port only, the plain port is
+# off; users and rights in users.acl (default user disabled). Rendered by gen-secrets.sh data.
+bind 127.0.0.1 ${DATA_IP}
+protected-mode yes
+port 0
+tls-port 6379
+tls-cert-file /tls/server.crt
+tls-key-file /tls/server.key
+tls-ca-cert-file /tls/ca.crt
+# Clients authenticate with their ACL user and password, not with a certificate.
+tls-auth-clients no
+tls-protocols "TLSv1.2 TLSv1.3"
+tls-replication no
+aclfile /etc/redis/users.acl
+# Sessions, codes and queues: written to disk, never evicted (BullMQ needs noeviction).
+appendonly yes
+appendfsync everysec
+maxmemory-policy noeviction
+dir /data

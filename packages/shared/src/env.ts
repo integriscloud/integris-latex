@@ -75,6 +75,11 @@ export const apiEnvSchema = z
     NOTIFY_ATTEMPTS: positiveInt(5),
     // Back-office (step 14): validity of the SMS code that unlocks its sensitive actions.
     ADMIN_REAUTH_SECONDS: positiveInt(300),
+    // Closed beta (step 15): `closed` asks a back-office invitation code to create an account
+    // and shows the beta banner; existing accounts always sign in.
+    BETA_MODE: z.enum(['off', 'closed']).default('off'),
+    // Problem reports sent from the app, per account and per hour.
+    PROBLEM_REPORTS_PER_HOUR: positiveInt(10),
     // Self-hosted ALTCHA proof-of-work CAPTCHA.
     ALTCHA_HMAC_KEY: z.string().min(32),
     ALTCHA_KEY_PREFIX: z
@@ -264,9 +269,19 @@ export const apiEnvSchema = z
         ctx.addIssue({ code: 'custom', path: [name], message: 'HTTPS required' });
       }
     }
-    // Redis is on the data server: TLS only (CLAUDE.md, "Security rules").
+    // Redis is on the data server: TLS only, as the ACL user `api` (CLAUDE.md, "Security rules").
     if (!env.REDIS_URL.startsWith('rediss://')) {
       ctx.addIssue({ code: 'custom', path: ['REDIS_URL'], message: 'TLS required' });
+    }
+    if (new URL(env.REDIS_URL).username !== 'api') {
+      ctx.addIssue({ code: 'custom', path: ['REDIS_URL'], message: 'ACL user api' });
+    }
+    // PostgreSQL too: TLS with the certificate checked against the internal CA.
+    if (new URL(env.DATABASE_URL).searchParams.get('sslmode') !== 'verify-full') {
+      ctx.addIssue({ code: 'custom', path: ['DATABASE_URL'], message: 'sslmode=verify-full' });
+    }
+    if (!env.MINIO_ENDPOINT.startsWith('https://')) {
+      ctx.addIssue({ code: 'custom', path: ['MINIO_ENDPOINT'], message: 'TLS required' });
     }
     if (!env.FILES_PUBLIC_URL.startsWith('https://')) {
       ctx.addIssue({ code: 'custom', path: ['FILES_PUBLIC_URL'], message: 'HTTPS required' });
@@ -378,6 +393,13 @@ export const workerEnvSchema = z
       // Workers reach Redis over a public IP: TLS only (CLAUDE.md, "Security rules").
       if (!env.REDIS_URL.startsWith('rediss://')) {
         ctx.addIssue({ code: 'custom', path: ['REDIS_URL'], message: 'TLS required' });
+      }
+      // ACL user `worker`: compilation queues only (docs/spec.md, "Réseau et pare-feu").
+      if (new URL(env.REDIS_URL).username !== 'worker') {
+        ctx.addIssue({ code: 'custom', path: ['REDIS_URL'], message: 'ACL user worker' });
+      }
+      if (!env.MINIO_ENDPOINT.startsWith('https://')) {
+        ctx.addIssue({ code: 'custom', path: ['MINIO_ENDPOINT'], message: 'TLS required' });
       }
       if (env.MINIO_WORKER_SECRET_KEY.includes('change-me')) {
         ctx.addIssue({ code: 'custom', path: ['MINIO_WORKER_SECRET_KEY'], message: 'Placeholder' });

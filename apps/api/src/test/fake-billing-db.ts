@@ -18,6 +18,9 @@ interface Relation {
 }
 
 const RELATIONS: Record<string, Record<string, Relation>> = {
+  problemReport: {
+    user: { model: 'user', local: 'userId', foreign: 'id', many: false },
+  },
   subscription: {
     plan: { model: 'plan', local: 'planId', foreign: 'id', many: false },
     planRevision: { model: 'planRevision', local: 'planRevisionId', foreign: 'id', many: false },
@@ -115,6 +118,7 @@ const UNIQUE: Record<string, string[][]> = {
   payment: [['providerToken'], ['providerTransactionId']],
   receipt: [['number'], ['paymentId']],
   promoCode: [['code']],
+  betaInvitation: [['code']],
   promoRedemption: [['paymentId'], ['promoCodeId', 'userId']],
   planRevision: [['planId', 'version']],
   notification: [['dedupeKey']],
@@ -129,6 +133,14 @@ const UNIQUE: Record<string, string[][]> = {
 };
 
 const DEFAULTS: Record<string, () => Row> = {
+  betaInvitation: () => ({
+    maxUses: null,
+    useCount: 0,
+    validUntil: null,
+    isActive: true,
+    note: '',
+  }),
+  problemReport: () => ({ status: 'NEW', handledAt: null, handledById: null }),
   subscription: () => ({
     userId: null,
     organizationId: null,
@@ -292,6 +304,8 @@ const DEFAULTS: Record<string, () => Row> = {
 };
 
 const MODELS = [
+  'betaInvitation',
+  'problemReport',
   'user',
   'plan',
   'planRevision',

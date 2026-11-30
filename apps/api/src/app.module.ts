@@ -3,6 +3,7 @@ import { APP_GUARD } from '@nestjs/core';
 import { LoggerModule } from 'nestjs-pino';
 import { AdminModule } from './admin/admin.module.js';
 import { AuthModule } from './auth/auth.module.js';
+import { BetaModule } from './beta/beta.module.js';
 import { BillingModule } from './billing/billing.module.js';
 import { CollabModule } from './collab/collab.module.js';
 import { CompileModule } from './compile/compile.module.js';
@@ -10,6 +11,7 @@ import { ExamPapersModule } from './exam-papers/exam-papers.module.js';
 import { OriginGuard } from './common/origin.guard.js';
 import { ConfigModule } from './config/api-config.js';
 import { HealthModule } from './health/health.module.js';
+import { LegalModule } from './legal/legal.module.js';
 import { HistoryModule } from './history/history.module.js';
 import { MailModule } from './mail/mail.module.js';
 import { NotificationsModule } from './notifications/notifications.module.js';
@@ -23,6 +25,11 @@ import { SmsModule } from './sms/sms.module.js';
 import { StorageModule } from './storage/storage.module.js';
 import { SubmissionsModule } from './submissions/submissions.module.js';
 
+/** URL written to the logs: no query string, no token of a public link. */
+export function loggedUrl(url: string | undefined): string | undefined {
+  return url?.split('?')[0]?.replace(/^\/api\/public\/[^/]+/, '/api/public/…');
+}
+
 @Module({
   imports: [
     LoggerModule.forRoot({
@@ -35,6 +42,10 @@ import { SubmissionsModule } from './submissions/submissions.module.js';
           'res.headers["set-cookie"]',
           'req.body',
         ],
+        // Nor the token of a public link (/api/public/<token>/…) or a query string.
+        serializers: {
+          req: (req: { url?: string }) => ({ ...req, url: loggedUrl(req.url) }),
+        },
       },
     }),
     ConfigModule,
@@ -47,6 +58,8 @@ import { SubmissionsModule } from './submissions/submissions.module.js';
     HealthModule,
     PlansModule,
     AuthModule,
+    BetaModule,
+    LegalModule,
     ProjectsModule,
     CompileModule,
     HistoryModule,

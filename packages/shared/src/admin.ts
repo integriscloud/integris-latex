@@ -35,6 +35,11 @@ export const ADMIN_ERROR_CODES = [
   'business_trial_not_found',
   'business_trial_limit',
   'trial_seats_invalid',
+  // Closed beta (step 15).
+  'beta_invitation_not_found',
+  'beta_invitation_code_taken',
+  'beta_invitation_max_below_used',
+  'problem_report_not_found',
 ] as const;
 
 /** BUSINESS pilot trial: initial length, longest total length, default seats. */

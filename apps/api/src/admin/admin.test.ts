@@ -1,6 +1,7 @@
 import { planTermsOf, type PlanTerms } from '@integris/shared';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { BetaModule } from '../beta/beta.module.js';
 import { NotificationQueue } from '../notifications/notification-queue.service.js';
 import { OrganizationsModule } from '../organizations/organizations.module.js';
 import { PlansModule } from '../plans/plans.module.js';
@@ -22,7 +23,7 @@ let admin: Row;
 let user: Row;
 
 beforeAll(async () => {
-  t = await createBillingTestApp({}, [AdminModule, OrganizationsModule, PlansModule]);
+  t = await createBillingTestApp({}, [AdminModule, BetaModule, OrganizationsModule, PlansModule]);
 });
 
 afterAll(async () => {
@@ -408,6 +409,104 @@ describe('promo codes', () => {
     expect(below.body.code).toBe('promo_max_below_used');
     await as(admin, true).patch(`/admin/promo-codes/${promo.id}`, { isActive: false }).expect(200);
     expect(t.db.rows('promoCode', { id: promo.id })[0]!.isActive).toBe(false);
+  });
+});
+
+describe('closed beta (step 15)', () => {
+  it('creates invitation codes, keeps the ceiling above the uses and journals changes', async () => {
+    await as(admin)
+      .post('/admin/beta-invitations', { code: 'X-1', maxUses: 1, validUntil: null })
+      .expect(403);
+    const created = (
+      await as(admin, true)
+        .post('/admin/beta-invitations', {
+          code: 'univ-ouaga',
+          maxUses: 50,
+          validUntil: null,
+          note: 'Université pilote',
+        })
+        .expect(201)
+    ).body;
+    expect(created[0]).toMatchObject({ code: 'UNIV-OUAGA', maxUses: 50, useCount: 0 });
+    const twice = await as(admin, true).post('/admin/beta-invitations', {
+      code: 'UNIV-OUAGA',
+      maxUses: null,
+      validUntil: null,
+    });
+    expect(twice.body.code).toBe('beta_invitation_code_taken');
+    const invitation = t.db.rows('betaInvitation')[0]!;
+    invitation.useCount = 10;
+    const below = await as(admin, true).patch(`/admin/beta-invitations/${invitation.id}`, {
+      maxUses: 9,
+    });
+    expect(below.body.code).toBe('beta_invitation_max_below_used');
+    await as(admin, true)
+      .patch(`/admin/beta-invitations/${invitation.id}`, { isActive: false })
+      .expect(200);
+    expect(t.db.rows('betaInvitation', { id: invitation.id })[0]!.isActive).toBe(false);
+    const actions = t.db.rows('auditLog').map((row) => row.action);
+    expect(actions).toContain('ADMIN_BETA_INVITE_CREATED');
+    expect(actions).toContain('ADMIN_BETA_INVITE_UPDATED');
+    await as(user).get('/admin/beta-invitations').expect(404);
+  });
+
+  it('records a problem report without query, fragment nor project content', async () => {
+    await as(user)
+      .post('/beta/reports', {
+        path: '/fr/invite?x=1#invite=secret-token',
+        message: '  Le PDF ne s’affiche pas  ',
+        locale: 'fr',
+        viewport: '390x844',
+      })
+      .set('User-Agent', 'Mozilla/5.0 (Linux; Android 14)')
+      .expect(204);
+    expect(t.db.rows('problemReport')[0]).toMatchObject({
+      userId: user.id,
+      path: '/fr/invite',
+      message: 'Le PDF ne s’affiche pas',
+      userAgent: 'Mozilla/5.0 (Linux; Android 14)',
+      viewport: '390x844',
+    });
+    await as(user)
+      .post('/beta/reports', { path: '/fr', message: '', locale: 'fr', viewport: '1x1' })
+      .expect(400);
+    await request(t.app.getHttpServer())
+      .post('/api/beta/reports')
+      .set('Origin', ORIGIN)
+      .send({ path: '/fr', message: 'x', locale: 'fr', viewport: '1x1' })
+      .expect(403);
+    expect(t.db.rows('problemReport')).toHaveLength(1);
+  });
+
+  it('lists problem reports and marks them handled', async () => {
+    const report = t.db.insert('problemReport', {
+      userId: user.id,
+      path: '/fr/app/projects',
+      userAgent: 'Mozilla/5.0',
+      locale: 'fr',
+      viewport: '390x844',
+      message: 'La compilation ne démarre pas',
+    });
+    const listed = (await as(admin).get('/admin/problem-reports').expect(200)).body;
+    expect(listed[0]).toMatchObject({
+      status: 'NEW',
+      message: 'La compilation ne démarre pas',
+      user: { displayName: 'Awa Ouédraogo' },
+    });
+    await as(admin)
+      .patch(`/admin/problem-reports/${report.id as string}`, { status: 'HANDLED' })
+      .expect(403);
+    const handled = (
+      await as(admin, true)
+        .patch(`/admin/problem-reports/${report.id as string}`, { status: 'HANDLED' })
+        .expect(200)
+    ).body;
+    expect(handled[0]).toMatchObject({ status: 'HANDLED' });
+    expect(handled[0].handledAt).not.toBeNull();
+    const missing = await as(admin, true).patch('/admin/problem-reports/nope', {
+      status: 'HANDLED',
+    });
+    expect(missing.body.code).toBe('problem_report_not_found');
   });
 });
 

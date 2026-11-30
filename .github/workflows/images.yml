@@ -1,0 +1,54 @@
+name: Images
+
+# Production images (deploy/README.md): built from a commit that passed the CI, pushed to the
+# private GitHub registry, tagged with the commit. Started by hand (Actions > Images > Run).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: images-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  images:
+    # Production images come from main only (a commit that went through the CI).
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Registry login
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ACTOR: ${{ github.actor }}
+        run: printf '%s' "$TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
+
+      # ghcr.io/<owner>/integris-latex-{app,worker,tools}:<commit>
+      - name: Build and push
+        env:
+          SHA: ${{ github.sha }}
+          OWNER: ${{ github.repository_owner }}
+          SOURCE: ${{ github.server_url }}/${{ github.repository }}
+        run: |
+          set -euo pipefail
+          repo="ghcr.io/${OWNER,,}/integris-latex"
+          for target in runtime:app worker:worker tools:tools; do
+            image="$repo-${target#*:}:$SHA"
+            docker build -f deploy/docker/app.Dockerfile --target "${target%%:*}" \
+              --label "org.opencontainers.image.revision=$SHA" \
+              --label "org.opencontainers.image.source=$SOURCE" \
+              -t "$image" .
+            docker push "$image"
+            echo "- \`$image\`" >> "$GITHUB_STEP_SUMMARY"
+          done
+
+      - name: Registry logout
+        if: always()
+        run: docker logout ghcr.io

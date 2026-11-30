@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# `docker compose` of this server's role, with its variables (/etc/integris-latex/release.env):
+#   sudo /opt/integris/deploy/ops/dc ps | logs -f api | exec … | up -d …
+set -euo pipefail
+. "$(dirname "$0")/../common/lib.sh"
+RELEASE=$SECRETS/release.env
+[ -s "$RELEASE" ] || die "$RELEASE manquant (gen-secrets.sh)"
+ROLE=$(env_get "$RELEASE" ROLE)
+case "$ROLE" in
+  app | data) DIR=$DEPLOY/$ROLE ;;
+  compile1 | compile2) DIR=$DEPLOY/compile ;;
+  *) die "rôle inconnu dans $RELEASE : $ROLE" ;;
+esac
+FILES=(-f "$DIR/compose.yml")
+# Test bench only: an extra compose file (never set on the servers).
+[ -n "${INTEGRIS_COMPOSE_OVERRIDE:-}" ] && FILES+=(-f "$INTEGRIS_COMPOSE_OVERRIDE")
+exec docker compose --project-directory "$DIR" --env-file "$RELEASE" "${FILES[@]}" "$@"

@@ -101,6 +101,12 @@ export {
   type LanguageOption,
   type LanguageSwitcherProps,
 } from './language-switcher/LanguageSwitcher';
+export {
+  LegalDocument,
+  LegalFacts,
+  type LegalDocumentProps,
+  type LegalSection,
+} from './legal-document/LegalDocument';
 export { Logo, type LogoProps } from './logo/Logo';
 export { Notice } from './notice/Notice';
 export { OtpInput, type OtpInputProps } from './otp-input/OtpInput';

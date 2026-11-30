@@ -1,9 +1,10 @@
 import type { Metadata } from 'next';
 import { hasLocale, NextIntlClientProvider } from 'next-intl';
-import { getTranslations, setRequestLocale } from 'next-intl/server';
+import { getMessages, getTranslations, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { routing } from '../../i18n/routing';
+import { BetaProvider } from '../beta/BetaProvider';
 import { BrowserTimeZone } from './BrowserTimeZone';
 import { OutdatedBrowser } from './OutdatedBrowser';
 
@@ -37,13 +38,20 @@ export async function LocaleRoot({
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) notFound();
   setRequestLocale(locale);
+  // The legal pages are long and rendered on the server only: their text never goes to the
+  // browser with the messages of every page.
+  const messages = Object.fromEntries(
+    Object.entries(await getMessages()).filter(([namespace]) => namespace !== 'Legal'),
+  );
 
   return (
     <html lang={locale} className={fontClasses}>
       <body className={bodyClassName}>
         <OutdatedBrowser locale={locale} />
-        <NextIntlClientProvider>
-          <BrowserTimeZone>{children}</BrowserTimeZone>
+        <NextIntlClientProvider messages={messages}>
+          <BrowserTimeZone>
+            <BetaProvider>{children}</BetaProvider>
+          </BrowserTimeZone>
         </NextIntlClientProvider>
       </body>
     </html>

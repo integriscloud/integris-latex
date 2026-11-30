@@ -1,0 +1,10 @@
+[Unit]
+Description=Integris LaTeX nightly backup (PostgreSQL and MinIO, restic)
+Wants=network-online.target docker.service
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/integris/deploy/backup/backup.sh
+Nice=10
+IOSchedulingClass=idle

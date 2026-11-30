@@ -1,0 +1,153 @@
+import request from 'supertest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { devSmsKey } from '../sms/log-sms-sender.js';
+import { type AuthTestApp, createAuthTestApp, ORIGIN } from '../test/auth-app.js';
+
+const PHONE = '+22670123456';
+const LOCAL = { phone: '70 12 34 56', dialCode: '226' };
+const PROFILE = { firstName: 'Awa', lastName: 'Kaboré', acceptTerms: true, locale: 'fr' };
+
+// Closed beta (docs/spec.md, "décisions étape 15").
+describe('closed beta sign-up', () => {
+  let ctx: AuthTestApp;
+  let ipCounter = 0;
+  let ip: string;
+
+  const post = (path: string, body: object) =>
+    request(ctx.app.getHttpServer())
+      .post(`/api/auth/${path}`)
+      .set('Origin', ORIGIN)
+      .set('X-Forwarded-For', ip)
+      .send(body);
+  const lastCode = async (phone = PHONE) =>
+    /\d{6}/.exec((await ctx.redis.client.get(devSmsKey(phone))) ?? '')?.[0] ?? '';
+
+  beforeAll(async () => {
+    ctx = await createAuthTestApp({ BETA_MODE: 'closed' });
+    ctx.app.set('trust proxy', true);
+  });
+
+  beforeEach(async () => {
+    await ctx.redis.client.flushdb();
+    ctx.prisma.users = [];
+    ctx.prisma.betaInvitations = [];
+    ip = `10.2.0.${++ipCounter}`;
+  });
+
+  afterAll(async () => {
+    await ctx.app.close();
+  });
+
+  it('tells the web app that the beta is closed', async () => {
+    const res = await request(ctx.app.getHttpServer()).get('/api/auth/config').expect(200);
+    expect(res.body.betaMode).toBe('closed');
+  });
+
+  it('sends no signup SMS without a valid invitation code', async () => {
+    // Each refused code counts as a failure: the CAPTCHA threshold is tested on its own below.
+    const otp = async (inviteCode: string | undefined, code: string) => {
+      await ctx.redis.client.flushdb();
+      await post('otp', { ...LOCAL, purpose: 'signup', locale: 'fr', inviteCode }).expect(403, {
+        code,
+      });
+    };
+    await otp(undefined, 'invite_required');
+    await otp('NOPE', 'invite_invalid');
+    ctx.prisma.addBetaInvitation({ code: 'OLD', validUntil: new Date(Date.now() - 1000) });
+    ctx.prisma.addBetaInvitation({ code: 'OFF', isActive: false });
+    ctx.prisma.addBetaInvitation({ code: 'FULL', maxUses: 1, useCount: 1 });
+    await otp('OLD', 'invite_expired');
+    await otp('OFF', 'invite_invalid');
+    await otp('FULL', 'invite_exhausted');
+    expect(await ctx.redis.client.get(devSmsKey(PHONE))).toBeNull();
+  });
+
+  it('asks for a CAPTCHA after repeated wrong invitation codes', async () => {
+    const threshold = ctx.env.AUTH_CAPTCHA_AFTER_FAILURES;
+    for (let i = 0; i < threshold; i++) {
+      await post('otp', { ...LOCAL, purpose: 'signup', locale: 'fr', inviteCode: 'NOPE' }).expect(
+        403,
+      );
+    }
+    ctx.prisma.addBetaInvitation({ code: 'UNIV-OUAGA' });
+    await post('otp', {
+      ...LOCAL,
+      purpose: 'signup',
+      locale: 'fr',
+      inviteCode: 'UNIV-OUAGA',
+    }).expect(428, { code: 'captcha_required' });
+  });
+
+  it('creates the account with a code typed in any case and counts one use', async () => {
+    const invitation = ctx.prisma.addBetaInvitation({ code: 'UNIV-OUAGA', maxUses: 2 });
+    await post('otp', {
+      ...LOCAL,
+      purpose: 'signup',
+      locale: 'fr',
+      inviteCode: ' univ-ouaga ',
+    }).expect(200);
+    await post('signup', {
+      ...LOCAL,
+      ...PROFILE,
+      code: await lastCode(),
+      inviteCode: 'univ-ouaga',
+    }).expect(200);
+    expect(invitation.useCount).toBe(1);
+    expect(ctx.prisma.users[0]?.betaInvitationId).toBe(invitation.id);
+  });
+
+  it('refuses the account when the code ran out between the SMS and the sign-up', async () => {
+    const invitation = ctx.prisma.addBetaInvitation({ code: 'LAST', maxUses: 1 });
+    await post('otp', { ...LOCAL, purpose: 'signup', locale: 'fr', inviteCode: 'LAST' }).expect(
+      200,
+    );
+    invitation.useCount = 1;
+    await post('signup', {
+      ...LOCAL,
+      ...PROFILE,
+      code: await lastCode(),
+      inviteCode: 'LAST',
+    }).expect(403, { code: 'invite_exhausted' });
+    expect(ctx.prisma.users).toHaveLength(0);
+  });
+
+  it('signs in an existing account without code and without counting a use', async () => {
+    ctx.prisma.addUser({ phone: PHONE, phoneVerifiedAt: new Date() });
+    const invitation = ctx.prisma.addBetaInvitation({ code: 'UNIV-OUAGA', maxUses: 1 });
+    await post('otp', { ...LOCAL, purpose: 'login', locale: 'fr' }).expect(200);
+    await post('login/otp', { ...LOCAL, code: await lastCode() }).expect(200);
+    // The signup form of an existing number with a valid code signs in, the code stays unused.
+    await ctx.redis.client.flushdb();
+    await post('otp', {
+      ...LOCAL,
+      purpose: 'signup',
+      locale: 'fr',
+      inviteCode: 'UNIV-OUAGA',
+    }).expect(200);
+    await post('signup', {
+      ...LOCAL,
+      ...PROFILE,
+      code: await lastCode(),
+      inviteCode: 'UNIV-OUAGA',
+    }).expect(200);
+    expect(invitation.useCount).toBe(0);
+    expect(ctx.prisma.users).toHaveLength(1);
+  });
+});
+
+describe('open sign-up (BETA_MODE=off)', () => {
+  it('needs no invitation code', async () => {
+    const ctx = await createAuthTestApp();
+    try {
+      const res = await request(ctx.app.getHttpServer()).get('/api/auth/config').expect(200);
+      expect(res.body.betaMode).toBe('off');
+      await request(ctx.app.getHttpServer())
+        .post('/api/auth/otp')
+        .set('Origin', ORIGIN)
+        .send({ ...LOCAL, purpose: 'signup', locale: 'fr' })
+        .expect(200);
+    } finally {
+      await ctx.app.close();
+    }
+  });
+});

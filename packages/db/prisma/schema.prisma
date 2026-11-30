@@ -258,6 +258,9 @@ model User {
   emailNotifications  NotificationCategory[] @default([])
   // Only granted or revoked by the command-line script (step 14), never through the API.
   isSuperAdmin        Boolean                @default(false)
+  // Closed beta (step 15): the invitation code that created the account
+  betaInvitationId    String?
+  betaInvitation      BetaInvitation?        @relation(fields: [betaInvitationId], references: [id], onDelete: SetNull)
   disabledAt          DateTime?
   createdAt           DateTime               @default(now())
   updatedAt           DateTime               @updatedAt
@@ -292,6 +295,52 @@ model User {
   commentsResolved      Comment[]            @relation("CommentResolvedBy")
   suggestionsDecided    Comment[]            @relation("SuggestionDecidedBy")
   templateDrafts        TemplateDraft[]
+  problemReports        ProblemReport[]      @relation("ProblemReportAuthor")
+  problemReportsHandled ProblemReport[]      @relation("ProblemReportHandledBy")
+}
+
+// ───────────── Closed beta (step 15) ─────────────
+
+// Code asked to create an account while BETA_MODE=closed. Shared, with an optional ceiling and
+// end date; deactivated, never deleted (docs/spec.md, "décisions étape 15").
+model BetaInvitation {
+  id         String    @id @default(cuid())
+  code       String    @unique
+  maxUses    Int?
+  useCount   Int       @default(0)
+  validUntil DateTime?
+  isActive   Boolean   @default(true)
+  // Internal note of the back-office (who the code was given to)
+  note       String    @default("")
+  createdAt  DateTime  @default(now())
+
+  users User[]
+}
+
+enum ProblemReportStatus {
+  NEW
+  HANDLED
+}
+
+// "Signaler un problème": page path without query nor fragment, browser and message, never any
+// project content.
+model ProblemReport {
+  id          String              @id @default(cuid())
+  userId      String
+  user        User                @relation("ProblemReportAuthor", fields: [userId], references: [id], onDelete: Cascade)
+  path        String
+  userAgent   String
+  locale      Locale
+  viewport    String
+  message     String
+  status      ProblemReportStatus @default(NEW)
+  handledAt   DateTime?
+  handledById String?
+  handledBy   User?               @relation("ProblemReportHandledBy", fields: [handledById], references: [id], onDelete: SetNull)
+  createdAt   DateTime            @default(now())
+
+  @@index([status, createdAt])
+  @@index([userId, createdAt])
 }
 
 // ───────────── Plans & billing ─────────────

@@ -28,7 +28,8 @@
       "legal": "Légal",
       "terms": "Conditions d'utilisation",
       "privacy": "Données personnelles",
-      "copyright": "© {year} Integris Cloud. Tous droits réservés."
+      "copyright": "© {year} Integris Cloud. Tous droits réservés.",
+      "legalNotice": "Mentions légales"
     },
     "justNow": "à l'instant"
   },
@@ -220,12 +221,6 @@
       "paid": "Choisir {name}"
     }
   },
-  "ComingSoon": {
-    "text": "Cette page sera bientôt disponible.",
-    "back": "Retour à l'accueil",
-    "terms": "Conditions d'utilisation",
-    "privacy": "Données personnelles"
-  },
   "Auth": {
     "brandAside": {
       "title": "La plateforme de rédaction académique de votre établissement.",
@@ -314,7 +309,10 @@
       "emailSent": "Un lien de confirmation a été envoyé à {email}. Ouvrez-le pour confirmer votre adresse.",
       "open": "Ouvrir mon espace",
       "openInvitation": "Ouvrir l'invitation",
-      "openTemplate": "Continuer avec le modèle"
+      "openTemplate": "Continuer avec le modèle",
+      "inviteCode": "Code d'invitation",
+      "inviteHelp": "Pendant la bêta, l'inscription se fait sur invitation.",
+      "inviteRequired": "Saisissez votre code d'invitation."
     },
     "captcha": {
       "title": "Vérification anti-robot",
@@ -377,7 +375,11 @@
       "unknown": "Une erreur est survenue. Réessayez.",
       "reauth_required": "Confirmez d'abord votre identité avec un code reçu par SMS.",
       "no_phone": "Aucun numéro de téléphone n'est associé à ce compte. Contactez l'assistance Integris.",
-      "sms_unavailable": "L'envoi de SMS est momentanément suspendu. Réessayez plus tard ou connectez-vous avec votre e-mail et votre mot de passe."
+      "sms_unavailable": "L'envoi de SMS est momentanément suspendu. Réessayez plus tard ou connectez-vous avec votre e-mail et votre mot de passe.",
+      "invite_required": "Saisissez votre code d'invitation : pendant la bêta, l'inscription se fait sur invitation.",
+      "invite_invalid": "Ce code d'invitation n'est pas valable. Vérifiez-le auprès de la personne qui vous l'a donné.",
+      "invite_expired": "Ce code d'invitation a expiré.",
+      "invite_exhausted": "Ce code d'invitation a déjà servi le nombre de fois prévu."
     }
   },
   "Spaces": {
@@ -2487,7 +2489,9 @@
       "payments": "Paiements",
       "promoCodes": "Codes promo",
       "templates": "Modèles publics",
-      "back": "Retour à l'application"
+      "back": "Retour à l'application",
+      "betaInvitations": "Codes d'invitation",
+      "problemReports": "Signalements"
     },
     "searchSubmit": "Rechercher",
     "noResult": "Aucun résultat.",
@@ -2756,6 +2760,40 @@
       "languageHelp": "Un modèle bilingue range ses variantes dans deux dossiers fr/ et en/ à la racine du ZIP.",
       "fields": "Champs de l'assistant : {fields}",
       "noFields": "Aucun champ d'assistant (marqueurs % @field)"
+    },
+    "betaInvitations": {
+      "title": "Codes d'invitation",
+      "subtitle": "Pendant la bêta fermée, chaque nouveau compte demande un code. Un code se partage, avec un nombre d'utilisations et une date de fin facultatifs.",
+      "createTitle": "Nouveau code",
+      "code": "Code",
+      "codeHelp": "3 à 32 lettres, chiffres ou tirets.",
+      "max": "Nombre d'utilisations",
+      "until": "Date de fin",
+      "optionalHelp": "Facultatif",
+      "note": "Note",
+      "noteHelp": "Pour vous : à qui le code a été donné.",
+      "create": "Créer le code",
+      "created": "Code créé.",
+      "listTitle": "{count, plural, =0 {Aucun code} one {# code} other {# codes}}",
+      "none": "Aucun code d'invitation.",
+      "active": "Actif",
+      "inactive": "Désactivé",
+      "summary": "{used, plural, =0 {aucun compte créé} one {# compte créé} other {# comptes créés}}{max, plural, =-1 {} other { sur #}}",
+      "untilDate": " · jusqu'au {date}",
+      "activate": "Réactiver",
+      "deactivate": "Désactiver"
+    },
+    "problemReports": {
+      "title": "Signalements",
+      "subtitle": "Problèmes signalés depuis l'application pendant la bêta : page, navigateur et message. Aucun contenu de projet.",
+      "listTitle": "{count, plural, =0 {Aucun signalement} one {# signalement} other {# signalements}} · {open, plural, =0 {aucun à traiter} one {# à traiter} other {# à traiter}}",
+      "none": "Aucun signalement pour l'instant.",
+      "new": "À traiter",
+      "handled": "Traité",
+      "meta": "{date} · {phone} · page {path} · langue {locale} · écran {viewport}",
+      "browser": "Navigateur : {userAgent}",
+      "markHandled": "Marquer comme traité",
+      "reopen": "Remettre à traiter"
     }
   },
   "AdminErrors": {
@@ -2773,7 +2811,11 @@
     "business_trial_not_found": "Aucun essai Business en cours pour cette organisation.",
     "business_trial_limit": "Un essai Business ne dépasse pas 60 jours au total.",
     "trial_seats_invalid": "Ce nombre de sièges n'est pas possible pour le plan Business.",
-    "refund_below_payment": "Pour marquer ce paiement en double comme remboursé, le remboursement doit couvrir tout son montant."
+    "refund_below_payment": "Pour marquer ce paiement en double comme remboursé, le remboursement doit couvrir tout son montant.",
+    "beta_invitation_not_found": "Ce code d'invitation n'existe pas.",
+    "beta_invitation_code_taken": "Ce code d'invitation existe déjà.",
+    "beta_invitation_max_below_used": "Le nombre d'utilisations ne peut pas descendre sous celles déjà faites.",
+    "problem_report_not_found": "Ce signalement n'existe pas."
   },
   "Templates": {
     "categories": {
@@ -3267,5 +3309,202 @@
     },
     "openForm": "Modifier avec le formulaire",
     "metaTitle": "Modifier mon CV avec le formulaire"
+  },
+  "Beta": {
+    "bannerLabel": "Version bêta",
+    "badge": "Version bêta",
+    "bannerText": "Integris LaTeX est en test : certaines fonctions peuvent changer.",
+    "report": "Signaler un problème",
+    "hideBanner": "Masquer le bandeau",
+    "reportTitle": "Signaler un problème",
+    "message": "Que s'est-il passé ?",
+    "messageHelp": "Décrivez ce que vous faisiez et ce que vous attendiez. 2 000 caractères au plus.",
+    "privacy": "Seront envoyés avec votre message : l'adresse de la page (sans ses paramètres), votre navigateur, la langue et la taille de l'écran. Aucun contenu de vos projets.",
+    "send": "Envoyer",
+    "sending": "Envoi…",
+    "sent": "Merci, votre signalement a été envoyé à l'équipe Integris.",
+    "cancel": "Annuler",
+    "close": "Fermer",
+    "signInFirst": "Connectez-vous pour signaler un problème."
+  },
+  "Legal": {
+    "version": "Version de travail du 30 novembre 2026",
+    "draftTitle": "Version de travail — bêta, non définitive",
+    "draftText": "Ce texte accompagne la bêta fermée d'Integris LaTeX. Il sera relu et complété avant l'ouverture du service au public ; les passages marqués « À COMPLÉTER » ne sont pas encore arrêtés.",
+    "terms": {
+      "title": "Conditions générales d'utilisation",
+      "sections": [
+        {
+          "title": "Objet",
+          "paragraphs": [
+            "Les présentes conditions régissent l'utilisation d'Integris LaTeX, éditeur LaTeX collaboratif en ligne exploité par Integris Cloud (voir les mentions légales) et accessible à l'adresse latex.integriscloud.com.",
+            "En créant un compte, vous acceptez ces conditions et la politique de protection des données personnelles."
+          ]
+        },
+        {
+          "title": "Bêta fermée",
+          "paragraphs": [
+            "Le service est actuellement en bêta fermée : l'inscription demande un code d'invitation remis par Integris Cloud. Les fonctions peuvent évoluer, et des interruptions sont possibles pendant cette période.",
+            "Le bouton « Signaler un problème » permet de nous décrire une difficulté ; votre message nous parvient avec l'adresse de la page, votre navigateur, votre langue et la taille de votre écran, sans aucun contenu de vos projets.",
+            "[À COMPLÉTER : devenir des comptes et des projets à la fin de la bêta]"
+          ]
+        },
+        {
+          "title": "Compte",
+          "paragraphs": [
+            "Un compte se crée avec un numéro de téléphone vérifié par un code reçu par SMS. Vous fournissez des informations exactes et vous gardez pour vous les codes reçus et votre mot de passe.",
+            "Une adresse e-mail est facultative ; elle devient nécessaire au premier paiement pour recevoir les reçus.",
+            "[À COMPLÉTER : conditions de suspension ou de fermeture d'un compte]"
+          ]
+        },
+        {
+          "title": "Plans, prix et paiement",
+          "paragraphs": [
+            "Le service propose les plans Gratuit, Standard, Team et Business. Leurs prix, en francs CFA (XOF) toutes taxes comprises, et leurs quotas sont affichés sur la page des tarifs.",
+            "Le paiement se fait uniquement sur la plateforme, par LigdiCash. Une offre n'est activée qu'après la vérification du paiement auprès de LigdiCash. Il n'y a pas de prélèvement automatique : des rappels sont envoyés avant l'échéance.",
+            "Après l'échéance, une période de grâce de 7 jours s'applique ; ensuite le compte revient au plan Gratuit. Rien n'est supprimé : les projets au-delà des limites du plan Gratuit passent en lecture seule.",
+            "Un passage à un plan supérieur est immédiat, les jours restants de l'ancien plan étant déduits du prix ; un passage à un plan inférieur prend effet à la fin de la période payée.",
+            "Chaque paiement donne lieu à un reçu envoyé par e-mail. Aucun remboursement n'est fait, sauf en cas d'erreur ou de paiement en double ; un paiement en double est converti en crédit, et son remboursement peut être demandé."
+          ]
+        },
+        {
+          "title": "Quotas",
+          "paragraphs": [
+            "Chaque plan fixe des quotas (projets, stockage, compilations, collaborateurs…). Un quota atteint bloque l'action concernée, avec un message clair et une proposition de plan supérieur ; aucun dépassement n'est facturé automatiquement."
+          ]
+        },
+        {
+          "title": "Vos contenus",
+          "paragraphs": [
+            "Vous restez propriétaire de vos projets, fichiers, commentaires et soumissions. Vous autorisez Integris Cloud à les stocker, à les compiler et à les montrer aux personnes avec qui vous les partagez, dans la seule mesure nécessaire au service.",
+            "Vous êtes responsable des contenus que vous déposez. Sont interdits les contenus illicites et toute tentative de contourner l'isolement de la compilation, les limites du service ou la sécurité de la plateforme.",
+            "Dans une organisation (Team ou Business), le titulaire et les administrateurs voient des nombres (projets, stockage, compilations), jamais le contenu des projets des membres."
+          ]
+        },
+        {
+          "title": "Partage, encadrement et soumissions",
+          "paragraphs": [
+            "Le propriétaire d'un projet choisit qui y accède et avec quel rôle (Éditeur, Encadrant, Relecteur, Lecteur). Une soumission envoie une version figée du projet ; seul un Encadrant la valide, et la validation verrouille les fichiers soumis."
+          ]
+        },
+        {
+          "title": "Responsabilité",
+          "paragraphs": [
+            "[À COMPLÉTER : limites de responsabilité d'Integris Cloud et engagements de disponibilité]"
+          ]
+        },
+        {
+          "title": "Modification des conditions",
+          "paragraphs": [
+            "Ces conditions peuvent évoluer, en particulier à la fin de la bêta. La version en vigueur est celle publiée sur cette page ; vous serez prévenu des changements importants.",
+            "[À COMPLÉTER : délai de prévenance et modalités d'acceptation]"
+          ]
+        },
+        {
+          "title": "Droit applicable et contact",
+          "paragraphs": [
+            "[À COMPLÉTER : droit applicable et juridiction compétente]",
+            "Pour toute question, écrivez à l'adresse indiquée dans les mentions légales."
+          ]
+        }
+      ]
+    },
+    "privacy": {
+      "title": "Politique de protection des données personnelles",
+      "sections": [
+        {
+          "title": "Responsable du traitement",
+          "paragraphs": [
+            "Les données personnelles traitées par Integris LaTeX le sont par Integris Cloud, dont l'identité figure dans les mentions légales.",
+            "[À COMPLÉTER : contact dédié aux données personnelles]"
+          ]
+        },
+        {
+          "title": "Données collectées",
+          "paragraphs": [
+            "Compte : prénom, nom, numéro de téléphone, adresse e-mail si vous la donnez, langue, et mot de passe si vous en choisissez un (seule une empreinte chiffrée est conservée).",
+            "Contenus : projets, fichiers, commentaires, soumissions, historique des versions et documents compilés.",
+            "Utilisation et sécurité : compilations et consommation, notifications, adresse IP enregistrée avec les actions sensibles (paiements, partages, rôles, validations) et pour les limites anti-abus.",
+            "Paiement : montants, statut et références des paiements. Le paiement lui-même est saisi chez LigdiCash.",
+            "Bêta : le code d'invitation utilisé à l'inscription et les signalements que vous envoyez (message, adresse de la page, navigateur, langue, taille de l'écran)."
+          ]
+        },
+        {
+          "title": "Finalités",
+          "paragraphs": [
+            "Fournir le service (édition, compilation, partage, encadrement), sécuriser les comptes (codes SMS, limites, vérification anti-robot), facturer et envoyer les reçus, envoyer les notifications, et, pendant la bêta, corriger les problèmes signalés."
+          ]
+        },
+        {
+          "title": "Destinataires",
+          "paragraphs": [
+            "Vos contenus ne sont visibles que des personnes avec qui vous les partagez. Interviennent pour Integris Cloud : LigdiCash pour les paiements et l'envoi des SMS, et le serveur de messagerie d'Integris Cloud pour les e-mails.",
+            "Aucune donnée n'est vendue ni utilisée à des fins publicitaires."
+          ]
+        },
+        {
+          "title": "Hébergement et sécurité",
+          "paragraphs": [
+            "[À COMPLÉTER : hébergeur et lieu d'hébergement des serveurs]",
+            "Les échanges avec le service et entre ses serveurs sont chiffrés (TLS). Les documents compilés sont servis depuis un domaine séparé par des liens temporaires. Les sauvegardes sont chiffrées et conservées au plus trois mois."
+          ]
+        },
+        {
+          "title": "Durées de conservation",
+          "paragraphs": [
+            "Un projet supprimé reste 30 jours dans la corbeille avant d'être effacé.",
+            "[À COMPLÉTER : durées de conservation des comptes, des journaux, des signalements et des pièces de facturation]"
+          ]
+        },
+        {
+          "title": "Cookies et stockage dans le navigateur",
+          "paragraphs": [
+            "Integris LaTeX utilise un cookie de session, nécessaire à la connexion, et un cookie qui retient votre langue. Le navigateur garde aussi quelques réglages d'affichage (par exemple le bandeau de la bêta masqué). Aucun cookie publicitaire ni outil de mesure d'audience."
+          ]
+        },
+        {
+          "title": "Vos droits",
+          "paragraphs": [
+            "Vous pouvez demander l'accès à vos données, leur rectification ou leur effacement, et vous opposer à certains traitements, en écrivant à l'adresse indiquée dans les mentions légales.",
+            "[À COMPLÉTER : autorité de protection des données compétente et références de la déclaration]"
+          ]
+        }
+      ]
+    },
+    "legal": {
+      "title": "Mentions légales",
+      "toComplete": "à compléter",
+      "companyName": "Éditeur",
+      "rccm": "RCCM",
+      "ifu": "IFU",
+      "address": "Adresse",
+      "email": "Contact",
+      "sections": [
+        {
+          "title": "Éditeur du service",
+          "paragraphs": [
+            "Integris LaTeX est un service d'Integris Cloud, dont l'identité figure ci-dessus.",
+            "[À COMPLÉTER : directeur ou directrice de la publication]"
+          ]
+        },
+        {
+          "title": "Hébergement",
+          "paragraphs": ["[À COMPLÉTER : nom, adresse et contact de l'hébergeur]"]
+        },
+        {
+          "title": "Contenus des utilisateurs",
+          "paragraphs": [
+            "Les projets et documents sont publiés sous la responsabilité de leurs auteurs. Les documents compilés et les images sont servis depuis le domaine séparé latex-files.integriscloud.com."
+          ]
+        },
+        {
+          "title": "Propriété intellectuelle",
+          "paragraphs": [
+            "La marque, l'interface et les modèles fournis par Integris LaTeX appartiennent à Integris Cloud ou à leurs auteurs.",
+            "[À COMPLÉTER : licences des modèles et des polices de caractères]"
+          ]
+        }
+      ]
+    }
   }
 }

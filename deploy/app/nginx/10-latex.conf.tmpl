@@ -1,0 +1,97 @@
+# Application domain: site, API (/api/) and collaboration WebSocket (/collab).
+# Only the loopback ports of packages/shared/src/ports.ts are reached.
+server {
+  listen 443 ssl default_server;
+  server_name _;
+  ssl_reject_handshake on;
+}
+
+server {
+  listen 443 ssl;
+  http2 on;
+  server_name ${APP_DOMAIN};
+
+  ssl_certificate /etc/letsencrypt/live/${APP_DOMAIN}/fullchain.pem;
+  ssl_certificate_key /etc/letsencrypt/live/${APP_DOMAIN}/privkey.pem;
+
+  # The address of the visitor only (never a chain sent by the browser): the API journals it
+  # and applies its limits with it.
+  proxy_http_version 1.1;
+  proxy_set_header Host $host;
+  proxy_set_header X-Forwarded-For $remote_addr;
+  proxy_set_header X-Forwarded-Proto https;
+
+  error_page 502 503 504 /maintenance.html;
+  location = /maintenance.html {
+    root /usr/share/nginx/maintenance;
+    internal;
+    add_header Cache-Control "no-store" always;
+    add_header Retry-After "30" always;
+  }
+
+  # Next.js pages (it also sends X-Frame-Options and frame-ancestors itself).
+  # Content-Security-Policy: scripts and styles of the site only (Next.js needs inline ones),
+  # images and PDFs from the files domain, WebSocket of the same host.
+  location / {
+    include /etc/nginx/conf.d/security-headers.inc;
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://${FILES_DOMAIN}; font-src 'self' data:; connect-src 'self' wss://${APP_DOMAIN} https://${FILES_DOMAIN}; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests" always;
+    limit_req zone=integris_site burst=200 nodelay;
+    proxy_pass http://127.0.0.1:3000;
+    proxy_read_timeout 60s;
+  }
+
+  # Build assets: content-hashed file names, cached for a year by Next.js itself.
+  location /_next/static/ {
+    include /etc/nginx/conf.d/security-headers.inc;
+    proxy_pass http://127.0.0.1:3000;
+  }
+
+  location = /healthz {
+    access_log off;
+    proxy_pass http://127.0.0.1:3000;
+  }
+
+  # API. ZIP import up to 50 MB (ZIP_MAX_ARCHIVE_BYTES), files up to 10 MB.
+  location /api/ {
+    include /etc/nginx/conf.d/security-headers.inc;
+    add_header X-Frame-Options "DENY" always;
+    limit_req zone=integris_site burst=200 nodelay;
+    client_max_body_size 55m;
+    proxy_request_buffering off;
+    proxy_pass http://127.0.0.1:4000;
+    proxy_read_timeout 120s;
+  }
+
+  # OpenAPI documentation: never published in production.
+  location /api/docs {
+    return 404;
+  }
+
+  # LigdiCash payment callback: POST only, small body. Its content is never trusted (every
+  # payment is checked again with the LigdiCash API before activation).
+  location = /api/payments/ligdicash/callback {
+    include /etc/nginx/conf.d/security-headers.inc;
+    limit_except POST { deny all; }
+    limit_req zone=integris_webhook burst=20 nodelay;
+    client_max_body_size 64k;
+    proxy_pass http://127.0.0.1:4000;
+    proxy_read_timeout 30s;
+  }
+
+  # Monitoring (Uptime Kuma): not logged.
+  location ~ ^/api/health(/ready|/backup)?$ {
+    access_log off;
+    limit_req zone=integris_site burst=20 nodelay;
+    proxy_pass http://127.0.0.1:4000;
+  }
+
+  # Collaboration (Yjs over WebSocket); the server checks the session of every connection.
+  location /collab {
+    include /etc/nginx/conf.d/security-headers.inc;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection $connection_upgrade;
+    proxy_pass http://127.0.0.1:1234;
+    proxy_read_timeout 1h;
+    proxy_send_timeout 1h;
+  }
+}

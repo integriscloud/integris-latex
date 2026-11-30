@@ -40,7 +40,7 @@ export function SignupForm({ config, locale, brand, barEnd }: SignupFormProps) {
   const { send, captchaRequired, captchaState } = useAuthRequest();
 
   // Signing up from an invitation: the invitation opens again once the account exists.
-  const [invite] = useState(() =>
+  const [returnTo] = useState(() =>
     typeof window === 'undefined' ? null : invitationReturnFromHash(),
   );
   const [step, setStep] = useState<Step>(0);
@@ -49,13 +49,21 @@ export function SignupForm({ config, locale, brand, barEnd }: SignupFormProps) {
   const [dialCode, setDialCode] = useState(config.allowedDialCodes[0] ?? '');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
+  // Closed beta (step 15): an invitation code is needed to create an account.
+  const closedBeta = config.betaMode === 'closed';
+  const [inviteCode, setInviteCode] = useState('');
   const [terms, setTerms] = useState(false);
-  const [missing, setMissing] = useState<{ name?: boolean; terms?: boolean }>({});
+  const [missing, setMissing] = useState<{ name?: boolean; terms?: boolean; invite?: boolean }>({});
   const [resendAt, setResendAt] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ClientError | null>(null);
   const [resent, setResent] = useState(false);
   const [me, setMe] = useState<MeResponse | null>(null);
+
+  // Errors about the invitation code show under its own field, the others under the number.
+  const inviteError = error?.code.startsWith('invite_') ? error : null;
+  const phoneError = inviteError ? null : error;
+  const invite = closedBeta ? { inviteCode: inviteCode.trim() } : {};
 
   const stepNames = [t('signup.stepProfile'), t('signup.stepVerify'), t('signup.stepReady')];
 
@@ -64,7 +72,7 @@ export function SignupForm({ config, locale, brand, barEnd }: SignupFormProps) {
     setError(null);
     const result = await send<{ resendAfter: number }>(
       'auth/otp',
-      { phone, dialCode, purpose: 'signup', locale },
+      { phone, dialCode, purpose: 'signup', locale, ...invite },
       'otp',
     );
     setBusy(false);
@@ -79,9 +87,13 @@ export function SignupForm({ config, locale, brand, barEnd }: SignupFormProps) {
 
   const onProfile = async (event: FormEvent) => {
     event.preventDefault();
-    const next = { name: !firstName.trim() || !lastName.trim(), terms: !terms };
+    const next = {
+      name: !firstName.trim() || !lastName.trim(),
+      terms: !terms,
+      invite: closedBeta && !inviteCode.trim(),
+    };
     setMissing(next);
-    if (next.name || next.terms) return;
+    if (next.name || next.terms || next.invite) return;
     await requestCode();
   };
 
@@ -100,12 +112,15 @@ export function SignupForm({ config, locale, brand, barEnd }: SignupFormProps) {
         email: email.trim(),
         acceptTerms: true,
         locale,
+        ...invite,
       },
       'signup',
     );
     setBusy(false);
     if (!result.ok) {
       setError(result.error);
+      // The code ran out or was withdrawn after the SMS: back to the form to type another one.
+      if (result.error.code.startsWith('invite_')) setStep(0);
       return;
     }
     setMe(result.data);
@@ -128,6 +143,26 @@ export function SignupForm({ config, locale, brand, barEnd }: SignupFormProps) {
         {step === 0 && (
           <form onSubmit={onProfile} noValidate className={styles.form}>
             <AuthCard>
+              {closedBeta && (
+                <TextField
+                  label={t('signup.inviteCode')}
+                  help={t('signup.inviteHelp')}
+                  autoComplete="off"
+                  autoCapitalize="characters"
+                  spellCheck={false}
+                  maxLength={32}
+                  value={inviteCode}
+                  onChange={(event) => setInviteCode(event.target.value)}
+                  error={
+                    inviteError
+                      ? message(inviteError)
+                      : missing.invite && !inviteCode.trim()
+                        ? t('signup.inviteRequired')
+                        : undefined
+                  }
+                  required
+                />
+              )}
               <div className={styles.row}>
                 <TextField
                   label={t('fields.firstName')}
@@ -156,7 +191,7 @@ export function SignupForm({ config, locale, brand, barEnd }: SignupFormProps) {
                 onDialCodeChange={setDialCode}
                 placeholder={t('fields.phonePlaceholder')}
                 help={t('login.codeHelp', { length: config.otpLength })}
-                error={error ? message(error) : undefined}
+                error={phoneError ? message(phoneError) : undefined}
                 value={phone}
                 onChange={(event) => setPhone(event.target.value)}
                 required
@@ -236,13 +271,13 @@ export function SignupForm({ config, locale, brand, barEnd }: SignupFormProps) {
               </p>
             )}
             <div>
-              {invite ? (
+              {returnTo ? (
                 <ButtonLink
-                  href={`${getPathname({ href: invite.split('#')[0]!, locale })}${invite.includes('#') ? `#${invite.split('#')[1]}` : ''}`}
+                  href={`${getPathname({ href: returnTo.split('#')[0]!, locale })}${returnTo.includes('#') ? `#${returnTo.split('#')[1]}` : ''}`}
                   size="large"
                   arrow
                 >
-                  {invite.startsWith('/app/templates/')
+                  {returnTo.startsWith('/app/templates/')
                     ? t('signup.openTemplate')
                     : t('signup.openInvitation')}
                 </ButtonLink>

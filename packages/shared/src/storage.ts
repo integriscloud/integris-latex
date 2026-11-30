@@ -4,6 +4,15 @@ export const TEMPLATES_BUCKET = 'templates';
 /** Private MinIO bucket holding project files, outside any web root (API access only). */
 export const PROJECTS_BUCKET = 'projects';
 
+/**
+ * Private MinIO bucket of the operations (step 15): the nightly backup of the data server writes
+ * its result there (`BACKUP_STATUS_KEY`), the API only reads that object for the monitoring.
+ */
+export const OPS_BUCKET = 'ops';
+export const BACKUP_STATUS_KEY = 'backup-status.json';
+/** A backup older than this is reported as missing (daily backups, a few hours of margin). */
+export const BACKUP_MAX_AGE_HOURS = 26;
+
 /** Object key of a public template ZIP. */
 export function publicTemplateKey(slug: string): string {
   return `public/${slug}.zip`;

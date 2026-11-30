@@ -47,6 +47,28 @@ describe('parseEnv', () => {
     }
     expect(message).toContain('REDIS_URL');
     expect(message).toContain('MINIO_WORKER_SECRET_KEY');
+    expect(message).toContain('MINIO_ENDPOINT');
+  });
+
+  it('accepts the production worker: TLS, ACL user worker (step 15)', () => {
+    const production = {
+      ...worker,
+      NODE_ENV: 'production',
+      MINIO_ENDPOINT: 'https://data.latex.internal:9000',
+      MINIO_WORKER_SECRET_KEY: 'a-real-secret',
+    };
+    expect(() =>
+      parseEnv(workerEnvSchema, {
+        ...production,
+        REDIS_URL: 'rediss://worker:secret@data.latex.internal:6379',
+      }),
+    ).not.toThrow();
+    expect(() =>
+      parseEnv(workerEnvSchema, {
+        ...production,
+        REDIS_URL: 'rediss://api:secret@data.latex.internal:6379',
+      }),
+    ).toThrow(/REDIS_URL/);
   });
 });
 
@@ -212,6 +234,40 @@ describe('apiEnvSchema', () => {
       LIGDICASH_SMS_TOKEN: 'token',
     });
     for (const name of settings) expect(filled).not.toContain(name);
+  });
+
+  it('needs TLS to PostgreSQL, Redis and MinIO with the ACL user api in production (step 15)', () => {
+    const production = {
+      ...base,
+      NODE_ENV: 'production',
+      PUBLIC_WEB_URL: 'https://latex.integriscloud.com',
+      WEB_ORIGINS: 'https://latex.integriscloud.com',
+      FILES_PUBLIC_URL: 'https://latex-files.integriscloud.com',
+    };
+    const issues = (env: Record<string, string | undefined>) => {
+      try {
+        parseEnv(apiEnvSchema, env);
+        return '';
+      } catch (error) {
+        return String(error);
+      }
+    };
+    const plain = issues(production);
+    for (const name of ['DATABASE_URL', 'REDIS_URL', 'MINIO_ENDPOINT']) {
+      expect(plain).toContain(name);
+    }
+    const secured = issues({
+      ...production,
+      DATABASE_URL: 'postgresql://app:p@data.latex.internal:5432/db?sslmode=verify-full',
+      REDIS_URL: 'rediss://api:secret@data.latex.internal:6379',
+      MINIO_ENDPOINT: 'https://data.latex.internal:9000',
+    });
+    for (const name of ['DATABASE_URL', 'REDIS_URL', 'MINIO_ENDPOINT']) {
+      expect(secured).not.toContain(name);
+    }
+    expect(
+      issues({ ...production, REDIS_URL: 'rediss://worker:secret@data.latex.internal:6379' }),
+    ).toContain('REDIS_URL');
   });
 
   it('serves files from a sibling domain, never from the app or one of its subdomains', () => {

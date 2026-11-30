@@ -1,0 +1,26 @@
+# Compilation server (docs/spec.md: worker + TeX Live sandboxes). Run through deploy/ops/dc.
+# The worker only reaches Redis and MinIO; it starts one disposable gVisor container per job
+# through the Docker socket (image integris/texlive:2026, built on this server).
+name: integris-compile
+
+services:
+  worker:
+    image: ${IMAGE_REPO:?}-worker:${IMAGE_TAG:-none}
+    network_mode: host
+    restart: unless-stopped
+    init: true
+    env_file: ${SECRETS_DIR:-/etc/integris-latex}/worker.env
+    environment:
+      NODE_EXTRA_CA_CERTS: /certs/ca.crt
+    # The socket gives the worker the control of Docker on this server: it holds no other
+    # secret than its Redis and MinIO keys, and the firewall only lets it reach the data server.
+    group_add: ['${DOCKER_GID:?}']
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    read_only: true
+    tmpfs: [/tmp]
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ${SECRETS_DIR:-/etc/integris-latex}/tls/ca.crt:/certs/ca.crt:ro
+    # A stop waits for the compilations in progress (BullMQ worker.close()).
+    stop_grace_period: 10m

@@ -12,3 +12,5 @@ docs
 CLAUDE.md
 PROMPTS.md
 .claude
+# Nginx snippets of the deployment kit (not a format Prettier knows).
+deploy/app/nginx/*.inc

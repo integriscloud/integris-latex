@@ -1,5 +1,6 @@
 export * from './admin.js';
 export * from './auth.js';
+export * from './beta.js';
 export * from './billing.js';
 export * from './collab.js';
 export * from './compile.js';
@@ -15,6 +16,7 @@ export * from './notifications.js';
 export * from './organizations.js';
 export * from './palettes.js';
 export * from './i18n.js';
+export * from './legal.js';
 export * from './plans.js';
 export * from './ports.js';
 export * from './projects.js';

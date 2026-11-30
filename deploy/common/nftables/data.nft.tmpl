@@ -1,0 +1,12 @@
+  # Données: PostgreSQL, Redis and MinIO for the application server; Redis and MinIO for the
+  # compilation servers. Every one of them is TLS only.
+  chain role_input {
+    ip saddr ${APP_IP} tcp dport { 5432, 6379, 9000 } accept
+    ip saddr { ${COMPILE1_IP}, ${COMPILE2_IP} } tcp dport { 6379, 9000 } accept
+  }
+
+  # Nightly backups to the off-site space, nothing else.
+  chain role_output {
+    ip daddr ${BACKUP_HOST_IP} tcp dport ${BACKUP_PORT} accept
+  }
+}

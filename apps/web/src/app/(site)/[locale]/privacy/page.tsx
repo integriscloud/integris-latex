@@ -1,7 +1,7 @@
-import { comingSoonPage } from '../../../../components/ComingSoonPage';
+import { legalPage } from '../../../../components/legal/LegalPage';
 
-// Placeholder until the real screen exists (see the step plan in docs/spec.md).
-const { generateMetadata, Page } = comingSoonPage('privacy');
+// Working version during the closed beta (docs/spec.md, "décisions étape 15").
+const { generateMetadata, Page } = legalPage('privacy');
 
 export { generateMetadata };
 export default Page;

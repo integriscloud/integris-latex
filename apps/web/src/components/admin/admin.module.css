@@ -223,3 +223,10 @@
   display: flex;
   justify-content: flex-end;
 }
+
+/* Message of a problem report (step 15): kept as typed, long words wrapped. */
+.message {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

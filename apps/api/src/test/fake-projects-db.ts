@@ -182,6 +182,7 @@ export class FakeProjectsDb {
       businessTrialUsedAt: null,
       emailNotifications: [],
       isSuperAdmin: false,
+      betaInvitationId: null,
       disabledAt: null,
       createdAt: new Date(),
       updatedAt: new Date(),

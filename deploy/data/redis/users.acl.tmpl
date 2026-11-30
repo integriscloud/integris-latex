@@ -1,0 +1,5 @@
+user default off
+user health on #${REDIS_HEALTH_HASH} -@all +ping
+user api on #${REDIS_API_HASH} ~* &* +@all -@admin -@dangerous +info +client|setname +client|getname +client|list
+user worker on #${REDIS_WORKER_HASH} resetkeys resetchannels ~bull:compile:* ~bull:wizard-preview:* +@all -@admin -@dangerous +info +client|setname +client|getname
+user collab on #${REDIS_COLLAB_HASH} resetkeys resetchannels &collab:events -@all +subscribe +unsubscribe +ping +quit
