@@ -44,11 +44,17 @@ import {
   STEP_SECTIONS,
   shownSections,
 } from './steps';
+import { DraftSaver } from './draft-saver';
 import { useWizardPreview } from './use-wizard-preview';
 import styles from './cv-wizard.module.css';
 
 /** Autosave of the draft, a few seconds after the last change. */
 const SAVE_DELAY_MS = 3000;
+
+const emptyCv = (): CvData => cvDataSchema.parse({ sections: undefined });
+/** What a draft saves of the form, compared with the fresh start (DraftSaver). */
+const draftContent = (language: TemplateLanguage, data: CvData) =>
+  JSON.stringify({ language, data });
 
 export type CvWizardProps =
   | {
@@ -103,9 +109,7 @@ export function CvWizard(props: CvWizardProps) {
   };
   const [language, setLanguage] = useState<TemplateLanguage>(initialLanguage);
   const [data, setData] = useState<CvData>(() =>
-    props.mode === 'project'
-      ? props.form.data
-      : (props.draft?.data ?? cvDataSchema.parse({ sections: undefined })),
+    props.mode === 'project' ? props.form.data : (props.draft?.data ?? emptyCv()),
   );
   const [stepIndex, setStepIndex] = useState(() =>
     props.mode === 'template' && props.draft ? Math.min(props.draft.step, steps.length - 1) : 0,
@@ -129,6 +133,14 @@ export function CvWizard(props: CvWizardProps) {
   );
   const title = useRef<HTMLHeadingElement>(null);
   const firstRender = useRef(true);
+  // Nothing is saved before the user changes something; a resumed draft is saved as it changes.
+  const [saver] = useState(
+    () =>
+      new DraftSaver(
+        props.mode === 'template' && !props.draft ? draftContent(language, data) : null,
+      ),
+  );
+  const saveTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const update = useCallback((next: CvData) => setData(next), []);
   const set = <K extends keyof CvData>(key: K, value: CvData[K]) =>
@@ -173,15 +185,15 @@ export function CvWizard(props: CvWizardProps) {
   const saveDraft = useCallback(
     async (step = stepIndex) => {
       if (props.mode !== 'template') return;
-      setSaved('saving');
-      const result = await apiRequest('PUT', `template-drafts/${props.template.id}`, {
-        language,
-        step,
-        data,
+      const templateId = props.template.id;
+      const result = await saver.save(draftContent(language, data), async () => {
+        setSaved('saving');
+        return (await apiRequest('PUT', `template-drafts/${templateId}`, { language, step, data }))
+          .ok;
       });
-      setSaved(result.ok ? 'saved' : 'error');
+      if (result !== null) setSaved(result ? 'saved' : 'error');
     },
-    [props, language, stepIndex, data],
+    [props, saver, language, stepIndex, data],
   );
   useEffect(() => {
     if (props.mode !== 'template') return;
@@ -189,8 +201,8 @@ export function CvWizard(props: CvWizardProps) {
       firstRender.current = false;
       return;
     }
-    const timer = setTimeout(() => void saveDraft(), SAVE_DELAY_MS);
-    return () => clearTimeout(timer);
+    saveTimer.current = setTimeout(() => void saveDraft(), SAVE_DELAY_MS);
+    return () => clearTimeout(saveTimer.current);
   }, [data, language, saveDraft, props.mode]);
 
   const goTo = (index: number) => {
@@ -205,8 +217,15 @@ export function CvWizard(props: CvWizardProps) {
 
   const restart = async () => {
     if (props.mode !== 'template') return;
-    await apiRequest('DELETE', `template-drafts/${props.template.id}`);
-    setData(cvDataSchema.parse({}));
+    const templateId = props.template.id;
+    clearTimeout(saveTimer.current);
+    const fresh = emptyCv();
+    // After the save in flight; no draft is written again until the user changes something.
+    await saver.restart(draftContent(language, fresh), async () => {
+      await apiRequest('DELETE', `template-drafts/${templateId}`);
+    });
+    setSaved('idle');
+    setData(fresh);
     setOwnPhoto(false);
     setPhotoUrl(null);
     setStepIndex(0);

@@ -26,6 +26,7 @@
     "dev:pay": "node apps/api/scripts/dev-tools.mjs pay",
     "dev:org": "node apps/api/scripts/dev-tools.mjs org",
     "dev:superadmin": "node apps/api/scripts/dev-tools.mjs superadmin",
+    "dev:previews": "node apps/api/scripts/dev-tools.mjs previews",
     "superadmin": "node apps/api/scripts/superadmin.mjs",
     "dev:check-env": "node scripts/check-env.mjs"
   },

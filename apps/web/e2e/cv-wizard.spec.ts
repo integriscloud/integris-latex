@@ -209,6 +209,12 @@ test('a draft is resumed later, then can be started again', async ({ page }) => 
   await page.getByRole('button', { name: 'Recommencer' }).click();
   await expect(page.getByText('Étape 1 sur 11')).toBeVisible();
   expect(await (await page.request.get('/api/template-drafts')).json()).toEqual([]);
+  // Nor written back by the autosave (3 s) or a step change while nothing is typed.
+  await page.waitForTimeout(4000);
+  await page.getByRole('button', { name: 'Suivant', exact: true }).click();
+  await expect(page.getByText('Étape 2 sur 11')).toBeVisible();
+  await page.waitForTimeout(1000);
+  expect(await (await page.request.get('/api/template-drafts')).json()).toEqual([]);
 });
 
 test('the form reopened after LaTeX changes keeps the layout and asks before replacing hand edits', async ({

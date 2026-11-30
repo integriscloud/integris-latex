@@ -5,6 +5,7 @@
 //   pnpm dev:pay [<payment id or phone>] [completed|notcompleted|pending] [--twice]
 //   pnpm dev:org [--reset]
 //   pnpm dev:superadmin [revoke]
+//   pnpm dev:previews [--timeout <seconds>]
 // Sharing is done in the app since step 8 (invitation accepted by the invitee). This tool stays
 // for tests: it gives an account a role at once, without invitation nor audit entry. The account
 // is created when the phone number has none (sign-in by SMS code, the code being read with
@@ -27,6 +28,10 @@
 // dev:superadmin gives the back-office role (step 14) to the test account +226 79 97 00 00
 // ("Super-admin de test", created if needed), on latex-dev only; `revoke` takes it back. Anywhere
 // else the role is only given by `pnpm superadmin` (scripts/superadmin.mjs).
+// dev:previews waits until every public template has its preview (on a new database, a template
+// is shown only once the compile servers drew it): the e2e job of the CI runs it before the
+// tests. It exits 1 on a failed preview, or when they are not all ready after --timeout
+// (default 1800 s), with the templates concerned. The running API and worker draw them.
 import { createPrismaClient } from '@integris/db';
 import {
   COLLAB_EVENTS_CHANNEL,
@@ -35,10 +40,12 @@ import {
   normalizePhone,
   PORTS,
   SUBSCRIPTION_GRACE_DAYS,
+  templatePreviewState,
 } from '@integris/shared';
 import { Redis } from 'ioredis';
 import { existsSync } from 'node:fs';
 import { hostname } from 'node:os';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 
 const rootEnv = fileURLToPath(new URL('../../../.env', import.meta.url));
@@ -686,13 +693,67 @@ async function devSuperAdmin() {
   }
 }
 
+async function previews() {
+  const at = args.indexOf('--timeout');
+  const timeout = at === -1 ? 1800 : Number(args[at + 1]);
+  if (!Number.isInteger(timeout) || timeout <= 0) {
+    console.error('Usage: pnpm dev:previews [--timeout <seconds>]');
+    process.exitCode = 1;
+    return;
+  }
+  const prisma = createPrismaClient(process.env.DATABASE_URL);
+  const deadline = Date.now() + timeout * 1000;
+  let last = '';
+  try {
+    for (;;) {
+      const templates = await prisma.template.findMany({
+        where: { scope: 'PUBLIC' },
+        select: { name: true, sourceHash: true, previewHash: true, previewError: true },
+        orderBy: { name: 'asc' },
+      });
+      const states = templates.map((template) => ({
+        name: template.name,
+        state: templatePreviewState(template),
+        error: template.previewError,
+      }));
+      const failed = states.filter((item) => item.state === 'failed');
+      if (failed.length > 0) {
+        console.error(
+          `Failed previews (the template stays unpublished):\n${failed.map((item) => `  ${item.name}: ${item.error}`).join('\n')}`,
+        );
+        process.exitCode = 1;
+        return;
+      }
+      const pending = states.filter((item) => item.state === 'pending').map((item) => item.name);
+      if (templates.length > 0 && pending.length === 0) {
+        console.log(`Previews: all ${templates.length} public templates are ready.`);
+        return;
+      }
+      const progress = `Previews: ${templates.length - pending.length}/${templates.length} ready.`;
+      if (progress !== last) console.log(progress);
+      last = progress;
+      if (Date.now() > deadline) {
+        console.error(
+          `Previews not ready after ${timeout} s (are the API and the worker running?): ${pending.join(', ') || 'no public template (run pnpm db:seed)'}`,
+        );
+        process.exitCode = 1;
+        return;
+      }
+      await sleep(5000);
+    }
+  } finally {
+    await prisma.$disconnect();
+  }
+}
+
 if (command === 'share') await share();
 else if (command === 'otp') await otp();
 else if (command === 'plan') await plan();
 else if (command === 'pay') await pay();
 else if (command === 'org') await devOrg();
 else if (command === 'superadmin') await devSuperAdmin();
+else if (command === 'previews') await previews();
 else {
-  console.error('Commands: share, otp, plan, pay, org, superadmin');
+  console.error('Commands: share, otp, plan, pay, org, superadmin, previews');
   process.exitCode = 1;
 }

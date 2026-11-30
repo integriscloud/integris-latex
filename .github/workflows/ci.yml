@@ -98,7 +98,7 @@ jobs:
   # .env.example only, SMS and e-mails written to the logs.
   e2e:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -157,6 +157,11 @@ jobs:
           for url in http://127.0.0.1:4000/api/health http://127.0.0.1:1234/collab/health http://127.0.0.1:3000/fr; do
             timeout 300 sh -c "until curl -fsS -o /dev/null $url; do sleep 2; done" || { tail -100 dev.log; exit 1; }
           done
+
+      # On a new database a template is listed only once its preview is drawn (publication
+      # rule): the tests start when every template of the seed has its own.
+      - name: Template previews
+        run: pnpm dev:previews --timeout 2400
 
       - name: e2e
         run: pnpm --filter @integris/web test:e2e
