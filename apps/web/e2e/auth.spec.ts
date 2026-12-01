@@ -132,7 +132,10 @@ test('confirm an e-mail, set a password, log in with it', async ({ page }) => {
   await resetLimits([phone.e164]);
   await forgetMessages(phone.e164);
   await page.getByRole('button', { name: 'Recevoir un code par SMS' }).click();
-  await expect(page.getByText(`Code envoyé par SMS au +226 ${phone.local}.`)).toBeVisible();
+  // Exact: the explanation above also says where the code is sent, before the code step shows.
+  await expect(
+    page.getByText(`Code envoyé par SMS au +226 ${phone.local}.`, { exact: true }),
+  ).toBeVisible();
   await enterCode(page, await lastSmsCode(phone.e164));
   await page.getByRole('button', { name: 'Confirmer', exact: true }).click();
   await expect(page.getByText(/Identité confirmée jusqu'à/)).toBeVisible();
