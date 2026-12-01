@@ -11,6 +11,13 @@ IMAGE=integris/texlive:2026
 [ -f "$KIT_ROOT/docker/texlive/Dockerfile" ] || die "$KIT_ROOT/docker/texlive absent du kit"
 docker info --format '{{json .Runtimes}}' | grep -q runsc || die "runtime runsc absent de Docker (harden.sh compile)"
 
+# 59 GB disks: the image takes about 9.2 GB, and its build up to 12 GB more while the base layers
+# are downloaded and unpacked; the rest of the server (system, worker image, journal, sandboxes)
+# stays under 10 GB.
+free_gb=$(df --output=avail -BG /var/lib/docker 2>/dev/null | tail -1 | tr -dc '0-9')
+say "Espace libre pour Docker : ${free_gb:-?} Go (il en faut 25)"
+[ "${free_gb:-0}" -ge 25 ] || die "moins de 25 Go libres : lancez /opt/integris/deploy/ops/docker-cleanup.sh, puis voir docker system df"
+
 say "Construction de $IMAGE"
 # Host network: Docker has no NAT of its own on these servers (harden.sh).
 docker build --network host -t "$IMAGE" "$KIT_ROOT/docker/texlive"

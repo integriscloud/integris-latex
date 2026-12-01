@@ -1,14 +1,17 @@
 #!/usr/bin/env bash
 # Hardening shared by the 4 production servers (docs/spec.md, "Réseau et pare-feu", step 15).
 #   sudo /opt/integris/deploy/common/harden.sh <app|data|compile1|compile2> [--dry-run]
-# Safe to run again. In this order:
+# Safe to run again. It first prints what it will do, then, in this order:
 #   1. packages: security updates only, automatic; fail2ban, nftables, chrony, Docker;
-#   2. the administration account (key only), then SSH: no root, no password, admin account only;
-#   3. kernel network settings, persistent journal, the internal name of the data server;
-#   4. the firewall of the role, applied with an automatic rollback unless you confirm it from a
-#      NEW SSH session within 120 seconds (a mistake never locks you out);
+#   2. SSH: no root, the administration account only, password or key (SSH_PASSWORD_LOGIN),
+#      fail2ban on SSH;
+#   3. kernel settings, swap and low swappiness, no LLMNR nor MulticastDNS, persistent journal,
+#      the internal name of the data server;
+#   4. the firewall of the role: refused unless one open SSH session comes from ADMIN_IPS, then
+#      applied with an automatic rollback unless you confirm it from a NEW SSH session within
+#      120 seconds (a mistake never locks you out);
 #   5. Docker without its own firewall rules (every service uses the host network, nftables
-#      stays the only filter) and, on the compilation servers, gVisor (runsc).
+#      stays the only filter), its weekly cleanup and, on the compilation servers, gVisor (runsc).
 # --dry-run prints the files it would write and changes nothing.
 set -euo pipefail
 . "$(dirname "$0")/lib.sh"
@@ -23,12 +26,48 @@ esac
 KIND=${ROLE%[12]}
 
 require_root
-load_inventory APP_IP DATA_IP COMPILE1_IP COMPILE2_IP ADMIN_IPS ADMIN_USER \
-  ADMIN_AUTHORIZED_KEYS_FILE DNS_SERVERS NTP_SERVERS
-[ "$KIND" = data ] && load_inventory BACKUP_HOST_IP
+load_inventory APP_IP DATA_IP COMPILE1_IP COMPILE2_IP PRIVATE_NET ADMIN_IPS ADMIN_USER \
+  SSH_PASSWORD_LOGIN DNS_SERVERS NTP_SERVERS BACKUP_HOST_IP BACKUP_PORT
+case "$SSH_PASSWORD_LOGIN" in
+  yes | no) ;;
+  *) die "SSH_PASSWORD_LOGIN vaut yes ou no (trouvé : $SSH_PASSWORD_LOGIN)" ;;
+esac
 
 . /etc/os-release
 [ "${VERSION_ID:-}" = 13 ] || warn "ce kit est écrit pour Debian 13 (trouvé : ${PRETTY_NAME:-inconnu})"
+
+# This server's private address must be the one of its role in the inventory.
+case "$ROLE" in
+  app) OWN_IP=$APP_IP ;;
+  data) OWN_IP=$DATA_IP ;;
+  compile1) OWN_IP=$COMPILE1_IP ;;
+  compile2) OWN_IP=$COMPILE2_IP ;;
+esac
+ip -4 -o addr show | grep -qw "inet $OWN_IP" ||
+  die "ce serveur n'a pas l'adresse $OWN_IP du rôle $ROLE (ip -4 addr) : mauvais rôle ou inventaire"
+
+# Swap: the data server holds PostgreSQL, Redis and MinIO in 3.8 GB.
+SWAP_SIZE=$([ "$KIND" = data ] && echo 4G || echo 2G)
+SSH_MODE=$([ "$SSH_PASSWORD_LOGIN" = yes ] && echo 'mot de passe ou clé' || echo 'clé seulement')
+
+cat <<EOF
+
+Ce script va, sur ce serveur ($ROLE, $OWN_IP) :
+  1. installer les mises à jour de sécurité automatiques, fail2ban, nftables, chrony ;
+  2. SSH : root refusé, compte $ADMIN_USER seulement, connexion par $SSH_MODE,
+     fail2ban (3 essais, bannissement d'une heure, plus long en cas de récidive) ;
+  3. créer un swap de $SWAP_SIZE (/swapfile, swappiness 10), couper LLMNR et MulticastDNS,
+     régler le noyau, garder le journal, nommer data.latex.internal ($DATA_IP) et
+     backup.latex.internal ($BACKUP_HOST_IP, port $BACKUP_PORT) ;
+  4. appliquer le pare-feu du rôle : SSH depuis $ADMIN_IPS seulement$([ "$KIND" = app ] && echo ', 80/443 ouverts'),
+     réseau privé $PRIVATE_NET refusé sauf les 4 serveurs sur leurs ports ;
+     vérifié d'abord, annulé tout seul sans confirmation depuis une nouvelle session ;
+  5. installer Docker (sans règles de pare-feu à lui)$([ "$KIND" = compile ] && echo ' et gVisor') et son nettoyage hebdomadaire.
+EOF
+if ! $DRY_RUN; then
+  read -r -p "Tapez « oui » pour continuer : " answer
+  [ "$answer" = oui ] || die "arrêt : rien n'a été modifié"
+fi
 
 # Writes a file (or shows it with --dry-run).
 put() {
@@ -52,9 +91,10 @@ if ! $DRY_RUN; then
     /etc/apt/sources.list.d/*.sources /etc/apt/sources.list 2>/dev/null || true
   apt-get update -q
   DEBIAN_FRONTEND=noninteractive apt-get install -yq --no-install-recommends \
-    ca-certificates curl gnupg jq openssl gettext-base sudo nftables fail2ban python3-systemd \
+    ca-certificates curl gnupg jq openssl gettext-base sudo nftables fail2ban python3 python3-systemd \
     unattended-upgrades apt-listchanges needrestart chrony
-  [ "$KIND" = data ] && DEBIAN_FRONTEND=noninteractive apt-get install -yq restic
+  # restic: every server backs up at least its settings (deploy/backup).
+  DEBIAN_FRONTEND=noninteractive apt-get install -yq restic
 fi
 
 put /etc/apt/apt.conf.d/20auto-upgrades 0644 <<'EOF'
@@ -74,33 +114,52 @@ EOF
 
 # ───────────── 2. Administration account and SSH ─────────────
 
-KEYS_FILE=$KIT_ROOT/$ADMIN_AUTHORIZED_KEYS_FILE
-[ -s "$KEYS_FILE" ] || die "aucune clé publique dans $KEYS_FILE"
-grep -qE '^(ssh-ed25519|ecdsa-sha2-|ssh-rsa|sk-)' "$KEYS_FILE" || die "$KEYS_FILE ne contient pas de clé publique SSH"
+KEYS_FILE=$KIT_ROOT/${ADMIN_AUTHORIZED_KEYS_FILE:-deploy/authorized_keys}
+HAS_KEYS=false
+if [ -s "$KEYS_FILE" ]; then
+  grep -qE '^(ssh-ed25519|ecdsa-sha2-|ssh-rsa|sk-)' "$KEYS_FILE" || die "$KEYS_FILE ne contient pas de clé publique SSH"
+  HAS_KEYS=true
+fi
+[ "$SSH_PASSWORD_LOGIN" = yes ] || $HAS_KEYS ||
+  die "SSH_PASSWORD_LOGIN=no sans clé publique dans $KEYS_FILE : vous ne pourriez plus vous connecter"
 
-say "Compte d'administration $ADMIN_USER (clé SSH, sudo avec mot de passe)"
+say "Compte d'administration $ADMIN_USER, SSH par $SSH_MODE"
 if ! $DRY_RUN; then
   if ! id "$ADMIN_USER" >/dev/null 2>&1; then
     adduser --disabled-password --gecos "Integris LaTeX administration" "$ADMIN_USER"
   fi
   usermod -aG sudo "$ADMIN_USER"
-  install -d -m 700 -o "$ADMIN_USER" -g "$ADMIN_USER" "/home/$ADMIN_USER/.ssh"
-  install -m 600 -o "$ADMIN_USER" -g "$ADMIN_USER" "$KEYS_FILE" "/home/$ADMIN_USER/.ssh/authorized_keys"
+  # An account without a password could not log in with SSH_PASSWORD_LOGIN=yes, nor use sudo
+  # when it asks for one.
   if passwd -S "$ADMIN_USER" | awk '{exit !($2 == "L" || $2 == "NP")}'; then
-    echo "Choisissez le mot de passe sudo de $ADMIN_USER (il ne sert pas à SSH) :"
+    echo "Choisissez le mot de passe de $ADMIN_USER :"
     passwd "$ADMIN_USER"
+  fi
+  if $HAS_KEYS; then
+    install -d -m 700 -o "$ADMIN_USER" -g "$ADMIN_USER" "/home/$ADMIN_USER/.ssh"
+    install -m 600 -o "$ADMIN_USER" -g "$ADMIN_USER" "$KEYS_FILE" "/home/$ADMIN_USER/.ssh/authorized_keys"
   fi
 fi
 
-put /etc/ssh/sshd_config.d/10-integris.conf 0644 <<EOF
-# Integris LaTeX (deploy/common/harden.sh): keys only, no root, the administration account only.
-PermitRootLogin no
-PasswordAuthentication no
+if [ "$SSH_PASSWORD_LOGIN" = yes ]; then
+  AUTH_LINES='# Temporary: password accepted until the switch to a key (deploy/README.md 2.3).
+PasswordAuthentication yes
+KbdInteractiveAuthentication no
+PubkeyAuthentication yes'
+else
+  AUTH_LINES='PasswordAuthentication no
 KbdInteractiveAuthentication no
 PubkeyAuthentication yes
-AuthenticationMethods publickey
+AuthenticationMethods publickey'
+fi
+put /etc/ssh/sshd_config.d/10-integris.conf 0644 <<EOF
+# Integris LaTeX (deploy/common/harden.sh): no root, the administration account only.
+PermitRootLogin no
+$AUTH_LINES
+PermitEmptyPasswords no
 AllowUsers $ADMIN_USER
 MaxAuthTries 3
+MaxStartups 10:30:60
 LoginGraceTime 30
 X11Forwarding no
 AllowAgentForwarding no
@@ -111,6 +170,8 @@ ClientAliveInterval 300
 ClientAliveCountMax 2
 EOF
 
+# While passwords are accepted, three failures ban the address for an hour, longer each time.
+# The firewall already limits SSH to ADMIN_IPS: fail2ban is the second line, and never bans them.
 put /etc/fail2ban/jail.d/integris.local 0644 <<EOF
 [DEFAULT]
 banaction = nftables-multiport
@@ -118,32 +179,38 @@ banaction_allports = nftables-allports
 backend = systemd
 bantime = 1h
 bantime.increment = true
+bantime.maxtime = 1w
 findtime = 10m
-maxretry = 5
+maxretry = 3
 ignoreip = 127.0.0.1/8 ::1 $(printf '%s' "$ADMIN_IPS" | tr ',' ' ')
 
 [sshd]
 enabled = true
+mode = aggressive
 EOF
 
 if ! $DRY_RUN; then
   sshd -t || die "configuration SSH refusée par sshd -t (rien n'a été rechargé)"
   cat <<EOF
 
-Avant de recharger SSH : vérifiez que la connexion par clé fonctionne avec le compte
-$ADMIN_USER, depuis un AUTRE terminal, sans fermer celui-ci :
-    ssh $ADMIN_USER@<adresse de ce serveur>
+Avant de recharger SSH : depuis un AUTRE terminal, sans fermer celui-ci, vérifiez que
+    ssh $ADMIN_USER@<adresse publique de ce serveur>
+fonctionne ($SSH_MODE), puis revenez ici.
 EOF
-  read -r -p "La connexion de $ADMIN_USER par clé fonctionne ? Tapez « oui » pour continuer : " answer
-  [ "$answer" = oui ] || die "arrêt : SSH n'a pas été rechargé, root et les mots de passe restent permis"
   systemctl reload ssh
+  read -r -p "La nouvelle session de $ADMIN_USER fonctionne ? Tapez « oui » : " answer
+  if [ "$answer" != oui ]; then
+    rm -f /etc/ssh/sshd_config.d/10-integris.conf
+    systemctl reload ssh
+    die "arrêt : la configuration SSH d'Integris est retirée, celle d'avant est rétablie"
+  fi
   systemctl enable --now fail2ban
   systemctl restart fail2ban
 fi
 
 # ───────────── 3. System settings ─────────────
 
-say "Réglages du noyau, journal, heure, nom interne du serveur Données"
+say "Réglages du noyau, swap de $SWAP_SIZE, LLMNR et MulticastDNS coupés, journal, heure"
 put /etc/sysctl.d/90-integris.conf 0644 <<'EOF'
 net.ipv4.ip_forward = 0
 net.ipv4.conf.all.rp_filter = 1
@@ -162,6 +229,16 @@ kernel.unprivileged_bpf_disabled = 1
 fs.protected_hardlinks = 1
 fs.protected_symlinks = 1
 fs.suid_dumpable = 0
+# The swap is a safety net against the OOM killer, not working memory.
+vm.swappiness = 10
+EOF
+
+# Name resolution without LLMNR (port 5355) nor MulticastDNS (5353): nothing to answer on a
+# network shared with other machines.
+put /etc/systemd/resolved.conf.d/90-integris.conf 0644 <<'EOF'
+[Resolve]
+LLMNR=no
+MulticastDNS=no
 EOF
 
 put /etc/systemd/journald.conf.d/90-integris.conf 0644 <<'EOF'
@@ -176,21 +253,41 @@ EOF
 
 if ! $DRY_RUN; then
   sysctl --system >/dev/null
+  # Swap file of the role's size, made again only when its size differs.
+  wanted=$(numfmt --from=iec "$SWAP_SIZE")
+  if [ "$(stat -c %s /swapfile 2>/dev/null || echo 0)" != "$wanted" ]; then
+    echo "  /swapfile : création ($SWAP_SIZE)"
+    swapoff /swapfile 2>/dev/null || true
+    rm -f /swapfile
+    fallocate -l "$SWAP_SIZE" /swapfile
+    chmod 600 /swapfile
+    mkswap /swapfile >/dev/null
+  else
+    echo "  /swapfile : déjà de $SWAP_SIZE"
+  fi
+  grep -q '^/swapfile ' /etc/fstab || echo '/swapfile none swap sw 0 0' >>/etc/fstab
+  swapon --show=NAME --noheadings | grep -qx /swapfile || swapon /swapfile
+  if systemctl is-active --quiet systemd-resolved; then
+    systemctl restart systemd-resolved
+  fi
   # The default Debian pool is resolved to addresses the firewall does not open.
   sed -i 's/^pool /#pool /' /etc/chrony/chrony.conf
   systemctl restart systemd-journald chrony
   # Every server reaches the data server by its internal name: the certificates carry it.
   sed -i "/[[:space:]]$INTERNAL_DATA_HOST\$/d" /etc/hosts
   printf '%s %s\n' "$DATA_IP" "$INTERNAL_DATA_HOST" >>/etc/hosts
-  # The data server reaches the backup host by the name of its certificate.
-  if [ "$KIND" = data ]; then
-    sed -i '/[[:space:]]backup\.latex\.internal$/d' /etc/hosts
-    printf '%s backup.latex.internal\n' "$BACKUP_HOST_IP" >>/etc/hosts
-  fi
+  # Every server sends its backup to the backup space by the name of its certificate.
+  sed -i '/[[:space:]]backup\.latex\.internal$/d' /etc/hosts
+  printf '%s backup.latex.internal\n' "$BACKUP_HOST_IP" >>/etc/hosts
   # Services nobody needs on these servers (absent ones are skipped).
-  for unit in rpcbind.service rpcbind.socket avahi-daemon.service cups.service exim4.service; do
+  for unit in rpcbind.service rpcbind.socket avahi-daemon.service avahi-daemon.socket \
+    cups.service exim4.service; do
     systemctl disable --now "$unit" 2>/dev/null || true
   done
+  swapon --show
+  if ss -lunp | grep -E ':(5353|5355)\b'; then
+    warn "un service écoute encore sur 5353 ou 5355 (ci-dessus)"
+  fi
 fi
 
 # ───────────── 4. Firewall ─────────────
@@ -209,24 +306,32 @@ trap 'rm -f "$RULES"' EXIT
     NFT_ADMIN_IPS NFT_DNS_SERVERS NFT_NTP_SERVERS OUTPUT_POLICY
   echo
   render "$DEPLOY/common/nftables/$KIND.nft.tmpl" - \
-    APP_IP DATA_IP COMPILE1_IP COMPILE2_IP BACKUP_HOST_IP
+    APP_IP DATA_IP COMPILE1_IP COMPILE2_IP PRIVATE_NET BACKUP_HOST_IP BACKUP_PORT
 } >"$RULES"
 
 if $DRY_RUN; then
   printf '\n--- /etc/nftables.conf\n'
   cat "$RULES"
 else
+  # Checks before anything is applied: the rules parse, and this session will still get in.
   nft -c -f "$RULES" || die "règles refusées par nft -c (rien n'a été appliqué)"
+  require_admin_session "$ADMIN_IPS"
   PREVIOUS=$(mktemp)
   nft list ruleset >"$PREVIOUS"
+  # Safety net if this session dies before the answer: the previous rules come back by
+  # themselves after 150 seconds, unless the confirmation below cancels it.
+  systemctl stop integris-nft-rollback.timer integris-nft-rollback.service 2>/dev/null || true
+  systemctl reset-failed integris-nft-rollback.service 2>/dev/null || true
+  systemd-run --unit=integris-nft-rollback --on-active=150 --quiet nft -f "$PREVIOUS"
   nft -f "$RULES"
   cat <<EOF
 
 Le pare-feu est appliqué. Ouvrez une NOUVELLE session SSH depuis une adresse d'administration
-(ssh $ADMIN_USER@<adresse>) pour vérifier qu'elle passe, puis revenez ici.
+(ssh $ADMIN_USER@<adresse publique>) pour vérifier qu'elle passe, puis revenez ici.
 Sans « oui » dans les 120 secondes, les règles précédentes sont remises automatiquement.
 EOF
   if read -r -t 120 -p "La nouvelle session SSH fonctionne ? Tapez « oui » : " answer && [ "$answer" = oui ]; then
+    systemctl stop integris-nft-rollback.timer 2>/dev/null || true
     install -m 0644 "$RULES" /etc/nftables.conf
     systemctl enable nftables
     rm -f "$PREVIOUS"
@@ -234,6 +339,7 @@ EOF
     systemctl restart fail2ban
   else
     echo
+    systemctl stop integris-nft-rollback.timer 2>/dev/null || true
     nft -f "$PREVIOUS"
     rm -f "$PREVIOUS"
     die "pas de confirmation : les règles précédentes ont été remises (rien n'est enregistré)"
@@ -242,7 +348,7 @@ fi
 
 # ───────────── 5. Docker (and gVisor) ─────────────
 
-say "Docker$([ "$KIND" = compile ] && echo ' et gVisor (runsc)')"
+say "Docker$([ "$KIND" = compile ] && echo ' et gVisor (runsc)'), nettoyage hebdomadaire"
 if ! $DRY_RUN; then
   install -d -m 0755 /etc/apt/keyrings
   if [ ! -s /etc/apt/keyrings/docker.asc ]; then
@@ -295,7 +401,11 @@ if ! $DRY_RUN; then
   systemctl restart docker
   install -d -m 0700 "$SECRETS"
   install -d -m 0755 "$SRV"
+  install -m 0644 "$DEPLOY/ops/integris-docker-cleanup.service" "$DEPLOY/ops/integris-docker-cleanup.timer" \
+    /etc/systemd/system/
+  systemctl daemon-reload
+  systemctl enable --now integris-docker-cleanup.timer
 fi
 
 say "Terminé. Services qui écoutent sur le réseau (à relire) :"
-$DRY_RUN || ss -tulpn | grep -v '127.0.0.1\|\[::1\]' || true
+$DRY_RUN || ss -tulpn | grep -v '127.0.0.1\|\[::1\]\|127.0.0.53\|127.0.0.54' || true

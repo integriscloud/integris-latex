@@ -2,8 +2,11 @@
   chain role_input {
   }
 
-  # The worker only reaches Redis (queues) and MinIO (sources by presigned URL, results).
+  # The worker only reaches Redis (queues) and MinIO (sources by presigned URL, results), at the
+  # private address of the data server.
   chain role_output {
     ip daddr ${DATA_IP} tcp dport { 6379, 9000 } accept
+    # Nightly backup of this server's settings.
+    ip daddr ${BACKUP_HOST_IP} tcp dport ${BACKUP_PORT} accept
   }
 }

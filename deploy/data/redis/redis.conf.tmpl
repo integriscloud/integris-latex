@@ -1,5 +1,6 @@
 # Redis of Integris LaTeX (docs/spec.md, "Réseau et pare-feu"): TLS port only, the plain port is
 # off; users and rights in users.acl (default user disabled). Rendered by gen-secrets.sh data.
+# The loopback and the private address only (DATA_IP), never the public one.
 bind 127.0.0.1 ${DATA_IP}
 protected-mode yes
 port 0
@@ -12,8 +13,11 @@ tls-auth-clients no
 tls-protocols "TLSv1.2 TLSv1.3"
 tls-replication no
 aclfile /etc/redis/users.acl
-# Sessions, codes and queues: written to disk, never evicted (BullMQ needs noeviction).
+# Sessions, codes and queues: written to disk, never evicted (BullMQ needs noeviction). A few
+# tens of MB in use; at 384 MB, writes are refused with an error instead of the server running
+# out of memory (the container has 640 MB, deploy/data/compose.yml).
 appendonly yes
 appendfsync everysec
+maxmemory 384mb
 maxmemory-policy noeviction
 dir /data

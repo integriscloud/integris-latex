@@ -1,6 +1,9 @@
 # Data server (docs/spec.md: PostgreSQL, Redis, MinIO). Run through deploy/ops/dc, which passes
-# /opt/integris/deploy/secrets/release.env (DATA_IP). Every service listens on the host network: nftables
-# lets only the application and compilation servers in, each service speaks TLS only.
+# /opt/integris/deploy/secrets/release.env (DATA_IP, the private address). Every service listens on the
+# host network, on the private address and the loopback only: nftables lets only the application
+# and compilation servers in, each service speaks TLS only and asks for a password.
+# Memory (3.8 GB, 4 GB of swap, harden.sh): PostgreSQL 1.4 GB, Redis 640 MB, MinIO 1 GB, about
+# 750 MB left to the system, Docker, the backups and the page cache.
 name: integris-data
 
 services:
@@ -29,12 +32,28 @@ services:
       - log_connections=on
       - -c
       - log_disconnections=on
+      # Sized for its 1.4 GB: a quarter in shared buffers, the rest counted on as page cache.
+      - -c
+      - max_connections=60
+      - -c
+      - shared_buffers=384MB
+      - -c
+      - effective_cache_size=1GB
+      - -c
+      - work_mem=8MB
+      - -c
+      - maintenance_work_mem=96MB
+      - -c
+      - wal_buffers=16MB
+      - -c
+      - random_page_cost=1.1
     volumes:
       - ${SRV_DIR:-/srv/integris}/postgres:/var/lib/postgresql
       - ${SECRETS_DIR:?}/tls/postgres:/tls:ro
       - ${SECRETS_DIR:?}/pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
       - ./postgres/init-roles.sh:/docker-entrypoint-initdb.d/10-roles.sh:ro
     shm_size: 256m
+    mem_limit: 1400m
     stop_grace_period: 60s
     healthcheck:
       test: ['CMD', 'gosu', 'postgres', 'pg_isready', '-d', 'integris_latex']
@@ -48,6 +67,8 @@ services:
     restart: unless-stopped
     env_file: ${SECRETS_DIR:?}/redis.env
     command: ['redis-server', '/etc/redis/redis.conf']
+    # maxmemory 384 MB (redis.conf), plus room for the copy-on-write of the AOF rewrites.
+    mem_limit: 640m
     volumes:
       - ${SRV_DIR:-/srv/integris}/redis:/data
       - ${SECRETS_DIR:?}/redis/redis.conf:/etc/redis/redis.conf:ro
@@ -72,6 +93,8 @@ services:
       # mc inside the container (healthcheck, setup, backups) trusts the internal CA.
       SSL_CERT_FILE: /certs/CAs/ca.crt
       MC_HOST_self: https://data.latex.internal:9000
+      # The Go runtime collects before the container limit is reached.
+      GOMEMLIMIT: 800MiB
     command:
       - server
       - /data
@@ -81,6 +104,7 @@ services:
       - 127.0.0.1:9001
       - --certs-dir
       - /certs
+    mem_limit: 1g
     volumes:
       - ${SRV_DIR:-/srv/integris}/minio:/data
       - ${SECRETS_DIR:?}/tls/minio:/certs:ro

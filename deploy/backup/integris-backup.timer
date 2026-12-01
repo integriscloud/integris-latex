@@ -1,9 +1,10 @@
 [Unit]
-Description=Integris LaTeX nightly backup at 02:30 UTC
+Description=Integris LaTeX nightly backup from 02:30 UTC
 
 [Timer]
+# Shifted by a few minutes on each server (drop-in written by deploy/backup/setup.sh): Données
+# 02:30, Application 02:35, Compilation 1 02:40, Compilation 2 02:45.
 OnCalendar=*-*-* 02:30:00 UTC
-RandomizedDelaySec=10m
 Persistent=true
 
 [Install]

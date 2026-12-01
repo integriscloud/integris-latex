@@ -1,5 +1,5 @@
 [Unit]
-Description=Integris LaTeX nightly backup (PostgreSQL and MinIO, restic)
+Description=Integris LaTeX nightly backup (restic: PostgreSQL, MinIO and settings)
 Wants=network-online.target docker.service
 After=network-online.target docker.service
 

@@ -9,17 +9,31 @@ le résultat attendu suit.
   (`scripts/gen-secrets.sh`) ; vous ne fournissez que les valeurs de `env/REQUIRED-VALUES.md`.
 - **Tout passe par le pare-feu** : nftables refuse tout sauf la matrice des flux ; Docker n'ajoute
   aucune règle (tous les services sont sur le réseau de l'hôte).
+- **Adresses publiques et privées** : l'hébergeur traduit chaque adresse publique
+  (`*_PUBLIC_IP`, utilisée par le DNS et par votre SSH) vers l'adresse privée de la machine
+  (`APP_IP`…, en 172.16.0.0/16). Les serveurs se parlent par leurs adresses privées. Ce réseau
+  privé est partagé avec d'autres machines : il n'est **pas** de confiance. Seules les 4 adresses
+  y passent, sur les ports de leur rôle.
 - **TLS entre serveurs** : une autorité interne, créée sur votre poste, signe le certificat du
-  serveur Données (`data.latex.internal`) ; PostgreSQL, Redis et MinIO n'acceptent que TLS.
+  serveur Données (`data.latex.internal`, son adresse privée) ; PostgreSQL, Redis et MinIO
+  n'acceptent que TLS, avec mot de passe, et n'écoutent que sur cette adresse privée.
 
-| Rôle               | IP (inventaire)              | Conteneurs                                      |
-| ------------------ | ---------------------------- | ----------------------------------------------- |
-| Application        | `APP_IP`                     | web, api, collab, Nginx (+ certbot, migrations) |
-| Données            | `DATA_IP`                    | PostgreSQL 18, Redis 8, MinIO                   |
-| Compilation 1 et 2 | `COMPILE1_IP`, `COMPILE2_IP` | worker + bacs à sable TeX Live (gVisor)         |
+| Rôle          | Adresse publique → privée     | Machine                          | Conteneurs                                      |
+| ------------- | ----------------------------- | -------------------------------- | ----------------------------------------------- |
+| Application   | 102.204.24.220 → 172.16.0.220 | 4 CPU, 7,8 Go, 201 Go, swap 2 Go | web, api, collab, Nginx (+ certbot, migrations) |
+| Données       | 102.204.24.221 → 172.16.0.221 | 4 CPU, 3,8 Go, 323 Go, swap 4 Go | PostgreSQL 18, Redis 8, MinIO                   |
+| Compilation 1 | 102.204.24.222 → 172.16.0.222 | 8 CPU, 7,8 Go, 59 Go, swap 2 Go  | worker + bacs à sable TeX Live (gVisor)         |
+| Compilation 2 | 102.204.24.223 → 172.16.0.223 | 8 CPU, 7,8 Go, 59 Go, swap 2 Go  | worker + bacs à sable TeX Live (gVisor)         |
 
-Dans ce document, `<admin>` est la valeur `ADMIN_USER` de l'inventaire et `<tag>` le commit dont
-la CI a construit les images (étape 1.4). Les chemins sur les serveurs :
+Les 4 machines sont en Debian 13, avec le compte `debian` (sudo sans mot de passe), à l'heure
+UTC. Les flux : SSH depuis `ADMIN_IPS` seulement (102.180.94.121) ; 80 et 443 sur l'Application
+seulement ; Application → Données sur 5432, 6379 et 9000 ; Compilation → Données sur 6379 et
+9000 ; rien d'autre, ni depuis Internet ni depuis le réseau privé.
+
+Dans ce document, `<admin>` est la valeur `ADMIN_USER` de l'inventaire (`debian`), `<tag>` le
+commit dont la CI a construit les images (étape 1.4). Pour SSH et `scp` depuis votre poste,
+utilisez l'adresse **publique** (`<APP_PUBLIC_IP>`…) ; l'inventaire et les certificats
+utilisent les adresses **privées**. Les chemins sur les serveurs :
 
 | Chemin                                                 | Contenu                                                                                                                               |
 | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
@@ -33,44 +47,56 @@ la CI a construit les images (étape 1.4). Les chemins sur les serveurs :
 
 ### 1.1 Prérequis
 
-- Les 4 serveurs installés en Debian 13, joignables en SSH (root ou compte initial de
-  l'hébergeur) depuis une adresse d'administration.
+- Les 4 serveurs installés en Debian 13, joignables en SSH avec le compte `debian` (mot de
+  passe pour l'instant) depuis une adresse d'administration.
 - DNS : enregistrements **A** `latex.integriscloud.com` et `latex-files.integriscloud.com` vers
-  `APP_IP`. Vérification :
+  `APP_PUBLIC_IP` (102.204.24.220). Vérification :
 
   ```sh
   dig +short latex.integriscloud.com latex-files.integriscloud.com
   ```
 
-  Attendu : deux fois `APP_IP`.
+  Attendu : deux fois `102.204.24.220`.
 
 - `openssl`, `git` et `ssh` sur le poste.
 - Les résolveurs DNS et serveurs NTP de l'hébergeur : sur un serveur,
-  `cat /etc/resolv.conf` et `chronyc sources` (ou demandez-les à l'hébergeur).
+  `resolvectl status | grep 'DNS Servers'` (`/etc/resolv.conf` ne montre que 127.0.0.53, le
+  résolveur local de systemd-resolved) et `timedatectl show-timesync -p ServerAddress` (ou
+  demandez-les à l'hébergeur).
 
 ### 1.2 Inventaire et clés SSH
 
 ```sh
 git clone <dépôt> integris-latex && cd integris-latex && git checkout <tag>
 cp deploy/inventory.env.example deploy/inventory.env
-cat ~/.ssh/id_ed25519.pub > deploy/authorized_keys   # une ligne par administrateur
 "${EDITOR:-nano}" deploy/inventory.env
 ```
 
-Remplissez chaque ligne (voir `deploy/env/REQUIRED-VALUES.md`). Ces deux fichiers ne sont
-jamais commités (`deploy/.gitignore`).
+Les adresses, le réseau privé, `ADMIN_IPS=102.180.94.121`, `ADMIN_USER=debian` et
+`SSH_PASSWORD_LOGIN=yes` sont déjà remplis ; complétez `DNS_SERVERS`, `NTP_SERVERS`,
+`LETSENCRYPT_EMAIL` et `IMAGE_REPO` ; `BACKUP_HOST_IP` (latex-dev) et `BACKUP_PORT` sont remplis (voir `deploy/env/REQUIRED-VALUES.md`).
+
+Pour le passage à la clé (2.3, facultatif maintenant, recommandé), créez la clé et sa partie
+publique dans le kit :
+
+```sh
+ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519_integris_prod -C integris-prod   # avec une phrase de passe
+cat ~/.ssh/id_ed25519_integris_prod.pub > deploy/authorized_keys
+```
+
+`inventory.env` et `authorized_keys` ne sont jamais commités (`deploy/.gitignore`).
 
 ### 1.3 Autorité de certification interne
 
 ```sh
-deploy/ca/make-ca.sh <DATA_IP> <BACKUP_HOST_IP>    # ~/integris-latex-ca/ca.key et ca.crt
-deploy/ca/issue-cert.sh data <DATA_IP>             # data.key et data.crt (data.latex.internal)
-deploy/ca/issue-cert.sh backup <BACKUP_HOST_IP>    # backup.key et backup.crt (backup.latex.internal)
+deploy/ca/make-ca.sh 172.16.0.221 102.204.24.224    # ~/integris-latex-ca/ca.key et ca.crt
+deploy/ca/issue-cert.sh data 172.16.0.221           # data.key et data.crt (data.latex.internal)
+deploy/ca/issue-cert.sh backup 102.204.24.224       # backup.key et backup.crt (backup.latex.internal)
 ```
 
 Attendu : `data.crt: OK` et `backup.crt: OK`, puis pour chacun le sujet, le nom
-(`DNS:data.latex.internal` ou `DNS:backup.latex.internal`), l'IP et la date de fin (dans 825
-jours). L'autorité ne peut signer que ces deux noms et ces deux IP. Gardez
+(`DNS:data.latex.internal` ou `DNS:backup.latex.internal`), l'IP (l'adresse **privée** du
+serveur Données, celle que les autres serveurs joignent) et la date de fin (dans 825 jours). L'autorité ne peut signer que ces deux noms et ces deux IP. Gardez
 `~/integris-latex-ca/ca.key` **hors ligne** (clé USB chiffrée) : elle ne va jamais sur un serveur.
 
 ### 1.4 Images
@@ -96,36 +122,79 @@ Attendu : `integris-kit.tar.gz` (quelques centaines de Ko).
 
 ## 2. Durcissement des 4 serveurs
 
+### 2.1 Lancer le durcissement
+
 À faire sur **chaque** serveur ; l'ordre entre serveurs est libre. `<rôle>` vaut `data`,
-`compile1`, `compile2` ou `app`. Gardez **deux** sessions SSH ouvertes pendant cette étape.
+`compile1`, `compile2` ou `app`, et `<IP publique>` l'adresse publique du serveur. Gardez
+**deux** sessions SSH ouvertes pendant cette étape, toutes deux depuis 102.180.94.121.
 
 ```sh
-scp integris-kit.tar.gz root@<IP>:/root/
-ssh -t root@<IP>
-mkdir -p /opt/integris && tar -xzf /root/integris-kit.tar.gz -C /opt/integris && rm /root/integris-kit.tar.gz
-chown -R root:root /opt/integris && chmod -R go-w /opt/integris
-/opt/integris/deploy/common/harden.sh <rôle>
+scp integris-kit.tar.gz debian@<IP publique>:
+ssh -t debian@<IP publique>
+sudo mkdir -p /opt/integris && sudo tar -xzf integris-kit.tar.gz -C /opt/integris && rm integris-kit.tar.gz
+sudo chown -R root:root /opt/integris && sudo chmod -R go-w /opt/integris
+sudo /opt/integris/deploy/common/harden.sh <rôle> --dry-run | less   # ce qui sera écrit, sans rien changer
+sudo /opt/integris/deploy/common/harden.sh <rôle>
 ```
 
-Le script s'arrête deux fois pour vous protéger :
+Le script affiche d'abord ce qu'il va faire et attend `oui`. Il refuse de démarrer si l'adresse
+privée du rôle n'est pas celle du serveur (mauvais rôle ou inventaire). Puis il s'arrête deux fois
+pour vous protéger :
 
-1. **Avant de recharger SSH** : depuis un autre terminal, `ssh <admin>@<IP>` doit fonctionner
-   par clé ; tapez `oui`. Avant cela, il vous fait choisir le mot de passe **sudo** de `<admin>`.
-2. **Après le pare-feu** : ouvrez une **nouvelle** session `ssh <admin>@<IP>` depuis une adresse
-   d'administration, puis tapez `oui` dans les 120 secondes. Sans réponse, les règles
-   précédentes reviennent toutes seules.
+1. **Après le rechargement de SSH** : depuis un autre terminal, `ssh debian@<IP publique>` doit
+   ouvrir une session (mot de passe tant que `SSH_PASSWORD_LOGIN=yes`) ; tapez `oui`. Sinon, la
+   configuration SSH d'avant est remise.
+2. **Avant et après le pare-feu** : il vérifie d'abord les règles (`nft -c`) et qu'au moins une
+   session SSH ouverte vient de `ADMIN_IPS` ; sinon il s'arrête **sans rien appliquer** (c'est le
+   cas si l'hébergeur masquait votre adresse). Après application, ouvrez une **nouvelle** session
+   `ssh debian@<IP publique>`, puis tapez `oui` dans les 120 secondes. Sans réponse, ou si votre
+   session tombe, les règles précédentes reviennent toutes seules (au plus tard après 150 s).
+
+Il installe aussi : un swap de **4 Go** sur Données et **2 Go** ailleurs (`/swapfile`,
+`vm.swappiness = 10`), systemd-resolved **sans LLMNR ni MulticastDNS** (ports 5355 et 5353
+fermés), fail2ban sur SSH (3 échecs → bannissement d'une heure, de plus en plus long en cas de
+récidive, jamais pour `ADMIN_IPS`), et le nettoyage hebdomadaire de Docker (8.11).
+
+### 2.2 Vérifications
 
 Attendu à la fin : `Terminé`, et une liste de ports d'écoute qui ne contient que `22` (et rien
-d'autre que `127.0.0.1` sur l'Application avant l'étape 5). Vérifications :
+d'autre que `127.0.0.1` sur l'Application avant l'étape 5). Depuis votre poste :
 
 ```sh
-ssh root@<IP>                       # refusé : Permission denied (publickey)
-ssh <admin>@<IP> 'sudo nft list ruleset | head -5; sudo fail2ban-client status sshd | tail -2'
-ssh <admin>@<IP> 'docker info --format "{{.SecurityOptions}} {{json .Runtimes}}"'
+ssh root@<IP publique>                # refusé : Permission denied
+ssh debian@<IP publique> 'sudo nft list ruleset | head -5; sudo fail2ban-client status sshd | tail -2'
+ssh debian@<IP publique> 'swapon --show; sysctl vm.swappiness; resolvectl status | grep -E "LLMNR|MulticastDNS"; sudo ss -lunp | grep -cE ":(5353|5355)\b"'
+ssh debian@<IP publique> 'docker info --format "{{.SecurityOptions}} {{json .Runtimes}}"; systemctl list-timers integris-docker-cleanup.timer --no-pager | sed -n 2p'
 ```
 
-Attendu : la table `inet integris`, fail2ban actif, et sur les serveurs de compilation `runsc`
-dans les runtimes. À partir d'ici, toutes les commandes se font en `<admin>` avec `sudo`.
+Attendu : la table `inet integris`, fail2ban actif ; `/swapfile` de 4G (Données) ou 2G,
+`vm.swappiness = 10` ; `-LLMNR -mDNS` et `0` port 5353/5355 ; sur les serveurs de compilation
+`runsc` dans les runtimes ; le minuteur de nettoyage. À partir d'ici, toutes les commandes se
+font en `debian` avec `sudo`.
+
+### 2.3 Passer SSH à la clé (facultatif, recommandé)
+
+Tant que le mot de passe est accepté, seuls le pare-feu (102.180.94.121) et fail2ban protègent
+SSH, et le compte `debian` a sudo sans mot de passe : quiconque obtient ce mot de passe depuis
+votre adresse est root. Passez à la clé dès que possible, un serveur à la fois :
+
+1. Sur le poste : la clé de 1.2 dans `deploy/authorized_keys`, puis l'archive du kit (1.5) et sa
+   réinstallation sur le serveur (comme en 2.1, sans relancer `harden.sh`).
+2. Sur le serveur, depuis une session ouverte de 102.180.94.121 :
+
+   ```sh
+   sudo /opt/integris/deploy/common/ssh-key-only.sh
+   ```
+
+   Il affiche ce qu'il va faire, installe la clé, vous fait vérifier depuis un autre terminal
+   que `ssh -i ~/.ssh/id_ed25519_integris_prod -o PasswordAuthentication=no debian@<IP publique> true`
+   passe, puis refuse les mots de passe. Une **nouvelle** session par clé doit confirmer dans
+   les 120 secondes, sinon les mots de passe sont de nouveau acceptés (au plus tard après 150 s).
+
+3. Attendu : « SSH en clé seulement ». `ssh -o PubkeyAuthentication=no debian@<IP publique>`
+   est refusé (`Permission denied (publickey)`). Mettez `SSH_PASSWORD_LOGIN=no` dans
+   l'`inventory.env` de votre poste (le script l'a fait sur le serveur) : un `harden.sh` relancé
+   garde la clé seule.
 
 Connexion au registre (Application, Données, Compilation 1 et 2) :
 
@@ -145,25 +214,22 @@ Attendu : `Login Succeeded`.
 sudo /opt/integris/deploy/scripts/gen-secrets.sh data
 ```
 
-Attendu : `postgres.env`, `minio.env`, `redis.env`, `seed.env`, `backup.env`, `redis/…` et
-`pg_hba.conf` écrits ; deux _bundles_ dans `/home/<admin>` ; enfin **deux mots de passe**, à
-noter tout de suite dans votre gestionnaire de mots de passe (ils ne s'affichent qu'une fois) :
-le chiffrement des sauvegardes (`RESTIC_PASSWORD`) et le compte `integris-data` de l'espace de
-sauvegarde (étape 3.5).
+Attendu : `postgres.env`, `minio.env`, `redis.env`, `seed.env`, `redis/…` et `pg_hba.conf`
+écrits, et deux _bundles_ dans `/home/<admin>`. Les réglages des sauvegardes viennent en 3.5.
 
 Récupérez les bundles sur votre poste (ils seront effacés après usage) :
 
 ```sh
-scp <admin>@<DATA_IP>:'app.bundle.env compile.bundle.env' .
-ssh <admin>@<DATA_IP> 'shred -u app.bundle.env compile.bundle.env'
+scp <admin>@<DATA_PUBLIC_IP>:'app.bundle.env compile.bundle.env' .
+ssh <admin>@<DATA_PUBLIC_IP> 'shred -u app.bundle.env compile.bundle.env'
 ```
 
 ### 3.2 Certificat
 
 ```sh
-ssh <admin>@<DATA_IP> mkdir -p integris-tls
-scp ~/integris-latex-ca/{ca.crt,data.crt,data.key} <admin>@<DATA_IP>:integris-tls/
-ssh -t <admin>@<DATA_IP> sudo /opt/integris/deploy/ca/install-tls.sh data
+ssh <admin>@<DATA_PUBLIC_IP> mkdir -p integris-tls
+scp ~/integris-latex-ca/{ca.crt,data.crt,data.key} <admin>@<DATA_PUBLIC_IP>:integris-tls/
+ssh -t <admin>@<DATA_PUBLIC_IP> sudo /opt/integris/deploy/ca/install-tls.sh data
 ```
 
 Attendu : le sujet et `DNS:data.latex.internal` du certificat, puis « Certificats installés ».
@@ -175,7 +241,19 @@ sudo /opt/integris/deploy/ops/dc up -d
 sleep 30; sudo /opt/integris/deploy/ops/dc ps
 ```
 
-Attendu : `postgres`, `redis` et `minio` « Up … (healthy) ». Vérifications TLS :
+Attendu : `postgres`, `redis` et `minio` « Up … (healthy) ». Adresses d'écoute et mémoire :
+
+```sh
+sudo ss -tlnp | grep -E ':(5432|6379|9000|9001)\b'
+sudo docker stats --no-stream --format 'table {{.Name}}\t{{.MemUsage}}'
+```
+
+Attendu : 5432, 6379 et 9000 sur `172.16.0.221` et `127.0.0.1` seulement (jamais `0.0.0.0`), la
+console 9001 sur `127.0.0.1` seulement ; les limites de mémoire 1,4 Go (PostgreSQL), 640 Mo
+(Redis, données plafonnées à 384 Mo) et 1 Go (MinIO), soit 3 Go sur 3,8 Go, le reste au système et
+aux sauvegardes, avec 4 Go de swap en secours. Une adresse publique traduite vers 172.16.0.221
+reste fermée par le pare-feu : seules les adresses privées de l'Application et des serveurs de
+compilation passent. Vérifications TLS :
 
 ```sh
 openssl s_client -connect data.latex.internal:6379 -CAfile /opt/integris/deploy/secrets/tls/ca.crt \
@@ -197,62 +275,119 @@ sudo /opt/integris/deploy/data/minio/setup.sh
 
 Attendu : `integris-api`, `integris-backup`, `integris-worker` « enabled », puis « MinIO prêt ».
 
-### 3.5 Espace de sauvegarde (machine hors des 4 serveurs)
+### 3.5 Espace de sauvegarde (latex-dev, provisoire)
 
-Une machine Debian avec Docker, de préférence chez un autre hébergeur. Elle reçoit les
-sauvegardes du serveur Données en **ajout seul** : ses identifiants ne peuvent ni supprimer ni
-modifier une sauvegarde ; la rétention et la purge tournent sur cette machine.
+> **Provisoire.** Pour la bêta, les sauvegardes vont sur **latex-dev** (102.204.24.224), la
+> seule machine hors des 4 serveurs, qui porte aussi la supervision et le développement. Une
+> panne ou une compromission de latex-dev ne touche pas la production, mais une panne de
+> l'hébergeur peut toucher les 5 machines à la fois. **Avant la fin de la bêta, déplacez les
+> sauvegardes vers un stockage séparé** (autre hébergeur ou autre site) : même serveur REST en
+> ajout seul ou stockage objet, `BACKUP_HOST_IP` et `BACKUP_PORT` à changer, certificat à refaire
+> (8.6), puis `setup.sh --reset` sur chaque serveur.
 
-Sur votre poste :
+Principe :
+
+- **Chiffré avant de partir.** Chaque serveur chiffre ses sauvegardes avec le mot de passe
+  restic que **vous** saisissez sur ce serveur (`setup.sh`) et gardez dans votre gestionnaire
+  de mots de passe. Il n'est jamais stocké sur latex-dev ni dans le dépôt. latex-dev ne reçoit
+  que des données chiffrées.
+- **Ajout seul.** Le serveur REST n'accepte des serveurs que l'ajout et la lecture : un serveur
+  compromis ne peut ni effacer ni modifier une sauvegarde. Chaque serveur a son compte et son
+  dépôt : `integris-data`, `integris-app`, `integris-compile1`, `integris-compile2`.
+- **Contenu.**
+  - **Données** : dump PostgreSQL compressé (`pg_dump` format custom) et rôles, miroir des
+    fichiers MinIO, réglages.
+  - **Les autres** : leurs réglages (secrets du kit, inventaire, pare-feu, SSH, fail2ban, Docker ;
+    Let's Encrypt sur l'Application).
+  - Chaque nuit, à quelques minutes d'écart : Données 02:30 UTC, Application 02:35,
+    Compilation 1 02:40, Compilation 2 02:45.
+- **Rétention.**
+  - Règle : 7 quotidiennes, 4 hebdomadaires, 6 mensuelles.
+  - Elle demande le mot de passe restic, et les serveurs n'ont pas le droit de supprimer. Elle se
+    lance donc **depuis votre poste**, chaque semaine (8.3), à travers un tunnel SSH vers un
+    second serveur REST de latex-dev qui n'écoute que sur sa boucle locale.
+
+**Sur latex-dev** (une seule fois). Le port 443 y est déjà pris par Nginx : le serveur REST
+écoute sur **8443**, sur l'adresse privée de latex-dev (172.16.0.224), celle vers laquelle
+l'hébergeur traduit 102.204.24.224. Il tourne sur le réseau de l'hôte, ce qui laisse le pare-feu
+de latex-dev décider. Un port publié par Docker passerait outre ce pare-feu.
 
 ```sh
-ssh <compte>@<BACKUP_HOST_IP> 'sudo mkdir -p /opt/integris-backup /etc/integris-backup/tls /srv/integris-backup/repositories'
-scp deploy/backup/storage/* <compte>@<BACKUP_HOST_IP>:
-scp ~/integris-latex-ca/{backup.crt,backup.key} <compte>@<BACKUP_HOST_IP>:
-```
-
-Sur l'espace de sauvegarde :
-
-```sh
-sudo install -m 0644 compose.yml integris-backup-prune.{service,timer} /opt/integris-backup/
-sudo install -m 0755 prune.sh /opt/integris-backup/
+sudo mkdir -p /opt/integris-backup /etc/integris-backup/tls /srv/integris-backup/repositories
+sudo install -m 0644 deploy/backup/storage/compose.yml /opt/integris-backup/
+scp ~/integris-latex-ca/{backup.crt,backup.key} debian@102.204.24.224:     # depuis votre poste
 sudo install -m 0644 backup.crt /etc/integris-backup/tls/server.crt
 sudo install -m 0600 backup.key /etc/integris-backup/tls/server.key && shred -u backup.key
+command -v htpasswd || sudo apt install apache2-utils                      # pour htpasswd
 sudo install -m 0600 /dev/null /etc/integris-backup/htpasswd
+sudo install -m 0600 /dev/null /etc/integris-backup/htpasswd-admin
+sudo htpasswd -B /etc/integris-backup/htpasswd-admin integris-admin       # compte de la rétention (8.3)
 cd /opt/integris-backup && sudo docker compose up -d
-sudo docker compose exec rest-server create_user integris-data     # mot de passe du compte (3.1)
-sudo install -m 0600 /dev/null /etc/integris-backup/restic-password
-sudoedit /etc/integris-backup/restic-password                       # RESTIC_PASSWORD (3.1), une ligne
-sudo install -m 0644 integris-backup-prune.{service,timer} /etc/systemd/system/
-sudo systemctl daemon-reload && sudo systemctl enable --now integris-backup-prune.timer
 ```
 
-Pare-feu de cette machine : le port **443 ouvert au seul `DATA_IP`** (et SSH à vos adresses
-d'administration). Attendu : `docker compose ps` montre `rest-server` « Up », et le journal
-indique `--append-only` et `--private-repos`. Depuis le serveur Données, la commande suivante
-répond `401` (le serveur répond, en TLS vérifié, et exige un compte) :
+Pare-feu de latex-dev : à ajouter **par vous** dans ses règles nftables (le kit ne touche pas au
+pare-feu de latex-dev), avant toute règle qui rejette :
+
+```
+tcp dport 8443 ip saddr { 102.204.24.220, 102.204.24.221, 102.204.24.222, 102.204.24.223 } accept
+tcp dport 8443 drop
+```
+
+Attendu : `sudo docker compose ps` montre `rest-server` et `rest-admin` « Up » ; `sudo ss -ltn`
+montre `172.16.0.224:8443` et `127.0.0.1:8444`, rien d'autre de neuf.
+
+**Sur chaque serveur de production** (Données maintenant ; Compilation en 4, Application en 5.1,
+une fois `gen-secrets.sh` et `install-tls.sh` passés) :
 
 ```sh
-curl -s -o /dev/null -w '%{http_code}\n' --cacert /opt/integris/deploy/secrets/tls/ca.crt https://backup.latex.internal/
+sudo /opt/integris/deploy/backup/setup.sh
 ```
 
----
+Il affiche ce qu'il va faire, demande deux fois le mot de passe restic (le **même** sur les 4
+serveurs, 20 caractères au moins, jamais affiché), écrit `backup.env` et `restic-password`
+(root, 600), installe la sauvegarde de chaque nuit, puis affiche une ligne
+`integris-<rôle>:$2y$…`. Ajoutez cette ligne sur latex-dev, puis rechargez le serveur REST :
+
+```sh
+sudoedit /etc/integris-backup/htpasswd          # une ligne par serveur
+cd /opt/integris-backup && sudo docker compose restart rest-server
+```
+
+Vérification depuis le serveur de production : la connexion passe par l'adresse publique de
+latex-dev, et le serveur REST doit voir l'**adresse publique** du serveur. C'est ce que le pare-feu
+ci-dessus laisse passer.
+
+```sh
+curl -s -o /dev/null -w '%{http_code}\n' --cacert /opt/integris/deploy/secrets/tls/ca.crt https://backup.latex.internal:8443/
+```
+
+Attendu : `401` (le serveur répond, en TLS vérifié, et exige un compte). Un délai dépassé
+signifie que la connexion arrive à latex-dev avec une autre adresse source. Regardez-la sur
+latex-dev avec `sudo tcpdump -ni any tcp port 8443 -c 3` pendant le `curl`, puis ajoutez-la au
+pare-feu de latex-dev seulement si c'est bien l'adresse privée de ce serveur (172.16.0.22x).
 
 ## 4. Serveurs de compilation (1 puis 2)
 
-Pour `compile1` (puis la même chose pour `compile2` avec `<COMPILE2_IP>`) :
+Pour `compile1` (puis la même chose pour `compile2` avec `<COMPILE2_PUBLIC_IP>`) :
 
 ```sh
-scp compile.bundle.env <admin>@<COMPILE1_IP>:
-ssh <admin>@<COMPILE1_IP> mkdir -p integris-tls
-scp ~/integris-latex-ca/ca.crt <admin>@<COMPILE1_IP>:integris-tls/
-ssh -t <admin>@<COMPILE1_IP>
+scp compile.bundle.env <admin>@<COMPILE1_PUBLIC_IP>:
+ssh <admin>@<COMPILE1_PUBLIC_IP> mkdir -p integris-tls
+scp ~/integris-latex-ca/ca.crt <admin>@<COMPILE1_PUBLIC_IP>:integris-tls/
+ssh -t <admin>@<COMPILE1_PUBLIC_IP>
 sudo /opt/integris/deploy/scripts/gen-secrets.sh compile1 --bundle /home/<admin>/compile.bundle.env
 sudo /opt/integris/deploy/ca/install-tls.sh compile1
-sudo /opt/integris/deploy/compile/build-texlive.sh        # ~10 Go, 15 à 40 minutes
+sudo /opt/integris/deploy/backup/setup.sh                  # 3.5 : ligne htpasswd pour latex-dev
+sudo /opt/integris/deploy/compile/build-texlive.sh        # ~10 Go, 15 à 40 minutes, 25 Go libres exigés
 sudo /opt/integris/deploy/ops/update.sh <tag>
 sudo /opt/integris/deploy/ops/dc logs --tail 5 sandbox-proxy worker
 ```
+
+**Disque (59 Go)** : le système et Docker occupent environ 4 Go ; l'image TeX Live 9,2 Go (sa
+construction demande jusqu'à 12 Go de plus, rendus ensuite) ; l'image du worker et la version
+précédente moins de 2 Go ; le journal 1 Go au plus ; les bacs à sable travaillent en mémoire
+(`tmpfs`). Il reste plus de 30 Go, assez pour reconstruire l'image TeX Live de l'année suivante à
+côté de l'ancienne. Le nettoyage hebdomadaire (8.11) retire le reste.
 
 Attendu : `worker.env` et `sandbox.env` écrits ; « OK : main.pdf produit dans le bac à sable
 gVisor » ; « Version <tag> en place sur compile1 » ; dans les journaux, `sandbox proxy
@@ -278,12 +413,13 @@ réseau ni montage, en nombre limité) et arrêter les compilations de son serve
 ### 5.1 Secrets
 
 ```sh
-scp app.bundle.env <admin>@<APP_IP>: && shred -u app.bundle.env
-ssh <admin>@<APP_IP> mkdir -p integris-tls
-scp ~/integris-latex-ca/ca.crt <admin>@<APP_IP>:integris-tls/
-ssh -t <admin>@<APP_IP>
+scp app.bundle.env <admin>@<APP_PUBLIC_IP>: && shred -u app.bundle.env
+ssh <admin>@<APP_PUBLIC_IP> mkdir -p integris-tls
+scp ~/integris-latex-ca/ca.crt <admin>@<APP_PUBLIC_IP>:integris-tls/
+ssh -t <admin>@<APP_PUBLIC_IP>
 sudo /opt/integris/deploy/scripts/gen-secrets.sh app --bundle /home/<admin>/app.bundle.env
 sudo /opt/integris/deploy/ca/install-tls.sh app
+sudo /opt/integris/deploy/backup/setup.sh                  # 3.5 : ligne htpasswd pour latex-dev
 sudoedit /opt/integris/deploy/secrets/api.env       # chaque ligne __FILL_ME__ (env/REQUIRED-VALUES.md)
 ```
 
@@ -311,7 +447,7 @@ publique, par exemple `{"status":"ok","database":true,"redis":true,"storage":tru
 ### 5.4 Données initiales et premier code d'invitation (serveur Données)
 
 ```sh
-ssh -t <admin>@<DATA_IP>
+ssh -t <admin>@<DATA_PUBLIC_IP>
 sudo /opt/integris/deploy/data/seed.sh <tag>
 sudo /opt/integris/deploy/data/first-invite.sh EQUIPE-INTEGRIS 5
 ```
@@ -320,18 +456,20 @@ Attendu : `Plans: 4 ensured.`, `Templates: … uploaded`, puis « Code d'invitat
 EQUIPE-INTEGRIS créé (5 utilisations) ». Les aperçus de la galerie se fabriquent ensuite tout
 seuls sur les serveurs de compilation (quelques minutes).
 
-### 5.5 Sauvegardes automatiques (serveur Données)
+### 5.5 Premières sauvegardes (les 4 serveurs)
+
+Les minuteurs sont posés par `setup.sh` (3.5). Lancez une première sauvegarde à la main sur
+chaque serveur, Données en premier :
 
 ```sh
-sudo install -m 0644 /opt/integris/deploy/backup/integris-backup.{service,timer} /etc/systemd/system/
-sudo systemctl daemon-reload && sudo systemctl enable --now integris-backup.timer
 sudo /opt/integris/deploy/backup/backup.sh
 ```
 
-Attendu : dump PostgreSQL, miroir MinIO, `created restic repository` (premier passage),
-`snapshot … saved`, contrôle d'un échantillon, puis « Sauvegarde terminée ». La rétention ne
-tourne pas ici : chaque nuit à 05:30 UTC sur l'espace de sauvegarde (`prune.sh`). `https://latex.integriscloud.com/api/health/backup` répond alors
-`{"status":"ok",…}`.
+Attendu sur Données : dump PostgreSQL, miroir MinIO, `created restic repository` (premier
+passage), `snapshot … saved`, contrôle d'un échantillon, puis « Sauvegarde terminée ».
+`https://latex.integriscloud.com/api/health/backup` répond alors `{"status":"ok",…}`. Sur les
+autres : « réglages de <rôle> », puis « Sauvegarde terminée ». La rétention se fait depuis votre
+poste (8.3).
 
 ### 5.6 Premier super-administrateur
 
@@ -350,7 +488,11 @@ tourne pas ici : chaque nuit à 05:30 UTC sur l'espace de sauvegarde (`prune.sh`
 
 ## 6. Supervision
 
-Suivez `deploy/monitoring/uptime-kuma.md` sur la machine de supervision (hors des 4 serveurs).
+Suivez `deploy/monitoring/uptime-kuma.md` sur latex-dev (provisoire, comme les sauvegardes) :
+Uptime Kuma dans Docker, interface sur `127.0.0.1:3001` seulement, ouverte par un tunnel SSH.
+Vous créez vous-même le compte administrateur au premier accès. Il surveille
+`latex.integriscloud.com`, `latex-files.integriscloud.com`, la santé de l'API, la sauvegarde de la
+nuit et l'échéance du certificat.
 
 ## 7. Vérifications finales (dans l'ordre)
 
@@ -362,7 +504,8 @@ Suivez `deploy/monitoring/uptime-kuma.md` sur la machine de supervision (hors de
 | Documentation OpenAPI | `curl -sI https://latex.integriscloud.com/api/docs`                                                        | 404                                                                                                                     |
 | Webhook LigdiCash     | `curl -s -o /dev/null -w '%{http_code}\n' https://latex.integriscloud.com/api/payments/ligdicash/callback` | 403 (GET refusé ; LigdiCash envoie un POST)                                                                             |
 | Santé                 | `curl -s https://latex.integriscloud.com/api/health/ready`                                                 | `"status":"ok"`, `"workers":2`                                                                                          |
-| Ports exposés         | depuis un poste hors liste d'administration : `nc -zv <DATA_IP> 5432` ; `nc -zv <APP_IP> 22`               | délai dépassé (rien ne répond)                                                                                          |
+| Ports exposés         | depuis un poste hors liste d'administration : `nc -zv 102.204.24.221 5432` ; `nc -zv 102.204.24.220 22`    | délai dépassé (rien ne répond)                                                                                          |
+| Réseau privé          | depuis une autre machine de 172.16.0.0/16 : `nc -zv 172.16.0.221 5432` ; `nc -zv 172.16.0.222 22`          | délai dépassé                                                                                                           |
 | Bêta fermée           | ouvrir `/fr/signup` dans un navigateur                                                                     | champ « Code d'invitation », bandeau « Version bêta »                                                                   |
 | Compilation           | créer un projet, compiler                                                                                  | PDF affiché, servi par `latex-files.integriscloud.com`                                                                  |
 | Restauration          | 8.4                                                                                                        | `Test de restauration : OK`                                                                                             |
@@ -408,13 +551,30 @@ base (8.5).
 
 ### 8.3 Sauvegardes
 
-- Automatiques chaque nuit à 02:30 UTC (7 quotidiennes, 4 hebdomadaires, 3 mensuelles).
-- État : `sudo journalctl -u integris-backup -n 30` sur Données ; la sonde « Sauvegarde de la
-  nuit » d'Uptime Kuma passe au rouge après 26 heures sans succès.
-- Liste : `sudo bash -c 'set -a; . /opt/integris/deploy/secrets/backup.env; restic snapshots'`.
-- Rétention et purge : sur l'espace de sauvegarde, `sudo journalctl -u integris-backup-prune -n 30`
-  ou à la main `sudo /opt/integris-backup/prune.sh`. Depuis le serveur Données, `restic forget`
-  est refusé (ajout seul) : c'est voulu.
+- **Quand :** automatiques chaque nuit sur les 4 serveurs : Données 02:30 UTC, Application
+  02:35, Compilation 1 02:40, Compilation 2 02:45 (`systemctl list-timers integris-backup.timer`).
+- **État :**
+  - `sudo journalctl -u integris-backup -n 30` sur chaque serveur ;
+  - la sonde « Sauvegarde de la nuit » d'Uptime Kuma passe au rouge après 26 heures sans succès
+    sur Données.
+- **Liste :** `sudo bash -c 'set -a; . /opt/integris/deploy/secrets/backup.env; restic snapshots'`.
+- **Rétention, chaque semaine, depuis votre poste :** 7 quotidiennes, 4 hebdomadaires,
+  6 mensuelles. Il faut `restic` sur le poste.
+
+  ```sh
+  deploy/backup/storage/prune.sh debian@102.204.24.224 --dry-run   # ce qui serait supprimé
+  deploy/backup/storage/prune.sh debian@102.204.24.224
+  ```
+
+  - Le script ouvre un tunnel SSH vers le serveur REST local de latex-dev (`127.0.0.1:8444`).
+  - Il demande le compte `integris-admin` (3.5) et le mot de passe restic. Ils restent sur votre
+    poste : le déchiffrement s'y fait, pas sur latex-dev.
+  - Il applique la règle aux 4 dépôts (`forget --prune`), puis relit 5 % des données de chacun
+    (`check --read-data-subset=5%`).
+  - Sans rétention, l'espace grossit d'environ la taille des changements de chaque jour. Surveillez
+    `sudo du -sh /srv/integris-backup/repositories/*` sur latex-dev.
+
+- **Depuis un serveur de production**, `restic forget` est refusé (ajout seul) : c'est voulu.
 
 ### 8.4 Tester la restauration (chaque mois)
 
@@ -422,11 +582,20 @@ base (8.5).
 sudo /opt/integris/deploy/backup/restore-test.sh
 ```
 
-Le dernier instantané est restauré dans `/srv/integris/restore-test`, la base chargée dans un
-PostgreSQL jetable **sans réseau**, puis comparée à la production. Attendu : les deux lignes de
-comptes (utilisateurs, projets, paiements, audit) presque identiques, le nombre d'objets par
-bucket, puis `Test de restauration : OK`, consigné dans `/var/log/integris-restore-tests.log`.
-Il faut au moins la taille de la sauvegarde en espace libre.
+À lancer sur chaque serveur de production, qui relit son propre dépôt sur latex-dev. Le dernier
+instantané est restauré dans `/srv/integris/restore-test`.
+
+- **Données :** la base est chargée dans un PostgreSQL jetable **sans réseau**, puis comparée à
+  la production. Attendu :
+  - les deux lignes de comptes (utilisateurs, projets, paiements, audit) presque identiques ;
+  - le nombre d'objets par bucket ;
+  - le nombre de fichiers de réglages ;
+  - puis `Test de restauration : OK`.
+- **Les autres serveurs :** chaque fichier de réglages restauré est comparé à celui en place.
+  Attendu : `N fichiers de réglages restaurés, 0 modifiés depuis`, puis `Test de restauration : OK`.
+
+Le résultat est consigné dans `/var/log/integris-restore-tests.log`. Il faut au moins la taille
+de la sauvegarde en espace libre.
 
 ### 8.5 Restaurer la production (dernier recours)
 
@@ -465,10 +634,10 @@ sudo /opt/integris/deploy/ops/update.sh "$(sudo sed -n 's/^IMAGE_TAG=//p' /opt/i
 
 ### 8.6 Renouveler le certificat interne (avant sa date de fin, 825 jours)
 
-Sur le poste : `deploy/ca/issue-cert.sh data <DATA_IP>`, puis 3.2, puis sur Données
+Sur le poste : `deploy/ca/issue-cert.sh data 172.16.0.221`, puis 3.2, puis sur Données
 `sudo /opt/integris/deploy/ops/dc restart` (quelques secondes d'interruption). Pour l'espace de
-sauvegarde : `deploy/ca/issue-cert.sh backup <BACKUP_HOST_IP>`, copie comme en 3.5, puis
-`sudo docker compose restart` dans `/opt/integris-backup`. La CA (10 ans) reste la même : rien
+sauvegarde : `deploy/ca/issue-cert.sh backup 102.204.24.224`, copie comme en 3.5, puis
+`sudo docker compose restart` dans `/opt/integris-backup` sur latex-dev. La CA (10 ans) reste la même : rien
 à changer sur les autres serveurs.
 
 ### 8.7 Mises à jour du système
@@ -482,7 +651,10 @@ conteneurs repartent seuls (`restart: unless-stopped`).
 ### 8.8 Ajouter une adresse d'administration
 
 Modifiez `ADMIN_IPS` dans `inventory.env`, réinstallez le kit, puis sur chaque serveur
-`sudo /opt/integris/deploy/common/harden.sh <rôle>` (mêmes confirmations qu'en 2).
+`sudo /opt/integris/deploy/common/harden.sh <rôle>` (mêmes confirmations qu'en 2). Lancez-le
+depuis une adresse déjà autorisée : il refuse d'appliquer un pare-feu qui couperait votre
+session. Si votre adresse change sans prévenir, passez par la console de l'hébergeur et
+`sudo nft flush ruleset` (pare-feu ouvert jusqu'au prochain `harden.sh`).
 
 ### 8.9 Sans registre (secours)
 
@@ -510,9 +682,25 @@ puis `sudo /opt/integris/deploy/ops/update.sh <tag>` y trouve l'image déjà pr�
 
 - **Journaux** : `sudo /opt/integris/deploy/ops/dc logs -f --tail 100 api` (pino JSON). Nginx
   n'écrit jamais les jetons des liens (`/pdf/…`, `/p/…`) ni les paramètres d'URL.
-- **Console MinIO** : `ssh -L 9001:127.0.0.1:9001 <admin>@<DATA_IP>`, puis https://127.0.0.1:9001
+- **Console MinIO** : `ssh -L 9001:127.0.0.1:9001 <admin>@<DATA_PUBLIC_IP>`, puis https://127.0.0.1:9001
   (certificat interne), compte `integris-root` (`/opt/integris/deploy/secrets/minio.env`).
 - **Sortir de la bêta** : `BETA_MODE=off` dans `/opt/integris/deploy/secrets/api.env`, puis
   `sudo /opt/integris/deploy/ops/dc up -d api`.
 - **Pages légales** : les passages « À COMPLÉTER » sont dans `apps/web/messages/{fr,en}.json`
   (namespace `Legal`) ; la version définitive se livre comme une mise à jour.
+
+### 8.11 Nettoyage de Docker et disque
+
+Chaque dimanche à 04:00 UTC (`integris-docker-cleanup.timer`, sur les 4 serveurs) : les images
+du kit autres que la version en place et la précédente (gardée pour `rollback.sh`), les images
+sans nom, le cache de construction et les conteneurs arrêtés de plus d'une semaine. L'image TeX
+Live et les données ne sont jamais touchées. À la main, avec `--dry-run` pour voir sans rien
+supprimer :
+
+```sh
+sudo /opt/integris/deploy/ops/docker-cleanup.sh --dry-run
+sudo journalctl -u integris-docker-cleanup -n 20
+```
+
+Attendu : l'espace libre avant et après ; une alerte « moins de 15 % du disque libre » si le
+disque se remplit (alors `sudo docker system df` et `sudo du -sh /srv/integris/*`).

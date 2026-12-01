@@ -93,3 +93,35 @@ nft_list() {
   [ -n "$value" ] || die "$name est vide"
   printf '%s' "$value" | tr -d ' ' | sed 's/,/, /g'
 }
+
+# Source addresses of the SSH sessions open on this server, one per line.
+ssh_peers() {
+  ss -Htn state established '( sport = :22 )' | awk '{print $4}' |
+    sed -E 's/:[0-9]+$//; s/^\[//; s/\]$//; s/^::ffff://' | sort -u
+}
+
+# True when the address $1 belongs to the comma-separated list of addresses or networks $2.
+ip_in_list() {
+  python3 -c '
+import ipaddress, sys
+address = ipaddress.ip_address(sys.argv[1])
+networks = [ipaddress.ip_network(n.strip(), strict=False) for n in sys.argv[2].split(",") if n.strip()]
+sys.exit(0 if any(address in network for network in networks) else 1)' "$1" "$2"
+}
+
+# Refuses to go on unless at least one open SSH session comes from ADMIN_IPS: a firewall that
+# only lets ADMIN_IPS in would otherwise cut the session running this script.
+require_admin_session() {
+  local peers peer allowed=false
+  peers=$(ssh_peers)
+  [ -n "$peers" ] || die "aucune session SSH ouverte sur ce serveur : lancez ce script depuis une session SSH"
+  for peer in $peers; do
+    if ip_in_list "$peer" "$1"; then
+      echo "  session SSH depuis $peer : dans ADMIN_IPS"
+      allowed=true
+    else
+      warn "session SSH depuis $peer : HORS de ADMIN_IPS ($1), elle sera coupée"
+    fi
+  done
+  $allowed || die "aucune session SSH ne vient de ADMIN_IPS ($1) : le pare-feu vous couperait (rien n'a été appliqué)"
+}

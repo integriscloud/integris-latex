@@ -6,12 +6,13 @@
 set -euo pipefail
 . "$(dirname "$0")/../common/lib.sh"
 require_root
-load_inventory APP_DOMAIN FILES_DOMAIN LETSENCRYPT_EMAIL APP_IP
+load_inventory APP_DOMAIN FILES_DOMAIN LETSENCRYPT_EMAIL APP_PUBLIC_IP
 DC=$DEPLOY/ops/dc
 
+# The domains point to the public address; the provider forwards it to this server.
 for domain in "$APP_DOMAIN" "$FILES_DOMAIN"; do
   resolved=$(getent ahostsv4 "$domain" | awk 'NR==1 {print $1}')
-  [ "$resolved" = "$APP_IP" ] || die "$domain résout vers « ${resolved:-rien} », pas $APP_IP (enregistrement DNS A)"
+  [ "$resolved" = "$APP_PUBLIC_IP" ] || die "$domain résout vers « ${resolved:-rien} », pas $APP_PUBLIC_IP (enregistrement DNS A)"
 done
 
 say "Nginx en HTTP seul (défis Let's Encrypt)"

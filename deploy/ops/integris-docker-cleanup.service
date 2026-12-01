@@ -1,0 +1,10 @@
+[Unit]
+Description=Integris LaTeX: Docker cleanup (old images, build cache, stopped containers)
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/integris/deploy/ops/docker-cleanup.sh
+Nice=10
+IOSchedulingClass=idle

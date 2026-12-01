@@ -70,7 +70,6 @@ sha() { printf '%s' "$1" | sha256sum | cut -d' ' -f1; }
 
 case "$ROLE" in
   data)
-    load_inventory BACKUP_HOST_IP
     SHARED=$SECRETS/shared.env
     if [ ! -e "$SHARED" ]; then
       say "Génération des mots de passe du serveur Données"
@@ -78,8 +77,7 @@ case "$ROLE" in
         echo "# Passwords generated on this server (gen-secrets.sh data). Never copy this file."
         for name in DB_SUPERUSER_PASSWORD DB_OWNER_PASSWORD DB_APP_PASSWORD MINIO_ROOT_PASSWORD \
           MINIO_API_SECRET_KEY MINIO_WORKER_SECRET_KEY MINIO_BACKUP_SECRET_KEY \
-          REDIS_HEALTH_PASSWORD REDIS_API_PASSWORD REDIS_WORKER_PASSWORD REDIS_COLLAB_PASSWORD \
-          RESTIC_PASSWORD BACKUP_REST_PASSWORD; do
+          REDIS_HEALTH_PASSWORD REDIS_API_PASSWORD REDIS_WORKER_PASSWORD REDIS_COLLAB_PASSWORD; do
           echo "$name=$(random_hex 32)"
         done
       } >"$SHARED"
@@ -100,8 +98,8 @@ case "$ROLE" in
     write_env minio.env MINIO_ROOT_PASSWORD
     write_env redis.env REDIS_HEALTH_PASSWORD
     write_env seed.env DB_OWNER_PASSWORD MINIO_ROOT_PASSWORD
-    export SECRETS_DIR=$SECRETS
-    write_env backup.env BACKUP_REST_PASSWORD RESTIC_PASSWORD MINIO_BACKUP_SECRET_KEY SECRETS_DIR
+    # backup.env (restic password typed by you, account of the backup space) is written by
+    # deploy/backup/setup.sh, on every server.
     install -d -m 0755 "$SECRETS/redis"
     # The ACL file holds SHA-256 hashes only, readable by the Redis user of the container.
     render "$DEPLOY/data/redis/users.acl.tmpl" "$SECRETS/redis/users.acl" \
@@ -140,16 +138,6 @@ case "$ROLE" in
     chmod 600 "$HOME_DIR/app.bundle.env" "$HOME_DIR/compile.bundle.env"
     echo "  $HOME_DIR/app.bundle.env et $HOME_DIR/compile.bundle.env écrits"
     write_release
-    cat <<MSG
-
-À noter MAINTENANT dans votre gestionnaire de mots de passe (affichés une seule fois) :
-  - mot de passe de chiffrement des sauvegardes (RESTIC_PASSWORD), à installer aussi sur
-    l'espace de sauvegarde pour la rétention ; sans lui, aucune sauvegarde n'est lisible :
-    $RESTIC_PASSWORD
-  - mot de passe du compte « integris-data » du serveur REST de l'espace de sauvegarde
-    (deploy/README.md, 3.5) :
-    $BACKUP_REST_PASSWORD
-MSG
     ;;
 
   app)

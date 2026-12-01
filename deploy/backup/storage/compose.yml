@@ -1,23 +1,41 @@
-# Off-site backup space (docs/spec.md, "décisions étape 15"): restic REST server in APPEND-ONLY
-# mode on the backup host, outside the 4 servers. The data server may add backups and read them
-# (restore), never delete or change one: retention and pruning run here (prune.sh), with the
-# repository password kept on this host only. Installed by deploy/README.md, "Stockage".
+# Backup space of the beta on latex-dev (TEMPORARY: to move to a separate storage, deploy/README.md
+# 3.5). restic REST servers on the host network, the only way Docker leaves the firewall of
+# latex-dev in charge (a published port would bypass it):
+# - rest-server: APPEND-ONLY, TLS, on the private address of latex-dev (to which the hosting
+#   provider forwards its public address), port 8443, opened by the firewall of latex-dev to the
+#   public addresses of the 4 servers only. One account per server, each in its own repository
+#   (--private-repos): a server may add backups and read its own, never delete or change one.
+# - rest-admin: the same repositories, deletion allowed, on the loopback only, for the retention
+#   run by the administrator through an SSH tunnel (prune.sh). Its account is separate.
+# Both only ever see encrypted data: the restic password stays on the 4 servers and with you.
 name: integris-backup-storage
+
+x-rest-server: &rest-server
+  image: restic/rest-server@sha256:5922067eb6f1ed8a632bc56101677ab4968a3b88a28806423e95ebb5eeecdebb
+  network_mode: host
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ['no-new-privileges:true']
 
 services:
   rest-server:
-    image: restic/rest-server@sha256:5922067eb6f1ed8a632bc56101677ab4968a3b88a28806423e95ebb5eeecdebb
-    restart: unless-stopped
-    # Users only reach their own repository (/<user>/); nothing is ever deleted through HTTP.
+    <<: *rest-server
     environment:
       PASSWORD_FILE: /etc/rest-server/htpasswd
       OPTIONS: >-
-        --append-only --private-repos --tls
+        --listen ${BACKUP_LISTEN:-172.16.0.224:8443} --append-only --private-repos --tls
         --tls-cert /etc/rest-server/tls/server.crt --tls-key /etc/rest-server/tls/server.key
-    ports:
-      # Opened by the firewall of this host to the data server only.
-      - '443:8000'
     volumes:
       - /srv/integris-backup/repositories:/data
-      - /etc/integris-backup/htpasswd:/etc/rest-server/htpasswd
+      - /etc/integris-backup/htpasswd:/etc/rest-server/htpasswd:ro
       - /etc/integris-backup/tls:/etc/rest-server/tls:ro
+
+  rest-admin:
+    <<: *rest-server
+    environment:
+      PASSWORD_FILE: /etc/rest-server/htpasswd
+      OPTIONS: --listen 127.0.0.1:8444
+    volumes:
+      - /srv/integris-backup/repositories:/data
+      - /etc/integris-backup/htpasswd-admin:/etc/rest-server/htpasswd:ro

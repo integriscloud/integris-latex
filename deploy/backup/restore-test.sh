@@ -1,26 +1,30 @@
 #!/usr/bin/env bash
-# Restore test of the backups (docs/spec.md: monthly, deploy/README.md "Tester la restauration").
+# Restore test of the backups (docs/spec.md: monthly, deploy/README.md "Tester la restauration"),
+# run on each server, from its own repository on the backup space:
 #   sudo /opt/integris/deploy/backup/restore-test.sh [snapshot]   (default: the latest one)
-# Restores the snapshot into a scratch directory of the data server, loads the database into a
+# Data server: restores the snapshot into a scratch directory, loads the database into a
 # disposable PostgreSQL container WITHOUT network, compares it with production (rows of the main
-# tables, objects of each bucket), writes the result in /var/log/integris-restore-tests.log, then
-# erases the scratch directory and the container. Production is only read.
+# tables, objects of each bucket). Other servers: restores their settings and compares each file
+# with the one in place. The result goes to /var/log/integris-restore-tests.log, then the
+# scratch directory and the container are erased. Production is only read.
 # Needs free disk space at least the size of the backup.
 set -euo pipefail
 . "$(dirname "$0")/../common/lib.sh"
 require_root
 
 SNAPSHOT=${1:-latest}
+[ -s "$SECRETS/backup.env" ] || die "$SECRETS/backup.env manquant (deploy/backup/setup.sh)"
 set -a
 # shellcheck disable=SC1090
 . "$SECRETS/backup.env"
 set +a
 export RESTIC_CACHE_DIR=/var/cache/restic
+ROLE=$(env_get "$SECRETS/release.env" ROLE)
+HOST=integris-$ROLE
 DC=$DEPLOY/ops/dc
 SCRATCH=$SRV/restore-test
 CONTAINER=integris-restore-test
 LOG=/var/log/integris-restore-tests.log
-POSTGRES_IMAGE=$(docker inspect --format '{{.Config.Image}}' "$("$DC" ps -q postgres)")
 
 cleanup() {
   docker rm -f "$CONTAINER" >/dev/null 2>&1 || true
@@ -30,8 +34,36 @@ trap cleanup EXIT
 cleanup
 install -d -m 0700 "$SCRATCH"
 
-say "Restauration de l'instantané $SNAPSHOT dans $SCRATCH"
-restic restore "$SNAPSHOT" --host integris-data --target "$SCRATCH"
+say "Restauration de l'instantané $SNAPSHOT ($HOST) dans $SCRATCH"
+restic restore "$SNAPSHOT" --host "$HOST" --target "$SCRATCH"
+
+# Settings: every restored file must be the one in place (a file changed since the night is
+# reported, not counted as a failure).
+config_check() {
+  local files changed=0 file
+  files=$(find "$SCRATCH" -type f -not -path "$SCRATCH/srv/*" | wc -l)
+  while IFS= read -r file; do
+    cmp -s "$file" "${file#"$SCRATCH"}" || {
+      changed=$((changed + 1))
+      echo "  modifié depuis la sauvegarde : ${file#"$SCRATCH"}"
+    }
+  done < <(find "$SCRATCH" -type f -not -path "$SCRATCH/srv/*")
+  echo "$files fichiers de réglages restaurés, $changed modifiés depuis"
+  [ "$files" -gt 0 ]
+}
+
+if [ "$ROLE" != data ]; then
+  say "Comparaison des réglages"
+  STATUS=OK
+  RESULT=$(config_check) || STATUS=ÉCHEC
+  echo "$RESULT"
+  printf '%s %s %s snapshot=%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$STATUS" "$HOST" "$SNAPSHOT" \
+    "$(tail -n 1 <<<"$RESULT")" >>"$LOG"
+  say "Test de restauration : $STATUS (consigné dans $LOG)"
+  [ "$STATUS" = OK ]
+  exit
+fi
+POSTGRES_IMAGE=$(docker inspect --format '{{.Config.Image}}' "$("$DC" ps -q postgres)")
 DUMP=$(find "$SCRATCH" -name integris_latex.dump -print -quit)
 [ -s "$DUMP" ] || die "aucun dump PostgreSQL dans l'instantané"
 MIRROR=$(dirname "$(dirname "$DUMP")")/minio
@@ -54,6 +86,7 @@ RESTORED=$(docker exec "$CONTAINER" psql -U postgres -d integris_latex -At -F ' 
 LIVE=$("$DC" exec -T -u postgres postgres psql -d integris_latex -At -F ' ' -c "$QUERY")
 
 say "Comparaison"
+config_check | tail -n 1 || true
 printf 'Base restaurée : utilisateurs projets paiements audit dernier-audit\n  %s\n' "$RESTORED"
 printf 'Production     :\n  %s\n' "$LIVE"
 BUCKETS=''

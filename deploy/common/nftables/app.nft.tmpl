@@ -1,12 +1,14 @@
   # Application: the site, the API and the WebSocket (80 only redirects to 443 and answers the
-  # Let's Encrypt challenges).
+  # Let's Encrypt challenges). The only server open to the Internet.
   chain role_input {
     tcp dport { 80, 443 } accept
   }
 
-  # Output is open on this server (docs/spec.md: refused by default on Données and Compilation
-  # only): LigdiCash API, SMS API, SMTP of Integris, Let's Encrypt, then Données below.
+  # Output is open towards the Internet (docs/spec.md: refused by default on Données and
+  # Compilation only): LigdiCash API, SMS API, SMTP of Integris, Let's Encrypt. Inside the
+  # private network, shared with other machines, only the data server, on its three ports.
   chain role_output {
     ip daddr ${DATA_IP} tcp dport { 5432, 6379, 9000 } accept
+    ip daddr ${PRIVATE_NET} drop
   }
 }
