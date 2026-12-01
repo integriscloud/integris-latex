@@ -59,10 +59,10 @@ utilisent les adresses **privées**. Les chemins sur les serveurs :
   Attendu : deux fois `102.204.24.220`.
 
 - `openssl`, `git` et `ssh` sur le poste.
-- Les résolveurs DNS et serveurs NTP de l'hébergeur : sur un serveur,
-  `resolvectl status | grep 'DNS Servers'` (`/etc/resolv.conf` ne montre que 127.0.0.53, le
-  résolveur local de systemd-resolved) et `timedatectl show-timesync -p ServerAddress` (ou
-  demandez-les à l'hébergeur).
+- Résolveurs DNS et serveurs NTP, relevés sur app-latex le 1er décembre 2026 et valables pour
+  les 4 serveurs : DNS `172.16.0.28` et `8.8.8.8`, NTP `0.debian.pool.ntp.org` et
+  `1.debian.pool.ntp.org` (déjà dans l'inventaire). Pour les relire : `resolvectl dns` et
+  `timedatectl show-timesync -p ServerName`.
 
 ### 1.2 Inventaire et clés SSH
 
@@ -73,8 +73,8 @@ cp deploy/inventory.env.example deploy/inventory.env
 ```
 
 Les adresses, le réseau privé, `ADMIN_IPS=102.180.94.121`, `ADMIN_USER=debian` et
-`SSH_PASSWORD_LOGIN=yes` sont déjà remplis ; complétez `DNS_SERVERS`, `NTP_SERVERS`,
-`LETSENCRYPT_EMAIL` et `IMAGE_REPO` ; `BACKUP_HOST_IP` (latex-dev) et `BACKUP_PORT` sont remplis (voir `deploy/env/REQUIRED-VALUES.md`).
+`SSH_PASSWORD_LOGIN=yes`, `DNS_SERVERS` et `NTP_SERVERS` sont déjà remplis ; complétez
+`LETSENCRYPT_EMAIL` et `IMAGE_REPO` (pas nécessaires au durcissement) ; `BACKUP_HOST_IP` (latex-dev) et `BACKUP_PORT` sont remplis (voir `deploy/env/REQUIRED-VALUES.md`).
 
 Pour le passage à la clé (2.3, facultatif maintenant, recommandé), créez la clé et sa partie
 publique dans le kit :
@@ -143,12 +143,18 @@ pour vous protéger :
 
 1. **Après le rechargement de SSH** : depuis un autre terminal, `ssh debian@<IP publique>` doit
    ouvrir une session (mot de passe tant que `SSH_PASSWORD_LOGIN=yes`) ; tapez `oui`. Sinon, la
-   configuration SSH d'avant est remise.
+   configuration SSH d'avant est remise. Le fichier `/etc/ssh/sshd_config.d/05-integris-acces.conf`
+   (posé à la main avant le kit : `AllowUsers debian@102.180.94.121`, `PermitRootLogin no`,
+   `MaxAuthTries 3`, `LoginGraceTime 20`) est réécrit avec les mêmes règles, tirées de
+   `ADMIN_USER` et `ADMIN_IPS`, et n'est **jamais supprimé** : en cas de refus, il est remis tel
+   qu'il était. Le reste des réglages SSH va dans `10-integris.conf`.
 2. **Avant et après le pare-feu** : il vérifie d'abord les règles (`nft -c`) et qu'au moins une
    session SSH ouverte vient de `ADMIN_IPS` ; sinon il s'arrête **sans rien appliquer** (c'est le
    cas si l'hébergeur masquait votre adresse). Après application, ouvrez une **nouvelle** session
-   `ssh debian@<IP publique>`, puis tapez `oui` dans les 120 secondes. Sans réponse, ou si votre
-   session tombe, les règles précédentes reviennent toutes seules (au plus tard après 150 s).
+   `ssh debian@<IP publique>`, puis tapez `oui`. Sans réponse, ou si votre session tombe, les
+   règles d'avant reviennent toutes seules **au bout de 2 minutes** (un minuteur systemd, armé
+   avant l'application, indépendant de votre session). Sur un serveur sans pare-feu, « les règles
+   d'avant » veut dire aucune règle : tout redevient ouvert, comme avant.
 
 Il installe aussi : un swap de **4 Go** sur Données et **2 Go** ailleurs (`/swapfile`,
 `vm.swappiness = 10`), systemd-resolved **sans LLMNR ni MulticastDNS** (ports 5355 et 5353
@@ -163,7 +169,7 @@ d'autre que `127.0.0.1` sur l'Application avant l'étape 5). Depuis votre poste 
 ```sh
 ssh root@<IP publique>                # refusé : Permission denied
 ssh debian@<IP publique> 'sudo nft list ruleset | head -5; sudo fail2ban-client status sshd | tail -2'
-ssh debian@<IP publique> 'swapon --show; sysctl vm.swappiness; resolvectl status | grep -E "LLMNR|MulticastDNS"; sudo ss -lunp | grep -cE ":(5353|5355)\b"'
+ssh debian@<IP publique> 'sudo swapon --show; sysctl vm.swappiness; resolvectl status | grep -E "LLMNR|MulticastDNS"; sudo ss -lunp | grep -cE ":(5353|5355)\b"'
 ssh debian@<IP publique> 'docker info --format "{{.SecurityOptions}} {{json .Runtimes}}"; systemctl list-timers integris-docker-cleanup.timer --no-pager | sed -n 2p'
 ```
 
@@ -188,8 +194,8 @@ votre adresse est root. Passez à la clé dès que possible, un serveur à la fo
 
    Il affiche ce qu'il va faire, installe la clé, vous fait vérifier depuis un autre terminal
    que `ssh -i ~/.ssh/id_ed25519_integris_prod -o PasswordAuthentication=no debian@<IP publique> true`
-   passe, puis refuse les mots de passe. Une **nouvelle** session par clé doit confirmer dans
-   les 120 secondes, sinon les mots de passe sont de nouveau acceptés (au plus tard après 150 s).
+   passe, puis refuse les mots de passe. Une **nouvelle** session par clé doit confirmer avant
+   2 minutes, sinon les mots de passe sont de nouveau acceptés.
 
 3. Attendu : « SSH en clé seulement ». `ssh -o PubkeyAuthentication=no debian@<IP publique>`
    est refusé (`Permission denied (publickey)`). Mettez `SSH_PASSWORD_LOGIN=no` dans
@@ -653,8 +659,7 @@ conteneurs repartent seuls (`restart: unless-stopped`).
 Modifiez `ADMIN_IPS` dans `inventory.env`, réinstallez le kit, puis sur chaque serveur
 `sudo /opt/integris/deploy/common/harden.sh <rôle>` (mêmes confirmations qu'en 2). Lancez-le
 depuis une adresse déjà autorisée : il refuse d'appliquer un pare-feu qui couperait votre
-session. Si votre adresse change sans prévenir, passez par la console de l'hébergeur et
-`sudo nft flush ruleset` (pare-feu ouvert jusqu'au prochain `harden.sh`).
+session. Si votre adresse a déjà changé, suivez 8.12.
 
 ### 8.9 Sans registre (secours)
 
@@ -704,3 +709,33 @@ sudo journalctl -u integris-docker-cleanup -n 20
 
 Attendu : l'espace libre avant et après ; une alerte « moins de 15 % du disque libre » si le
 disque se remplit (alors `sudo docker system df` et `sudo du -sh /srv/integris/*`).
+
+### 8.12 Secours : votre adresse a changé (console Proxmox)
+
+SSH n'accepte que 102.180.94.121, deux fois : le pare-feu (`set admin` de nftables) et
+`AllowUsers debian@102.180.94.121` (`05-integris-acces.conf`). Si votre adresse change (box
+redémarrée, autre connexion), SSH ne répond plus, ni au pare-feu ni à sshd. On repasse alors par la
+**console Proxmox** de la machine, qui ne passe ni par le réseau ni par SSH.
+
+1. Notez votre nouvelle adresse (`curl -s https://ifconfig.me` depuis votre PC).
+2. Ouvrez la console Proxmox de la VM (interface Proxmox de l'hébergeur → la VM → _Console_) et
+   connectez-vous en `debian` avec son mot de passe (la console accepte le mot de passe même
+   après le passage à la clé, 2.3).
+3. Ouvrez SSH à la nouvelle adresse, sans toucher au reste (remplacez `NOUVELLE_IP`) :
+
+   ```sh
+   sudo nft add element inet integris admin '{ NOUVELLE_IP }'
+   sudo sed -i 's|^AllowUsers .*|& debian@NOUVELLE_IP|' /etc/ssh/sshd_config.d/05-integris-acces.conf
+   sudo sshd -t && sudo systemctl reload ssh
+   ```
+
+   Ces deux changements valent jusqu'au prochain redémarrage (pare-feu) ou au prochain
+   `harden.sh` (les deux fichiers sont réécrits depuis l'inventaire).
+
+4. Depuis votre PC, `ssh prod1` (ou le serveur concerné) doit répondre de nouveau.
+5. Rendez-le durable : mettez la nouvelle adresse dans `ADMIN_IPS` de l'inventaire (votre poste),
+   refaites l'archive du kit, installez-la, puis `sudo /opt/integris/deploy/common/harden.sh <rôle>`
+   (8.8). Retirez l'ancienne adresse si elle ne sert plus.
+
+En dernier recours seulement, si l'étape 3 échoue : `sudo nft flush ruleset` ouvre le pare-feu en
+entier jusqu'au prochain redémarrage ou `harden.sh`. Faites l'étape 5 tout de suite après.

@@ -4,7 +4,7 @@
 #   sudo /opt/integris/deploy/common/ssh-key-only.sh
 # The public key(s) of ADMIN_AUTHORIZED_KEYS_FILE (e.g. ~/.ssh/id_ed25519_integris_prod.pub) go to
 # the administration account; you check that the key opens a session; only then is the password
-# refused, and the change is undone by itself unless a NEW key session confirms it within 120 s.
+# refused, and the change is undone by itself after 2 minutes unless a NEW key session confirms it.
 set -euo pipefail
 . "$(dirname "$0")/lib.sh"
 
@@ -24,7 +24,7 @@ Ce script va :
 $(awk '{print "       " $1 " … " $NF}' "$KEYS_FILE")
   2. vous faire vérifier qu'une session s'ouvre avec la clé, sans mot de passe ;
   3. refuser ensuite les mots de passe en SSH (clé seulement), avec retour automatique à
-     l'état précédent sans confirmation depuis une nouvelle session dans les 120 secondes.
+     l'état précédent au bout de 2 minutes sans confirmation depuis une nouvelle session.
 Le mot de passe du compte reste valable en local (console de l'hébergeur).
 EOF
 read -r -p "Tapez « oui » pour continuer : " answer
@@ -62,16 +62,16 @@ fi
 # Safety net if this session dies before the answer.
 systemctl stop integris-ssh-rollback.timer integris-ssh-rollback.service 2>/dev/null || true
 systemctl reset-failed integris-ssh-rollback.service 2>/dev/null || true
-systemd-run --unit=integris-ssh-rollback --on-active=150 --quiet \
+systemd-run --unit=integris-ssh-rollback --on-active=120 --quiet \
   sh -c "cp '$BACKUP' '$CONFIG' && systemctl reload ssh"
 systemctl reload ssh
 cat <<EOF
 
 Les mots de passe sont refusés. Ouvrez une NOUVELLE session avec la clé
 (ssh -i ~/.ssh/id_ed25519_integris_prod $ADMIN_USER@<adresse publique>), puis revenez ici.
-Sans « oui » dans les 120 secondes, les mots de passe sont de nouveau acceptés.
+Sans « oui » avant 2 minutes, les mots de passe sont de nouveau acceptés.
 EOF
-if read -r -t 120 -p "La nouvelle session par clé fonctionne ? Tapez « oui » : " answer && [ "$answer" = oui ]; then
+if read -r -t 110 -p "La nouvelle session par clé fonctionne ? Tapez « oui » : " answer && [ "$answer" = oui ]; then
   systemctl stop integris-ssh-rollback.timer 2>/dev/null || true
   rm -f "$BACKUP"
   # A later harden.sh keeps the key only.

@@ -41,18 +41,22 @@ load_inventory() {
   done
 }
 
-# Fills ${NAME} placeholders of a template with the listed variables only (others stay as is).
-# Target "-" writes to the standard output.
+# Fills ${NAME} placeholders of a template with the listed variables only (others stay as is;
+# an unset variable gives an empty value). Target "-" writes to the standard output. Plain bash:
+# nothing to install before harden.sh --dry-run.
 render() {
   local template=$1 target=$2
   shift 2
-  local vars=''
-  local name
-  for name in "$@"; do vars+="\${$name} "; done
+  local text name
+  text=$(<"$template")
+  for name in "$@"; do
+    # Quoted replacement: "&" in a value stays literal (bash 5.2 patsub_replacement).
+    text=${text//"\${$name}"/"${!name-}"}
+  done
   if [ "$target" = - ]; then
-    envsubst "$vars" <"$template"
+    printf '%s\n' "$text"
   else
-    envsubst "$vars" <"$template" >"$target"
+    printf '%s\n' "$text" >"$target"
   fi
 }
 
@@ -87,11 +91,14 @@ check_filled() {
   done
 }
 
-# Comma-separated list -> nftables set elements ("a, b"), or an error when empty.
+# List separated by commas and/or spaces -> one item per line.
+list_items() { printf '%s' "$1" | tr ',' ' ' | tr -s ' ' '\n' | sed '/^$/d'; }
+
+# List separated by commas and/or spaces -> nftables set elements ("a, b"), or an error when empty.
 nft_list() {
   local value=$1 name=$2
-  [ -n "$value" ] || die "$name est vide"
-  printf '%s' "$value" | tr -d ' ' | sed 's/,/, /g'
+  [ -n "$(list_items "$value")" ] || die "$name est vide"
+  list_items "$value" | paste -sd, - | sed 's/,/, /g'
 }
 
 # Source addresses of the SSH sessions open on this server, one per line.

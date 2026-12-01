@@ -3,13 +3,13 @@
 #   sudo /opt/integris/deploy/common/harden.sh <app|data|compile1|compile2> [--dry-run]
 # Safe to run again. It first prints what it will do, then, in this order:
 #   1. packages: security updates only, automatic; fail2ban, nftables, chrony, Docker;
-#   2. SSH: no root, the administration account only, password or key (SSH_PASSWORD_LOGIN),
-#      fail2ban on SSH;
+#   2. SSH: no root, the administration account from ADMIN_IPS only (05-integris-acces.conf,
+#      rewritten, never removed), password or key (SSH_PASSWORD_LOGIN), fail2ban on SSH;
 #   3. kernel settings, swap and low swappiness, no LLMNR nor MulticastDNS, persistent journal,
 #      the internal name of the data server;
 #   4. the firewall of the role: refused unless one open SSH session comes from ADMIN_IPS, then
-#      applied with an automatic rollback unless you confirm it from a NEW SSH session within
-#      120 seconds (a mistake never locks you out);
+#      applied with an automatic rollback after 2 minutes unless you confirm it from a NEW SSH
+#      session (a mistake never locks you out);
 #   5. Docker without its own firewall rules (every service uses the host network, nftables
 #      stays the only filter), its weekly cleanup and, on the compilation servers, gVisor (runsc).
 # --dry-run prints the files it would write and changes nothing.
@@ -54,14 +54,16 @@ cat <<EOF
 
 Ce script va, sur ce serveur ($ROLE, $OWN_IP) :
   1. installer les mises à jour de sécurité automatiques, fail2ban, nftables, chrony ;
-  2. SSH : root refusé, compte $ADMIN_USER seulement, connexion par $SSH_MODE,
+  2. SSH : root refusé, compte $ADMIN_USER depuis $ADMIN_IPS seulement (05-integris-acces.conf,
+     réécrit, jamais supprimé), connexion par $SSH_MODE,
      fail2ban (3 essais, bannissement d'une heure, plus long en cas de récidive) ;
   3. créer un swap de $SWAP_SIZE (/swapfile, swappiness 10), couper LLMNR et MulticastDNS,
      régler le noyau, garder le journal, nommer data.latex.internal ($DATA_IP) et
      backup.latex.internal ($BACKUP_HOST_IP, port $BACKUP_PORT) ;
   4. appliquer le pare-feu du rôle : SSH depuis $ADMIN_IPS seulement$([ "$KIND" = app ] && echo ', 80/443 ouverts'),
      réseau privé $PRIVATE_NET refusé sauf les 4 serveurs sur leurs ports ;
-     vérifié d'abord, annulé tout seul sans confirmation depuis une nouvelle session ;
+     vérifié d'abord, annulé tout seul au bout de 2 minutes sans confirmation depuis une
+     nouvelle session ;
   5. installer Docker (sans règles de pare-feu à lui)$([ "$KIND" = compile ] && echo ' et gVisor') et son nettoyage hebdomadaire.
 EOF
 if ! $DRY_RUN; then
@@ -152,15 +154,29 @@ KbdInteractiveAuthentication no
 PubkeyAuthentication yes
 AuthenticationMethods publickey'
 fi
-put /etc/ssh/sshd_config.d/10-integris.conf 0644 <<EOF
-# Integris LaTeX (deploy/common/harden.sh): no root, the administration account only.
+# Who may connect, read first by sshd (the first value of a setting wins): the administration
+# account from ADMIN_IPS only, no root. Same name and same rules as the file set by hand on the
+# 4 servers before this kit: it is rewritten (never removed), and the firewall limits SSH to the
+# same addresses.
+SSH_ACCESS=/etc/ssh/sshd_config.d/05-integris-acces.conf
+SSH_SETTINGS=/etc/ssh/sshd_config.d/10-integris.conf
+ALLOW_USERS=$(list_items "$ADMIN_IPS" | sed "s/^/$ADMIN_USER@/" | paste -sd' ' -)
+SSH_SAVED=$(mktemp -d)
+for file in "$SSH_ACCESS" "$SSH_SETTINGS"; do
+  if [ -e "$file" ]; then cp -p "$file" "$SSH_SAVED/"; fi
+done
+put "$SSH_ACCESS" 0644 <<EOF
+# Integris LaTeX (deploy/common/harden.sh): who may connect over SSH.
+AllowUsers $ALLOW_USERS
 PermitRootLogin no
+MaxAuthTries 3
+LoginGraceTime 20
+EOF
+put "$SSH_SETTINGS" 0644 <<EOF
+# Integris LaTeX (deploy/common/harden.sh): how to connect (who: 05-integris-acces.conf).
 $AUTH_LINES
 PermitEmptyPasswords no
-AllowUsers $ADMIN_USER
-MaxAuthTries 3
 MaxStartups 10:30:60
-LoginGraceTime 30
 X11Forwarding no
 AllowAgentForwarding no
 # Local forwarding only: the MinIO console is reached through an SSH tunnel.
@@ -182,15 +198,31 @@ bantime.increment = true
 bantime.maxtime = 1w
 findtime = 10m
 maxretry = 3
-ignoreip = 127.0.0.1/8 ::1 $(printf '%s' "$ADMIN_IPS" | tr ',' ' ')
+ignoreip = 127.0.0.1/8 ::1 $(list_items "$ADMIN_IPS" | paste -sd' ' -)
 
 [sshd]
 enabled = true
 mode = aggressive
 EOF
 
+# Puts the SSH files back as they were before this run (05-integris-acces.conf is restored,
+# never removed).
+restore_ssh() {
+  local file
+  for file in "$SSH_ACCESS" "$SSH_SETTINGS"; do
+    if [ -e "$SSH_SAVED/$(basename "$file")" ]; then
+      cp -p "$SSH_SAVED/$(basename "$file")" "$file"
+    elif [ "$file" = "$SSH_SETTINGS" ]; then
+      rm -f "$file"
+    fi
+  done
+}
+
 if ! $DRY_RUN; then
-  sshd -t || die "configuration SSH refusée par sshd -t (rien n'a été rechargé)"
+  if ! sshd -t; then
+    restore_ssh
+    die "configuration SSH refusée par sshd -t : fichiers remis en l'état, rien n'a été rechargé"
+  fi
   cat <<EOF
 
 Avant de recharger SSH : depuis un AUTRE terminal, sans fermer celui-ci, vérifiez que
@@ -200,13 +232,14 @@ EOF
   systemctl reload ssh
   read -r -p "La nouvelle session de $ADMIN_USER fonctionne ? Tapez « oui » : " answer
   if [ "$answer" != oui ]; then
-    rm -f /etc/ssh/sshd_config.d/10-integris.conf
+    restore_ssh
     systemctl reload ssh
-    die "arrêt : la configuration SSH d'Integris est retirée, celle d'avant est rétablie"
+    die "arrêt : la configuration SSH d'avant est rétablie"
   fi
   systemctl enable --now fail2ban
   systemctl restart fail2ban
 fi
+rm -rf -- "${SSH_SAVED:?}"
 
 # ───────────── 3. System settings ─────────────
 
@@ -247,8 +280,9 @@ Storage=persistent
 SystemMaxUse=1G
 EOF
 
+# Addresses as `server`, names (such as 0.debian.pool.ntp.org) as `pool`.
 put /etc/chrony/sources.d/integris.sources 0644 <<EOF
-$(printf '%s' "$NTP_SERVERS" | tr ',' '\n' | sed '/^ *$/d; s/^ */server /; s/$/ iburst/')
+$(list_items "$NTP_SERVERS" | sed -E '/^[0-9.]+$/ s/^/server /; /^server /! s/^/pool /; s/$/ iburst/')
 EOF
 
 if ! $DRY_RUN; then
@@ -293,17 +327,17 @@ fi
 # ───────────── 4. Firewall ─────────────
 
 say "Pare-feu nftables du rôle $ROLE"
-export NFT_ADMIN_IPS NFT_DNS_SERVERS NFT_NTP_SERVERS OUTPUT_POLICY
+export NFT_ADMIN_IPS NFT_DNS_SERVERS OUTPUT_POLICY
 NFT_ADMIN_IPS=$(nft_list "$ADMIN_IPS" ADMIN_IPS)
 NFT_DNS_SERVERS=$(nft_list "$DNS_SERVERS" DNS_SERVERS)
-NFT_NTP_SERVERS=$(nft_list "$NTP_SERVERS" NTP_SERVERS)
+[ -n "$(list_items "$NTP_SERVERS")" ] || die "NTP_SERVERS est vide"
 # Output refused by default on Données and Compilation (docs/spec.md, "Pare-feu").
 OUTPUT_POLICY=$([ "$KIND" = app ] && echo accept || echo drop)
 RULES=$(mktemp)
 trap 'rm -f "$RULES"' EXIT
 {
   render "$DEPLOY/common/nftables/base.nft.tmpl" - \
-    NFT_ADMIN_IPS NFT_DNS_SERVERS NFT_NTP_SERVERS OUTPUT_POLICY
+    NFT_ADMIN_IPS NFT_DNS_SERVERS OUTPUT_POLICY
   echo
   render "$DEPLOY/common/nftables/$KIND.nft.tmpl" - \
     APP_IP DATA_IP COMPILE1_IP COMPILE2_IP PRIVATE_NET BACKUP_HOST_IP BACKUP_PORT
@@ -316,21 +350,24 @@ else
   # Checks before anything is applied: the rules parse, and this session will still get in.
   nft -c -f "$RULES" || die "règles refusées par nft -c (rien n'a été appliqué)"
   require_admin_session "$ADMIN_IPS"
-  PREVIOUS=$(mktemp)
-  nft list ruleset >"$PREVIOUS"
-  # Safety net if this session dies before the answer: the previous rules come back by
-  # themselves after 150 seconds, unless the confirmation below cancels it.
+  # The rules in place now, preceded by a flush: restoring them removes the new ones (an empty
+  # ruleset, as on a new server, gives an open firewall again).
+  PREVIOUS=/root/integris-nft-previous.conf
+  { echo 'flush ruleset'; nft list ruleset; } >"$PREVIOUS"
+  chmod 600 "$PREVIOUS"
+  # Safety net, whatever happens to this session: the previous rules come back by themselves
+  # after 2 minutes, unless the confirmation below cancels it.
   systemctl stop integris-nft-rollback.timer integris-nft-rollback.service 2>/dev/null || true
   systemctl reset-failed integris-nft-rollback.service 2>/dev/null || true
-  systemd-run --unit=integris-nft-rollback --on-active=150 --quiet nft -f "$PREVIOUS"
+  systemd-run --unit=integris-nft-rollback --on-active=120 --quiet nft -f "$PREVIOUS"
   nft -f "$RULES"
   cat <<EOF
 
 Le pare-feu est appliqué. Ouvrez une NOUVELLE session SSH depuis une adresse d'administration
 (ssh $ADMIN_USER@<adresse publique>) pour vérifier qu'elle passe, puis revenez ici.
-Sans « oui » dans les 120 secondes, les règles précédentes sont remises automatiquement.
+Sans « oui » avant 2 minutes, les règles précédentes sont remises automatiquement.
 EOF
-  if read -r -t 120 -p "La nouvelle session SSH fonctionne ? Tapez « oui » : " answer && [ "$answer" = oui ]; then
+  if read -r -t 110 -p "La nouvelle session SSH fonctionne ? Tapez « oui » : " answer && [ "$answer" = oui ]; then
     systemctl stop integris-nft-rollback.timer 2>/dev/null || true
     install -m 0644 "$RULES" /etc/nftables.conf
     systemctl enable nftables

@@ -15,11 +15,6 @@ table inet integris {
     elements = { ${NFT_DNS_SERVERS} }
   }
 
-  set timeservers {
-    type ipv4_addr
-    elements = { ${NFT_NTP_SERVERS} }
-  }
-
   chain input {
     type filter hook input priority filter; policy drop;
     iif lo accept
@@ -44,7 +39,9 @@ table inet integris {
     ip protocol icmp accept
     meta l4proto ipv6-icmp accept
     ip daddr @resolvers meta l4proto { tcp, udp } th dport 53 accept
-    ip daddr @timeservers udp dport 123 accept
+    # Time: the NTP servers are pool names whose addresses change; only chrony (and root) may
+    # send NTP requests, to any address.
+    meta skuid { 0, _chrony } udp dport 123 accept
     # Debian packages and Docker images: only root (dockerd, unattended-upgrades) and the apt
     # download user may open HTTPS connections; the services run under other users.
     meta skuid { 0, _apt } tcp dport 443 accept
