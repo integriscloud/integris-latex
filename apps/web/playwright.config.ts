@@ -63,13 +63,21 @@ export default defineConfig({
   webServer: [
     ...(process.env.E2E_BASE_URL
       ? []
-      : [{ command: 'pnpm start', url: 'http://127.0.0.1:3000', reuseExistingServer: true }]),
+      : [
+          {
+            command: 'pnpm start',
+            url: 'http://127.0.0.1:3000',
+            reuseExistingServer: true,
+            timeout: 120_000,
+          },
+        ]),
     ...(front
       ? [
           {
             command: `node e2e/https-front.mjs ${publicUrl} ${filesUrl} ${frontPort}`,
             port: frontPort,
             reuseExistingServer: true,
+            timeout: 30_000,
           },
         ]
       : []),

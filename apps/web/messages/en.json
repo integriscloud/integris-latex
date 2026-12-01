@@ -3082,6 +3082,7 @@
     }
   },
   "CvWizard": {
+    "loading": "Loading the wizard",
     "progress": "Step {current} of {total}",
     "optional": "(optional)",
     "steps": {

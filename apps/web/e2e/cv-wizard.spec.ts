@@ -286,6 +286,8 @@ const SAMPLE_PHOTO_BYTES = statSync(
 ).size;
 
 test('on a slow phone, a tap before the page reacts is not lost silently', async ({ page }) => {
+  // A phone, emulated once: the longest test of the suite is not run again on desktop.
+  test.skip(test.info().project.name !== 'mobile', 'A slow phone: mobile only');
   test.setTimeout(300_000);
   const templateId = await openCv(page, 80);
   await emulateSlowDevice(page);
@@ -303,6 +305,13 @@ test('on a slow phone, a tap before the page reacts is not lost silently', async
   await expect(page.getByRole('heading', { name: 'Style', level: 2 })).toBeVisible({
     timeout: 60_000,
   });
+  // Screen readers are told the wizard is loading.
+  const wizard = page
+    .locator('fieldset')
+    .filter({ has: page.getByRole('heading', { name: 'Style', level: 2 }) })
+    .last();
+  await expect(wizard).toHaveAttribute('aria-busy', 'true');
+  await expect(wizard.getByRole('status')).toHaveText("Chargement de l'assistant");
   // Visibly inactive: a tap does nothing, instead of a choice reset later by React.
   await expect(page.getByRole('button', { name: 'Suivant', exact: true })).toBeDisabled();
   await expect(page.getByRole('radio', { name: 'Mes couleurs' })).toBeDisabled();
@@ -314,6 +323,8 @@ test('on a slow phone, a tap before the page reacts is not lost silently', async
   release = true;
   for (const route of held.splice(0)) await route.continue();
   await hydrated(page, 120_000);
+  await expect(wizard).not.toHaveAttribute('aria-busy');
+  await expect(page.getByText("Chargement de l'assistant")).toHaveCount(0);
   await page.getByText('Mes couleurs', { exact: true }).click();
   await expect(page.getByRole('radio', { name: 'Mes couleurs' })).toBeChecked();
   await page.getByRole('button', { name: 'Suivant', exact: true }).click();

@@ -3082,6 +3082,7 @@
     }
   },
   "CvWizard": {
+    "loading": "Chargement de l'assistant",
     "progress": "Étape {current} sur {total}",
     "optional": "(facultatif)",
     "steps": {

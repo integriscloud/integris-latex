@@ -8,6 +8,16 @@
   min-width: 0;
 }
 
+/* Read by screen readers only. */
+.label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .gate:disabled,
 .gate:disabled * {
   cursor: progress;

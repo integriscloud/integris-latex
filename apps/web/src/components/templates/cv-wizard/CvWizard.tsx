@@ -22,6 +22,7 @@ import {
   Checkbox,
   Dialog,
   FileDrop,
+  HydrationGate,
   ProgressBar,
   SelectField,
   TextAreaField,
@@ -537,142 +538,154 @@ export function CvWizard(props: CvWizardProps) {
   })();
 
   const last = stepIndex === steps.length - 1;
+  // Its own gate inside the page's: the wizard says it is loading until it reacts.
   return (
-    <div className={styles.wizard}>
-      <div className={styles.form}>
-        <div className={styles.top}>
-          <ProgressBar
-            current={stepIndex + 1}
-            total={steps.length}
-            label={t('progress', { current: stepIndex + 1, total: steps.length })}
-            stepName={stepName}
-          />
-          <div className={styles.topActions}>
-            {fromTemplate && saved !== 'idle' && (
-              <span className={styles.saved} aria-live="polite">
-                {saved === 'saved' && <Check size={16} strokeWidth={1.75} aria-hidden="true" />}
-                {t(`draft.${saved}`)}
-              </span>
-            )}
-            {editorHref ? (
-              <ButtonLink href={editorHref} variant="ghost">
-                <Code size={18} strokeWidth={1.75} aria-hidden="true" />
-                {t('latex.back')}
-              </ButtonLink>
-            ) : (
-              <Button type="button" variant="ghost" busy={busy} onClick={() => void create(true)}>
-                <Code size={18} strokeWidth={1.75} aria-hidden="true" />
-                {t('latex.edit')}
-              </Button>
-            )}
-          </div>
-        </div>
-        {resumed && (
-          <Alert tone="info">
-            <p>{t('draft.resumed')}</p>
-            <Button type="button" variant="secondary" onClick={() => void restart()}>
-              {t('draft.restart')}
-            </Button>
-          </Alert>
-        )}
-        {statusNotice !== 'intact' && (
-          <Alert tone="warning">
-            <p>{statusNotice === 'modified' ? t('form.modified') : t('form.unreadable')}</p>
-            {statusNotice === 'unreadable' && editorHref && (
-              <div className={styles.navigation}>
-                <Button type="button" variant="secondary" onClick={() => setStatusNotice('intact')}>
-                  {t('form.useRead')}
-                </Button>
+    <HydrationGate label={t('loading')}>
+      <div className={styles.wizard}>
+        <div className={styles.form}>
+          <div className={styles.top}>
+            <ProgressBar
+              current={stepIndex + 1}
+              total={steps.length}
+              label={t('progress', { current: stepIndex + 1, total: steps.length })}
+              stepName={stepName}
+            />
+            <div className={styles.topActions}>
+              {fromTemplate && saved !== 'idle' && (
+                <span className={styles.saved} aria-live="polite">
+                  {saved === 'saved' && <Check size={16} strokeWidth={1.75} aria-hidden="true" />}
+                  {t(`draft.${saved}`)}
+                </span>
+              )}
+              {editorHref ? (
                 <ButtonLink href={editorHref} variant="ghost">
-                  {t('form.stay')}
+                  <Code size={18} strokeWidth={1.75} aria-hidden="true" />
+                  {t('latex.back')}
                 </ButtonLink>
-              </div>
-            )}
-          </Alert>
-        )}
-        <h2 className={styles.stepTitle} ref={title} tabIndex={-1}>
-          {stepName}
-        </h2>
-        <p className={styles.lead}>{t(`intro.${step}`)}</p>
-        {content}
-        {error && (
-          <Alert tone="error">
-            <p>{error}</p>
-          </Alert>
-        )}
-        {!editingItem && (
-          <div className={styles.navigation}>
+              ) : (
+                <Button type="button" variant="ghost" busy={busy} onClick={() => void create(true)}>
+                  <Code size={18} strokeWidth={1.75} aria-hidden="true" />
+                  {t('latex.edit')}
+                </Button>
+              )}
+            </div>
+          </div>
+          {resumed && (
+            <Alert tone="info">
+              <p>{t('draft.resumed')}</p>
+              <Button type="button" variant="secondary" onClick={() => void restart()}>
+                {t('draft.restart')}
+              </Button>
+            </Alert>
+          )}
+          {statusNotice !== 'intact' && (
+            <Alert tone="warning">
+              <p>{statusNotice === 'modified' ? t('form.modified') : t('form.unreadable')}</p>
+              {statusNotice === 'unreadable' && editorHref && (
+                <div className={styles.navigation}>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={() => setStatusNotice('intact')}
+                  >
+                    {t('form.useRead')}
+                  </Button>
+                  <ButtonLink href={editorHref} variant="ghost">
+                    {t('form.stay')}
+                  </ButtonLink>
+                </div>
+              )}
+            </Alert>
+          )}
+          <h2 className={styles.stepTitle} ref={title} tabIndex={-1}>
+            {stepName}
+          </h2>
+          <p className={styles.lead}>{t(`intro.${step}`)}</p>
+          {content}
+          {error && (
+            <Alert tone="error">
+              <p>{error}</p>
+            </Alert>
+          )}
+          {!editingItem && (
+            <div className={styles.navigation}>
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={stepIndex === 0}
+                onClick={() => goTo(stepIndex - 1)}
+              >
+                {t('nav.previous')}
+              </Button>
+              {!last && (
+                <Button type="button" variant="ghost" onClick={() => goTo(stepIndex + 1)}>
+                  {t('nav.skip')}
+                </Button>
+              )}
+              {last ? (
+                fromTemplate ? (
+                  <Button type="button" busy={busy} onClick={() => void create(false)}>
+                    {busy ? t('review.creating') : t('review.create')}
+                  </Button>
+                ) : (
+                  <Button type="button" busy={busy} onClick={() => void save(false)}>
+                    {t('review.save')}
+                  </Button>
+                )
+              ) : (
+                <Button type="button" onClick={() => goTo(stepIndex + 1)}>
+                  {t('nav.next')}
+                </Button>
+              )}
+            </div>
+          )}
+          <div className={styles.mobilePreview}>
             <Button
               type="button"
               variant="secondary"
-              disabled={stepIndex === 0}
-              onClick={() => goTo(stepIndex - 1)}
+              fullWidth
+              onClick={() => setShowPreview(true)}
             >
-              {t('nav.previous')}
+              <Eye size={18} strokeWidth={1.75} aria-hidden="true" />
+              {t('preview.show')}
             </Button>
-            {!last && (
-              <Button type="button" variant="ghost" onClick={() => goTo(stepIndex + 1)}>
-                {t('nav.skip')}
-              </Button>
-            )}
-            {last ? (
-              fromTemplate ? (
-                <Button type="button" busy={busy} onClick={() => void create(false)}>
-                  {busy ? t('review.creating') : t('review.create')}
-                </Button>
-              ) : (
-                <Button type="button" busy={busy} onClick={() => void save(false)}>
-                  {t('review.save')}
-                </Button>
-              )
-            ) : (
-              <Button type="button" onClick={() => goTo(stepIndex + 1)}>
-                {t('nav.next')}
-              </Button>
-            )}
           </div>
-        )}
-        <div className={styles.mobilePreview}>
-          <Button type="button" variant="secondary" fullWidth onClick={() => setShowPreview(true)}>
-            <Eye size={18} strokeWidth={1.75} aria-hidden="true" />
-            {t('preview.show')}
-          </Button>
         </div>
+        <aside className={styles.side} aria-label={t('preview.label')}>
+          {previewPane}
+        </aside>
+        <Dialog
+          open={showPreview}
+          title={t('preview.label')}
+          closeLabel={t('preview.close')}
+          onClose={() => setShowPreview(false)}
+          actions={
+            <Button type="button" onClick={() => setShowPreview(false)}>
+              {t('preview.back')}
+            </Button>
+          }
+        >
+          {showPreview && previewPane}
+        </Dialog>
+        <Dialog
+          open={confirming}
+          title={t('form.confirmTitle')}
+          closeLabel={t('preview.close')}
+          onClose={() => setConfirming(false)}
+          actions={
+            <>
+              <Button type="button" variant="secondary" onClick={() => setConfirming(false)}>
+                {t('form.cancel')}
+              </Button>
+              <Button type="button" busy={busy} onClick={() => void save(true)}>
+                {t('form.replace')}
+              </Button>
+            </>
+          }
+        >
+          <p>{t('form.confirm')}</p>
+        </Dialog>
       </div>
-      <aside className={styles.side} aria-label={t('preview.label')}>
-        {previewPane}
-      </aside>
-      <Dialog
-        open={showPreview}
-        title={t('preview.label')}
-        closeLabel={t('preview.close')}
-        onClose={() => setShowPreview(false)}
-        actions={
-          <Button type="button" onClick={() => setShowPreview(false)}>
-            {t('preview.back')}
-          </Button>
-        }
-      >
-        {showPreview && previewPane}
-      </Dialog>
-      <Dialog
-        open={confirming}
-        title={t('form.confirmTitle')}
-        closeLabel={t('preview.close')}
-        onClose={() => setConfirming(false)}
-        actions={
-          <>
-            <Button type="button" variant="secondary" onClick={() => setConfirming(false)}>
-              {t('form.cancel')}
-            </Button>
-            <Button type="button" busy={busy} onClick={() => void save(true)}>
-              {t('form.replace')}
-            </Button>
-          </>
-        }
-      >
-        <p>{t('form.confirm')}</p>
-      </Dialog>
-    </div>
+    </HydrationGate>
   );
 }
