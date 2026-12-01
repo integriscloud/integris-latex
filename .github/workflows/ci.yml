@@ -1,12 +1,18 @@
 name: CI
 
+# CI minutes are counted (private repository): pushes to main and pull requests only, so a branch
+# with a pull request is not checked twice; a run by hand (Actions > CI > Run workflow) checks
+# everything, the templates included.
 on:
   push:
+    branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+# A new push to the same branch or pull request cancels the run still going.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -14,6 +20,74 @@ concurrency:
 jobs:
   # Every job and every step that waits for something has a ceiling: a blocked job never uses up
   # the CI minutes of the private repository.
+
+  # What the run needs: whether the templates must be compiled again, and the TeX Live image in
+  # the cache. The image (about 9 GB, 2.75 GB compressed) is built once per version of
+  # docker/texlive, or when the cache expired (7 days unused); the jobs that compile load it.
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      templates: ${{ steps.changes.outputs.templates }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      # The templates are compiled again when what makes or compiles them changed: their sources,
+      # the assembly (packages/db/prisma, packages/shared), the worker, the TeX Live image, the
+      # check itself or this workflow. On a new branch, a force push or a run by hand: always.
+      - name: Changed files
+        id: changes
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          from=$([ "$EVENT" = pull_request ] && echo "$BASE" || echo "$BEFORE")
+          if [ "$EVENT" = workflow_dispatch ] || ! git cat-file -e "${from:-0000000}^{commit}" 2>/dev/null; then
+            echo "Templates: checked (run by hand or no previous commit to compare with)."
+            echo templates=true >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          paths='^(packages/db/prisma/(templates/|seed-data/|assemble\.ts)|packages/shared/|apps/worker/|docker/texlive/|scripts/check-templates\.mjs|\.github/workflows/ci\.yml)'
+          changed=$(git diff --name-only "$from" HEAD | grep -E "$paths" || true)
+          if [ -n "$changed" ]; then
+            printf 'Templates: checked, because of:\n%s\n' "$changed" | head -20
+            echo templates=true >> "$GITHUB_OUTPUT"
+          else
+            echo "Templates: skipped (no template, assembly, worker or TeX Live change)."
+            echo templates=false >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: TeX Live in the cache
+        id: texlive
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: texlive.tar.zst
+          key: texlive-${{ hashFiles('docker/texlive/**') }}
+          lookup-only: true
+
+      - name: Free disk space
+        if: steps.texlive.outputs.cache-hit != 'true'
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+
+      - name: TeX Live image
+        if: steps.texlive.outputs.cache-hit != 'true'
+        timeout-minutes: 12
+        run: |
+          docker build -t integris/texlive:2026 docker/texlive
+          docker save integris/texlive:2026 | zstd -T0 -3 -q -o texlive.tar.zst
+
+      - name: Keep the image
+        if: steps.texlive.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: texlive.tar.zst
+          key: texlive-${{ hashFiles('docker/texlive/**') }}
+
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -62,6 +136,8 @@ jobs:
   # compile within the Free plan's compile time, with a clean log (docs/spec.md, "Lot
   # Perfectionnement V1"), in four shards run in parallel.
   templates:
+    needs: prepare
+    if: needs.prepare.outputs.templates == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -89,8 +165,15 @@ jobs:
         run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
 
       - name: TeX Live image
-        timeout-minutes: 10
-        run: docker build -t integris/texlive:2026 docker/texlive
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: texlive.tar.zst
+          key: texlive-${{ hashFiles('docker/texlive/**') }}
+          fail-on-cache-miss: true
+
+      - name: Load the TeX Live image
+        timeout-minutes: 8
+        run: zstd -dc texlive.tar.zst | docker load && rm texlive.tar.zst
 
       - name: Compile the templates
         timeout-minutes: 15
@@ -101,6 +184,7 @@ jobs:
   # development page), compilations in gVisor with the TeX Live image, test values of
   # .env.example only, SMS and e-mails written to the logs.
   e2e:
+    needs: prepare
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -148,8 +232,15 @@ jobs:
       - run: pnpm install --frozen-lockfile
 
       - name: TeX Live image
-        timeout-minutes: 10
-        run: pnpm texlive:build
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: texlive.tar.zst
+          key: texlive-${{ hashFiles('docker/texlive/**') }}
+          fail-on-cache-miss: true
+
+      - name: Load the TeX Live image
+        timeout-minutes: 8
+        run: zstd -dc texlive.tar.zst | docker load && rm texlive.tar.zst
 
       - name: Database, buckets and access keys
         run: |

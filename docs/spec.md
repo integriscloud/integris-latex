@@ -524,3 +524,24 @@ L'intégration des maquettes du designer se fait écran par écran à partir de 
 - [ ] Mise en production (étape 15) : résolveurs DNS et serveurs NTP de l'hébergeur ; espace de sauvegarde hors site (machine Debian avec Docker pour le serveur REST restic, IP, quota) ; machine d'Uptime Kuma et canal des alertes SMS ; organisation GitHub du registre d'images ; espace disque libre du serveur Données (le miroir MinIO local double l'occupation)
 - [ ] Pages légales définitives : directeur de la publication, hébergeur, contact données personnelles, autorité et références de la déclaration, durées de conservation, droit applicable, devenir des comptes à la fin de la bêta (passages « À COMPLÉTER »)
 - [ ] Barème de dégressivité Business au-delà de 100 sièges : taux, périodes concernées (annuel seul ou aussi mensuel), sièges concernés (tous ou seulement au-delà de 100)
+
+## À reprendre
+
+Chantiers commencés puis mis en pause, à reprendre si le besoin revient.
+
+### Cache des aperçus et des palettes dans la CI (mis en pause le 1er décembre 2026)
+
+- **Ce qui était prévu.** Ne plus redessiner à chaque run du job e2e les aperçus de la galerie et les palettes des CV :
+  - `pnpm dev:previews --export <dossier>` écrit les aperçus prêts : images et caches de compilation de `compile-output`, et colonnes `previews` et `palettePreviews` des lignes `Template` ;
+  - `pnpm dev:previews --import <dossier>` les remet dans une base neuve avant le démarrage de l'API, seulement pour les modèles dont les sources (`sourceHash`) n'ont pas changé ; les clés sont réécrites avec les nouveaux identifiants ;
+  - le dossier est gardé dans le cache Actions, avec une clé tirée des sources des modèles ; les aperçus sont dessinés une seule fois, dans un job à part qui tourne en parallèle des autres ;
+  - une option de l'API `PALETTE_PREVIEWS=false` (vraie par défaut) arrête le précalcul des palettes dans le job e2e. Sinon, environ 360 compilations (15 CV × 12 palettes × 2 langues) tournent sur les 2 cœurs du runner pendant les tests. L'assistant compile une palette à la demande, ce qui suffit aux tests ;
+  - l'API, le collab et le worker démarrent depuis leur build, sans mode watch ; seul le web reste en `next dev`, pour la page de paiement simulé.
+- **Ce qui a été fait (non commité, retiré du dépôt).**
+  - L'export et l'import ont été écrits et testés : 52 modèles, 607 fichiers, 49 Mo, exportés en 13 s.
+  - L'import dans une base neuve, avec d'autres identifiants, a donné les 52 modèles « prêts » sans aucune compilation.
+  - L'option `PALETTE_PREVIEWS` a été écrite.
+- **Pourquoi en pause.**
+  - La CI du commit c19d3a4 est passée au vert en 23 min, donc le chantier n'était plus urgent.
+  - Le risque d'un job qui tourne sans fin est couvert par les délais maximaux par job et par étape (commit ef3fbd7).
+- **Quand le reprendre.** Si l'étape « Template previews » du job e2e approche ses 15 min, si des tests e2e expirent pendant le précalcul des palettes, ou si le quota de minutes l'exige.
