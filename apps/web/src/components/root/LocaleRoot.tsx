@@ -1,3 +1,4 @@
+import { HydrationGate } from '@integris/ui';
 import type { Metadata } from 'next';
 import { hasLocale, NextIntlClientProvider } from 'next-intl';
 import { getMessages, getTranslations, setRequestLocale } from 'next-intl/server';
@@ -50,7 +51,11 @@ export async function LocaleRoot({
         <OutdatedBrowser locale={locale} />
         <NextIntlClientProvider messages={messages}>
           <BrowserTimeZone>
-            <BetaProvider>{children}</BetaProvider>
+            {/* Buttons and fields stay disabled until the page reacts: on a slow phone, a tap on
+                the server HTML would otherwise be lost without a sign. */}
+            <HydrationGate>
+              <BetaProvider>{children}</BetaProvider>
+            </HydrationGate>
           </BrowserTimeZone>
         </NextIntlClientProvider>
       </body>

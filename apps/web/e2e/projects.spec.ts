@@ -1,6 +1,13 @@
 import { expect, type Page, test } from '@playwright/test';
 import { crc32, deflateRawSync } from 'node:zlib';
-import { closeHelpers, deleteTestUsers, eraseAllProjects, signUp, testPhone } from './auth-helpers';
+import {
+  closeHelpers,
+  deleteTestUsers,
+  eraseAllProjects,
+  hydrated,
+  signUp,
+  testPhone,
+} from './auth-helpers';
 
 const created: string[] = [];
 
@@ -61,17 +68,11 @@ async function newAccount(page: Page, index: number) {
   await signUp(page, phone);
 }
 
-/**
- * Types the project name once the form is interactive: on a loaded development server, a value
- * typed before hydration is lost and the submit button stays disabled.
- */
+/** Types the project name once the form reacts (a value typed before hydration would be lost). */
 async function fillName(page: Page, name: string) {
-  const submit = page.getByRole('button', { name: /^(Créer le projet|Importer)$/ });
-  await expect(async () => {
-    await page.getByLabel('Nom du projet').fill(name);
-    await expect(page.getByLabel('Nom du projet')).toHaveValue(name, { timeout: 500 });
-    if (name) await expect(submit).toBeEnabled({ timeout: 1000 });
-  }).toPass({ timeout: 20_000 });
+  await hydrated(page);
+  await page.getByLabel('Nom du projet').fill(name);
+  await expect(page.getByLabel('Nom du projet')).toHaveValue(name);
 }
 
 /** Opens the side menu on phones, where it is hidden. */

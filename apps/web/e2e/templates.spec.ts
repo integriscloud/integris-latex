@@ -1,5 +1,12 @@
 import { expect, test } from '@playwright/test';
-import { closeHelpers, deleteTestUsers, eraseAllProjects, signUp, testPhone } from './auth-helpers';
+import {
+  closeHelpers,
+  deleteTestUsers,
+  eraseAllProjects,
+  hydrated,
+  signUp,
+  testPhone,
+} from './auth-helpers';
 
 // Gallery and start wizard (docs/spec.md, "Lot Perfectionnement V1", day 1): a visitor finds a
 // template by searching, sees its first page, signs up and gets a project whose title page holds
@@ -24,12 +31,9 @@ test('a visitor picks a template, signs up and gets a filled title page', async 
 
   // Search ignores accents and case; the category filters narrow the list.
   const search = page.getByRole('searchbox', { name: 'Rechercher un modèle' });
-  await expect(async () => {
-    await search.fill('toge');
-    await expect(page.getByRole('status').filter({ hasText: /modèle/ })).toHaveText('1 modèle', {
-      timeout: 1000,
-    });
-  }).toPass({ timeout: 20_000 });
+  await hydrated(page);
+  await search.fill('toge');
+  await expect(page.getByRole('status').filter({ hasText: /modèle/ })).toHaveText('1 modèle');
   await expect(page.getByRole('link', { name: 'Toge', exact: true })).toBeVisible();
   await search.fill('zzz introuvable');
   await expect(page.getByText('Aucun modèle ne correspond')).toBeVisible();
@@ -67,13 +71,9 @@ test('a visitor picks a template, signs up and gets a filled title page', async 
   await expect(page).toHaveURL(/\/fr\/app\/templates\/[^/]+$/);
 
   // The wizard: the project name follows the title; values are escaped for LaTeX.
-  const title = page.getByLabel(/^Titre/);
-  await expect(async () => {
-    await title.fill('Sols & eaux du Nakambé');
-    await expect(page.getByLabel('Nom du projet')).toHaveValue('Sols & eaux du Nakambé', {
-      timeout: 500,
-    });
-  }).toPass({ timeout: 20_000 });
+  await hydrated(page);
+  await page.getByLabel(/^Titre/).fill('Sols & eaux du Nakambé');
+  await expect(page.getByLabel('Nom du projet')).toHaveValue('Sols & eaux du Nakambé');
   await page.getByLabel(/^Auteur/).fill('Awa Kaboré');
   await page.getByLabel(/^Encadreur/).fill('Pr Issa Ouédraogo');
   await page.getByLabel(/^Année universitaire/).fill('2025-2026');
@@ -108,6 +108,7 @@ test('a visitor picks a template, signs up and gets a filled title page', async 
   // A direct link per profile (docs/spec.md, point 7): the profile is chosen, its conforming
   // cover preselected; the domain gives the samples.
   await page.goto(`${wizard}?profil=esi-master`);
+  await hydrated(page);
   await expect(page.getByLabel(/^Profil d'établissement/)).toHaveValue('esi-master');
   await expect(
     page.getByText(
@@ -117,14 +118,8 @@ test('a visitor picks a template, signs up and gets a filled title page', async 
   await expect(page.getByRole('radio', { name: /Couverture conforme au profil/ })).toBeChecked();
   await expect(page.getByText("Conforme aux consignes de l'établissement")).toBeVisible();
   await expect(page.getByLabel(/^Président du jury/)).toBeVisible();
-  // A choice made before hydration is reset by React: both are made again until they hold.
-  const samples = page.getByLabel(/^Textes d'exemple/);
-  await expect(async () => {
-    await samples.selectOption('gestion');
-    await page.getByLabel('Nom du projet').fill('Mémoire ESI');
-    await expect(page.getByLabel('Nom du projet')).toHaveValue('Mémoire ESI', { timeout: 500 });
-    await expect(samples).toHaveValue('gestion', { timeout: 500 });
-  }).toPass({ timeout: 20_000 });
+  await page.getByLabel(/^Textes d'exemple/).selectOption('gestion');
+  await page.getByLabel('Nom du projet').fill('Mémoire ESI');
   await page.getByRole('button', { name: 'Créer mon document' }).click();
   await expect(page.getByRole('button', { name: 'chapitres', exact: true })).toBeVisible();
   const esi = (

@@ -1,0 +1,26 @@
+/* No box of its own: the page keeps its layout (a plain block where `display: contents` does
+   not apply to a fieldset). */
+.gate {
+  display: contents;
+  margin: 0;
+  border: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.gate:disabled,
+.gate:disabled * {
+  cursor: progress;
+}
+
+/* Buttons and fields show their own disabled state; choices drawn as cards (a hidden radio or
+   checkbox in a label) fade too, after a short delay so that a fast device shows no flash. */
+.gate:disabled label:has(input) {
+  animation: hydrating var(--duree-base) var(--courbe) var(--duree-lente) both;
+}
+
+@keyframes hydrating {
+  to {
+    opacity: 0.6;
+  }
+}

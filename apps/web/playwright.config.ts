@@ -30,8 +30,13 @@ export default defineConfig({
   // One worker: every test comes from 127.0.0.1, and the anti-abuse counters per IP (failed codes,
   // CAPTCHA) of one suite would otherwise disturb the sign-ups of another.
   workers: 1,
+  // In CI only (slower machines, every page compiled on its first visit): 60 s per test and one
+  // more attempt, whose trace is kept, to tell a slowness from a real bug (a test passing on its
+  // retry is reported as flaky).
+  ...(process.env.CI ? { timeout: 60_000, retries: 1 } : {}),
   use: {
     baseURL: process.env.E2E_BASE_URL ?? 'http://127.0.0.1:3000',
+    ...(process.env.CI ? { trace: 'on-first-retry' as const } : {}),
   },
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'], ...throughFront } },

@@ -1,6 +1,14 @@
 import { statSync } from 'node:fs';
-import { expect, type Page, test } from '@playwright/test';
-import { closeHelpers, deleteTestUsers, eraseAllProjects, signUp, testPhone } from './auth-helpers';
+import { expect, type Page, type Route, test } from '@playwright/test';
+import {
+  closeHelpers,
+  deleteTestUsers,
+  emulateSlowDevice,
+  eraseAllProjects,
+  hydrated,
+  signUp,
+  testPhone,
+} from './auth-helpers';
 
 // Wizard v2 of the CVs (docs/spec.md, "Lot Perfectionnement V1", point 3 bis): a progressive
 // form with its preview, a draft kept on the server, a data file (cv-donnees.tex) separate from
@@ -29,7 +37,7 @@ async function openCv(page: Page, index: number): Promise<string> {
   }[];
   const seve = templates.find((template) => template.name === 'Sève')!;
   await page.goto(`/fr/app/templates/${seve.id}`);
-  // Hydrated once the first step reacts.
+  await hydrated(page);
   await expect(page.getByRole('heading', { name: 'Style', level: 2 })).toBeVisible();
   await expect(page.getByText('Étape 1 sur 11')).toBeVisible();
   return seve.id;
@@ -201,6 +209,7 @@ test('a draft is resumed later, then can be started again', async ({ page }) => 
   await expect(page.getByText('Brouillon enregistré')).toBeVisible();
 
   await page.goto(`/fr/app/templates/${templateId}`);
+  await hydrated(page);
   await expect(page.getByText('Nous avons repris votre brouillon')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Coordonnées', level: 2 })).toBeVisible();
   await page.getByRole('button', { name: 'Précédent' }).click();
@@ -250,14 +259,8 @@ test('the form reopened after LaTeX changes keeps the layout and asks before rep
 
   await page.goto(`/fr/app/projects/${id}/formulaire`);
   await expect(page.getByText(/cv-donnees\.tex a été modifié à la main/)).toBeVisible();
-  // A click before hydration is lost (first compilation of the page in dev): clicked again only
-  // while the first step is still shown, so that no step is skipped.
-  await expect(async () => {
-    if (await page.getByText(/^Étape 1 sur /).isVisible()) {
-      await page.getByRole('button', { name: 'Suivant', exact: true }).click({ timeout: 2000 });
-    }
-    await expect(page.getByText(/^Étape 2 sur /)).toBeVisible({ timeout: 2000 });
-  }).toPass({ timeout: 30_000 });
+  await hydrated(page);
+  await page.getByRole('button', { name: 'Suivant', exact: true }).click();
   await expect(page.getByLabel(/^Titre visé/)).toHaveValue('Comptable principal');
   await page.getByLabel(/^Nom complet/).fill('Moussa ILBOUDO-SOMÉ');
   await toStep(page, 'Vérification');
@@ -281,3 +284,51 @@ const PNG =
 const SAMPLE_PHOTO_BYTES = statSync(
   new URL('../../../packages/db/prisma/templates/_commun/cv/photo.jpg', import.meta.url),
 ).size;
+
+test('on a slow phone, a tap before the page reacts is not lost silently', async ({ page }) => {
+  test.setTimeout(300_000);
+  const templateId = await openCv(page, 80);
+  await emulateSlowDevice(page);
+
+  // The scripts of the page are held (not its styles): the server HTML is shown, React has not
+  // taken it over.
+  const scripts = /\/_next\/static\/.*\.js(\?|$)/;
+  const held: Route[] = [];
+  let release = false;
+  await page.route(scripts, async (route) => {
+    if (release) await route.continue();
+    else held.push(route);
+  });
+  await page.goto(`/fr/app/templates/${templateId}`, { waitUntil: 'commit' });
+  await expect(page.getByRole('heading', { name: 'Style', level: 2 })).toBeVisible({
+    timeout: 60_000,
+  });
+  // Visibly inactive: a tap does nothing, instead of a choice reset later by React.
+  await expect(page.getByRole('button', { name: 'Suivant', exact: true })).toBeDisabled();
+  await expect(page.getByRole('radio', { name: 'Mes couleurs' })).toBeDisabled();
+  // A tap of the user (Playwright itself waits for an enabled element).
+  await page.getByText('Mes couleurs', { exact: true }).click({ force: true });
+  await expect(page.getByRole('radio', { name: 'Mes couleurs' })).not.toBeChecked();
+
+  // The scripts arrive (slowly): every tap then counts, without waiting for anything else.
+  release = true;
+  for (const route of held.splice(0)) await route.continue();
+  await hydrated(page, 120_000);
+  await page.getByText('Mes couleurs', { exact: true }).click();
+  await expect(page.getByRole('radio', { name: 'Mes couleurs' })).toBeChecked();
+  await page.getByRole('button', { name: 'Suivant', exact: true }).click();
+  await page.getByLabel(/^Nom complet/).fill('Salif OUATTARA');
+  await page.getByRole('button', { name: 'Suivant', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Coordonnées', level: 2 })).toBeVisible();
+  await expect(page.getByText('Brouillon enregistré')).toBeVisible();
+
+  // The draft resumed after a reload on the same slow phone, then started again.
+  await page.goto(`/fr/app/templates/${templateId}`);
+  await hydrated(page, 120_000);
+  await expect(page.getByText('Nous avons repris votre brouillon')).toBeVisible();
+  await page.getByRole('button', { name: 'Précédent' }).click();
+  await expect(page.getByLabel(/^Nom complet/)).toHaveValue('Salif OUATTARA');
+  await page.getByRole('button', { name: 'Recommencer' }).click();
+  await expect(page.getByText('Étape 1 sur 11')).toBeVisible();
+  expect(await (await page.request.get('/api/template-drafts')).json()).toEqual([]);
+});

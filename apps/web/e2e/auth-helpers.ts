@@ -154,6 +154,32 @@ export async function problemReportsOf(e164: string) {
 }
 
 /** Types a code in the digit boxes (paste spreads it across the boxes). */
+/**
+ * Waits until the interactive screen of the page reacts (HydrationGate of @integris/ui): before
+ * that, its buttons and fields are disabled and a tap is ignored. A ceiling, not a delay: it
+ * returns as soon as the page reacts (longer on a slow device or a page compiled in dev).
+ */
+export async function hydrated(page: Page, timeout = 30_000): Promise<void> {
+  await expect(page.locator('[data-hydrated="true"]').first()).toBeAttached({ timeout });
+}
+
+/**
+ * A slow phone: processor slowed down 6 times and a 3G network (Chrome DevTools preset: 1.6 Mbit/s
+ * down, 750 kbit/s up, 150 ms, with the same 90 % / 3.75 factors as DevTools), through the
+ * DevTools protocol (Chromium).
+ */
+export async function emulateSlowDevice(page: Page): Promise<void> {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 6 });
+  await cdp.send('Network.enable');
+  await cdp.send('Network.emulateNetworkConditions', {
+    offline: false,
+    latency: 150 * 3.75,
+    downloadThroughput: ((1.6 * 1024 * 1024) / 8) * 0.9,
+    uploadThroughput: ((750 * 1024) / 8) * 0.9,
+  });
+}
+
 export async function enterCode(page: Page, code: string) {
   await page.getByRole('textbox', { name: 'Chiffre 1 sur 6' }).fill(code);
 }
@@ -175,6 +201,7 @@ export async function signUp(
 
   if (!from) await page.goto('/fr/signup');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Créer un compte');
+  await hydrated(page);
   await page.getByLabel('Prénom').fill('Awa');
   await page.getByLabel('Nom', { exact: true }).fill('Kaboré');
   await page.getByLabel('Numéro de téléphone').fill(phone.local);
@@ -191,8 +218,9 @@ export async function signUp(
   await expect(page.getByText('Votre compte est créé.')).toBeVisible();
   if (from) return;
   await page.getByRole('link', { name: 'Ouvrir mon espace' }).click();
-  // A new account only has the personal space: the space chooser is skipped.
-  await expect(page).toHaveURL(/\/fr\/app$/);
+  // A new account only has the personal space: the space chooser is skipped. A ceiling for the
+  // first compilation of the page in dev.
+  await expect(page).toHaveURL(/\/fr\/app$/, { timeout: 30_000 });
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Bonjour Awa');
 }
 
@@ -251,6 +279,7 @@ export async function signInKept(page: Page, phone: { local: string; e164: strin
   await forgetMessages(phone.e164);
   await resetLimits([phone.e164]);
   await page.goto('/fr/login');
+  await hydrated(page);
   await page.getByLabel('Numéro de téléphone').fill(phone.local);
   await page.getByRole('button', { name: 'Recevoir le code' }).click();
   await enterCode(page, await lastSmsCode(phone.e164));

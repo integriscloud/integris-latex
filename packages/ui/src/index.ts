@@ -146,3 +146,8 @@ export {
 } from './template-gallery/TemplateGalleryCard';
 export { TemplatePreview, type TemplatePreviewProps } from './template-gallery/TemplatePreview';
 export { ProgressBar, type ProgressBarProps } from './progress-bar/ProgressBar';
+export {
+  HydrationGate,
+  type HydrationGateProps,
+  useHydrated,
+} from './hydration-gate/HydrationGate';

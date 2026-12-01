@@ -4,6 +4,7 @@ import {
   createBareProject,
   creditForBusiness,
   E2E_ORG_PREFIX,
+  hydrated,
   lastSmsLink,
   resetBillingAccount,
   resetOrganizationAccounts,
@@ -80,6 +81,7 @@ test('a BUSINESS of 10 seats works end to end', async ({ page, browser, baseURL 
 
   // The owner buys a BUSINESS of 10 seats.
   await page.goto('/fr/app/billing/checkout?plan=BUSINESS&period=MONTHLY');
+  await hydrated(page);
   await page.getByLabel('Nombre de sièges').fill('10');
   await page.getByLabel("Nom de l'organisation").fill(organizationName);
   const activate = page.getByRole('button', { name: 'Activer sans payer' });
@@ -148,26 +150,19 @@ test('a BUSINESS of 10 seats works end to end', async ({ page, browser, baseURL 
 
   // The admin assigns the teacher to the student.
   await page.goto('/fr/app/org/supervision');
-  // A choice made before hydration is lost (first compilation of the page in dev): until it holds.
-  const supervisor = page.getByLabel('Encadreur');
-  await expect(async () => {
-    await supervisor.selectOption({ label: `${names.teacher} (0/30 étudiants)` });
-    await page.getByLabel('Étudiant').selectOption({ label: names.student });
-    await expect(supervisor).not.toHaveValue('', { timeout: 1000 });
-  }).toPass({ timeout: 30_000 });
+  await hydrated(page);
+  await page.getByLabel('Encadreur').selectOption({ label: `${names.teacher} (0/30 étudiants)` });
+  await page.getByLabel('Étudiant').selectOption({ label: names.student });
   await page.getByRole('button', { name: 'Affecter' }).click();
   await expect(page.getByText(`${names.teacher} encadre ${names.student}`)).toBeVisible();
 
   // The student opens a project to the supervisor.
   await createBareProject(student.e164, 'Mémoire E2E');
   await studentPage.goto('/fr/app/supervisors');
-  const projectChoice = studentPage.getByLabel(`Projet à ouvrir à ${names.teacher}`);
-  await expect(async () => {
-    await projectChoice.selectOption({ label: 'Mémoire E2E' });
-    await expect(studentPage.getByRole('button', { name: "Ouvrir à l'encadreur" })).toBeEnabled({
-      timeout: 1000,
-    });
-  }).toPass({ timeout: 30_000 });
+  await hydrated(studentPage);
+  await studentPage
+    .getByLabel(`Projet à ouvrir à ${names.teacher}`)
+    .selectOption({ label: 'Mémoire E2E' });
   await studentPage.getByRole('button', { name: "Ouvrir à l'encadreur" }).click();
   await expect(studentPage.getByText('Projets ouverts à cet encadreur :')).toBeVisible();
 
