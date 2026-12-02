@@ -448,6 +448,13 @@ sudo /opt/integris/deploy/ops/update.sh <tag>
 sudo /opt/integris/deploy/ops/dc logs --tail 5 sandbox-proxy worker
 ```
 
+Pas à pas, avec les contrôles et les résultats attendus : `deploy/ETAPE-8-compilation.md`. Avant de
+tirer une image, `ops/egress-check.sh compile1` vérifie la sortie du pare-feu (root en HTTPS, rien
+d'autre) ; une fois le worker lancé, `compile/check-compile.sh` vérifie les comptes du worker
+(Redis et MinIO en TLS, bucket `projects` refusé), le bac à sable (gVisor, sans réseau, non root,
+lecture seule) et le proxy ; sur data-latex, `data/previews-status.sh` suit les aperçus de la
+galerie (lecture seule).
+
 **Disque (59 Go)** : le système et Docker occupent environ 4 Go ; l'image TeX Live 9,2 Go (sa
 construction demande jusqu'à 12 Go de plus, rendus ensuite) ; l'image du worker et la version
 précédente moins de 2 Go ; le journal 1 Go au plus ; les bacs à sable travaillent en mémoire
