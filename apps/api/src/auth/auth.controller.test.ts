@@ -534,6 +534,28 @@ describe('auth API', () => {
       expect((await get('me', cookie)).body.user.email).toBeNull();
     });
 
+    it('cancels a pending address without reauthentication, keeping the confirmed one', async () => {
+      const cookie = await signupReauthed();
+      await verifyEmail(cookie, 'awa@example.com');
+      await post('email', { email: 'new@example.com', locale: 'fr' }, cookie).expect(204);
+      const token = /#token=([\w-]+)/.exec(
+        (await ctx.redis.client.get(devMailKey('new@example.com'))) ?? '',
+      )?.[1];
+      // The reauthentication has expired: cancelling still works.
+      const [key] = await ctx.redis.client.keys('sess:*');
+      const data = JSON.parse((await ctx.redis.client.get(key!))!);
+      await ctx.redis.client.set(key!, JSON.stringify({ ...data, reauthUntil: 1 }));
+      expect((await get('me', cookie)).body.reauthUntil).toBeNull();
+      await post('email/cancel', {}, cookie).expect(204);
+      expect((await get('me', cookie)).body.user).toMatchObject({
+        email: 'awa@example.com',
+        pendingEmail: null,
+      });
+      await post('email/verify', { token }).expect(400, { code: 'invalid_token' });
+      expect((await get('me', cookie)).body.user.email).toBe('awa@example.com');
+      await post('email/cancel', {}).expect(401);
+    });
+
     it('refuses an e-mail address already confirmed by another account', async () => {
       ctx.prisma.addUser({ email: 'taken@example.com', emailVerifiedAt: new Date() });
       const cookie = await signupReauthed();

@@ -1,27 +1,40 @@
 'use client';
 
 import type { AuthConfig, MeResponse } from '@integris/shared';
-import { Alert, AuthCard, Button, PasswordField, TextField } from '@integris/ui';
+import { Alert, AuthCard, Badge, Button, PasswordField, TextField } from '@integris/ui';
+import { Check } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, type ReactNode, useState } from 'react';
 import { useRouter } from '../../i18n/navigation';
 import { apiPost, type ClientError } from '../../lib/api-client';
 import styles from './auth-forms.module.css';
+import { emailView, passwordView } from './account-view';
 import { ReauthPanel } from './ReauthPanel';
 import { useErrorMessage } from './use-auth-request';
 import { useCountdown } from './use-countdown';
 
-interface FormProps {
+type Section = 'email' | 'password';
+
+interface SectionProps {
   me: MeResponse;
-  /** True while the identity confirmation by SMS code is valid. */
-  canEdit: boolean;
-  /** The API refused the change: the confirmation has expired. */
-  onReauthRequired: () => void;
+  /**
+   * Runs an action that needs a recent confirmation by SMS code: at once while it is valid,
+   * otherwise after the identity is confirmed in this section (panel passed as `reauth`).
+   */
+  withReauth: (run: () => Promise<void>) => void;
+  /** The API refused the change (confirmation expired): ask again, then retry. */
+  reauthAgain: (run: () => Promise<void>) => void;
+  /** Closes the identity confirmation of this section (Annuler). */
+  closeReauth: () => void;
+  /** The identity confirmation panel, when this section asked for it. */
+  reauth: ReactNode;
+  /** « Identité confirmée jusqu'à HH:MM », while the confirmation is valid. */
+  confirmed: ReactNode;
 }
 
 /**
- * E-mail and password of the account. Changing either needs a recent confirmation by SMS code,
- * asked for first and valid 10 minutes.
+ * E-mail and password of the account. Changing either needs a recent confirmation by SMS code
+ * (valid 10 minutes): asked for only when an action needs it, inside that action's section.
  */
 export function AccountSecurity({
   me,
@@ -36,60 +49,120 @@ export function AccountSecurity({
   const format = useFormatter();
   const [reauthUntil, setReauthUntil] = useState(me.reauthUntil ?? 0);
   const canEdit = useCountdown(reauthUntil * 1000) > 0;
-  const expire = () => setReauthUntil(0);
+  // The section that asked for the confirmation, and its action, run once it is given.
+  const [gate, setGate] = useState<{ section: Section; run: () => Promise<void> } | null>(null);
+
+  const ask = (section: Section, run: () => Promise<void>) => setGate({ section, run });
+  const props = (section: Section): Omit<SectionProps, 'me'> => ({
+    withReauth: (run) => (canEdit ? void run() : ask(section, run)),
+    reauthAgain: (run) => {
+      setReauthUntil(0);
+      ask(section, run);
+    },
+    closeReauth: () => setGate((open) => (open?.section === section ? null : open)),
+    reauth:
+      gate?.section === section && me.user.phone ? (
+        <ReauthPanel
+          embedded
+          phone={me.user.phone}
+          locale={locale}
+          otpLength={config.otpLength}
+          onConfirmed={(until) => {
+            setReauthUntil(until);
+            setGate(null);
+            void gate.run();
+          }}
+        />
+      ) : null,
+    confirmed: canEdit ? (
+      <Alert tone="success">
+        {t('reauthDone', {
+          time: format.dateTime(new Date(reauthUntil * 1000), {
+            hour: '2-digit',
+            minute: '2-digit',
+          }),
+        })}
+      </Alert>
+    ) : null,
+  });
 
   return (
     <>
-      {canEdit ? (
-        <Alert tone="success">
-          {t('reauthDone', {
-            time: format.dateTime(new Date(reauthUntil * 1000), {
-              hour: '2-digit',
-              minute: '2-digit',
-            }),
-          })}
-        </Alert>
-      ) : (
-        me.user.phone && (
-          <ReauthPanel
-            phone={me.user.phone}
-            locale={locale}
-            otpLength={config.otpLength}
-            onConfirmed={setReauthUntil}
-          />
-        )
-      )}
-      <EmailForm me={me} locale={locale} canEdit={canEdit} onReauthRequired={expire} />
-      <PasswordForm me={me} config={config} canEdit={canEdit} onReauthRequired={expire} />
+      <EmailSection me={me} locale={locale} {...props('email')} />
+      <PasswordSection me={me} config={config} {...props('password')} />
     </>
   );
 }
 
-/** Add or change the e-mail address: a confirmation link is sent first. */
-function EmailForm({ me, locale, canEdit, onReauthRequired }: FormProps & { locale: string }) {
+/**
+ * The e-mail address: a confirmed one is shown with « Modifier l'adresse »; a new one is attached
+ * only once its link is opened (the confirmed one stays until then); without one, the form.
+ */
+function EmailSection({
+  me,
+  locale,
+  withReauth,
+  reauthAgain,
+  closeReauth,
+  reauth,
+  confirmed,
+}: SectionProps & { locale: string }) {
   const t = useTranslations('Account');
   const ta = useTranslations('Auth');
   const message = useErrorMessage();
   const router = useRouter();
+  const [editing, setEditing] = useState(false);
   const [email, setEmail] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [sentTo, setSentTo] = useState<string | null>(null);
+  const [busy, setBusy] = useState<'send' | 'resend' | 'cancel' | null>(null);
+  const [notice, setNotice] = useState<'sent' | 'canceled' | null>(null);
+  const [sentTo, setSentTo] = useState('');
   const [error, setError] = useState<ClientError | null>(null);
+  const view = emailView(me.user, editing);
+  const { confirmed: current, waiting } = view;
 
-  const submit = async (event: FormEvent) => {
+  const sendLink = (address: string, kind: 'send' | 'resend') => {
+    const run = async () => {
+      setBusy(kind);
+      setError(null);
+      setNotice(null);
+      const result = await apiPost('auth/email', { email: address, locale });
+      setBusy(null);
+      if (!result.ok) {
+        if (result.error.code === 'reauth_required') return reauthAgain(run);
+        return setError(result.error);
+      }
+      setSentTo(address.trim().toLowerCase());
+      setNotice('sent');
+      setEditing(false);
+      setEmail('');
+      router.refresh();
+    };
+    withReauth(run);
+  };
+
+  const submit = (event: FormEvent) => {
     event.preventDefault();
-    setBusy(true);
+    setEditing(true);
+    sendLink(email, 'send');
+  };
+
+  const cancelWaiting = async () => {
+    setBusy('cancel');
     setError(null);
-    setSentTo(null);
-    const result = await apiPost('auth/email', { email, locale });
-    setBusy(false);
-    if (!result.ok) {
-      if (result.error.code === 'reauth_required') onReauthRequired();
-      return setError(result.error);
-    }
-    setSentTo(email.trim().toLowerCase());
-    setEmail('');
+    setNotice(null);
+    const result = await apiPost('auth/email/cancel', {});
+    setBusy(null);
+    if (!result.ok) return setError(result.error);
+    closeReauth();
+    setNotice('canceled');
     router.refresh();
+  };
+
+  const stopEditing = () => {
+    setEditing(false);
+    setEmail('');
+    setError(null);
+    closeReauth();
   };
 
   return (
@@ -99,68 +172,148 @@ function EmailForm({ me, locale, canEdit, onReauthRequired }: FormProps & { loca
           {t('emailTitle')}
         </h2>
         <p className={styles.muted}>{t('emailText')}</p>
-        <p className={styles.text}>
-          {me.user.email ? t('emailCurrent', { email: me.user.email }) : t('emailNone')}
-        </p>
-        {me.user.pendingEmail && !sentTo && (
-          <Alert tone="info">{t('emailPending', { email: me.user.pendingEmail })}</Alert>
-        )}
-        {sentTo && <Alert tone="success">{t('emailSent', { email: sentTo })}</Alert>}
-        {error && !canEdit && <Alert tone="error">{message(error)}</Alert>}
-        {/* Always shown: until the identity is confirmed by SMS (panel above), the field is
-            disabled and says so. */}
-        <form onSubmit={submit} noValidate className={styles.form}>
-          <TextField
-            label={ta('fields.email')}
-            type="email"
-            autoComplete="email"
-            placeholder={ta('fields.emailPlaceholder')}
-            value={email}
-            disabled={!canEdit}
-            help={canEdit ? undefined : t('emailNeedsReauth')}
-            onChange={(event) => setEmail(event.target.value)}
-            error={canEdit && error ? message(error) : undefined}
-            required
-          />
-          <div>
-            <Button type="submit" variant="secondary" busy={busy} disabled={!canEdit}>
-              {busy ? t('emailSubmitting') : t('emailSubmit')}
-            </Button>
+        {current && (
+          <div className={styles.valueBox}>
+            <p className={styles.value}>
+              <span>{current}</span>
+              <Badge tone="success" icon={Check}>
+                {t('emailConfirmed')}
+              </Badge>
+            </p>
+            {view.canChange && (
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setNotice(null);
+                  setEditing(true);
+                }}
+              >
+                {t('emailChange')}
+              </Button>
+            )}
           </div>
-        </form>
+        )}
+        {notice === 'sent' && <Alert tone="success">{t('emailSent', { email: sentTo })}</Alert>}
+        {notice === 'canceled' && <Alert tone="success">{t('emailCanceled')}</Alert>}
+        {waiting && (
+          <div className={styles.section}>
+            <p className={styles.text}>{t('emailWaiting', { email: waiting })}</p>
+            <p className={styles.muted}>
+              {current ? t('emailWaitingKeeps') : t('emailWaitingOpen')}
+            </p>
+            {error && <Alert tone="error">{message(error)}</Alert>}
+            {reauth}
+            <div className={styles.actions}>
+              <Button
+                variant="secondary"
+                busy={busy === 'resend'}
+                disabled={busy !== null}
+                onClick={() => sendLink(waiting, 'resend')}
+              >
+                {busy === 'resend' ? t('emailSubmitting') : t('emailResend')}
+              </Button>
+              <Button
+                variant="ghost"
+                busy={busy === 'cancel'}
+                disabled={busy !== null}
+                aria-label={t('emailCancelWaitingLabel', { email: waiting })}
+                onClick={cancelWaiting}
+              >
+                {t('cancel')}
+              </Button>
+            </div>
+          </div>
+        )}
+        {view.form && (
+          <>
+            <form onSubmit={submit} noValidate className={styles.form}>
+              {editing && confirmed}
+              <TextField
+                label={current ? t('emailNew') : ta('fields.email')}
+                type="email"
+                autoComplete="email"
+                placeholder={ta('fields.emailPlaceholder')}
+                value={email}
+                autoFocus={editing && !reauth}
+                onChange={(event) => setEmail(event.target.value)}
+                error={error ? message(error) : undefined}
+                required
+              />
+              <div className={styles.actions}>
+                <Button type="submit" variant="secondary" busy={busy === 'send'}>
+                  {busy === 'send' ? t('emailSubmitting') : t('emailSubmit')}
+                </Button>
+                {view.canCloseForm && (
+                  <Button
+                    variant="ghost"
+                    aria-label={t('emailCancelEditLabel')}
+                    onClick={stopEditing}
+                  >
+                    {t('cancel')}
+                  </Button>
+                )}
+              </div>
+            </form>
+            {/* Outside the form: the code step is a form of its own. */}
+            {reauth}
+          </>
+        )}
       </section>
     </AuthCard>
   );
 }
 
-/** Set or change the password (needs a confirmed e-mail address). */
-function PasswordForm({
+/**
+ * The password (needs a confirmed e-mail address): once set, « Mot de passe défini » with
+ * « Changer le mot de passe »; otherwise the form, optional.
+ */
+function PasswordSection({
   me,
   config,
-  canEdit,
-  onReauthRequired,
-}: FormProps & { config: AuthConfig }) {
+  withReauth,
+  reauthAgain,
+  closeReauth,
+  reauth,
+  confirmed,
+}: SectionProps & { config: AuthConfig }) {
   const t = useTranslations('Account');
   const ta = useTranslations('Auth');
   const message = useErrorMessage();
+  const router = useRouter();
+  const [editing, setEditing] = useState(false);
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<ClientError | null>(null);
+  const view = passwordView(me.user, editing);
 
-  const submit = async (event: FormEvent) => {
+  const submit = (event: FormEvent) => {
     event.preventDefault();
-    setBusy(true);
-    setError(null);
-    setSaved(false);
-    const result = await apiPost('auth/password', { newPassword: password });
-    setBusy(false);
-    if (!result.ok) {
-      if (result.error.code === 'reauth_required') onReauthRequired();
-      return setError(result.error);
-    }
-    setSaved(true);
+    setEditing(true);
+    const newPassword = password;
+    const run = async () => {
+      setBusy(true);
+      setError(null);
+      setSaved(false);
+      const result = await apiPost('auth/password', { newPassword });
+      setBusy(false);
+      if (!result.ok) {
+        if (result.error.code === 'reauth_required') return reauthAgain(run);
+        return setError(result.error);
+      }
+      setSaved(true);
+      setEditing(false);
+      setPassword('');
+      router.refresh();
+    };
+    withReauth(run);
+  };
+
+  const stopEditing = () => {
+    setEditing(false);
     setPassword('');
+    setError(null);
+    closeReauth();
   };
 
   return (
@@ -169,41 +322,75 @@ function PasswordForm({
         <h2 className={styles.sectionTitle} id="account-password">
           {t('passwordTitle')}
         </h2>
-        <p className={styles.muted}>{t('passwordText')}</p>
+        {view.optionalText && <p className={styles.muted}>{t('passwordText')}</p>}
         {saved && <Alert tone="success">{t('passwordSaved')}</Alert>}
-        {error && !canEdit && <Alert tone="error">{message(error)}</Alert>}
-        {!me.user.email ? (
+        {view.needsEmail ? (
           <Alert tone="info">{t('passwordNeedsEmail')}</Alert>
         ) : (
-          canEdit && (
-            <form onSubmit={submit} noValidate className={styles.form}>
-              {/* Lets password managers attach the password to the right account. */}
-              <input
-                type="email"
-                name="username"
-                autoComplete="username"
-                value={me.user.email}
-                readOnly
-                hidden
-              />
-              <PasswordField
-                label={ta('fields.newPassword')}
-                showLabel={ta('fields.showPassword')}
-                hideLabel={ta('fields.hidePassword')}
-                autoComplete="new-password"
-                help={ta('fields.passwordHelp', { min: config.passwordMinLength })}
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                required
-              />
-              {error && <Alert tone="error">{message(error)}</Alert>}
-              <div>
-                <Button type="submit" variant="secondary" busy={busy}>
-                  {busy ? t('passwordSubmitting') : t('passwordSubmit')}
+          <>
+            {view.isSet && (
+              <div className={styles.valueBox}>
+                <p className={styles.value}>
+                  <Badge tone="success" icon={Check}>
+                    {t('passwordSet')}
+                  </Badge>
+                </p>
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    setSaved(false);
+                    setEditing(true);
+                  }}
+                >
+                  {t('passwordChange')}
                 </Button>
               </div>
-            </form>
-          )
+            )}
+            {view.form && (
+              <>
+                <form onSubmit={submit} noValidate className={styles.form}>
+                  {editing && confirmed}
+                  {/* Lets password managers attach the password to the right account. */}
+                  <input
+                    type="email"
+                    name="username"
+                    autoComplete="username"
+                    value={me.user.email ?? ''}
+                    readOnly
+                    hidden
+                  />
+                  <PasswordField
+                    label={ta('fields.newPassword')}
+                    showLabel={ta('fields.showPassword')}
+                    hideLabel={ta('fields.hidePassword')}
+                    autoComplete="new-password"
+                    help={ta('fields.passwordHelp', { min: config.passwordMinLength })}
+                    value={password}
+                    autoFocus={editing && !reauth}
+                    onChange={(event) => setPassword(event.target.value)}
+                    required
+                  />
+                  {error && <Alert tone="error">{message(error)}</Alert>}
+                  <div className={styles.actions}>
+                    <Button type="submit" variant="secondary" busy={busy}>
+                      {busy ? t('passwordSubmitting') : t('passwordSubmit')}
+                    </Button>
+                    {view.canCloseForm && (
+                      <Button
+                        variant="ghost"
+                        aria-label={t('passwordCancelLabel')}
+                        onClick={stopEditing}
+                      >
+                        {t('cancel')}
+                      </Button>
+                    )}
+                  </div>
+                </form>
+                {/* Outside the form: the code step is a form of its own. */}
+                {reauth}
+              </>
+            )}
+          </>
         )}
       </section>
     </AuthCard>

@@ -122,27 +122,75 @@ test('confirm an e-mail, set a password, log in with it', async ({ page }) => {
   expect(new URL(page.url()).hash).toBe('');
 
   await page.goto('/fr/account');
-  await expect(page.getByText(`Adresse confirmée : ${email}`)).toBeVisible();
-  // Changing the password first needs a confirmation by SMS code (valid 10 minutes).
-  await expect(page.getByLabel('Nouveau mot de passe')).toHaveCount(0);
-  // The e-mail field is always shown, disabled until the identity is confirmed.
-  const emailField = page.getByRole('textbox', { name: 'E-mail' });
-  await expect(emailField).toBeDisabled();
-  await expect(page.getByText('Confirmez d’abord votre identité par SMS ci-dessus.')).toBeVisible();
+  const banner = page.getByText(/Identité confirmée jusqu'à/);
+  const emailSection = page.getByRole('region', { name: 'Adresse e-mail' });
+  const passwordSection = page.getByRole('region', { name: 'Mot de passe', exact: true });
+  // A confirmed address: shown with its badge and « Modifier l'adresse », no empty field.
+  await expect(emailSection.getByText(email, { exact: true })).toBeVisible();
+  await expect(emailSection.getByText('Confirmée', { exact: true })).toBeVisible();
+  await expect(emailSection.getByRole('textbox')).toHaveCount(0);
+  await expect(emailSection.getByRole('button', { name: "Modifier l'adresse" })).toBeVisible();
+  // No password yet: the optional form. Nothing asks for the SMS code before an action.
+  await expect(passwordSection.getByText(/^Facultatif/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Recevoir un code par SMS' })).toHaveCount(0);
+  await expect(banner).toHaveCount(0);
+
+  // Saving the password first needs a confirmation by SMS code (valid 10 minutes), asked for in
+  // its section; the password is saved as soon as the identity is confirmed.
+  await passwordSection.getByLabel('Nouveau mot de passe').fill('ma-these-en-geologie');
+  await passwordSection.getByRole('button', { name: 'Enregistrer le mot de passe' }).click();
   await resetLimits([phone.e164]);
   await forgetMessages(phone.e164);
-  await page.getByRole('button', { name: 'Recevoir un code par SMS' }).click();
+  const sendCode = passwordSection.getByRole('button', { name: 'Recevoir un code par SMS' });
+  await expect(sendCode).toBeFocused();
+  await sendCode.click();
   // Exact: the explanation above also says where the code is sent, before the code step shows.
   await expect(
     page.getByText(`Code envoyé par SMS au +226 ${phone.local}.`, { exact: true }),
   ).toBeVisible();
   await enterCode(page, await lastSmsCode(phone.e164));
   await page.getByRole('button', { name: 'Confirmer', exact: true }).click();
-  await expect(page.getByText(/Identité confirmée jusqu'à/)).toBeVisible();
-  await expect(emailField).toBeEnabled();
-  await page.getByLabel('Nouveau mot de passe').fill('ma-these-en-geologie');
-  await page.getByRole('button', { name: 'Enregistrer le mot de passe' }).click();
   await expect(page.getByText('Mot de passe enregistré.', { exact: false })).toBeVisible();
+  await expect(passwordSection.getByText('Mot de passe défini')).toBeVisible();
+  await expect(passwordSection.getByLabel('Nouveau mot de passe')).toHaveCount(0);
+  await expect(banner).toHaveCount(0);
+
+  // « Changer le mot de passe » opens the field; the confirmation is still valid, so it says
+  // until when; « Annuler » closes it.
+  await passwordSection.getByRole('button', { name: 'Changer le mot de passe' }).click();
+  await expect(passwordSection.getByLabel('Nouveau mot de passe')).toBeFocused();
+  await expect(banner).toBeVisible();
+  await passwordSection
+    .getByRole('button', { name: 'Annuler le changement de mot de passe' })
+    .click();
+  await expect(passwordSection.getByLabel('Nouveau mot de passe')).toHaveCount(0);
+  await expect(banner).toHaveCount(0);
+
+  // A new address waits for its link; the confirmed one stays until then; « Annuler » drops it.
+  const newEmail = `e2e-${project}-new@example.com`;
+  await forgetMessages(newEmail);
+  await resetLimits([`email:${newEmail}`]);
+  await emailSection.getByRole('button', { name: "Modifier l'adresse" }).click();
+  await expect(banner).toBeVisible();
+  await emailSection.getByLabel('Nouvelle adresse e-mail').fill(newEmail);
+  await emailSection.getByRole('button', { name: 'Envoyer le lien de confirmation' }).click();
+  await expect(
+    emailSection.getByText(`Un lien de confirmation a été envoyé à ${newEmail}.`),
+  ).toBeVisible();
+  await expect(emailSection.getByText(`En attente de confirmation : ${newEmail}`)).toBeVisible();
+  await expect(emailSection.getByText(email, { exact: true })).toBeVisible();
+  await expect(emailSection.getByRole('button', { name: 'Renvoyer le lien' })).toBeVisible();
+  await expect(banner).toHaveCount(0);
+  await emailSection
+    .getByRole('button', { name: `Annuler le changement vers ${newEmail}` })
+    .click();
+  await expect(emailSection.getByText("Le changement d'adresse est annulé.")).toBeVisible();
+  await expect(emailSection.getByText(/En attente de confirmation/)).toHaveCount(0);
+  await expect(emailSection.getByText(email, { exact: true })).toBeVisible();
+  // The link of the cancelled change no longer works.
+  const cancelled = new URL(await lastMailLink(newEmail));
+  await page.goto(`${cancelled.pathname}${cancelled.hash}`);
+  await expect(page.getByText("Ce lien n'est plus valable. Demandez-en un nouveau.")).toBeVisible();
 
   await page.goto('/fr/app');
   await logOut(page);

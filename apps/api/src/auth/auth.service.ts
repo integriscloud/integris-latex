@@ -490,6 +490,11 @@ export class AuthService {
     await this.mail.send(emailVerificationMail[locale](email, link));
   }
 
+  /** Drops the pending address: verifyEmail then refuses its link (no pending hash). */
+  async cancelEmailChange({ user }: AuthContext): Promise<void> {
+    await this.redis.client.del(pendingEmailKey(user.id));
+  }
+
   async verifyEmail(token: string): Promise<void> {
     const raw = await this.redis.client.getdel(emailTokenKey(token));
     if (!raw) throw new ApiError(HttpStatus.BAD_REQUEST, 'invalid_token');

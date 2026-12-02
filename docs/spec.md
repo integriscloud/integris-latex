@@ -41,6 +41,7 @@ Stockage en unités binaires : 1 Mo = 1 048 576 octets, 1 Go = 1 073 741 824 oct
 **Règles des comptes et des sièges :**
 
 - **Le compte appartient à la personne.** Inscription par téléphone et code OTP par SMS ; e-mail et mot de passe en option. L'e-mail devient obligatoire et vérifié au premier paiement, car les reçus sont envoyés par e-mail uniquement.
+  - *« Mon compte »* (décision du 2 décembre 2026) : une adresse confirmée s'affiche avec le badge « Confirmée » et « Modifier l'adresse », qui seul ouvre le champ. Une nouvelle adresse reste « En attente de confirmation » (« Renvoyer le lien », « Annuler ») et l'ancienne reste active jusqu'au clic sur le lien ; annuler ne demande pas de code SMS et rend le lien inutilisable. Un mot de passe déjà défini s'affiche « Mot de passe défini » avec « Changer le mot de passe ». La confirmation par code SMS (10 minutes) n'est demandée, et « Identité confirmée jusqu'à … » n'est affiché, que pendant une modification de l'adresse ou du mot de passe.
 - **Le titulaire occupe un siège.** Lui seul ajoute ou retire des membres ; en Business, il peut déléguer à 5 administrateurs au plus.
 - **Payer ne donne pas accès aux contenus.** Le titulaire voit les membres et leur consommation, jamais les projets.
 - **Invitation** par téléphone ou e-mail ; l'invité reçoit un SMS avec un lien et doit accepter ; le lien crée le compte s'il n'existe pas.

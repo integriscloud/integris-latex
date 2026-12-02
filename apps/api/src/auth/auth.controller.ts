@@ -178,6 +178,17 @@ export class AuthController {
     return this.auth.changeEmail(auth, body.email, body.locale, clientIp(request));
   }
 
+  /**
+   * Cancels the address waiting for confirmation: its link stops working, the confirmed address
+   * (if any) stays. No reauthentication: nothing is attached to the account.
+   */
+  @Post('email/cancel')
+  @HttpCode(204)
+  @UseGuards(AuthGuard)
+  cancelEmail(@Auth() auth: AuthContext): Promise<void> {
+    return this.auth.cancelEmailChange(auth);
+  }
+
   /** Confirms an e-mail address from the link (works without being signed in). */
   @Post('email/verify')
   @HttpCode(204)

@@ -95,6 +95,51 @@
   color: var(--texte);
 }
 
+/* Mon compte: a confirmed value (address, password) with its status and its action. */
+.valueBox {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-3) var(--espace-4);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--espace-4);
+  border: 1px solid var(--bordure);
+  border-radius: var(--r-md);
+  background: var(--surface-creuse);
+}
+
+.value {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-2) var(--espace-3);
+  align-items: center;
+  min-width: 0;
+  font: var(--t-texte);
+  color: var(--texte);
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-3);
+  align-items: center;
+}
+
+/* Identity confirmation shown inside the section of the action that asks for it. */
+.embedded {
+  padding: var(--espace-4);
+  border: 1px solid var(--bordure);
+  border-radius: var(--r-md);
+}
+
+.subTitle {
+  margin: 0;
+  font: var(--t-texte-lg);
+  font-weight: 600;
+  color: var(--texte);
+}
+
 @media (max-width: 599px) {
   .row {
     grid-template-columns: minmax(0, 1fr);
