@@ -7,7 +7,10 @@ set -euo pipefail
 . "$(dirname "$0")/../common/lib.sh"
 require_root
 TAG=${1:?usage : seed.sh <tag>}
-REPO=$(env_get "$SECRETS/release.env" IMAGE_REPO)
+[[ $TAG =~ ^[0-9a-f]{40}$ ]] || die "tag : le commit complet (40 caractères hexadécimaux) attendu"
+# The inventory is the source of truth (release.env may predate IMAGE_REPO being filled in).
+load_inventory IMAGE_REPO
+REPO=$IMAGE_REPO
 check_filled "$SECRETS/seed.env"
 bounded 900 docker run --rm --network "${INTEGRIS_DOCKER_NETWORK:-host}" --env-file "$SECRETS/seed.env" \
   -e NODE_EXTRA_CA_CERTS=/certs/ca.crt -v "$SECRETS/tls/ca.crt:/certs/ca.crt:ro" \
