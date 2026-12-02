@@ -84,6 +84,14 @@ if ! $DRY_RUN; then
   [ "$answer" = oui ] || die "arrêt : rien n'a été modifié"
 fi
 
+# One line "IP NAME" in a hosts file, replacing any line for NAME; the file is rewritten in place
+# (same inode), never replaced.
+hosts_set() {
+  local file=$1 name=$2 address=$3 lines
+  lines=$(grep -v "[[:space:]]${name//./\\.}\$" "$file" || true)
+  printf '%s\n%s %s\n' "$lines" "$address" "$name" >"$file"
+}
+
 # Writes a file (or shows it with --dry-run).
 put() {
   local target=$1 mode=$2 content
@@ -236,15 +244,41 @@ if ! $DRY_RUN; then
     restore_ssh
     die "configuration SSH refusée par sshd -t : fichiers remis en l'état, rien n'a été rechargé"
   fi
+  # Safety net, whatever happens to this session: the previous SSH files come back by
+  # themselves after 2 minutes, unless the confirmation below cancels it.
+  SSH_ROLLBACK=/root/integris-ssh-rollback
+  rm -rf -- "${SSH_ROLLBACK:?}"
+  cp -a "$SSH_SAVED" "$SSH_ROLLBACK"
+  {
+    echo '#!/bin/sh'
+    for file in "$SSH_ACCESS" "$SSH_SETTINGS"; do
+      if [ -e "$SSH_ROLLBACK/$(basename "$file")" ]; then
+        echo "cp -p '$SSH_ROLLBACK/$(basename "$file")' '$file'"
+      elif [ "$file" = "$SSH_SETTINGS" ]; then
+        echo "rm -f '$file'"
+      fi
+    done
+    echo 'systemctl reload ssh'
+  } >"$SSH_ROLLBACK/restore.sh"
+  systemctl stop integris-ssh-rollback.timer integris-ssh-rollback.service 2>/dev/null || true
+  systemctl reset-failed integris-ssh-rollback.service 2>/dev/null || true
+  systemd-run --unit=integris-ssh-rollback --on-active=120 --quiet sh "$SSH_ROLLBACK/restore.sh"
+  systemctl reload ssh
   cat <<EOF
 
-Avant de recharger SSH : depuis un AUTRE terminal, sans fermer celui-ci, vérifiez que
+SSH est rechargé. Gardez cette session ouverte et, depuis un AUTRE terminal, ouvrez une
+NOUVELLE session :
     ssh $ADMIN_USER@<adresse publique de ce serveur>
-fonctionne ($SSH_MODE), puis revenez ici.
+($SSH_MODE), puis revenez ici. Sans « oui » avant 2 minutes, la configuration SSH d'avant
+revient toute seule.
 EOF
-  systemctl reload ssh
-  read -r -p "La nouvelle session de $ADMIN_USER fonctionne ? Tapez « oui » : " answer
-  if [ "$answer" != oui ]; then
+  if read -r -t 110 -p "La nouvelle session de $ADMIN_USER fonctionne ? Tapez « oui » : " answer && [ "$answer" = oui ]; then
+    systemctl stop integris-ssh-rollback.timer 2>/dev/null || true
+    rm -rf -- "${SSH_ROLLBACK:?}"
+  else
+    echo
+    systemctl stop integris-ssh-rollback.timer 2>/dev/null || true
+    rm -rf -- "${SSH_ROLLBACK:?}"
     restore_ssh
     systemctl reload ssh
     die "arrêt : la configuration SSH d'avant est rétablie"
@@ -320,12 +354,14 @@ if ! $DRY_RUN; then
   # The default Debian pool is resolved to addresses the firewall does not open.
   sed -i 's/^pool /#pool /' /etc/chrony/chrony.conf
   systemctl restart systemd-journald chrony
-  # Every server reaches the data server by its internal name: the certificates carry it.
-  sed -i "/[[:space:]]$INTERNAL_DATA_HOST\$/d" /etc/hosts
-  printf '%s %s\n' "$DATA_IP" "$INTERNAL_DATA_HOST" >>/etc/hosts
-  # Every server sends its backup to the backup space by the name of its certificate.
-  sed -i '/[[:space:]]backup\.latex\.internal$/d' /etc/hosts
-  printf '%s backup.latex.internal\n' "$BACKUP_HOST_IP" >>/etc/hosts
+  # Every server reaches the data server and the backup space by the names of their
+  # certificates. Also in cloud-init's template when there is one: it may rewrite /etc/hosts at
+  # boot (manage_etc_hosts).
+  for hosts in /etc/hosts /etc/cloud/templates/hosts.debian.tmpl; do
+    [ -f "$hosts" ] || continue
+    hosts_set "$hosts" "$INTERNAL_DATA_HOST" "$DATA_IP"
+    hosts_set "$hosts" backup.latex.internal "$BACKUP_HOST_IP"
+  done
   # Services nobody needs on these servers (absent ones are skipped).
   for unit in rpcbind.service rpcbind.socket avahi-daemon.service avahi-daemon.socket \
     cups.service exim4.service; do
@@ -433,11 +469,17 @@ else
   PREVIOUS=/root/integris-nft-previous.conf
   { echo 'flush ruleset'; nft list ruleset; } >"$PREVIOUS"
   chmod 600 "$PREVIOUS"
+  # Rules written by iptables-nft (xt matches) do not always load back: the rollback then empties
+  # the firewall instead (everything open, SSH included), never leaves the new rules in place.
+  if ! nft -c -f "$PREVIOUS" >/dev/null 2>&1; then
+    warn "les règles actuelles ne se rechargent pas telles quelles (iptables-nft ?) : sans confirmation, le pare-feu sera vidé (tout ouvert)"
+  fi
+  RESTORE="nft -f '$PREVIOUS' || nft flush ruleset"
   # Safety net, whatever happens to this session: the previous rules come back by themselves
   # after 2 minutes, unless the confirmation below cancels it.
   systemctl stop integris-nft-rollback.timer integris-nft-rollback.service 2>/dev/null || true
   systemctl reset-failed integris-nft-rollback.service 2>/dev/null || true
-  systemd-run --unit=integris-nft-rollback --on-active=120 --quiet nft -f "$PREVIOUS"
+  systemd-run --unit=integris-nft-rollback --on-active=120 --quiet sh -c "$RESTORE"
   nft -f "$RULES"
   cat <<EOF
 
@@ -455,9 +497,12 @@ EOF
   else
     echo
     systemctl stop integris-nft-rollback.timer 2>/dev/null || true
-    nft -f "$PREVIOUS"
-    rm -f "$PREVIOUS"
-    die "pas de confirmation : les règles précédentes ont été remises (rien n'est enregistré)"
+    if nft -f "$PREVIOUS"; then
+      rm -f "$PREVIOUS"
+      die "pas de confirmation : les règles précédentes ont été remises (rien n'est enregistré)"
+    fi
+    nft flush ruleset
+    die "pas de confirmation : les règles précédentes ne se rechargeaient pas, le pare-feu est vidé (tout ouvert ; copie dans $PREVIOUS)"
   fi
 fi
 

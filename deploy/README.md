@@ -162,7 +162,8 @@ pour vous protéger :
 
 1. **Après le rechargement de SSH** : depuis un autre terminal, `ssh debian@<IP publique>` doit
    ouvrir une session (mot de passe tant que `SSH_PASSWORD_LOGIN=yes`) ; tapez `oui`. Sinon, la
-   configuration SSH d'avant est remise. Le fichier `/etc/ssh/sshd_config.d/05-integris-acces.conf`
+   configuration SSH d'avant est remise : tout de suite si vous répondez autre chose, ou au bout
+   de 2 minutes par un minuteur systemd si vous ne répondez pas ou si votre session tombe. Le fichier `/etc/ssh/sshd_config.d/05-integris-acces.conf`
    (posé à la main avant le kit : `AllowUsers debian@102.180.94.121`, `PermitRootLogin no`,
    `MaxAuthTries 3`, `LoginGraceTime 20`) est réécrit avec les mêmes règles, tirées de
    `ADMIN_USER` et `ADMIN_IPS`, et n'est **jamais supprimé** : en cas de refus, il est remis tel
@@ -176,7 +177,10 @@ pour vous protéger :
    `ssh debian@<IP publique>`, puis tapez `oui`. Sans réponse, ou si votre session tombe, les
    règles d'avant reviennent toutes seules **au bout de 2 minutes** (un minuteur systemd, armé
    avant l'application, indépendant de votre session). Sur un serveur sans pare-feu, « les règles
-   d'avant » veut dire aucune règle : tout redevient ouvert, comme avant.
+   d'avant » veut dire aucune règle : tout redevient ouvert, comme avant. Si les règles d'avant
+   ne peuvent pas être rechargées telles quelles (règles écrites par iptables-nft, annoncées par
+   une ligne `ATTENTION` avant l'application), le pare-feu est vidé à la place : jamais les
+   nouvelles règles sans confirmation.
 
 Il installe aussi : un swap de **4 Go** sur Données et **2 Go** ailleurs (`/swapfile`,
 `vm.swappiness = 10`), systemd-resolved **sans LLMNR ni MulticastDNS** (ports 5355 et 5353
