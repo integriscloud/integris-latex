@@ -7,11 +7,13 @@ vrai test de restauration sont faits ; la rétention est lancée depuis votre PC
 
 Même modèle que les étapes précédentes : **contrôles en lecture seule** (parties 1 à 3), **point
 d'arrêt** (partie 4), **lancement** (parties 5 à 7), **rétention et supervision** (parties 8 et
-9), **vérifications** (parties 10 et 11). Kit du commit `a494a66`. Tous les appels qui attendent
+9), **vérifications** (parties 10 et 11). Kit du commit `71cce22`. Tous les appels qui attendent
 sont bornés (`timeout -k`). Une commande à la fois, surtout quand un mot de passe est demandé.
 
 - **latex-dev** : c'est **vous** qui lancez ses commandes, dans la fenêtre bash de latex-dev,
-  depuis le dépôt (`cd ~/integris-latex`). latex-dev ne se connecte jamais à la production : elle
+  depuis `~/integris-kit-71cce22`, une copie de travail du dépôt **détachée au commit exact du
+  kit**, créée et vérifiée à la ligne 1 (le dépôt `~/integris-latex`, où tournent `pnpm dev` et
+  test-latex, n'est pas touché). latex-dev ne se connecte jamais à la production : elle
   ne fait que recevoir des sauvegardes chiffrées sur 172.16.0.224:8443.
 - **Production** : depuis votre PC, `ssh prod1` (app-latex), `ssh prod2` (data-latex),
   `ssh prod3` (compilation-1), `ssh prod4` (compilation-2).
@@ -35,10 +37,14 @@ sont bornés (`timeout -k`). Une commande à la fois, surtout quand un mot de pa
 
 ## 1. latex-dev (vous, fenêtre bash) : contrôles en lecture seule
 
-Ligne 1 : le dépôt est à jour.
+Ligne 1 : **le kit que vous lancerez en sudo**. Une copie de travail détachée du dépôt au
+commit du kit (`git worktree`, créée une seule fois), puis la vérification que HEAD y est
+exactement ce commit et que `git status --porcelain` est vide. **Si la réponse commence par
+`ARRÊT`, n'allez pas plus loin** et envoyez-la moi. Toutes les commandes suivantes de latex-dev
+se lancent depuis ce dossier.
 
 ```sh
-cd ~/integris-latex && git log -1 --format='%h %s'
+cd ~/integris-latex && { [ -d ~/integris-kit-71cce22 ] || git worktree add -q --detach ~/integris-kit-71cce22 71cce22ba7790f63a019cece67206baa9c667a77; } && cd ~/integris-kit-71cce22 && if [ "$(git rev-parse HEAD)" = 71cce22ba7790f63a019cece67206baa9c667a77 ] && [ -z "$(git status --porcelain)" ]; then echo "OK : HEAD = 71cce22ba7790f63a019cece67206baa9c667a77, aucune modification ($PWD)"; else echo "ARRÊT : HEAD = $(git rev-parse HEAD), $(git status --porcelain | wc -l) fichier(s) modifié(s) ou en trop"; fi
 ```
 
 Ligne 2 : l'état de l'espace de sauvegarde (rien encore), puis les ports qu'il prendra.
@@ -66,44 +72,44 @@ Ligne 4 : la CI de `main` doit être verte.
 ssh latex-dev 'timeout -k 5 60 gh run list --workflow ci.yml --branch main --limit 1'
 ```
 
-Ligne 5 : l'archive du kit `a494a66` sur latex-dev et son empreinte, puis la copie sur votre PC et
+Ligne 5 : l'archive du kit `71cce22` sur latex-dev et son empreinte, puis la copie sur votre PC et
 son empreinte.
 
 ```sh
-ssh latex-dev 'git -C ~/integris-latex archive --format=tar.gz -o /tmp/integris-kit-a494a66.tar.gz a494a66 deploy docker/texlive && sha256sum /tmp/integris-kit-a494a66.tar.gz'
+ssh latex-dev 'git -C ~/integris-latex archive --format=tar.gz -o /tmp/integris-kit-71cce22.tar.gz 71cce22 deploy docker/texlive && sha256sum /tmp/integris-kit-71cce22.tar.gz'
 ```
 
 ```sh
-scp latex-dev:/tmp/integris-kit-a494a66.tar.gz .
+scp latex-dev:/tmp/integris-kit-71cce22.tar.gz .
 ```
 
 ```sh
-sha256sum integris-kit-a494a66.tar.gz
+sha256sum integris-kit-71cce22.tar.gz
 ```
 
 Ligne 6 : la copie sur les 4 serveurs (mot de passe demandé quatre fois).
 
 ```sh
-scp integris-kit-a494a66.tar.gz prod1:
+scp integris-kit-71cce22.tar.gz prod1:
 ```
 
 ```sh
-scp integris-kit-a494a66.tar.gz prod2:
+scp integris-kit-71cce22.tar.gz prod2:
 ```
 
 ```sh
-scp integris-kit-a494a66.tar.gz prod3:
+scp integris-kit-71cce22.tar.gz prod3:
 ```
 
 ```sh
-scp integris-kit-a494a66.tar.gz prod4:
+scp integris-kit-71cce22.tar.gz prod4:
 ```
 
-**Attendu** : la même empreinte à la ligne 5, deux fois (archive de 168 296 octets, 101
+**Attendu** : la même empreinte à la ligne 5, deux fois (archive de 175 738 octets, 103
 fichiers) :
 
 ```
-f185c2fde835c9e0229718f6470c0bc463c33a1c1ef69230a7bea3390aeb4dca
+7e47dabee862bbbf28fddc533d8e579f2b21e76b8c17f8605d3bfca66612fd16
 ```
 
 ## 3. Sur chaque serveur : kit et contrôles en lecture seule
@@ -112,11 +118,11 @@ Dans l'ordre `prod2`, `prod1`, `prod3`, `prod4`. Ligne 7 : l'empreinte, puis l'e
 (elle ne touche ni à `secrets` ni à votre `inventory.env`).
 
 ```sh
-echo "f185c2fde835c9e0229718f6470c0bc463c33a1c1ef69230a7bea3390aeb4dca  integris-kit-a494a66.tar.gz" | sha256sum -c -
+echo "7e47dabee862bbbf28fddc533d8e579f2b21e76b8c17f8605d3bfca66612fd16  integris-kit-71cce22.tar.gz" | sha256sum -c -
 ```
 
 ```sh
-sudo tar -xzf integris-kit-a494a66.tar.gz -C /opt/integris --no-same-owner --exclude=deploy/secrets && sudo rm -rf -- /opt/integris/deploy/ca && sudo find /opt/integris -path /opt/integris/deploy/secrets -prune -o -exec chown root:root {} + && sudo find /opt/integris -path /opt/integris/deploy/secrets -prune -o -exec chmod go-w {} + && sudo install -d -m 0700 -o root -g root /opt/integris/deploy/secrets && sudo find /opt/integris -type f -not -path "/opt/integris/deploy/secrets/*" | wc -l
+sudo tar -xzf integris-kit-71cce22.tar.gz -C /opt/integris --no-same-owner --exclude=deploy/secrets && sudo rm -rf -- /opt/integris/deploy/ca && sudo find /opt/integris -path /opt/integris/deploy/secrets -prune -o -exec chown root:root {} + && sudo find /opt/integris -path /opt/integris/deploy/secrets -prune -o -exec chmod go-w {} + && sudo install -d -m 0700 -o root -g root /opt/integris/deploy/secrets && sudo find /opt/integris -type f -not -path "/opt/integris/deploy/secrets/*" | wc -l
 ```
 
 Ligne 8 : restic présent, rien d'installé encore pour les sauvegardes, le nom de l'espace de
@@ -129,9 +135,9 @@ restic version | cut -d' ' -f1-2; systemctl is-enabled integris-backup.timer 2>&
 ## 4. POINT D'ARRÊT : envoyez-moi la sortie des lignes 1 à 8
 
 **Ne lancez pas la partie 5 avant mon accord.** Attendu en bref (détail en partie 11) : le
-dernier commit de `main` ; `absent` partout et `0` port pris ; le dry-run du pare-feu avec une
+`OK : HEAD = …, aucune modification` ; `absent` partout et `0` port pris ; le dry-run du pare-feu avec une
 seule ligne `+ … tcp dport 8443 accept …` et `TEST … OK` ; CI verte ; la même empreinte et
-`101` fichiers sur les 4 serveurs ; `restic 0.18…`, l'unité `integris-backup.timer` absente, `No such file`,
+`103` fichiers sur les 4 serveurs ; `restic 0.18…`, l'unité `integris-backup.timer` absente, `No such file`,
 `172.16.0.224 backup.latex.internal`, la place libre.
 
 ## 5. latex-dev (vous) : l'espace de sauvegarde (après mon accord)
@@ -196,11 +202,14 @@ Ligne 15 (latex-dev, vous) : collez cette ligne quand elle est demandée.
 sudo deploy/backup/storage/add-account.sh
 ```
 
-Ligne 16 (de retour sur le serveur) : l'espace de sauvegarde répond, en TLS vérifié par le
-certificat épinglé, et exige un compte.
+Ligne 16 (de retour sur le serveur) : **le cloisonnement des dépôts**. Le mot de passe de
+chiffrement est le même sur les 4 serveurs : c'est `--private-repos` du serveur REST qui empêche,
+par exemple, compilation-1 de lire la sauvegarde de la base. Avec le compte du serveur, en TLS
+vérifié par le certificat épinglé : son propre dépôt répond (`404` avant la première sauvegarde,
+`200` ensuite), chacun des trois autres est refusé (`401` ou `403`), et sans compte, `401`.
 
 ```sh
-curl -sS -o /dev/null -w '%{http_code}\n' --max-time 15 --cacert /opt/integris/deploy/secrets/tls/backup-server.crt https://backup.latex.internal:8443/
+sudo /opt/integris/deploy/backup/check-access.sh
 ```
 
 ## 7. Premières sauvegardes et test de restauration
@@ -245,7 +254,7 @@ fait sur votre PC. À relancer **chaque semaine** (par exemple le lundi).
 Ligne 21 (PC) : le script, tiré de l'archive du kit.
 
 ```sh
-tar -xzf integris-kit-a494a66.tar.gz deploy/backup/storage/prune.sh && sha256sum deploy/backup/storage/prune.sh
+tar -xzf integris-kit-71cce22.tar.gz deploy/backup/storage/prune.sh && sha256sum deploy/backup/storage/prune.sh
 ```
 
 Ligne 22 (PC) : d'abord un essai (rien n'est supprimé) ; il demande le compte `integris-admin`,
@@ -358,39 +367,41 @@ sauvegardes de la nuit sont arrivées seules, et la sonde Push est verte.
 
 ## 11. Sortie attendue, et ce qui doit vous arrêter
 
-| Ligne | Attendu                                                                                                                                                                                                                       | Arrêtez-vous si…                                                                               |
-| ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| 1     | le commit qui contient ce document                                                                                                                                                                                            | un autre                                                                                       |
-| 2     | `absent` pour chaque élément, aucun compte, rien en écoute ; puis `0`                                                                                                                                                         | un port déjà pris                                                                              |
-| 3     | une seule ligne `+ ip saddr 172.16.0.220-172.16.0.223 tcp dport 8443 accept …`, `TEST syntaxe … OK`, `TEST portée … OK`, `--dry-run : rien n'a été modifié`                                                                   | une ligne retirée ; une `ERREUR`                                                               |
-| 4     | `completed success`                                                                                                                                                                                                           | une CI rouge ou en cours                                                                       |
-| 5     | deux fois `f185c2fde835c9e0…`                                                                                                                                                                                                 | une autre empreinte                                                                            |
-| 7     | `OK`, puis `101` (sur chacun des 4)                                                                                                                                                                                           | `FAILED` ; un autre nombre                                                                     |
-| 8     | `restic 0.18.0` ; `not-found` (pas encore de minuteur) ; `No such file or directory` ; `172.16.0.224 backup.latex.internal` ; la place libre                                                                                  | pas de `backup.latex.internal`                                                                 |
-| 9     | `DNS:backup.latex.internal, IP Address:172.16.0.224`, la ligne `BACKUP_CERT_SHA256=…`, `rest-server Up`, `rest-admin Up`, en écoute `172.16.0.224:8443 127.0.0.1:8444`, contrôle de fraîcheur `enabled`                       | une autre adresse en écoute                                                                    |
-| 10    | `Compte de la rétention : integris-admin`                                                                                                                                                                                     | —                                                                                              |
-| 11    | une seule ligne ajoutée, la nouvelle session SSH passe, `oui`, `tables inchangées`, les règles `22, 80, 443` et `8443`, `test-latex (Nginx local) : HTTP 200` (ou 307), `Pare-feu de latex-dev : 8443 ouvert …`               | la nouvelle session ne passe pas : ne tapez rien, l'ancien pare-feu revient dans les 2 minutes |
-| 13    | le sujet `CN=backup.latex.internal`, `Certificat … épinglé`, copie effacée                                                                                                                                                    | `n'a pas l'empreinte épinglée` : arrêtez-vous                                                  |
-| 14    | `écrits`, une ligne `integris-<rôle>:$2y$…`, `Sauvegarde de chaque nuit programmée à 02:30` (data), `02:35` (app), `02:40` (compile1), `02:45` (compile2)                                                                     | —                                                                                              |
-| 15    | `Compte integris-<rôle> enregistré`, la liste des comptes qui s'allonge                                                                                                                                                       | `ligne invalide`                                                                               |
-| 16    | `401`                                                                                                                                                                                                                         | `000` (délai) : sur latex-dev, `sudo tcpdump -ni any tcp port 8443 -c 3` pendant le `curl`     |
-| 17    | data : `dump vérifié : N tables`, les objets des 4 buckets, `created restic repository`, `snapshot … saved`, `no errors were found`, `Sauvegarde terminée.` ; les autres : `réglages de <rôle>`, puis les mêmes lignes restic | une `ERREUR`                                                                                   |
-| 18    | les mêmes nombres sur `Base restaurée` et `Production`, `comptes (…), projets (…) et paiements (…) identiques`, `fichier MinIO receipts/… : restauré identique à l'original`, `Test de restauration : OK`                     | `différents` : relancez les lignes 17 et 18 (une activité entre les deux) ; puis signalez-le   |
-| 19    | `N fichiers de réglages restaurés, 0 modifiés depuis`, `Test de restauration : OK`                                                                                                                                            | `ÉCHEC`                                                                                        |
-| 20    | `4 sauvegardes de moins de 26 h`                                                                                                                                                                                              | un dépôt `aucune`                                                                              |
-| 21    | le script extrait et son empreinte                                                                                                                                                                                            | —                                                                                              |
-| 22    | pour chacun des 4 dépôts, l'essai de `forget` (rien à supprimer au début) et les instantanés                                                                                                                                  | `pas encore de dépôt … ou mot de passe différent`                                              |
-| 23    | `forget` et `prune`, puis `no errors were found` pour chacun des 4                                                                                                                                                            | une erreur de `check`                                                                          |
-| 24    | `127.0.0.1:3001` seulement                                                                                                                                                                                                    | `0.0.0.0:3001`                                                                                 |
-| 25    | `172.16.0.220 latex.integriscloud.com`, puis `200`                                                                                                                                                                            | un délai : le pare-feu d'app-latex n'accepte latex-dev que sur 443                             |
-| 28    | `enregistrée dans /etc/integris-backup/kuma-push.url (600)`, `4 sauvegardes de moins de 26 h` ; la sonde Push passe au vert                                                                                                   | `Uptime Kuma injoignable`                                                                      |
-| 29    | le message d'essai reçu dans Telegram ; la notification appliquée aux 7 sondes                                                                                                                                                | aucun message : vérifiez le `/start` envoyé au bot et l'ID du chat                             |
-| 30    | 4 comptes de serveurs, `integris-admin`, `172.16.0.224:8443 127.0.0.1:8444`, `pare-feu 8443 : 1 règle(s)`, `"ok":true` pour les 4 dépôts                                                                                      | un dépôt `"ok":false`                                                                          |
-| 31    | la prochaine exécution à l'heure du serveur, `{"ok":true,…}`                                                                                                                                                                  | `"ok":false` (journal : `journalctl -u integris-backup --since today`)                         |
-| 32    | `{"status":"ok","finishedAt":"…"}`                                                                                                                                                                                            | `missing`                                                                                      |
+| Ligne | Attendu                                                                                                                                                                                                                                                                                                                     | Arrêtez-vous si…                                                                                                                                                                           |
+| ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1     | `OK : HEAD = 71cce22ba7790f63a019cece67206baa9c667a77, aucune modification (/home/debian/integris-kit-71cce22)`                                                                                                                                                                                                             | `ARRÊT : …` : n'allez pas plus loin                                                                                                                                                        |
+| 2     | `absent` pour chaque élément, aucun compte, rien en écoute ; puis `0`                                                                                                                                                                                                                                                       | un port déjà pris                                                                                                                                                                          |
+| 3     | une seule ligne `+ ip saddr 172.16.0.220-172.16.0.223 tcp dport 8443 accept …`, `TEST syntaxe … OK`, `TEST portée … OK`, `--dry-run : rien n'a été modifié`                                                                                                                                                                 | une ligne retirée ; une `ERREUR`                                                                                                                                                           |
+| 4     | `completed success`                                                                                                                                                                                                                                                                                                         | une CI rouge ou en cours                                                                                                                                                                   |
+| 5     | deux fois `7e47dabee862bbbf…`                                                                                                                                                                                                                                                                                               | une autre empreinte                                                                                                                                                                        |
+| 7     | `OK`, puis `103` (sur chacun des 4)                                                                                                                                                                                                                                                                                         | `FAILED` ; un autre nombre                                                                                                                                                                 |
+| 8     | `restic 0.18.0` ; `not-found` (pas encore de minuteur) ; `No such file or directory` ; `172.16.0.224 backup.latex.internal` ; la place libre                                                                                                                                                                                | pas de `backup.latex.internal`                                                                                                                                                             |
+| 9     | `DNS:backup.latex.internal, IP Address:172.16.0.224`, la ligne `BACKUP_CERT_SHA256=…`, `rest-server Up`, `rest-admin Up`, en écoute `172.16.0.224:8443 127.0.0.1:8444`, `TEST cloisonnement : rest-server lancé avec --private-repos et --append-only : OK`, `TEST sans compte : HTTP 401`, contrôle de fraîcheur `enabled` | une autre adresse en écoute                                                                                                                                                                |
+| 10    | `Compte de la rétention : integris-admin`                                                                                                                                                                                                                                                                                   | —                                                                                                                                                                                          |
+| 11    | une seule ligne ajoutée, la nouvelle session SSH passe, `oui`, `tables inchangées`, les règles `22, 80, 443` et `8443`, `test-latex (Nginx local) : HTTP 200` (ou 307), `Pare-feu de latex-dev : 8443 ouvert …`                                                                                                             | la nouvelle session ne passe pas : ne tapez rien, l'ancien pare-feu revient dans les 2 minutes                                                                                             |
+| 13    | le sujet `CN=backup.latex.internal`, `Certificat … épinglé`, copie effacée                                                                                                                                                                                                                                                  | `n'a pas l'empreinte épinglée` : arrêtez-vous                                                                                                                                              |
+| 14    | `écrits`, une ligne `integris-<rôle>:$2y$…`, `Sauvegarde de chaque nuit programmée à 02:30` (data), `02:35` (app), `02:40` (compile1), `02:45` (compile2)                                                                                                                                                                   | —                                                                                                                                                                                          |
+| 15    | `Compte integris-<rôle> enregistré`, la liste des comptes qui s'allonge                                                                                                                                                                                                                                                     | `ligne invalide`                                                                                                                                                                           |
+| 16    | `son dépôt … HTTP 404 OK` (200 après la ligne 17), six lignes `integris-… : refusé … HTTP 401 OK` (ou 403), `sans compte … HTTP 401 OK`, `Cloisonnement conforme` ; **le test que vous attendez sur compilation-1** : `integris-compile1 → dépôt integris-data : refusé … HTTP 401 OK`                                      | un `ÉCHEC` (un dépôt d'un autre serveur répond `200` ou `404`) : ne lancez aucune sauvegarde ; `aucune réponse` : sur latex-dev, `sudo tcpdump -ni any tcp port 8443 -c 3` pendant le test |
+| 17    | data : `dump vérifié : N tables`, les objets des 4 buckets, `created restic repository`, `snapshot … saved`, `no errors were found`, `Sauvegarde terminée.` ; les autres : `réglages de <rôle>`, puis les mêmes lignes restic                                                                                               | une `ERREUR`                                                                                                                                                                               |
+| 18    | les mêmes nombres sur `Base restaurée` et `Production`, `comptes (…), projets (…) et paiements (…) identiques`, `fichier MinIO receipts/… : restauré identique à l'original`, `Test de restauration : OK`                                                                                                                   | `différents` : relancez les lignes 17 et 18 (une activité entre les deux) ; puis signalez-le                                                                                               |
+| 19    | `N fichiers de réglages restaurés, 0 modifiés depuis`, `Test de restauration : OK`                                                                                                                                                                                                                                          | `ÉCHEC`                                                                                                                                                                                    |
+| 20    | `4 sauvegardes de moins de 26 h`                                                                                                                                                                                                                                                                                            | un dépôt `aucune`                                                                                                                                                                          |
+| 21    | le script extrait et son empreinte                                                                                                                                                                                                                                                                                          | —                                                                                                                                                                                          |
+| 22    | pour chacun des 4 dépôts, l'essai de `forget` (rien à supprimer au début) et les instantanés                                                                                                                                                                                                                                | `pas encore de dépôt … ou mot de passe différent`                                                                                                                                          |
+| 23    | `forget` et `prune`, puis `no errors were found` pour chacun des 4                                                                                                                                                                                                                                                          | une erreur de `check`                                                                                                                                                                      |
+| 24    | `127.0.0.1:3001` seulement                                                                                                                                                                                                                                                                                                  | `0.0.0.0:3001`                                                                                                                                                                             |
+| 25    | `172.16.0.220 latex.integriscloud.com`, puis `200`                                                                                                                                                                                                                                                                          | un délai : le pare-feu d'app-latex n'accepte latex-dev que sur 443                                                                                                                         |
+| 28    | `enregistrée dans /etc/integris-backup/kuma-push.url (600)`, `4 sauvegardes de moins de 26 h` ; la sonde Push passe au vert                                                                                                                                                                                                 | `Uptime Kuma injoignable`                                                                                                                                                                  |
+| 29    | le message d'essai reçu dans Telegram ; la notification appliquée aux 7 sondes                                                                                                                                                                                                                                              | aucun message : vérifiez le `/start` envoyé au bot et l'ID du chat                                                                                                                         |
+| 30    | 4 comptes de serveurs, `integris-admin`, `172.16.0.224:8443 127.0.0.1:8444`, `pare-feu 8443 : 1 règle(s)`, `TEST cloisonnement … OK`, `TEST sans compte : HTTP 401`, `"ok":true` pour les 4 dépôts                                                                                                                          | un dépôt `"ok":false`                                                                                                                                                                      |
+| 31    | la prochaine exécution à l'heure du serveur, `{"ok":true,…}`                                                                                                                                                                                                                                                                | `"ok":false` (journal : `journalctl -u integris-backup --since today`)                                                                                                                     |
+| 32    | `{"status":"ok","finishedAt":"…"}`                                                                                                                                                                                                                                                                                          | `missing`                                                                                                                                                                                  |
 
 ## Ensuite
 
-Le premier testeur peut être invité (code d'invitation au back-office). Chaque semaine : la
+Le premier testeur peut être invité (code d'invitation au back-office). La copie de travail du
+kit sur latex-dev peut rester (elle sert aux prochaines commandes de latex-dev) ; pour la
+retirer un jour : `git -C ~/integris-latex worktree remove ~/integris-kit-71cce22`. Chaque semaine : la
 ligne 23 (rétention). Chaque mois : la ligne 18 (test de restauration). **Avant la fin de la
 bêta** : déplacer les sauvegardes vers un stockage séparé de l'hébergeur (deploy/README.md 3.5).
