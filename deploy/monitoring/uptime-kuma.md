@@ -80,7 +80,11 @@ pendant 65 minutes, elle passe aussi en panne. Le détail est dans
 
 ## Alertes
 
-- **E-mail** : notification « SMTP » avec le serveur d'Integris, vers les administrateurs.
+- **Telegram** (décision du 2 décembre 2026) : un bot créé par l'administrateur ; son jeton est
+  saisi par lui dans l'interface d'Uptime Kuma, jamais dans Git, un fichier ou une commande
+  (`deploy/ETAPE-9-sauvegardes.md`, ligne 29). **Aucun compte SMTP sur latex-dev**, ni celui de
+  l'application ni un autre.
+- **E-mail** : envoyé par la surveillance externe (plus bas), depuis ses propres serveurs.
 - **SMS** (docs/spec.md, « Surveillance ») : Uptime Kuma ne connaît pas l'API SMS de LigdiCash.
   Choix à faire (voir deploy/README.md, « Informations manquantes ») : un fournisseur SMS pris
   en charge par Uptime Kuma, ou une notification « Webhook » vers un petit relais Integris qui

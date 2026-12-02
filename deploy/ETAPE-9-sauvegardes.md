@@ -25,7 +25,13 @@ sont bornés (`timeout -k`). Une commande à la fois, surtout quand un mot de pa
   votre gestionnaire.
 - **restic sur votre PC**, pour la rétention (partie 8) : `sudo apt install restic` (Debian ou
   Ubuntu, ou WSL).
-- **Une adresse e-mail** pour UptimeRobot (partie 9) et pour les alertes.
+- **Une adresse e-mail** pour UptimeRobot (partie 9.2), qui envoie lui-même ses alertes par
+  e-mail. **Aucun compte SMTP sur latex-dev**, ni celui de l'application ni un autre.
+- **Le bot Telegram des alertes d'Uptime Kuma**, que vous créez vous-même auprès de `@BotFather`
+  (`/newbot`), sous le nom que vous choisissez. Gardez son **jeton** dans votre gestionnaire de
+  mots de passe : vous le saisirez vous-même dans l'interface d'Uptime Kuma (ligne 29), jamais
+  dans Git, jamais dans un fichier ni une commande. Envoyez ensuite un premier message
+  (`/start`) au bot depuis le compte Telegram (ou le groupe) qui recevra les alertes.
 
 ## 1. latex-dev (vous, fenêtre bash) : contrôles en lecture seule
 
@@ -293,15 +299,25 @@ contrôle part aussitôt.
 sudo deploy/backup/storage/install.sh --kuma-push
 ```
 
-Ligne 29 (navigateur) : **les alertes**. _Paramètres → Notifications → Configurer une
-notification_, type « E-mail (SMTP) », puis « Appliquer à toutes les sondes existantes » et
-« Tester ». **Décision à prendre** : ce compte SMTP est enregistré dans Uptime Kuma, donc sur
-latex-dev. Si la plateforme mère peut vous donner un compte d'envoi dédié (et limité), utilisez
-celui-là plutôt que celui de l'application.
+Ligne 29 (navigateur) : **les alertes, par Telegram**. _Paramètres → Notifications →
+Configurer une notification_ :
+
+1. _Type de notification_ : **Telegram** ; _Nom convivial_ : le nom de votre bot.
+2. _Jeton du bot_ : collez-le vous-même depuis votre gestionnaire de mots de passe (il reste
+   dans la base d'Uptime Kuma sur latex-dev, comme un mot de passe ; il ne passe ni par Git, ni
+   par un fichier, ni par une commande).
+3. _ID du chat_ : cliquez sur **Obtenir automatiquement** (le `/start` envoyé au bot doit
+   précéder ce clic) ; pour un groupe, l'identifiant commence par `-`.
+4. Cochez **Activé par défaut** et **Appliquer à toutes les sondes existantes**, puis
+   **Tester** : le message d'essai doit arriver dans Telegram. Enregistrez.
+
+Aucune alerte par e-mail ne part de latex-dev : les e-mails d'alerte viennent de la
+surveillance externe (partie 9.2), qui les envoie elle-même.
 
 ### 9.2 Surveillance externe : UptimeRobot, offre gratuite
 
-Elle voit le chemin public (DNS, hébergeur, Internet), qu'Uptime Kuma ne voit pas. Ses
+Elle voit le chemin public (DNS, hébergeur, Internet), qu'Uptime Kuma ne voit pas, et c'est
+elle qui envoie les alertes par **e-mail**, depuis ses propres serveurs. Ses
 conditions actuelles autorisent l'usage commercial de l'offre gratuite : vérifiez-le à
 l'inscription.
 
@@ -368,7 +384,7 @@ sauvegardes de la nuit sont arrivées seules, et la sonde Push est verte.
 | 24    | `127.0.0.1:3001` seulement                                                                                                                                                                                                    | `0.0.0.0:3001`                                                                                 |
 | 25    | `172.16.0.220 latex.integriscloud.com`, puis `200`                                                                                                                                                                            | un délai : le pare-feu d'app-latex n'accepte latex-dev que sur 443                             |
 | 28    | `enregistrée dans /etc/integris-backup/kuma-push.url (600)`, `4 sauvegardes de moins de 26 h` ; la sonde Push passe au vert                                                                                                   | `Uptime Kuma injoignable`                                                                      |
-| 29    | l'e-mail de test reçu                                                                                                                                                                                                         | —                                                                                              |
+| 29    | le message d'essai reçu dans Telegram ; la notification appliquée aux 7 sondes                                                                                                                                                | aucun message : vérifiez le `/start` envoyé au bot et l'ID du chat                             |
 | 30    | 4 comptes de serveurs, `integris-admin`, `172.16.0.224:8443 127.0.0.1:8444`, `pare-feu 8443 : 1 règle(s)`, `"ok":true` pour les 4 dépôts                                                                                      | un dépôt `"ok":false`                                                                          |
 | 31    | la prochaine exécution à l'heure du serveur, `{"ok":true,…}`                                                                                                                                                                  | `"ok":false` (journal : `journalctl -u integris-backup --since today`)                         |
 | 32    | `{"status":"ok","finishedAt":"…"}`                                                                                                                                                                                            | `missing`                                                                                      |
