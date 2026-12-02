@@ -321,56 +321,59 @@ sudo timeout -k 5 120 /opt/integris/deploy/ops/dc run --rm superadmin grant "+22
 3. Rechargez la page : l'entrée **Back-office** apparaît. Les super-administrateurs suivants se
    créent depuis l'interface.
 
-## 9 bis. app-latex : serveur SMTP 172.16.0.16 (kit `dce6655`)
+## 9 bis. app-latex : serveur SMTP 172.16.0.16 (kit `fb2aa0c`)
 
 Le serveur SMTP de la plateforme mère (172.16.0.16, port 587, `SMTP_SECURE=false`) est dans le
-réseau privé partagé, que le pare-feu d'app-latex refusait. Le kit `dce6655` l'autorise, pour
+réseau privé partagé, que le pare-feu d'app-latex refusait. Le kit `fb2aa0c` l'autorise, pour
 app-latex seulement, avant le refus du /16. Cette partie se fait quand vous voulez avant la
 partie 10 (premiers e-mails) ; elle ne touche ni aux conteneurs ni aux secrets.
+Le kit `fb2aa0c` corrige le kit `dce6655` (« output: unbound variable » au dry-run, ligne
+`TEST sortie` absente pour app) : si vous aviez commencé avec `dce6655`, reprenez à S1 (S5 n'ajoute
+rien la seconde fois).
 `SMTP_SECURE=false` veut dire « pas de TLS implicite » : l'API exige STARTTLS et vérifie le
 certificat.
 
-Ligne S1 (PC) : l'archive du kit `dce6655` sur latex-dev et son empreinte.
+Ligne S1 (PC) : l'archive du kit `fb2aa0c` sur latex-dev et son empreinte.
 
 ```sh
-ssh latex-dev 'git -C ~/integris-latex archive --format=tar.gz -o /tmp/integris-kit-dce6655.tar.gz dce6655 deploy docker/texlive && sha256sum /tmp/integris-kit-dce6655.tar.gz'
+ssh latex-dev 'git -C ~/integris-latex archive --format=tar.gz -o /tmp/integris-kit-fb2aa0c.tar.gz fb2aa0c deploy docker/texlive && sha256sum /tmp/integris-kit-fb2aa0c.tar.gz'
 ```
 
 Ligne S2 (PC) : la copie sur votre PC, puis son empreinte.
 
 ```sh
-scp latex-dev:/tmp/integris-kit-dce6655.tar.gz .
+scp latex-dev:/tmp/integris-kit-fb2aa0c.tar.gz .
 ```
 
 ```sh
-sha256sum integris-kit-dce6655.tar.gz
+sha256sum integris-kit-fb2aa0c.tar.gz
 ```
 
 Ligne S3 (PC) : la copie sur app-latex, puis son empreinte là-bas.
 
 ```sh
-scp integris-kit-dce6655.tar.gz prod1:
+scp integris-kit-fb2aa0c.tar.gz prod1:
 ```
 
 ```sh
-ssh prod1 'sha256sum integris-kit-dce6655.tar.gz'
+ssh prod1 'sha256sum integris-kit-fb2aa0c.tar.gz'
 ```
 
-**Attendu** : la même empreinte aux lignes S1 à S3 (archive de 148 580 octets, 90 fichiers) :
+**Attendu** : la même empreinte aux lignes S1 à S3 (archive de 150 485 octets, 90 fichiers) :
 
 ```
-04e427d1423becda09d65e25630a92f6cb0a1c1e79189d650646f3e0f963e13c
+62e136e834fc13ab24626c055f820cf9a8647b750fbfd883bd4cfd54e68b617b
 ```
 
 Ligne S4 (`ssh prod1`) : l'empreinte, puis l'extraction sûre (elle ne touche ni à `secrets` ni à
 votre `inventory.env`).
 
 ```sh
-echo "04e427d1423becda09d65e25630a92f6cb0a1c1e79189d650646f3e0f963e13c  integris-kit-dce6655.tar.gz" | sha256sum -c -
+echo "62e136e834fc13ab24626c055f820cf9a8647b750fbfd883bd4cfd54e68b617b  integris-kit-fb2aa0c.tar.gz" | sha256sum -c -
 ```
 
 ```sh
-sudo tar -xzf integris-kit-dce6655.tar.gz -C /opt/integris --no-same-owner --exclude=deploy/secrets && sudo rm -rf -- /opt/integris/deploy/ca && sudo find /opt/integris -path /opt/integris/deploy/secrets -prune -o -exec chown root:root {} + && sudo find /opt/integris -path /opt/integris/deploy/secrets -prune -o -exec chmod go-w {} + && sudo install -d -m 0700 -o root -g root /opt/integris/deploy/secrets && sudo find /opt/integris -type f -not -path "/opt/integris/deploy/secrets/*" | wc -l
+sudo tar -xzf integris-kit-fb2aa0c.tar.gz -C /opt/integris --no-same-owner --exclude=deploy/secrets && sudo rm -rf -- /opt/integris/deploy/ca && sudo find /opt/integris -path /opt/integris/deploy/secrets -prune -o -exec chown root:root {} + && sudo find /opt/integris -path /opt/integris/deploy/secrets -prune -o -exec chmod go-w {} + && sudo install -d -m 0700 -o root -g root /opt/integris/deploy/secrets && sudo find /opt/integris -type f -not -path "/opt/integris/deploy/secrets/*" | wc -l
 ```
 
 Ligne S5 : les deux valeurs du serveur SMTP dans l'inventaire (ajoutées une seule fois), puis leur
@@ -416,16 +419,16 @@ Ligne S10, **seulement si S9 refuse le certificat** contre l'adresse 172.16.0.16
 sudo /opt/integris/deploy/app/smtp-check.sh --servername <le nom affiché> --save
 ```
 
-| Ligne   | Attendu                                                                                                                                                       | Arrêtez-vous si…                                                                                                               |
-| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| S1 à S3 | la même empreinte `04e427d1423becda…`                                                                                                                         | une autre empreinte                                                                                                            |
-| S4      | `integris-kit-dce6655.tar.gz: OK`, puis `90`                                                                                                                  | `FAILED` ; autre nombre                                                                                                        |
-| S5      | `SMTP_RELAY_IP=172.16.0.16` et `SMTP_RELAY_PORT=587`, une fois chacun                                                                                         | une ligne en double                                                                                                            |
-| S6      | `TEST SMTP : sortie vers 172.16.0.16:587 … : OK`, toutes les lignes `TEST` à `OK`, `--dry-run : rien n'a été modifié`                                         | une `ERREUR`                                                                                                                   |
-| S7      | les mêmes `TEST`, la nouvelle session passe, `oui`, `Pare-feu rechargé et enregistré.`                                                                        | la nouvelle session ne passe pas : ne tapez rien, les anciennes règles reviennent dans les 2 minutes                           |
-| S8      | dans l'ordre : Données (5432, 6379, 9000), la sauvegarde `172.16.0.224:8443`, `ip daddr 172.16.0.16 tcp dport 587 accept`, puis `ip daddr 172.16.0.0/16 drop` | un autre ordre                                                                                                                 |
-| S9      | `TCP : connexion établie`, la bannière `220 …`, `STARTTLS : proposé`, le certificat, `TEST SMTP : STARTTLS et certificat vérifié … : OK`                      | `connexion TCP impossible` (pare-feu) ; `ne propose pas STARTTLS` ; certificat refusé sans nom proposé : envoyez-moi la sortie |
-| S10     | `TEST SMTP : … OK` et `SMTP_TLS_SERVERNAME=… enregistré`                                                                                                      | un refus : envoyez-moi la sortie                                                                                               |
+| Ligne   | Attendu                                                                                                                                                                                          | Arrêtez-vous si…                                                                                                               |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| S1 à S3 | la même empreinte `62e136e834fc13ab…`                                                                                                                                                            | une autre empreinte                                                                                                            |
+| S4      | `integris-kit-fb2aa0c.tar.gz: OK`, puis `90`                                                                                                                                                     | `FAILED` ; autre nombre                                                                                                        |
+| S5      | `SMTP_RELAY_IP=172.16.0.16` et `SMTP_RELAY_PORT=587`, une fois chacun                                                                                                                            | une ligne en double                                                                                                            |
+| S6      | `TEST SMTP : sortie vers 172.16.0.16:587 … : OK`, puis `TEST sortie : policy accept vers Internet … le reste refusé : OK` ; toutes les lignes `TEST` à `OK` ; `--dry-run : rien n'a été modifié` | une `ERREUR`, ou tout message de bash (`unbound variable`, `line …:`)                                                          |
+| S7      | les mêmes `TEST`, la nouvelle session passe, `oui`, `Pare-feu rechargé et enregistré.`                                                                                                           | la nouvelle session ne passe pas : ne tapez rien, les anciennes règles reviennent dans les 2 minutes                           |
+| S8      | dans l'ordre : Données (5432, 6379, 9000), la sauvegarde `172.16.0.224:8443`, `ip daddr 172.16.0.16 tcp dport 587 accept`, puis `ip daddr 172.16.0.0/16 drop`                                    | un autre ordre                                                                                                                 |
+| S9      | `TCP : connexion établie`, la bannière `220 …`, `STARTTLS : proposé`, le certificat, `TEST SMTP : STARTTLS et certificat vérifié … : OK`                                                         | `connexion TCP impossible` (pare-feu) ; `ne propose pas STARTTLS` ; certificat refusé sans nom proposé : envoyez-moi la sortie |
+| S10     | `TEST SMTP : … OK` et `SMTP_TLS_SERVERNAME=… enregistré`                                                                                                                                         | un refus : envoyez-moi la sortie                                                                                               |
 
 **Images** : si S9 passe directement (certificat qui porte l'adresse), les images de `e35176c`
 suffisent. **Si S10 a été nécessaire**, l'API doit connaître `SMTP_TLS_SERVERNAME`, ajouté par
