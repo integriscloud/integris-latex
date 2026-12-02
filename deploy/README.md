@@ -798,3 +798,56 @@ redémarrée, autre connexion), SSH ne répond plus, ni au pare-feu ni à sshd. 
 
 En dernier recours seulement, si l'étape 3 échoue : `sudo nft flush ruleset` ouvre le pare-feu en
 entier jusqu'au prochain redémarrage ou `harden.sh`. Faites l'étape 5 tout de suite après.
+
+### 8.13 Réseau de l'hôte après Docker (remise en état d'app-latex et data-latex)
+
+**Ce qui s'est passé** (relevé sur data-latex le 2 décembre 2026, sans doute pareil sur
+app-latex) : le paquet Docker démarre `dockerd` dès son installation. Avec les kits antérieurs à
+ce jour, `daemon.json` n'était posé qu'après l'installation. Ce premier `dockerd` a donc créé ses
+tables iptables-nft (`ip filter` avec `DOCKER`, `DOCKER-FORWARD` et `FORWARD` en `DROP` ;
+`ip nat` avec `MASQUERADE` de 172.17.0.0/16 ; `ip6 nat`) et le pont `docker0`. C'est la
+quatrième `policy drop` observée avant le redémarrage. Le redémarrage a effacé les tables
+(`/etc/nftables.conf` commence par `flush ruleset`, et `dockerd` repart avec `"iptables": false`).
+En revanche, `docker0` revient à chaque démarrage tant que `daemon.json` n'a pas
+`"bridge": "none"`.
+
+Le kit pose désormais `daemon.json` **avant** le paquet Docker (et gVisor avant Docker sur la
+compilation), avec `"bridge": "none"` : tous nos conteneurs sont en `host` ou `none`. Après
+l'installation, `harden.sh` vérifie (`TEST réseau Docker`) :
+
+- `nft list tables` ne montre que `inet integris`, ou en plus `inet f2b-table`, la table de
+  fail2ban pour ses bannissements ;
+- pas d'interface `docker0` ;
+- aucun réseau Docker en pont ;
+- `net.ipv4.ip_forward` vaut 0.
+
+`ops/status.sh` (une fois les services en place) et `ops/docker-network-fix.sh --dry-run` refont
+ce test.
+
+**Remise en état sans redémarrer**, sur un serveur durci avec un ancien kit (app-latex,
+data-latex), une fois le kit à jour installé :
+
+```sh
+sudo /opt/integris/deploy/ops/docker-network-fix.sh <rôle> --dry-run   # état actuel, rien ne change
+sudo /opt/integris/deploy/ops/docker-network-fix.sh <rôle>             # « oui » pour appliquer
+```
+
+Le script :
+
+1. pose le `daemon.json` du kit ;
+2. redémarre Docker ;
+3. supprime `docker0` ;
+4. si une autre table que celles du kit et de fail2ban est présente, recharge
+   `/etc/nftables.conf` (le pare-feu déjà confirmé, précédé de `flush ruleset` : l'état
+   d'après un démarrage) et relance fail2ban ;
+5. lance le `TEST réseau Docker`.
+
+Les sessions SSH ouvertes continuent. Aucun conteneur ne tourne encore sur ces serveurs.
+Plus tard, `live-restore` les garderait en marche pendant le redémarrage de Docker.
+
+**Ou par un redémarrage contrôlé** :
+
+1. `sudo install -m 0644 /opt/integris/deploy/common/docker/daemon.json /etc/docker/daemon.json` ;
+2. `sudo systemctl reboot` ;
+3. au retour, `sudo /opt/integris/deploy/ops/docker-network-fix.sh <rôle> --dry-run`, qui doit
+   afficher `TEST réseau Docker : … OK` sans rien changer.

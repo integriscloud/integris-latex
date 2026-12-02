@@ -38,31 +38,9 @@ esac
 [ "${VERSION_ID:-}" = 13 ] || warn "ce kit est écrit pour Debian 13 (trouvé : ${PRETTY_NAME:-inconnu})"
 
 # Guard: this machine must be the server of its role, by name and private address, never
-# latex-dev (or any ISOLATED_IPS machine), and never a container: a container shares the kernel
-# of its host, whose sysctl, swap and clock this script would change.
-case "$ROLE" in
-  app) OWN_IP=$APP_IP HOSTNAME_KEY=APP_HOSTNAME ;;
-  data) OWN_IP=$DATA_IP HOSTNAME_KEY=DATA_HOSTNAME ;;
-  compile1) OWN_IP=$COMPILE1_IP HOSTNAME_KEY=COMPILE1_HOSTNAME ;;
-  compile2) OWN_IP=$COMPILE2_IP HOSTNAME_KEY=COMPILE2_HOSTNAME ;;
-esac
-OWN_HOSTNAME=${!HOSTNAME_KEY:-}
-[ -n "$OWN_HOSTNAME" ] ||
-  die "$HOSTNAME_KEY est vide dans l'inventaire : mettez-y le nom de ce serveur (sortie de « hostname »)"
-[ "$(hostname)" = "$OWN_HOSTNAME" ] ||
-  die "cette machine s'appelle « $(hostname) », pas « $OWN_HOSTNAME » ($HOSTNAME_KEY) : mauvais serveur, rôle ou inventaire"
-ip -4 -o addr show | grep -qw "inet $OWN_IP" ||
-  die "ce serveur n'a pas l'adresse $OWN_IP du rôle $ROLE (ip -4 addr) : mauvais rôle ou inventaire"
-for item in $(list_items "$ISOLATED_IPS"); do
-  for address in $(ip -4 -o addr show | awk '{sub(/\/.*/, "", $4); print $4}'); do
-    ! ip_in_list "$address" "$item" ||
-      die "cette machine porte l'adresse $address (ISOLATED_IPS : latex-dev) : ce script ne s'y applique jamais"
-  done
-done
-if in_container; then
-  $DRY_RUN || die "conteneur détecté : ce script ne s'applique que sur une VM de production (le noyau est partagé avec l'hôte)"
-  warn "conteneur détecté : dry-run seulement, rien ne sera appliqué"
-fi
+# latex-dev, and never a container (common/lib.sh).
+require_role_machine "$ROLE" "$DRY_RUN"
+OWN_IP=$ROLE_IP
 
 # An isolated machine is never one of the 4 servers nor an administration address: the firewall
 # would cut them.
@@ -524,7 +502,7 @@ ip daddr @resolvers meta l4proto { tcp, udp } th dport 53 accept
 meta skuid { 0, _chrony } udp dport 123 accept
 meta skuid { 0, _apt } tcp dport 443 accept" ] || die "TEST sortie : règles communes inattendues :
 $output"
-  echo "  TEST sortie : policy drop ; seuls sortent : les réponses, la boucle locale, ICMP, DNS vers $(nft_list "$DNS_SERVERS" DNS_SERVERS) (53), NTP par chrony et root (123), HTTPS par root et _apt (443, paquets et images)$([ "$KIND" = compile ] && echo ", Redis et MinIO de $DATA_IP (6379, 9000)"), la sauvegarde $BACKUP_HOST_IP:$BACKUP_PORT : OK"
+  echo "  TEST sortie : policy drop ; seuls sortent : les réponses, la boucle locale, ICMP, DNS vers $(nft_list "$DNS_SERVERS" DNS_SERVERS) (53), NTP par chrony et root (123), HTTPS par root et _apt (443 : paquets Debian, dépôts Docker et gVisor, images GHCR)$([ "$KIND" = compile ] && echo ", Redis et MinIO de $DATA_IP (6379, 9000)"), la sauvegarde $BACKUP_HOST_IP:$BACKUP_PORT : OK"
 }
 test_flows
 # The containers of the role: host network or none, no published port, listening where allowed.
@@ -604,40 +582,36 @@ if ! $DRY_RUN; then
       "$(dpkg --print-architecture)" >/etc/apt/sources.list.d/gvisor.list
   fi
   apt-get update -q
-  DEBIAN_FRONTEND=noninteractive apt-get install -yq docker-ce docker-ce-cli containerd.io \
-    docker-compose-plugin
-  [ "$KIND" = compile ] && DEBIAN_FRONTEND=noninteractive apt-get install -yq runsc
+  # gVisor first: the Docker package starts dockerd as soon as it is installed, with the runsc
+  # runtime of daemon.json already in place.
+  if [ "$KIND" = compile ]; then
+    DEBIAN_FRONTEND=noninteractive apt-get install -yq runsc
+  fi
 fi
 
-# No Docker firewall rules: every service runs on the host network (nftables above is the only
-# filter, a published port would bypass it), and the sandboxes have no network.
-if [ "$KIND" = compile ]; then
-  put /etc/docker/daemon.json 0644 <<'EOF'
-{
-  "iptables": false,
-  "ip6tables": false,
-  "ip-forward": false,
-  "live-restore": true,
-  "no-new-privileges": true,
-  "log-driver": "journald",
-  "runtimes": { "runsc": { "path": "/usr/bin/runsc" } }
-}
-EOF
-else
-  put /etc/docker/daemon.json 0644 <<'EOF'
-{
-  "iptables": false,
-  "ip6tables": false,
-  "ip-forward": false,
-  "live-restore": true,
-  "no-new-privileges": true,
-  "log-driver": "journald"
-}
-EOF
-fi
+# daemon.json BEFORE the Docker package, which starts dockerd at once: without it, dockerd would
+# create its iptables-nft tables (filter, nat), the docker0 bridge and a FORWARD chain, until the
+# next reboot. No Docker firewall rules, no routing, no bridge: every service runs on the host
+# network (nftables is the only filter, a published port would bypass it) or has none.
+DAEMON_JSON=$DEPLOY/common/docker/daemon.json
+if [ "$KIND" = compile ]; then DAEMON_JSON=$DEPLOY/common/docker/daemon-compile.json; fi
+put /etc/docker/daemon.json 0644 <"$DAEMON_JSON"
 
 if ! $DRY_RUN; then
+  DEBIAN_FRONTEND=noninteractive apt-get install -yq docker-ce docker-ce-cli containerd.io \
+    docker-compose-plugin
+fi
+
+if $DRY_RUN; then
+  echo "  TEST réseau Docker : vérifié après l'installation (tables nft, docker0, réseaux Docker, routage)"
+else
   systemctl restart docker
+  # A Docker started earlier without this daemon.json (kit before 2 December 2026) leaves docker0
+  # and its iptables-nft tables until a reboot: removed here.
+  docker_network_reset
+  check_docker_network ||
+    die "TEST réseau Docker : voir ci-dessus (deploy/README.md 8.13)"
+  [ "$KIND" != compile ] || check_runsc || die "TEST gVisor : voir ci-dessus"
   install -d -m 0700 "$SECRETS"
   install -d -m 0755 "$SRV"
   install -m 0644 "$DEPLOY/ops/integris-docker-cleanup.service" "$DEPLOY/ops/integris-docker-cleanup.timer" \

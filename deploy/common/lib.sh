@@ -150,6 +150,100 @@ in_container() {
   [ -e /.dockerenv ] || [ -e /run/.containerenv ] || grep -qa 'container=' /proc/1/environ 2>/dev/null
 }
 
+# Guard of the scripts that change a server: this machine must be the server of its role, by
+# name (*_HOSTNAME) and private address (*_IP) in the inventory, never latex-dev (ISOLATED_IPS),
+# and never a container, which shares the kernel of its host (sysctl, swap, clock): there only a
+# dry-run goes on. require_role_machine <app|data|compile1|compile2> <dry-run: true|false>.
+# Sets ROLE_IP.
+require_role_machine() {
+  local role=$1 dry_run=$2 hostname_key own_hostname item address
+  load_inventory APP_IP DATA_IP COMPILE1_IP COMPILE2_IP ISOLATED_IPS
+  # shellcheck disable=SC2153 # the *_IP values come from the inventory
+  case "$role" in
+    app) ROLE_IP=$APP_IP hostname_key=APP_HOSTNAME ;;
+    data) ROLE_IP=$DATA_IP hostname_key=DATA_HOSTNAME ;;
+    compile1) ROLE_IP=$COMPILE1_IP hostname_key=COMPILE1_HOSTNAME ;;
+    compile2) ROLE_IP=$COMPILE2_IP hostname_key=COMPILE2_HOSTNAME ;;
+    *) die "rôle inconnu : $role" ;;
+  esac
+  own_hostname=${!hostname_key:-}
+  [ -n "$own_hostname" ] ||
+    die "$hostname_key est vide dans l'inventaire : mettez-y le nom de ce serveur (sortie de « hostname »)"
+  [ "$(hostname)" = "$own_hostname" ] ||
+    die "cette machine s'appelle « $(hostname) », pas « $own_hostname » ($hostname_key) : mauvais serveur, rôle ou inventaire"
+  ip -4 -o addr show | grep -qw "inet $ROLE_IP" ||
+    die "ce serveur n'a pas l'adresse $ROLE_IP du rôle $role (ip -4 addr) : mauvais rôle ou inventaire"
+  for item in $(list_items "$ISOLATED_IPS"); do
+    for address in $(ip -4 -o addr show | awk '{sub(/\/.*/, "", $4); print $4}'); do
+      ! ip_in_list "$address" "$item" ||
+        die "cette machine porte l'adresse $address (ISOLATED_IPS : latex-dev) : ce script ne s'y applique jamais"
+    done
+  done
+  if in_container; then
+    $dry_run || die "conteneur détecté : ce script ne s'applique que sur une VM de production (le noyau est partagé avec l'hôte)"
+    warn "conteneur détecté : dry-run seulement, rien ne sera appliqué"
+  fi
+}
+
+# Tables allowed in nftables: the kit's, and the one fail2ban creates for its bans.
+NFT_TABLES_ALLOWED=('table inet integris' 'table inet f2b-table')
+
+# The host network once Docker runs: no other nftables table (Docker writes none with
+# "iptables": false), no docker0 nor any Docker bridge network ("bridge": "none"), no routing.
+check_docker_network() {
+  local extra bridges bad=0 patterns=() table
+  for table in "${NFT_TABLES_ALLOWED[@]}"; do patterns+=(-e "$table"); done
+  extra=$(nft list tables | grep -v -x "${patterns[@]}" || true)
+  if [ -n "$extra" ]; then
+    warn "tables nftables en trop : $(paste -sd, - <<<"$extra")"
+    bad=1
+  fi
+  if ip link show docker0 >/dev/null 2>&1; then
+    warn "l'interface docker0 existe"
+    bad=1
+  fi
+  bridges=$(docker network ls --filter driver=bridge --format '{{.Name}}')
+  if [ -n "$bridges" ]; then
+    warn "réseau Docker en pont : $bridges"
+    bad=1
+  fi
+  if [ "$(sysctl -n net.ipv4.ip_forward)" != 0 ]; then
+    warn "net.ipv4.ip_forward vaut $(sysctl -n net.ipv4.ip_forward)"
+    bad=1
+  fi
+  if [ "$bad" -eq 0 ]; then
+    echo "  TEST réseau Docker : tables nftables inet integris (et f2b-table de fail2ban) seulement, pas de docker0, aucun réseau Docker en pont, routage coupé : OK"
+  fi
+  return "$bad"
+}
+
+# Removes what a dockerd started without the kit's daemon.json left behind: the docker0 bridge,
+# and its iptables-nft tables, by loading /etc/nftables.conf again ("flush ruleset" then the
+# role's rules: the state after a boot; open sessions keep going, SSH from ADMIN_IPS is allowed).
+docker_network_reset() {
+  local patterns=() table
+  if ip link show docker0 >/dev/null 2>&1; then
+    ip link delete docker0
+    echo "  docker0 supprimé"
+  fi
+  for table in "${NFT_TABLES_ALLOWED[@]}"; do patterns+=(-e "$table"); done
+  if nft list tables | grep -q -v -x "${patterns[@]}"; then
+    grep -q '^table inet integris' /etc/nftables.conf ||
+      die "/etc/nftables.conf n'est pas celui du kit : rien n'est rechargé"
+    nft -f /etc/nftables.conf
+    systemctl restart fail2ban
+    echo "  tables nftables de Docker supprimées (/etc/nftables.conf rechargé, fail2ban relancé)"
+  fi
+}
+
+# gVisor on a compilation server: runsc installed and known to Docker.
+check_runsc() {
+  local version
+  version=$(runsc --version 2>/dev/null | head -1) || { warn "runsc absent"; return 1; }
+  docker info --format '{{json .Runtimes}}' | grep -q '"runsc"' || { warn "Docker ne connaît pas le runtime runsc"; return 1; }
+  echo "  TEST gVisor : $version, runtime runsc connu de Docker : OK"
+}
+
 # Source addresses of the SSH sessions open on this server, one per line.
 ssh_peers() {
   ss -Htn state established '( sport = :22 )' | awk '{print $4}' |

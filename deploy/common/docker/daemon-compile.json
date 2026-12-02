@@ -1,0 +1,10 @@
+{
+  "iptables": false,
+  "ip6tables": false,
+  "ip-forward": false,
+  "bridge": "none",
+  "live-restore": true,
+  "no-new-privileges": true,
+  "log-driver": "journald",
+  "runtimes": { "runsc": { "path": "/usr/bin/runsc" } }
+}
