@@ -305,6 +305,32 @@ bundle_load() {
   [ -n "${INTERNAL_CA_B64:-}" ] || die "le bundle ne contient pas le certificat de l'autorité interne"
 }
 
+# Rights of the secrets directory: directories 0700, files 0600, group root everywhere (never a
+# group of the host: there, gid 999 is systemd-journal), owner root except what a container reads
+# as its own user (postgres and redis images uid 999, Chainguard MinIO 65532). Only the public
+# certificate of the internal authority (tls/ca.crt, mounted into the Node containers) and the
+# placeholder .gitkeep may be readable by others.
+# secret_mode_problems: one line per item that breaks this rule (mode, owner, path; no content).
+secret_mode_problems() {
+  find "$SECRETS" -mindepth 1 \( \( -perm /077 ! -name .gitkeep ! -path "$SECRETS/tls/ca.crt" \) -o ! -gid 0 \) \
+    -printf '%m %u:%g %p\n'
+}
+# secure_secrets: puts every item right; prints what was wrong before.
+secure_secrets() {
+  local before path
+  before=$(secret_mode_problems)
+  chown root:root "$SECRETS"
+  chmod 0700 "$SECRETS"
+  chgrp -R 0 "$SECRETS"
+  for path in tls/postgres tls/redis redis pg_hba.conf; do
+    if [ -e "$SECRETS/$path" ]; then chown -R 999:0 "$SECRETS/$path"; fi
+  done
+  if [ -e "$SECRETS/tls/minio" ]; then chown -R 65532:0 "$SECRETS/tls/minio"; fi
+  find "$SECRETS" -mindepth 1 -type d -exec chmod 0700 {} +
+  find "$SECRETS" -mindepth 1 -type f ! -name .gitkeep ! -path "$SECRETS/tls/ca.crt" -exec chmod 0600 {} +
+  printf '%s' "$before"
+}
+
 # Source addresses of the SSH sessions open on this server, one per line.
 ssh_peers() {
   ss -Htn state established '( sport = :22 )' | awk '{print $4}' |

@@ -133,9 +133,24 @@ say "2 et 3. Secrets et bundles"
 
 # ───────────── 4. Start ─────────────
 
+say "Droits des secrets"
+fixed=$(secure_secrets)
+if [ -n "$fixed" ]; then
+  echo "  $(wc -l <<<"$fixed") élément(s) corrigé(s) (dossiers 0700, fichiers 0600, groupe root) :"
+  # shellcheck disable=SC2001 # one line per item
+  sed 's/^/    avant : /' <<<"$fixed"
+else
+  echo "  déjà conformes"
+fi
+
 say "4. PostgreSQL, Redis et MinIO"
 "$DC" pull --quiet
 "$DC" up -d
+# Rights changed under running services: they start again, to prove they start with them.
+if [ -n "$fixed" ] && [ -n "$("$DC" ps -q)" ]; then
+  echo "  droits corrigés : redémarrage des services pour vérifier qu'ils démarrent avec eux"
+  "$DC" restart
+fi
 for _ in $(seq 1 36); do
   states=$("$DC" ps --format '{{.Service}}={{.Health}}' | sort | paste -sd' ')
   [ "$states" = "minio=healthy postgres=healthy redis=healthy" ] && break
@@ -152,11 +167,21 @@ say "5. MinIO : buckets, politiques, clés"
 
 say "6. Vérifications"
 check_listeners data "$DATA_IP" || die "TEST écoute : voir ci-dessus"
+# MinIO always adds a listener on the loopback for its API (127.0.0.1 and ::1, port 9000), whatever
+# --address says, and no setting removes it (docs/spec.md, "Réseau et pare-feu"): accepted for
+# MinIO's 9000 only, never 0.0.0.0 nor another address.
 for port in 5432 6379 9000 9001; do
-  addresses=$(ss -Htln "( sport = :$port )" | awk '{print $4}' | sed 's/:[0-9]*$//' | sort -u | paste -sd' ')
-  [ "$addresses" = "$DATA_IP" ] || die "TEST écoute : port $port sur « $addresses », attendu $DATA_IP seul"
+  addresses=$(ss -Htln "( sport = :$port )" | awk '{print $4}' | sed 's/:[0-9]*$//' | sort -u)
+  grep -qx "$DATA_IP" <<<"$addresses" || die "TEST écoute : port $port pas sur $DATA_IP"
+  extra=$(grep -vx "$DATA_IP" <<<"$addresses" || true)
+  if [ "$port" = 9000 ]; then extra=$(grep -vx -e '127.0.0.1' -e '\[::1\]' <<<"$extra" || true); fi
+  [ -z "$extra" ] || die "TEST écoute : port $port aussi sur « $(paste -sd' ' <<<"$extra") », attendu $DATA_IP seul"
 done
-echo "  TEST écoute : 5432, 6379, 9000 et 9001 sur $DATA_IP seulement (ni 127.0.0.1, ni 0.0.0.0) : OK"
+echo "  TEST écoute : 5432, 6379 et la console 9001 sur $DATA_IP seulement ; 9000 sur $DATA_IP et la boucle locale de MinIO (127.0.0.1, ::1), jamais 0.0.0.0 : OK"
+problems=$(secret_mode_problems)
+[ -z "$problems" ] || die "TEST droits : accessibles au groupe ou aux autres, ou d'un autre groupe que root :
+$problems"
+echo "  TEST droits : sous $SECRETS, dossiers 0700 et fichiers 0600, groupe root, propriétaires root, 999 (PostgreSQL, Redis) ou 65532 (MinIO) ; seuls tls/ca.crt (public) et .gitkeep lisibles par d'autres : OK"
 verify() {
   openssl s_client "$@" -servername "$INTERNAL_DATA_HOST" -CAfile "$TLS/ca.crt" -verify_return_error \
     -verify_hostname "$INTERNAL_DATA_HOST" </dev/null 2>&1 | grep -q 'Verify return code: 0 (ok)'

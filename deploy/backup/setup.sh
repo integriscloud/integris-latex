@@ -75,7 +75,7 @@ else
 fi
 
 install -d -m 0700 "$SECRETS/tls"
-install -m 0644 "$DEPLOY/backup/backup-server.crt" "$SECRETS/tls/backup-server.crt"
+install -m 0600 "$DEPLOY/backup/backup-server.crt" "$SECRETS/tls/backup-server.crt"
 echo "  certificat de l'espace de sauvegarde : $SECRETS/tls/backup-server.crt (empreinte vérifiée)"
 install -m 0644 "$DEPLOY/backup/integris-backup.service" "$DEPLOY/backup/integris-backup.timer" \
   /etc/systemd/system/

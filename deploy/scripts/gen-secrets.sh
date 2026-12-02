@@ -67,7 +67,7 @@ write_release() {
 # of this script only, and installs the internal CA certificate it carries.
 read_bundle() {
   bundle_load "$BUNDLE"
-  install -d -m 0755 "$SECRETS/tls"
+  install -d -m 0700 "$SECRETS/tls"
   printf '%s' "$INTERNAL_CA_B64" | base64 -d >"$SECRETS/tls/ca.crt"
   chmod 644 "$SECRETS/tls/ca.crt"
   echo "  autorité interne installée : $SECRETS/tls/ca.crt (SHA-256 $(cert_sha256 "$SECRETS/tls/ca.crt"))"
@@ -147,15 +147,15 @@ case "$ROLE" in
     write_env seed.env DB_OWNER_PASSWORD MINIO_ROOT_PASSWORD
     # backup.env (restic password typed by you, account of the backup space) is written by
     # deploy/backup/setup.sh, on every server.
-    install -d -m 0755 "$SECRETS/redis"
+    install -d -m 0700 -o 999 -g 0 "$SECRETS/redis"
     # The ACL file holds SHA-256 hashes only, readable by the Redis user of the container.
     render "$DEPLOY/data/redis/users.acl.tmpl" "$SECRETS/redis/users.acl" \
       REDIS_HEALTH_HASH REDIS_API_HASH REDIS_WORKER_HASH REDIS_COLLAB_HASH
     render "$DEPLOY/data/redis/redis.conf.tmpl" "$SECRETS/redis/redis.conf" DATA_IP
-    chown -R 999:999 "$SECRETS/redis"
-    chmod 600 "$SECRETS/redis/users.acl"
+    chown -R 999:0 "$SECRETS/redis"
+    chmod 600 "$SECRETS/redis/users.acl" "$SECRETS/redis/redis.conf"
     render "$DEPLOY/data/postgres/pg_hba.conf.tmpl" "$SECRETS/pg_hba.conf" APP_IP DATA_IP
-    chown 999:999 "$SECRETS/pg_hba.conf"
+    chown 999:0 "$SECRETS/pg_hba.conf"
     chmod 600 "$SECRETS/pg_hba.conf"
     echo "  $SECRETS/redis/{redis.conf,users.acl} et $SECRETS/pg_hba.conf écrits"
 

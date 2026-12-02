@@ -272,7 +272,14 @@ Dans l'ordre, sur data-latex :
 4. **PostgreSQL, Redis et MinIO** (images épinglées par empreinte), en réseau hôte, sur
    172.16.0.221 seulement.
 5. **MinIO** : buckets (aucun public), politiques et clés (`data/minio/setup.sh`).
-6. **Tests** : ports d'écoute, TLS vérifié par l'autorité, refus sans TLS, plafonds de mémoire.
+6. **Tests** : ports d'écoute (172.16.0.221 seulement ; pour MinIO, en plus, la boucle locale que
+   MinIO ajoute toujours sur 9000, jamais 0.0.0.0), droits des secrets (dossiers 0700, fichiers
+   0600, groupe root, propriétaire root ou l'utilisateur du conteneur), TLS vérifié par
+   l'autorité, refus sans TLS, plafonds de mémoire.
+
+Relancer `setup-data.sh` ne régénère rien (secrets, certificat, bundles) : il corrige les droits
+s'il le faut (et redémarre alors les services pour prouver qu'ils démarrent avec), puis refait les
+tests.
 
 ### 3.2 Transport des bundles (par votre poste, jamais par latex-dev)
 

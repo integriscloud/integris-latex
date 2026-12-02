@@ -38,21 +38,22 @@ make_data_tls() {
   shred -u "$work/ca.key"
   openssl verify -CAfile "$work/ca.crt" "$work/data.crt" >/dev/null || die "data.crt n'est pas signé par ca.crt"
 
-  install -d -m 0755 "$tls"
+  install -d -m 0700 "$tls"
   install -m 0644 "$work/ca.crt" "$tls/ca.crt"
-  # Each service reads its own copy, owned by its user in the container: postgres and redis
-  # images uid 999, Chainguard MinIO uid 65532.
+  # Each service reads its own copy, owned by its user in the container (postgres and redis
+  # images uid 999, Chainguard MinIO uid 65532) and by group root, never a group of the host:
+  # directories 0700, files 0600 (secure_secrets, common/lib.sh).
   for service in postgres:999 redis:999; do
     name=${service%%:*} uid=${service##*:}
-    install -d -m 0750 -o "$uid" -g "$uid" "$tls/$name"
-    install -m 0644 -o "$uid" -g "$uid" "$work/data.crt" "$tls/$name/server.crt"
-    install -m 0600 -o "$uid" -g "$uid" "$work/data.key" "$tls/$name/server.key"
-    install -m 0644 -o "$uid" -g "$uid" "$work/ca.crt" "$tls/$name/ca.crt"
+    install -d -m 0700 -o "$uid" -g 0 "$tls/$name"
+    install -m 0600 -o "$uid" -g 0 "$work/data.crt" "$tls/$name/server.crt"
+    install -m 0600 -o "$uid" -g 0 "$work/data.key" "$tls/$name/server.key"
+    install -m 0600 -o "$uid" -g 0 "$work/ca.crt" "$tls/$name/ca.crt"
   done
-  install -d -m 0750 -o 65532 -g 65532 "$tls/minio" "$tls/minio/CAs"
-  install -m 0644 -o 65532 -g 65532 "$work/data.crt" "$tls/minio/public.crt"
-  install -m 0600 -o 65532 -g 65532 "$work/data.key" "$tls/minio/private.key"
-  install -m 0644 -o 65532 -g 65532 "$work/ca.crt" "$tls/minio/CAs/ca.crt"
+  install -d -m 0700 -o 65532 -g 0 "$tls/minio" "$tls/minio/CAs"
+  install -m 0600 -o 65532 -g 0 "$work/data.crt" "$tls/minio/public.crt"
+  install -m 0600 -o 65532 -g 0 "$work/data.key" "$tls/minio/private.key"
+  install -m 0600 -o 65532 -g 0 "$work/ca.crt" "$tls/minio/CAs/ca.crt"
   shred -u "$work/data.key"
   rm -rf -- "${work:?}"
   trap - EXIT
