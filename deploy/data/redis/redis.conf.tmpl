@@ -1,7 +1,8 @@
 # Redis of Integris LaTeX (docs/spec.md, "Réseau et pare-feu"): TLS port only, the plain port is
 # off; users and rights in users.acl (default user disabled). Rendered by gen-secrets.sh data.
-# The loopback and the private address only (DATA_IP), never the public one.
-bind 127.0.0.1 ${DATA_IP}
+# The private address only (DATA_IP): the clients, the health check and the backups all use
+# data.latex.internal.
+bind ${DATA_IP}
 protected-mode yes
 port 0
 tls-port 6379

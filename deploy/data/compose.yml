@@ -1,7 +1,9 @@
 # Data server (docs/spec.md: PostgreSQL, Redis, MinIO). Run through deploy/ops/dc, which passes
-# /opt/integris/deploy/secrets/release.env (DATA_IP, the private address). Every service listens on the
-# host network, on the private address and the loopback only: nftables lets only the application
-# and compilation servers in, each service speaks TLS only and asks for a password.
+# /opt/integris/deploy/secrets/release.env (DATA_IP, the private address). Every service is on the
+# host network (Docker adds no firewall rule and forwards nothing: nftables alone decides) and
+# listens on the private address only, never on the loopback nor on every address: nftables lets
+# only the application and compilation servers in, each service speaks TLS only and asks for a
+# password (common/check-compose.py tests it).
 # Memory (3.8 GB, 4 GB of swap, harden.sh): PostgreSQL 1.4 GB, Redis 640 MB, MinIO 1 GB, about
 # 750 MB left to the system, Docker, the backups and the page cache.
 name: integris-data
@@ -15,7 +17,7 @@ services:
     command:
       - postgres
       - -c
-      - listen_addresses=127.0.0.1,${DATA_IP:?}
+      - listen_addresses=${DATA_IP:?}
       - -c
       - hba_file=/etc/postgresql/pg_hba.conf
       - -c
@@ -83,7 +85,8 @@ services:
       retries: 10
 
   # MinIO no longer publishes community images: Chainguard builds it from the upstream sources.
-  # The console only listens on the loopback (SSH tunnel, deploy/README.md).
+  # The console listens on the private address too, port 9001, which nftables never opens: reach
+  # it through an SSH tunnel (deploy/README.md 8.10).
   minio:
     image: cgr.dev/chainguard/minio@sha256:7618b82bba99aadd77fcf59eb6cfd89b4b8b8e01ac796c474d57a1c1abf17e79
     network_mode: host
@@ -101,7 +104,7 @@ services:
       - --address
       - ${DATA_IP:?}:9000
       - --console-address
-      - 127.0.0.1:9001
+      - ${DATA_IP:?}:9001
       - --certs-dir
       - /certs
     mem_limit: 1g

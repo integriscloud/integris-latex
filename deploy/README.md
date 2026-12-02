@@ -7,8 +7,13 @@ le résultat attendu suit.
 
 - **Aucun secret dans le dépôt.** Les mots de passe et clés sont générés sur les serveurs
   (`scripts/gen-secrets.sh`) ; vous ne fournissez que les valeurs de `env/REQUIRED-VALUES.md`.
-- **Tout passe par le pare-feu** : nftables refuse tout sauf la matrice des flux ; Docker n'ajoute
-  aucune règle (tous les services sont sur le réseau de l'hôte).
+- **Tout passe par le pare-feu** : nftables refuse tout sauf la matrice des flux, et c'est le seul
+  filtre. Docker n'ajoute aucune règle et ne route rien (`"iptables": false`,
+  `"ip-forward": false`, chaîne `forward` en `drop`) : tous les services sont en `network_mode:
+host`, les bacs à sable de compilation en `none`, aucun port publié. Sur l'Application, web, api
+  et collab n'écoutent que sur `127.0.0.1`, Nginx seul sur 80/443 ; sur Données, PostgreSQL, Redis
+  et MinIO n'écoutent que sur 172.16.0.221. `harden.sh` le teste dès le dry-run (`TEST
+services`), et `ops/status.sh` contrôle les ports réellement ouverts.
 - **Adresses publiques et privées** : l'hébergeur traduit chaque adresse publique
   (`*_PUBLIC_IP`, utilisée par le DNS et par votre SSH) vers l'adresse privée de la machine
   (`APP_IP`…, en 172.16.0.0/16). Les serveurs se parlent par leurs adresses privées. Ce réseau
@@ -282,8 +287,8 @@ sudo ss -tlnp | grep -E ':(5432|6379|9000|9001)\b'
 sudo docker stats --no-stream --format 'table {{.Name}}\t{{.MemUsage}}'
 ```
 
-Attendu : 5432, 6379 et 9000 sur `172.16.0.221` et `127.0.0.1` seulement (jamais `0.0.0.0`), la
-console 9001 sur `127.0.0.1` seulement ; les limites de mémoire 1,4 Go (PostgreSQL), 640 Mo
+Attendu : 5432, 6379, 9000 et la console 9001 sur `172.16.0.221` seulement (ni `127.0.0.1`, ni
+`0.0.0.0`) ; le pare-feu n'ouvre jamais 9001 ; les limites de mémoire 1,4 Go (PostgreSQL), 640 Mo
 (Redis, données plafonnées à 384 Mo) et 1 Go (MinIO), soit 3 Go sur 3,8 Go, le reste au système et
 aux sauvegardes, avec 4 Go de swap en secours. Une adresse publique traduite vers 172.16.0.221
 reste fermée par le pare-feu : seules les adresses privées de l'Application et des serveurs de
@@ -738,7 +743,7 @@ puis `sudo /opt/integris/deploy/ops/update.sh <tag>` y trouve l'image déjà pr�
 
 - **Journaux** : `sudo /opt/integris/deploy/ops/dc logs -f --tail 100 api` (pino JSON). Nginx
   n'écrit jamais les jetons des liens (`/pdf/…`, `/p/…`) ni les paramètres d'URL.
-- **Console MinIO** : `ssh -L 9001:127.0.0.1:9001 <admin>@<DATA_PUBLIC_IP>`, puis https://127.0.0.1:9001
+- **Console MinIO** : `ssh -L 9001:172.16.0.221:9001 <admin>@<DATA_PUBLIC_IP>`, puis https://127.0.0.1:9001
   (certificat interne), compte `integris-root` (`/opt/integris/deploy/secrets/minio.env`).
 - **Sortir de la bêta** : `BETA_MODE=off` dans `/opt/integris/deploy/secrets/api.env`, puis
   `sudo /opt/integris/deploy/ops/dc up -d api`.

@@ -117,6 +117,33 @@ check_pinned_cert() {
     die "le certificat $1 n'a pas l'empreinte épinglée (attendue $expected, trouvée $actual) : rien n'est envoyé"
 }
 
+# TCP listeners of this server outside the loopback, against what its role allows (the static
+# side is common/check-compose.py): SSH everywhere; Nginx on 80/443 (app); PostgreSQL, Redis and
+# MinIO on DATA_IP only (data); nothing else. check_listeners <app|data|compile> [DATA_IP]
+check_listeners() {
+  local kind=$1 data_ip=${2:-} line address port process bad=0
+  while read -r line; do
+    address=$(awk '{print $4}' <<<"$line")
+    port=${address##*:}
+    address=${address%:*}
+    process=$(grep -o 'users:(("[^"]*"' <<<"$line" | cut -d'"' -f2)
+    case "$address" in 127.* | '[::1]' | '[::ffff:127.'*) continue ;; esac
+    case "$kind:$port:$address:$process" in
+      *:22:*:sshd) ;;
+      app:80:*:nginx | app:443:*:nginx) ;;
+      data:5432:"$data_ip":* | data:6379:"$data_ip":* | data:9000:"$data_ip":* | data:9001:"$data_ip":*) ;;
+      *)
+        warn "écoute non prévue : $address:$port (${process:-?})"
+        bad=1
+        ;;
+    esac
+  done < <(ss -Htlnp)
+  if [ "$bad" -eq 0 ]; then
+    echo "  ports d'écoute hors boucle locale : conformes au rôle $kind"
+  fi
+  return "$bad"
+}
+
 # Source addresses of the SSH sessions open on this server, one per line.
 ssh_peers() {
   ss -Htn state established '( sport = :22 )' | awk '{print $4}' |

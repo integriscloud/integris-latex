@@ -41,10 +41,16 @@ table inet integris {
     jump role_input
   }
 
+  # Nothing is routed: every container is on the host network or has none, and Docker forwards
+  # nothing ("ip-forward": false, no bridge in use).
   chain forward {
     type filter hook forward priority filter; policy drop;
   }
 
+  # Output. On Application the policy is accept: the rules below restrict nothing there (the
+  # LigdiCash and SMS APIs, SMTP and Let's Encrypt are on the Internet), only role_output
+  # refuses the private network. On Données and Compilation the policy is drop: these rules and
+  # role_output are exactly what may leave.
   chain output {
     type filter hook output priority filter; policy ${OUTPUT_POLICY};
     oif lo accept
@@ -52,11 +58,12 @@ table inet integris {
     ip protocol icmp accept
     meta l4proto ipv6-icmp accept
     ip daddr @resolvers meta l4proto { tcp, udp } th dport 53 accept
-    # Time: the NTP servers are pool names whose addresses change; only chrony (and root) may
-    # send NTP requests, to any address.
+    # Time: the NTP servers are pool names whose addresses change; chrony (and root) may send
+    # NTP requests to any address.
     meta skuid { 0, _chrony } udp dport 123 accept
-    # Debian packages and Docker images: only root (dockerd, unattended-upgrades) and the apt
-    # download user may open HTTPS connections; the services run under other users.
+    # Debian packages and images: root (apt, dockerd pulling from the registries) and the apt
+    # download user may open HTTPS connections to any address. On Données and Compilation the
+    # services run as other users (their images drop root), so they get only role_output.
     meta skuid { 0, _apt } tcp dport 443 accept
     jump role_output
   }

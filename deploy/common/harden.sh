@@ -76,7 +76,8 @@ Ce script va, sur ce serveur ($ROLE, $OWN_IP) :
      sortie vers la sauvegarde $BACKUP_HOST_IP:$BACKUP_PORT ;
      règles testées avant tout, annulé tout seul au bout de 2 minutes sans confirmation depuis une
      nouvelle session ;
-  5. installer Docker (sans règles de pare-feu à lui)$([ "$KIND" = compile ] && echo ' et gVisor') et son nettoyage hebdomadaire.
+  5. installer Docker sans règles de pare-feu ni routage (services en réseau hôte ou sans réseau,
+     testé)$([ "$KIND" = compile ] && echo ', gVisor') et son nettoyage hebdomadaire.
 EOF
 if ! $DRY_RUN; then
   read -r -p "Tapez « oui » pour continuer : " answer
@@ -411,6 +412,8 @@ test_firewall() {
   fi
 }
 test_firewall
+# The containers of the role: host network or none, no published port, listening where allowed.
+python3 -I "$DEPLOY/common/check-compose.py" "$KIND" "$DEPLOY" || die "TEST services : voir ci-dessus"
 
 if $DRY_RUN; then
   printf '\n--- /etc/nftables.conf\n'
@@ -520,4 +523,7 @@ if ! $DRY_RUN; then
 fi
 
 say "Terminé. Services qui écoutent sur le réseau (à relire) :"
-$DRY_RUN || ss -tulpn | grep -v '127.0.0.1\|\[::1\]\|127.0.0.53\|127.0.0.54' || true
+if ! $DRY_RUN; then
+  ss -tulpn | grep -v '127.0.0.1\|\[::1\]\|127.0.0.53\|127.0.0.54' || true
+  check_listeners "$KIND" "$DATA_IP" || warn "un port écoute hors de ce que le rôle prévoit (ci-dessus)"
+fi

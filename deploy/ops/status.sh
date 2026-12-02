@@ -14,6 +14,8 @@ df -h / "$SRV" 2>/dev/null | sort -u
 say "Pare-feu (nftables) et bannissements (fail2ban)"
 echo "  règles d'entrée acceptées : $(nft list chain inet integris input 2>/dev/null | grep -c accept || true)"
 fail2ban-client status sshd 2>/dev/null | grep -E 'Currently banned|Total banned' || true
+say "Ports d'écoute"
+check_listeners "${ROLE%[12]}" "$(env_get "$DEPLOY/inventory.env" DATA_IP)" || true
 case $ROLE in
   app)
     load_inventory APP_DOMAIN FILES_DOMAIN
