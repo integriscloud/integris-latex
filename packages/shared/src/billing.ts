@@ -186,6 +186,17 @@ export function remainingValue(current: PricedSubscription, now: Date): number {
 }
 
 /**
+ * Number of an invoice, as on the invoices of the platform of Integris Cloud (decision of 2 December
+ * 2026): INV-AAAAMM-XXXXXX, the year and month of issue (UTC) and the sequential number without
+ * gaps of every invoice (Receipt.number, never reset).
+ */
+export function invoiceNumber(number: number, issuedAt: Date | string): string {
+  const date = new Date(issuedAt);
+  const month = `${date.getUTCFullYear()}${String(date.getUTCMonth() + 1).padStart(2, '0')}`;
+  return `INV-${month}-${String(number).padStart(6, '0')}`;
+}
+
+/**
  * VAT included in an amount TTC (Plan prices are TTC): HT rounded to the nearest FCFA, VAT the
  * rest, so that HT + VAT is always the amount paid.
  */
@@ -304,6 +315,8 @@ export const paymentSummarySchema = z.object({
   /** Amount added to the credit balance by this payment (duplicate, minimum top-up, surplus). */
   creditedXof: count,
   receiptNumber: z.number().int().positive().nullable(),
+  /** Number printed on the invoice: INV-AAAAMM-XXXXXX (invoiceNumber). */
+  receiptCode: z.string().nullable(),
   organizationName: z.string().nullable(),
 });
 export type PaymentSummary = z.infer<typeof paymentSummarySchema>;
@@ -367,6 +380,7 @@ export const billingNoticeSchema = z.object({
   /** PAYMENT_CREDITED: amount and receipt; reminders: the date concerned. */
   amountXof: count.nullable(),
   receiptNumber: z.number().int().positive().nullable(),
+  receiptCode: z.string().nullable(),
   date: date.nullable(),
   subscriptionId: id.nullable(),
 });

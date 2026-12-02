@@ -9,6 +9,7 @@ import {
   BUSINESS_TRIAL_DAYS,
   BUSINESS_TRIAL_MAX_DAYS,
   usagePeriodStart,
+  invoiceNumber,
 } from '@integris/shared';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { creditBalanceOf } from '../billing/billing-orders.js';
@@ -33,7 +34,7 @@ const fail = (status: HttpStatus, code: ApiErrorCode): never => {
 };
 
 const userInclude = {
-  receipt: { select: { number: true } },
+  receipt: { select: { number: true, createdAt: true } },
   user: { select: { displayName: true } },
 } satisfies Prisma.PaymentInclude;
 
@@ -334,6 +335,7 @@ export class AdminAccountsService {
       creditUsedXof: row.creditUsedXof,
       status: row.status,
       receiptNumber: row.receipt?.number ?? null,
+      receiptCode: row.receipt ? invoiceNumber(row.receipt.number, row.receipt.createdAt) : null,
       providerTransactionId: row.providerTransactionId,
       duplicateReason: row.duplicateReason,
       createdAt: row.createdAt.toISOString(),
@@ -344,7 +346,9 @@ export class AdminAccountsService {
 
   async payments(query: { q?: string; status?: AdminPaymentRow['status']; before?: string }) {
     const search = query.q?.trim();
-    const receipt = search && /^\d{1,9}$/.test(search) ? Number(search) : null;
+    // An invoice number (INV-AAAAMM-XXXXXX) or its sequential part alone.
+    const receiptDigits = search?.match(/^(?:INV-\d{6}-)?(\d{1,9})$/i)?.[1];
+    const receipt = receiptDigits ? Number(receiptDigits) : null;
     const rows = await this.prisma.client.payment.findMany({
       where: {
         ...before(query.before),

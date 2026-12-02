@@ -17,24 +17,42 @@ Tout le reste (mots de passe, clés, secrets) est **généré sur les serveurs**
 | `deploy/authorized_keys`                                  | `ssh-ed25519 AAAA… integris-prod` (`~/.ssh/id_ed25519_integris_prod.pub`)       | Clé(s) publique(s), nécessaires au passage à la clé (2.3)                                |
 | `DNS_SERVERS`, `NTP_SERVERS`                              | `172.16.0.28 8.8.8.8` ; `0.debian.pool.ntp.org 1.debian.pool.ntp.org` (remplis) | Sortie 53 vers ces résolveurs ; sortie 123 pour chrony seulement                         |
 | `APP_DOMAIN`, `FILES_DOMAIN`                              | latex.integriscloud.com, latex-files.integriscloud.com                          | Enregistrements A vers `APP_PUBLIC_IP`                                                   |
-| `LETSENCRYPT_EMAIL`                                       | admin@integriscloud.com                                                         | Avis d'expiration Let's Encrypt                                                          |
-| `IMAGE_REPO`                                              | ghcr.io/integris-cloud/integris-latex                                           | Registre des images (minuscules)                                                         |
+| `LETSENCRYPT_EMAIL`                                       | contact@integriscloud.com (rempli)                                              | Avis d'expiration Let's Encrypt                                                          |
+| `IMAGE_REPO`                                              | ghcr.io/integriscloud/integris-latex (rempli)                                   | Registre des images (minuscules)                                                         |
 | `ISOLATED_IPS`                                            | 172.16.0.224 (latex-dev, rempli)                                                | Rien de nouveau n'entre depuis ces machines ; sauf le 443 de l'Application (Uptime Kuma) |
 | `BACKUP_HOST_IP`, `BACKUP_PORT`                           | 172.16.0.224, 8443 (remplis)                                                    | Espace de sauvegarde (latex-dev, adresse privée) : serveur REST restic en ajout seul     |
 | `BACKUP_CERT_SHA256` et `deploy/backup/backup-server.crt` | empreinte affichée par `make-cert.sh` (README 3.5)                              | Certificat auto-signé de l'espace de sauvegarde, épinglé                                 |
 
-## Dans `/opt/integris/deploy/secrets/api.env` (serveur Application, `sudoedit`)
+## Dans `/opt/integris/deploy/secrets/api.env` (serveur Application)
 
-| Valeur                                                                             | Source                                                                                                |
-| ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `LIGDICASH_API_URL`, `LIGDICASH_API_KEY`, `LIGDICASH_AUTH_TOKEN`                   | Compte marchand LigdiCash de production d'Integris Cloud                                              |
-| `LIGDICASH_SMS_USER`, `LIGDICASH_SMS_API_KEY`, `LIGDICASH_SMS_TOKEN`               | Compte sms.ligdicash.io (expéditeur INTEGRIS validé)                                                  |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | SMTP d'Integris (TLS obligatoire) ; `SMTP_USER` et `SMTP_PASSWORD` vides s'il n'y a pas d'identifiant |
-| `BILLING_SUPPORT_EMAIL`                                                            | Adresse de facturation (remboursements, reçus, pages légales)                                         |
-| `BILLING_COMPANY_NAME`, `BILLING_RCCM`, `BILLING_IFU`, `BILLING_ADDRESS`           | Mentions légales d'Integris Cloud (reçus et mentions légales)                                         |
-| `VAT_RATE_PERCENT`                                                                 | 0 tant que le comptable n'a pas tranché                                                               |
+Les **secrets externes** sont saisis par `gen-secrets.sh app` (5.1), un par un, jamais affichés :
 
-L'API refuse de démarrer tant qu'une de ces valeurs manque (`update.sh` le vérifie avant).
+| Notre variable          | Nom sur la plateforme Integris Cloud | Saisie                    |
+| ----------------------- | ------------------------------------ | ------------------------- |
+| `LIGDICASH_API_KEY`     | `LIGDICASH_API_KEY`                  | invisible, deux fois      |
+| `LIGDICASH_AUTH_TOKEN`  | `LIGDICASH_AUTH_TOKEN`               | invisible, deux fois      |
+| `SMTP_HOST`             | `SMTP_HOST`                          | visible                   |
+| `SMTP_PORT`             | `SMTP_PORT`                          | visible (465 ou 587)      |
+| `SMTP_SECURE`           | `SMTP_SECURE`                        | visible (`true`, `false`) |
+| `SMTP_USER`             | `SMTP_USER`                          | invisible, deux fois      |
+| `SMTP_PASSWORD`         | `SMTP_PASSWORD`                      | invisible, deux fois      |
+| `SMTP_FROM`             | `SMTP_FROM`                          | visible (adresse seule)   |
+| `SMTP_FROM_NAME`        | `SMTP_FROM_NAME`                     | visible                   |
+| `LIGDICASH_SMS_API_KEY` | `SMS_API_KEY`                        | invisible, deux fois      |
+| `LIGDICASH_SMS_TOKEN`   | `SMS_TOKEN`                          | invisible, deux fois      |
+| `LIGDICASH_SMS_API_URL` | `SMS_API_URL`                        | visible (`https://…`)     |
+
+Déjà remplis dans le modèle (`env/api.env.tmpl`), publics : `BILLING_COMPANY_NAME=IntegrisCloud`,
+`BILLING_ADDRESS=Secteur 09, Accart Ville, Bobo-Dioulasso, Burkina Faso`,
+`BILLING_SUPPORT_EMAIL=contact@integriscloud.com`, `PAYMENT_PROVIDER=ligdicash`,
+`SMS_PROVIDER=ligdicash`, `MAIL_PROVIDER=smtp`, `BETA_MODE=closed`, `VAT_RATE_PERCENT=0`.
+
+Facultatifs, à donner quand Integris Cloud les aura (`sudoedit`, puis redémarrage de `api`) :
+`BILLING_RCCM`, `BILLING_IFU` (affichés seulement s'ils sont renseignés) ; pour les pages
+légales, `LEGAL_PUBLICATION_DIRECTOR`, `LEGAL_PRIVACY_CONTACT`, `LEGAL_HOSTING_PROVIDER`,
+`LEGAL_RETENTION_ACCOUNTS`, `LEGAL_RETENTION_LOGS`, `LEGAL_RETENTION_BILLING`,
+`LEGAL_CIL_DECLARATION` (« à compléter » et bandeau « Version provisoire » tant qu'une valeur
+manque). `LIGDICASH_SMS_USER` reste vide sauf demande de LigdiCash.
 
 ## Ailleurs
 

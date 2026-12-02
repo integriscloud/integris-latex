@@ -10,11 +10,14 @@ import type { Mail, MailSender } from './mail-sender.js';
 @Injectable()
 export class SmtpMailSender implements MailSender, OnModuleDestroy {
   private readonly transport: Transporter;
-  private readonly from: string;
+  private readonly from: string | { name: string; address: string };
 
   constructor(config: ApiConfig) {
     const env = config.env;
-    this.from = env.SMTP_FROM ?? '';
+    // An address and a display name (as on the platform of Integris Cloud), or one full sender.
+    this.from = env.SMTP_FROM_NAME
+      ? { name: env.SMTP_FROM_NAME, address: env.SMTP_FROM ?? '' }
+      : (env.SMTP_FROM ?? '');
     this.transport = createTransport({
       host: env.SMTP_HOST,
       port: env.SMTP_PORT,

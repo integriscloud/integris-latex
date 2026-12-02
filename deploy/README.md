@@ -475,25 +475,40 @@ réseau ni montage, en nombre limité) et arrêter les compilations de son serve
 
 ## 5. Serveur Application
 
-### 5.1 Secrets
+### 5.1 Images et secrets (`deploy/ETAPE-7-app-latex.md`)
 
 ```sh
-ssh -t <admin>@<APP_PUBLIC_IP>                       # le bundle y est depuis 3.2
+sudo /opt/integris/deploy/ops/registry-login.sh                     # jeton GHCR read:packages, invisible
+sudo /opt/integris/deploy/ops/registry-login.sh --check <commit>    # les 3 images du commit
 sudo /opt/integris/deploy/scripts/gen-secrets.sh app --bundle /home/<admin>/app.bundle.gpg
 sudo /opt/integris/deploy/backup/setup.sh                  # 3.5 : ligne htpasswd pour latex-dev
-sudoedit /opt/integris/deploy/secrets/api.env       # chaque ligne __FILL_ME__ (env/REQUIRED-VALUES.md)
 ```
 
-`BETA_MODE=closed` est déjà réglé : la bêta est fermée.
+`registry-login.sh` : un jeton GitHub « classic » limité à `read:packages`, dédié aux serveurs,
+saisi deux fois sans écho ; Docker le garde dans `/root/.docker/config.json` (root, 600, encodé en
+base64, pas chiffré). Pour couper l'accès : révoquez-le sur GitHub. Le serveur Données en a
+besoin aussi (image `tools` des données initiales, 5.4).
 
-### 5.2 Certificats Let's Encrypt
+`gen-secrets.sh app` : la phrase de passe du bundle, puis l'effacement du bundle, puis les
+**secrets externes**, un par un, sous le nom qu'ils portent sur la plateforme Integris Cloud
+(tableau dans `env/REQUIRED-VALUES.md`). Les secrets (clés, jetons, mots de passe, compte SMTP)
+sont invisibles et demandés deux fois, les autres valeurs sont visibles ; après chaque saisie,
+seule la longueur s'affiche ; une valeur vide est refusée ; un récapitulatif (noms et longueurs)
+précède la confirmation et l'écriture (`api.env`, root 600). Relancé, il ne redemande que ce qui
+manque (`--external`) ; `--replace <NOM>` en remplace un seul. `BETA_MODE=closed` est déjà réglé.
+
+### 5.2 Ports, puis certificats Let's Encrypt
 
 ```sh
+sudo /opt/integris/deploy/app/port-check.sh    # avant Nginx : 80 et 443 arrivent-ils jusqu'ici ?
 sudo /opt/integris/deploy/app/init-certs.sh
 ```
 
-Attendu : deux certificats obtenus (`Successfully received certificate`), « Configuration
-complète (HTTP et HTTPS) », puis le minuteur `integris-certbot.timer` dans la liste.
+`port-check.sh` répond un mot tiré au hasard sur 80 et 443 pendant 2 minutes au plus ; depuis
+votre PC, `curl -m 5 http://102.204.24.220/` et `curl -m 5 http://102.204.24.220:443/` doivent
+l'afficher. Pour `init-certs.sh`, attendu : deux certificats obtenus (`Successfully received
+certificate`), « Configuration complète (HTTP et HTTPS) », puis le minuteur
+`integris-certbot.timer` dans la liste.
 
 ### 5.3 Base de données, puis démarrage
 
@@ -504,6 +519,8 @@ sudo /opt/integris/deploy/ops/update.sh <tag>
 Attendu : « Migrations de la base » (`All migrations have been successfully applied`),
 redémarrage de `api`, `web`, `collab` (chacun `healthy`), puis la réponse de la vérification
 publique, par exemple `{"status":"ok","database":true,"redis":true,"storage":true,"workers":2}`.
+Tant que les serveurs de compilation ne sont pas installés, elle répond HTTP 503 avec
+`"workers":0` : `update.sh` le signale (`ATTENTION`) sans échouer.
 
 ### 5.4 Données initiales et premier code d'invitation (serveur Données)
 

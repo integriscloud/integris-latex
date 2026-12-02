@@ -4,6 +4,8 @@
 #   sudo deploy/scripts/gen-secrets.sh data                (run by data/setup-data.sh)
 #   sudo deploy/scripts/gen-secrets.sh data --bundles      bundles made again (same secrets)
 #   sudo deploy/scripts/gen-secrets.sh app      --bundle /home/<admin>/app.bundle.gpg
+#   sudo deploy/scripts/gen-secrets.sh app      --external          the external secrets missing
+#   sudo deploy/scripts/gen-secrets.sh app      --replace <NAME>    one of them, typed again
 #   sudo deploy/scripts/gen-secrets.sh compile1 --bundle /home/<admin>/compile.bundle.gpg
 #   sudo deploy/scripts/gen-secrets.sh compile2 --bundle /home/<admin>/compile.bundle.gpg
 # The data server generates the passwords of PostgreSQL, Redis and MinIO and leaves two bundles,
@@ -20,9 +22,13 @@ set -euo pipefail
 ROLE=${1:-}
 BUNDLE=
 REMAKE_BUNDLES=false
+EXTERNAL_ONLY=false
+REPLACE=
 case "${2:-}" in
   --bundle) BUNDLE=${3:-} ;;
   --bundles) REMAKE_BUNDLES=true ;;
+  --external) EXTERNAL_ONLY=true ;;
+  --replace) EXTERNAL_ONLY=true REPLACE=${3:?--replace <NOM>} ;;
 esac
 case "$ROLE" in
   data | app | compile1 | compile2) ;;
@@ -115,6 +121,147 @@ make_bundles() {
   echo "  autorité interne : SHA-256 $(cert_sha256 "$SECRETS/tls/ca.crt")"
 }
 
+# ───────────── External secrets of the application server ─────────────
+# Typed by hand on app-latex (decision of 2 December 2026), with the name each one has on the
+# platform of Integris Cloud so that it is easy to find there. "secret": read -s, typed twice;
+# "visible": typed once, on screen. Only the length of a value is ever printed; nothing goes to a
+# command line (pure bash writes), a log or the repository.
+# Our name | name on the platform of Integris Cloud | kind | rule
+EXTERNAL=(
+  "LIGDICASH_API_KEY|LIGDICASH_API_KEY|secret|"
+  "LIGDICASH_AUTH_TOKEN|LIGDICASH_AUTH_TOKEN|secret|"
+  "SMTP_HOST|SMTP_HOST|visible|host"
+  "SMTP_PORT|SMTP_PORT|visible|port"
+  "SMTP_SECURE|SMTP_SECURE|visible|bool"
+  "SMTP_USER|SMTP_USER|secret|"
+  "SMTP_PASSWORD|SMTP_PASSWORD|secret|"
+  "SMTP_FROM|SMTP_FROM|visible|address"
+  "SMTP_FROM_NAME|SMTP_FROM_NAME|visible|"
+  "LIGDICASH_SMS_API_KEY|SMS_API_KEY|secret|"
+  "LIGDICASH_SMS_TOKEN|SMS_TOKEN|secret|"
+  "LIGDICASH_SMS_API_URL|SMS_API_URL|visible|https"
+)
+
+# Writes KEY='value' in an env file without any external command (no value in a command line),
+# atomically, mode 600. Single quotes: Docker Compose reads the value as is (no $ nor #).
+env_put() {
+  local file=$1 key=$2 value=$3 line out='' found=false
+  while IFS= read -r line || [ -n "$line" ]; do
+    if [[ $line == "$key="* ]]; then
+      out+="$key='$value'"$'\n'
+      found=true
+    else
+      out+="$line"$'\n'
+    fi
+  done <"$file"
+  $found || out+="$key='$value'"$'\n'
+  (umask 077 && printf '%s' "$out" >"$file.new")
+  mv -f "$file.new" "$file"
+  chmod 600 "$file"
+}
+
+# True when KEY has no real value yet in FILE (absent, empty or __FILL_ME__).
+env_missing() {
+  local value
+  value=$(env_get "$1" "$2")
+  value=${value#\'}
+  value=${value%\'}
+  [ -z "$value" ] || [ "$value" = __FILL_ME__ ]
+}
+
+# Checks a typed value; prints why it is refused, nothing when it is accepted.
+external_refusal() {
+  local value=$1 rule=$2
+  case "$value" in *"'"* | *$'\n'*) echo "apostrophe ou retour à la ligne non pris en charge" && return ;; esac
+  case "$rule" in
+    port) [[ $value =~ ^[0-9]{1,5}$ ]] || echo "un numéro de port est attendu (ex. 465 ou 587)" ;;
+    bool) [[ $value =~ ^(true|false)$ ]] || echo "true (port 465) ou false (STARTTLS, port 587) est attendu" ;;
+    address) [[ $value =~ ^[^[:space:]\<\>@]+@[^[:space:]\<\>@]+$ ]] || echo "l'adresse seule est attendue (ex. no-reply@integriscloud.com), le nom va dans SMTP_FROM_NAME" ;;
+    https) [[ $value =~ ^https://[^[:space:]]+$ ]] || echo "une adresse https:// est attendue" ;;
+    host) [[ $value =~ ^[A-Za-z0-9.-]+$ ]] || echo "un nom d'hôte est attendu (ex. mail.integriscloud.com)" ;;
+  esac
+}
+
+# Asks the external secrets that are missing (or the one of --replace), then writes them after
+# a summary and a confirmation.
+ask_external() {
+  local file=$SECRETS/api.env entry ours theirs kind rule value again refusal count=0
+  local -A typed=()
+  local -a order=()
+  [ -s "$file" ] || die "$file manquant : gen-secrets.sh app --bundle … d'abord"
+  if [ -n "$REPLACE" ]; then
+    local known=false
+    for entry in "${EXTERNAL[@]}"; do
+      IFS='|' read -r ours theirs kind rule <<<"$entry"
+      if [ "$REPLACE" = "$ours" ] || [ "$REPLACE" = "$theirs" ]; then known=true; fi
+    done
+    $known || die "--replace : nom inconnu ($REPLACE) ; noms possibles : $(for entry in "${EXTERNAL[@]}"; do printf '%s ' "${entry%%|*}"; done)"
+  fi
+  say "Secrets externes (plateforme mère Integris Cloud)"
+  echo "Une valeur à la fois. Les secrets sont invisibles à la saisie et demandés deux fois ;"
+  echo "après chaque saisie, seule sa longueur est affichée."
+  for entry in "${EXTERNAL[@]}"; do
+    IFS='|' read -r ours theirs kind rule <<<"$entry"
+    if [ -n "$REPLACE" ]; then
+      [ "$REPLACE" = "$ours" ] || [ "$REPLACE" = "$theirs" ] || continue
+    elif ! env_missing "$file" "$ours"; then
+      continue
+    fi
+    while :; do
+      if [ "$kind" = secret ]; then
+        read -r -s -p "$ours (plateforme mère : $theirs), invisible : " value
+        echo
+      else
+        read -r -p "$ours (plateforme mère : $theirs) : " value
+      fi
+      if [ -z "$value" ]; then
+        warn "valeur vide refusée"
+        continue
+      fi
+      refusal=$(external_refusal "$value" "$rule")
+      if [ -n "$refusal" ]; then
+        warn "$refusal"
+        continue
+      fi
+      if [ "$kind" = secret ]; then
+        read -r -s -p "$ours, encore une fois : " again
+        echo
+        if [ "$value" != "$again" ]; then
+          warn "les deux saisies diffèrent : recommencez"
+          continue
+        fi
+      fi
+      break
+    done
+    unset again
+    typed[$ours]=$value
+    order+=("$ours|$theirs")
+    echo "  $ours : ${#value} caractères"
+    count=$((count + 1))
+  done
+  if [ "$count" -eq 0 ]; then
+    echo "  toutes les valeurs externes sont déjà renseignées (--replace <NOM> pour en changer une)"
+    return
+  fi
+  say "Récapitulatif (noms et longueurs seulement)"
+  for entry in "${order[@]}"; do
+    printf '  %-24s <- %-22s %3d caractères\n' "${entry%%|*}" "${entry#*|}" "${#typed[${entry%%|*}]}"
+  done
+  read -r -p "Écrire ces $count valeur(s) dans $file ? Tapez « oui » : " value
+  if [ "$value" != oui ]; then
+    typed=()
+    die "arrêt : rien n'a été écrit"
+  fi
+  for entry in "${order[@]}"; do env_put "$file" "${entry%%|*}" "${typed[${entry%%|*}]}"; done
+  typed=()
+  echo "  $count valeur(s) écrite(s) dans $file (root, 600)"
+  local left=()
+  for entry in "${EXTERNAL[@]}"; do
+    if env_missing "$file" "${entry%%|*}"; then left+=("${entry%%|*}"); fi
+  done
+  if [ "${#left[@]}" -gt 0 ]; then warn "encore à saisir : ${left[*]}"; fi
+}
+
 case "$ROLE" in
   data)
     SHARED=$SECRETS/shared.env
@@ -171,6 +318,11 @@ case "$ROLE" in
     ;;
 
   app)
+    if $EXTERNAL_ONLY; then
+      ask_external
+      say "Terminé."
+      exit 0
+    fi
     read_bundle
     say "Secrets générés sur le serveur Application"
     export AUTH_SECRET ALTCHA_HMAC_KEY COLLAB_INTERNAL_SECRET
@@ -188,8 +340,7 @@ case "$ROLE" in
     write_env migrate.env DB_OWNER_PASSWORD
     write_release
     forget_bundle
-    echo
-    echo "À compléter vous-même : sudoedit $SECRETS/api.env (lignes __FILL_ME__)."
+    ask_external
     ;;
 
   compile1 | compile2)

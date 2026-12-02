@@ -44,15 +44,15 @@ DC=$DEPLOY/ops/dc
 wait_healthy() {
   local service=$1 id status
   for _ in $(seq 60); do
-    id=$("$DC" ps -q "$service")
-    status=$(docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}{{.State.Status}}{{end}}' "$id" 2>/dev/null || true)
+    id=$(bounded 20 "$DC" ps -q "$service")
+    status=$(bounded 20 docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}{{.State.Status}}{{end}}' "$id" 2>/dev/null || true)
     case $status in
       healthy | running) echo "  $service : $status"; return 0 ;;
       unhealthy) break ;;
     esac
     sleep 2
   done
-  "$DC" logs --tail 50 "$service" >&2 || true
+  bounded 30 "$DC" logs --tail 50 "$service" >&2 || true
   die "$service n'est pas en bonne santé ($status) : lancez rollback.sh"
 }
 
@@ -92,32 +92,39 @@ fi
 
 case $ROLE in
   data)
-    "$DC" up -d --remove-orphans
+    bounded 300 "$DC" up -d --remove-orphans
     for service in postgres redis minio; do wait_healthy "$service"; done
     ;;
   compile1 | compile2)
     docker image inspect integris/texlive:2026 >/dev/null 2>&1 ||
       die "image integris/texlive:2026 absente (compile/build-texlive.sh)"
-    "$DC" up -d --remove-orphans sandbox-proxy worker
+    bounded 300 "$DC" up -d --remove-orphans sandbox-proxy worker
     wait_healthy sandbox-proxy
     wait_healthy worker
     ;;
   app)
     if $MIGRATE; then
       say "Migrations de la base (integris_owner)"
-      "$DC" run --rm migrate
+      bounded 900 "$DC" run --rm migrate
     fi
     for service in api web collab; do
       say "Redémarrage de $service"
-      "$DC" up -d --no-deps "$service"
+      bounded 300 "$DC" up -d --no-deps "$service"
       wait_healthy "$service"
     done
-    "$DC" up -d --no-deps nginx
+    bounded 300 "$DC" up -d --no-deps nginx
     wait_healthy nginx
     bounded 30 "$DC" exec -T nginx nginx -s reload
     say "Vérification publique"
     load_inventory APP_DOMAIN APP_IP
-    bounded 30 curl -fsS --connect-timeout 5 --max-time 20 --resolve "$APP_DOMAIN:443:127.0.0.1" "https://$APP_DOMAIN/api/health/ready" && echo
+    # 503 while a dependency is missing: no worker before the compilation servers are installed,
+    # which is not a failure of this update.
+    ready=$(bounded 30 curl -sS --connect-timeout 5 --max-time 20 -w '\n%{http_code}' \
+      --resolve "$APP_DOMAIN:443:127.0.0.1" "https://$APP_DOMAIN/api/health/ready" || true)
+    echo "${ready%$'\n'*}"
+    if [ "${ready##*$'\n'}" != 200 ]; then
+      warn "vérification publique : HTTP ${ready##*$'\n'} (sans worker, c'est attendu tant que les serveurs de compilation ne sont pas installés)"
+    fi
     ;;
 esac
 bounded 600 docker image prune -f --filter "until=720h" >/dev/null

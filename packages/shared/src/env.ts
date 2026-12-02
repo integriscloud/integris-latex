@@ -55,6 +55,8 @@ export const apiEnvSchema = z
     SMS_PROVIDER: z.enum(['log', 'ligdicash']).default('log'),
     MAIL_PROVIDER: z.enum(['log', 'smtp']).default('log'),
     LIGDICASH_SMS_API_URL: z.url().default('https://sms.ligdicash.io'),
+    // Optional: the platform of Integris Cloud sends the API key and the token only; when set, the
+    // "Authorization: Basic user:api key" header is added (decision of 2 December 2026).
     LIGDICASH_SMS_USER: optionalText(),
     LIGDICASH_SMS_API_KEY: optionalText(),
     LIGDICASH_SMS_TOKEN: optionalText(),
@@ -67,8 +69,10 @@ export const apiEnvSchema = z
       .transform((value) => value === 'true'),
     SMTP_USER: optionalText(),
     SMTP_PASSWORD: optionalText(),
-    // Sender of every e-mail, e.g. "Integris LaTeX <no-reply@integriscloud.com>".
+    // Sender of every e-mail: an address (with SMTP_FROM_NAME, as on the platform of Integris
+    // Cloud) or a full "Integris LaTeX <no-reply@integriscloud.com>".
     SMTP_FROM: optionalText(),
+    SMTP_FROM_NAME: optionalText(),
     // Notifications (step 14): SMS per user and per UTC day; beyond it, only the in-app one stays.
     NOTIFY_SMS_PER_USER_PER_DAY: positiveInt(10),
     // Attempts of one SMS or e-mail of the notification queue before it is given up.
@@ -198,13 +202,23 @@ export const apiEnvSchema = z
       (value) => (value === '' ? undefined : value),
       z.email().optional(),
     ),
-    // Legal mentions of Integris Cloud on receipts: "à compléter" on the receipts while missing
-    // in development; the API refuses to start in production without them (docs/spec.md,
-    // "Points ouverts").
+    // Identity of the issuer on the invoices and the legal pages, the same as on the invoices of
+    // the platform of Integris Cloud (decision of 2 December 2026): company name, address and
+    // contact e-mail (BILLING_SUPPORT_EMAIL) are required in production; RCCM and IFU are shown
+    // only when set.
     BILLING_COMPANY_NAME: optionalText(),
     BILLING_RCCM: optionalText(),
     BILLING_IFU: optionalText(),
     BILLING_ADDRESS: optionalText(),
+    // Legal pages: what Integris Cloud has not given yet. Never required; while one is missing,
+    // the pages show "à compléter" there and a "provisional" banner (decision of 2 December 2026).
+    LEGAL_PUBLICATION_DIRECTOR: optionalText(),
+    LEGAL_PRIVACY_CONTACT: optionalText(),
+    LEGAL_HOSTING_PROVIDER: optionalText(),
+    LEGAL_RETENTION_ACCOUNTS: optionalText(),
+    LEGAL_RETENTION_LOGS: optionalText(),
+    LEGAL_RETENTION_BILLING: optionalText(),
+    LEGAL_CIL_DECLARATION: optionalText(),
     // VAT rate (%) shown on receipts. Plan prices are TTC: the receipt splits the amount paid
     // into HT and VAT with this rate (0 until the accountant of Integris decides).
     VAT_RATE_PERCENT: z.coerce.number().min(0).max(100).default(0),
@@ -212,11 +226,7 @@ export const apiEnvSchema = z
   .superRefine((env, ctx) => {
     // A real provider needs its credentials (filled in .env by the operator).
     if (env.SMS_PROVIDER === 'ligdicash') {
-      for (const name of [
-        'LIGDICASH_SMS_USER',
-        'LIGDICASH_SMS_API_KEY',
-        'LIGDICASH_SMS_TOKEN',
-      ] as const) {
+      for (const name of ['LIGDICASH_SMS_API_KEY', 'LIGDICASH_SMS_TOKEN'] as const) {
         if (!env[name]) ctx.addIssue({ code: 'custom', path: [name], message: 'Required' });
       }
       if (!env.LIGDICASH_SMS_API_URL.startsWith('https://')) {
@@ -248,12 +258,9 @@ export const apiEnvSchema = z
     for (const name of [
       'BILLING_SUPPORT_EMAIL',
       'BILLING_COMPANY_NAME',
-      'BILLING_RCCM',
-      'BILLING_IFU',
       'BILLING_ADDRESS',
       'SMTP_HOST',
       'SMTP_FROM',
-      'LIGDICASH_SMS_USER',
       'LIGDICASH_SMS_API_KEY',
       'LIGDICASH_SMS_TOKEN',
     ] as const) {

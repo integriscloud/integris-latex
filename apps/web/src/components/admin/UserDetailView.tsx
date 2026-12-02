@@ -272,7 +272,7 @@ export function UserDetailView({ initial }: { initial: AdminUserDetail }) {
                 ...credited.map((payment) => ({
                   value: payment.id,
                   label: t('refund.paymentOption', {
-                    receipt: String(payment.receiptNumber ?? 0).padStart(6, '0'),
+                    receipt: payment.receiptCode ?? '',
                     amount: payment.amountXof,
                   }),
                 })),

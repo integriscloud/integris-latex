@@ -12,6 +12,8 @@ export interface NoticePayload {
   planCode?: string | null;
   amountXof?: number | null;
   receiptNumber?: number | null;
+  /** INV-AAAAMM-XXXXXX, as printed on the invoice. */
+  receiptCode?: string | null;
   date?: string | null;
   subscriptionId?: string | null;
   organizationId?: string | null;
@@ -58,13 +60,19 @@ export class BillingNotifier {
   }
 
   /** Tells the payer at once that a duplicate payment went to their credit (app + e-mail). */
-  async credited(userId: string, paymentId: string, amountXof: number, receiptNumber: number) {
+  async credited(
+    userId: string,
+    paymentId: string,
+    amountXof: number,
+    receiptNumber: number,
+    receiptCode: string,
+  ) {
     const db = this.prisma.client;
     await this.notice(
       db,
       userId,
       'PAYMENT_CREDITED',
-      { amountXof, receiptNumber },
+      { amountXof, receiptNumber, receiptCode },
       `credited:${paymentId}`,
     );
     const user = await db.user.findUnique({ where: { id: userId } });
@@ -74,7 +82,7 @@ export class BillingNotifier {
         creditedMail[user.locale](
           user.email,
           formatXof(user.locale, amountXof),
-          receiptNumber,
+          receiptCode,
           this.config.env.BILLING_SUPPORT_EMAIL ?? null,
         ),
       );

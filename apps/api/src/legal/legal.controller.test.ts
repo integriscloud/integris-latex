@@ -40,6 +40,13 @@ describe('GET /api/legal/info', () => {
       ifu: null,
       address: null,
       email: 'facturation@integriscloud.com',
+      publicationDirector: null,
+      privacyContact: null,
+      hostingProvider: null,
+      retentionAccounts: null,
+      retentionLogs: null,
+      retentionBilling: null,
+      cilDeclaration: null,
     });
   });
 });

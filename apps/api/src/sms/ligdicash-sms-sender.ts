@@ -21,9 +21,10 @@ const PERMANENT_CODES = new Set(['1002', '1003', '1006']);
 
 /**
  * API SMS of LigdiCash (sms.ligdicash.io): `GET /api/send_sms.php?to=…&text=…` with the
- * credentials of the account, sent as documented both in the `Authorization: Basic` header
- * (base64 of "user:api key") and as the `api_key` and `token` parameters. The sender name
- * (INTEGRIS) is set on the LigdiCash account. Numbers are sent without the "+".
+ * credentials of the account as the `api_key` and `token` parameters, as the platform of Integris
+ * Cloud sends them; with LIGDICASH_SMS_USER set, also in the `Authorization: Basic` header
+ * (base64 of "user:api key"). The sender name (INTEGRIS) is set on the LigdiCash account.
+ * Numbers are sent without the "+".
  */
 @Injectable()
 export class LigdicashSmsSender implements SmsSender {
@@ -38,13 +39,15 @@ export class LigdicashSmsSender implements SmsSender {
     url.searchParams.set('token', env.LIGDICASH_SMS_TOKEN ?? '');
     url.searchParams.set('to', phoneE164.replace(/^\+/, ''));
     url.searchParams.set('text', text);
-    const basic = Buffer.from(`${env.LIGDICASH_SMS_USER}:${env.LIGDICASH_SMS_API_KEY}`).toString(
-      'base64',
-    );
+    const headers: Record<string, string> = { Accept: 'application/json' };
+    if (env.LIGDICASH_SMS_USER) {
+      const basic = `${env.LIGDICASH_SMS_USER}:${env.LIGDICASH_SMS_API_KEY ?? ''}`;
+      headers.Authorization = `Basic ${Buffer.from(basic).toString('base64')}`;
+    }
     let response: Response;
     try {
       response = await fetch(url, {
-        headers: { Accept: 'application/json', Authorization: `Basic ${basic}` },
+        headers,
         signal: AbortSignal.timeout(TIMEOUT_MS),
         redirect: 'error',
       });

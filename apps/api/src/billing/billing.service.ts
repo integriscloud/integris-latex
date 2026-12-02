@@ -11,6 +11,7 @@ import {
   type TrialState,
   billingOverviewSchema,
   paymentStatusSchema,
+  invoiceNumber,
 } from '@integris/shared';
 import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
 import { ApiError } from '../common/api-error.js';
@@ -41,7 +42,7 @@ const RESENDS_PER_HOUR = 5;
 const STATUS_CHECK_SECONDS = 10;
 
 type PaymentRow = Payment & {
-  receipt: { number: number } | null;
+  receipt: { number: number; createdAt: Date } | null;
   credits: { amountXof: number; reason: string }[];
   subscription: { organization: { name: string } | null } | null;
 };
@@ -384,6 +385,11 @@ export class BillingService {
           planCode: (payload.planCode as BillingNotice['planCode']) ?? null,
           amountXof: (payload.amountXof as number | undefined) ?? null,
           receiptNumber: (payload.receiptNumber as number | undefined) ?? null,
+          receiptCode:
+            (payload.receiptCode as string | undefined) ??
+            (typeof payload.receiptNumber === 'number'
+              ? invoiceNumber(payload.receiptNumber, notice.createdAt)
+              : null),
           date: (payload.date as string | undefined) ?? null,
           subscriptionId: (payload.subscriptionId as string | undefined) ?? null,
         };
@@ -398,7 +404,7 @@ export class BillingService {
     const rows = (await this.prisma.client.payment.findMany({
       where: { userId, status: { not: 'PENDING' } },
       include: {
-        receipt: { select: { number: true } },
+        receipt: { select: { number: true, createdAt: true } },
         credits: { select: { amountXof: true, reason: true } },
         subscription: { select: { organization: { select: { name: true } } } },
       },
@@ -424,6 +430,7 @@ export class BillingService {
         .filter((credit) => credit.reason !== 'USED' && credit.reason !== 'RELEASED')
         .reduce((sum, credit) => sum + credit.amountXof, 0),
       receiptNumber: row.receipt?.number ?? null,
+      receiptCode: row.receipt ? invoiceNumber(row.receipt.number, row.receipt.createdAt) : null,
       organizationName: row.subscription?.organization?.name ?? order.organization?.name ?? null,
     };
   }
@@ -452,7 +459,7 @@ export class BillingService {
     const row = (await db.payment.findUniqueOrThrow({
       where: { id: paymentId },
       include: {
-        receipt: { select: { number: true } },
+        receipt: { select: { number: true, createdAt: true } },
         credits: { select: { amountXof: true, reason: true } },
         subscription: { select: { organization: { select: { name: true } } } },
       },

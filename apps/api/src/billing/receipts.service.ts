@@ -1,5 +1,5 @@
 import type { Locale, Payment, Prisma, Receipt } from '@integris/db';
-import { RECEIPTS_BUCKET, receiptKey, vatOf } from '@integris/shared';
+import { invoiceNumber, RECEIPTS_BUCKET, receiptKey, vatOf } from '@integris/shared';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { readFileSync } from 'node:fs';
 import PDFDocument from 'pdfkit';
@@ -13,7 +13,6 @@ import {
   formatXof,
   receiptLabels,
   receiptMail,
-  receiptNumber,
 } from './billing-messages.js';
 
 /** Price lines of a payment (`Payment.breakdown`). */
@@ -36,12 +35,13 @@ export interface Breakdown {
   vatRatePercent?: number;
 }
 
-/** Who paid, as printed on the receipt (`Receipt.billedTo`). */
+/** Who paid, as printed on the invoice (`Receipt.billedTo`). The city is printed when known. */
 export interface BilledTo {
   name: string;
   email: string | null;
   organization: string | null;
   ifu: string | null;
+  city?: string | null;
 }
 
 const FONT = readFileSync(new URL('../../assets/fonts/PlusJakartaSans.ttf', import.meta.url));
@@ -52,8 +52,10 @@ type ReceiptWithPayment = Receipt & {
 
 /**
  * Receipts: one per payment (0 FCFA and credited duplicates included), numbered without gaps,
- * rendered as PDF and sent by e-mail only (docs/spec.md, "Reçus"). Amounts are TTC; no VAT line
- * until the accountant of Integris confirms the rate (docs/spec.md, "Points ouverts").
+ * rendered as a paid invoice in PDF and sent by e-mail only (docs/spec.md, "Reçus"). Layout of the
+ * invoices of the platform of Integris Cloud (decision of 2 December 2026): issuer, number
+ * INV-AAAAMM-XXXXXX, issue and due dates, "Facturé à", payment method, a Description / Qté / Prix
+ * unitaire / Montant table, then subtotal excl. tax, VAT (shown even at 0 %) and total incl. tax.
  */
 @Injectable()
 export class ReceiptsService {
@@ -134,13 +136,13 @@ export class ReceiptsService {
       await this.mail.send({
         ...receiptMail[locale](
           to,
-          receipt.number,
+          invoiceNumber(receipt.number, receipt.createdAt),
           formatXof(locale, receipt.payment.amountXof),
           credited ? formatXof(locale, credited) : null,
         ),
         attachments: [
           {
-            filename: `integris-latex-${receiptNumber(receipt.number)}.pdf`,
+            filename: `integris-latex-${invoiceNumber(receipt.number, receipt.createdAt)}.pdf`,
             contentType: 'application/pdf',
             content: pdf,
           },
@@ -183,18 +185,21 @@ export class ReceiptsService {
     const billedTo = receipt.billedTo as unknown as BilledTo;
     const raw = (payment.providerRaw ?? {}) as Record<string, unknown>;
     const xof = (amount: number) => formatXof(locale, amount);
-    const number = receiptNumber(receipt.number);
+    const number = invoiceNumber(receipt.number, receipt.createdAt);
+    const issued = formatDate(payment.verifiedAt ?? receipt.createdAt);
     const planName = receipt.payment.subscription
       ? locale === 'fr'
         ? receipt.payment.subscription.plan.nameFr
         : receipt.payment.subscription.plan.nameEn
       : payment.planCode;
+    // Required in production (packages/shared env.ts); a development server may lack them.
+    const issuer = env.BILLING_COMPANY_NAME ?? 'Integris LaTeX';
 
     const doc = new PDFDocument({
       size: 'A4',
       margin: 56,
       compress: env.NODE_ENV !== 'test',
-      info: { Title: `${t.title} ${number}`, Author: env.BILLING_COMPANY_NAME ?? 'Integris LaTeX' },
+      info: { Title: `${t.title} ${number}`, Author: issuer },
     });
     const chunks: Buffer[] = [];
     doc.on('data', (chunk: Buffer) => chunks.push(chunk));
@@ -205,90 +210,182 @@ export class ReceiptsService {
     doc.registerFont('ui', FONT);
     doc.font('ui');
 
+    const ink = '#1c2420';
     const muted = '#4a5550';
-    doc.fontSize(20).fillColor('#0f2d22').text('Integris LaTeX');
-    doc.fontSize(10).fillColor(muted);
-    doc.text(env.BILLING_COMPANY_NAME ?? `${t.companyName}${t.colon}${t.toComplete}`);
-    doc.text(env.BILLING_ADDRESS ?? `${t.address}${t.colon}${t.toComplete}`);
-    doc.text(
-      `${t.rccm}${t.colon}${env.BILLING_RCCM ?? t.toComplete} · ${t.ifu}${t.colon}${env.BILLING_IFU ?? t.toComplete}`,
-    );
-    if (env.BILLING_SUPPORT_EMAIL) doc.text(env.BILLING_SUPPORT_EMAIL);
-    doc.moveDown(1.5);
-
-    doc.fontSize(16).fillColor('#000000').text(`${t.number} ${number}`);
-    doc.fontSize(10).fillColor(muted);
-    doc.text(`${t.date}${t.colon}${formatDate(payment.verifiedAt ?? receipt.createdAt)}`);
-    doc.moveDown();
-    doc.fillColor('#000000').text(`${t.billedTo}${t.colon.trimEnd()}`);
-    doc.fillColor(muted);
-    doc.text(billedTo.name);
-    if (billedTo.organization) doc.text(billedTo.organization);
-    if (billedTo.ifu) doc.text(`${t.ifu}${t.colon}${billedTo.ifu}`);
-    if (billedTo.email) doc.text(billedTo.email);
-    doc.moveDown(1.5);
-
     const left = doc.page.margins.left;
     const width = doc.page.width - left - doc.page.margins.right;
-    const line = (label: string, amount: string, strong = false) => {
+    const right = left + width;
+
+    // Issuer (left) and invoice (right).
+    const top = doc.y;
+    doc
+      .fontSize(18)
+      .fillColor('#0f2d22')
+      .text(issuer, left, top, { width: width / 2 });
+    doc.fontSize(9).fillColor(muted);
+    for (const line of (env.BILLING_ADDRESS ?? '').split(/\s*\n\s*|\s*;\s*/).filter(Boolean)) {
+      doc.text(line, { width: width / 2 });
+    }
+    if (env.BILLING_SUPPORT_EMAIL) doc.text(env.BILLING_SUPPORT_EMAIL, { width: width / 2 });
+    const legalIds = [
+      env.BILLING_RCCM ? `${t.rccm}${t.colon}${env.BILLING_RCCM}` : null,
+      env.BILLING_IFU ? `${t.ifu}${t.colon}${env.BILLING_IFU}` : null,
+    ].filter(Boolean);
+    if (legalIds.length) doc.text(legalIds.join(' · '), { width: width / 2 });
+    const leftBottom = doc.y;
+    doc
+      .fontSize(20)
+      .fillColor('#000000')
+      .text(t.title.toUpperCase(), left + width / 2, top, {
+        width: width / 2,
+        align: 'right',
+      });
+    doc.fontSize(10).fillColor(ink);
+    for (const [label, value] of [
+      [t.number, number],
+      [t.issueDate, issued],
+      [t.dueDate, issued],
+      [t.status, t.paidStatus],
+    ] as const) {
+      doc.text(`${label}${t.colon}${value}`, left + width / 2, doc.y, {
+        width: width / 2,
+        align: 'right',
+      });
+    }
+    doc.y = Math.max(leftBottom, doc.y) + 24;
+
+    // Billed to, service and payment method.
+    const blockTop = doc.y;
+    doc
+      .fontSize(10)
+      .fillColor('#000000')
+      .text(t.billedTo, left, blockTop, { width: width / 2 });
+    doc.fillColor(ink);
+    for (const line of [
+      billedTo.name,
+      billedTo.organization,
+      billedTo.ifu ? `${t.ifu}${t.colon}${billedTo.ifu}` : null,
+      billedTo.city,
+      billedTo.email,
+    ]) {
+      if (line) doc.text(line, { width: width / 2 });
+    }
+    const billedBottom = doc.y;
+    doc.fillColor('#000000').text(t.method, left + width / 2, blockTop, { width: width / 2 });
+    doc.fillColor(ink);
+    if (payment.amountXof > 0) {
+      doc.text(t.methodMobileMoney, left + width / 2, doc.y, { width: width / 2 });
+      if (typeof raw.operator_name === 'string') {
+        doc.text(`${t.operator}${t.colon}${raw.operator_name}`, left + width / 2, doc.y, {
+          width: width / 2,
+        });
+      }
+      if (payment.providerTransactionId) {
+        doc.text(
+          `${t.transaction}${t.colon}${payment.providerTransactionId}`,
+          left + width / 2,
+          doc.y,
+          {
+            width: width / 2,
+          },
+        );
+      }
+    } else {
+      doc.text(t.methodCredit, left + width / 2, doc.y, { width: width / 2 });
+    }
+    doc.text(`${t.service}${t.colon}Integris LaTeX`, left + width / 2, doc.y, { width: width / 2 });
+    doc.y = Math.max(billedBottom, doc.y) + 20;
+
+    // The table: Description / Qté / Prix unitaire / Montant.
+    const columns = [
+      { x: left, width: width - 260, align: 'left' as const },
+      { x: left + width - 260, width: 50, align: 'right' as const },
+      { x: left + width - 205, width: 100, align: 'right' as const },
+      { x: left + width - 100, width: 100, align: 'right' as const },
+    ];
+    const row = (cells: string[], options: { header?: boolean } = {}) => {
       const y = doc.y;
-      doc.fillColor(strong ? '#000000' : '#1c2420').fontSize(strong ? 12 : 10);
-      doc.text(label, left, y, { width: width - 140 });
-      const after = doc.y;
-      doc.text(amount, left + width - 130, y, { width: 130, align: 'right' });
-      doc.y = Math.max(after, doc.y) + 4;
+      doc.fontSize(options.header ? 9 : 10).fillColor(options.header ? muted : ink);
+      let bottom = y;
+      cells.forEach((cell, index) => {
+        const column = columns[index]!;
+        doc.text(cell, column.x, y, { width: column.width, align: column.align });
+        bottom = Math.max(bottom, doc.y);
+      });
+      doc.y = bottom + 4;
+      doc.moveTo(left, doc.y).lineTo(right, doc.y).strokeColor('#d9dfdb').lineWidth(0.5).stroke();
+      doc.y += 6;
     };
+    row([t.columns.description, t.columns.quantity, t.columns.unitPrice, t.columns.amount], {
+      header: true,
+    });
     const start = formatDate(new Date(breakdown.periodStart));
     const end = formatDate(new Date(breakdown.periodEnd));
     const description = [
-      `${t.purposes[payment.purpose]} ${planName}`,
+      `${t.purposes[payment.purpose]} Integris LaTeX ${planName}`,
       t.period[payment.billingPeriod],
       t.seats(payment.seats),
       t.from(start, end),
     ].join(' · ');
-    doc.fontSize(10).fillColor('#000000').text(t.description, left, doc.y);
-    doc.moveDown(0.5);
-    line(description, xof(breakdown.base));
+    // One line per seat when the price divides evenly, otherwise one line for the whole.
+    const perSeat = payment.seats > 1 && breakdown.base % payment.seats === 0;
+    const quantity = perSeat ? payment.seats : 1;
+    row([description, String(quantity), xof(breakdown.base / quantity), xof(breakdown.base)]);
+    const minus = (amount: number) => `−${xof(amount)}`;
     if (breakdown.promo) {
-      line(
+      row([
         t.promo(breakdown.promoCode ?? '', breakdown.promoPercent ?? 0),
-        `−${xof(breakdown.promo)}`,
-      );
+        '1',
+        minus(breakdown.promo),
+        minus(breakdown.promo),
+      ]);
     }
-    if (breakdown.prorationCredit) line(t.proration, `−${xof(breakdown.prorationCredit)}`);
-    if (breakdown.creditUsed) line(t.creditUsed, `−${xof(breakdown.creditUsed)}`);
+    if (breakdown.prorationCredit) {
+      row([t.proration, '1', minus(breakdown.prorationCredit), minus(breakdown.prorationCredit)]);
+    }
+    if (breakdown.creditUsed) {
+      row([t.creditUsed, '1', minus(breakdown.creditUsed), minus(breakdown.creditUsed)]);
+    }
     if (breakdown.minimumTopUp) {
-      line(
+      const topUp = `+${xof(breakdown.minimumTopUp)}`;
+      row([
         t.minimumTopUp(xof(breakdown.minAmount), xof(breakdown.minimumTopUp)),
-        `+${xof(breakdown.minimumTopUp)}`,
-      );
+        '1',
+        topUp,
+        topUp,
+      ]);
     }
-    if (breakdown.prorationSurplus) line(t.prorationSurplus(xof(breakdown.prorationSurplus)), '');
-    doc.moveDown(0.5);
-    // Plan prices are TTC: the amount paid is split with the rate kept on the payment.
+    if (breakdown.prorationSurplus) {
+      row([t.prorationSurplus(xof(breakdown.prorationSurplus)), '', '', '']);
+    }
+
+    // Totals: plan prices are TTC, the amount paid is split with the rate kept on the payment;
+    // the VAT line is always shown, at 0 % too.
     const rate = breakdown.vatRatePercent ?? 0;
     const { ht, vat } = vatOf(payment.amountXof, rate);
-    line(t.ht, xof(ht));
-    line(t.vat(formatPercent(locale, rate)), xof(vat));
-    line(t.paid, xof(payment.amountXof), true);
+    const total = (label: string, amount: string, strong = false) => {
+      const y = doc.y;
+      doc.fontSize(strong ? 12 : 10).fillColor(strong ? '#000000' : ink);
+      doc.text(label, left + width - 260, y, { width: 155, align: 'right' });
+      doc.text(amount, left + width - 100, y, { width: 100, align: 'right' });
+      doc.y = Math.max(doc.y, y) + 4;
+    };
+    doc.y += 6;
+    total(t.subtotal, xof(ht));
+    total(t.vat(formatPercent(locale, rate)), xof(vat));
+    total(t.total, xof(payment.amountXof), true);
     doc.moveDown();
 
-    doc.fontSize(10).fillColor(muted);
-    doc.text(
-      `${t.method}${t.colon}${payment.amountXof > 0 ? `${t.methodLigdiCash}${typeof raw.operator_name === 'string' ? ` (${raw.operator_name})` : ''}` : t.methodCredit}`,
-      left,
-      doc.y,
-    );
-    if (payment.providerTransactionId) {
-      doc.text(`${t.transaction}${t.colon}${payment.providerTransactionId}`);
-    }
+    doc.fontSize(9).fillColor(muted);
     if (payment.status === 'CREDITED') {
+      doc
+        .fillColor('#000000')
+        .text(t.credited(xof(payment.amountXof + payment.creditUsedXof)), left, doc.y, { width });
+      doc.text(t.refund(env.BILLING_SUPPORT_EMAIL ?? null, number), { width });
       doc.moveDown();
-      doc.fillColor('#000000').text(t.credited(xof(payment.amountXof + payment.creditUsedXof)));
-      doc.text(t.refund(env.BILLING_SUPPORT_EMAIL ?? null, number));
+      doc.fillColor(muted);
     }
-    doc.moveDown();
-    doc.fillColor(muted).text(t.ttc);
+    doc.text(t.currency, left, doc.y, { width });
     doc.end();
     return done;
   }

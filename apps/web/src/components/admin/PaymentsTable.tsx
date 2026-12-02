@@ -71,9 +71,7 @@ export function PaymentsTable({
                   </>
                 )}
               </td>
-              <td>
-                {payment.receiptNumber ? String(payment.receiptNumber).padStart(6, '0') : '—'}
-              </td>
+              <td>{payment.receiptCode ?? '—'}</td>
               <td>{payment.providerTransactionId ?? '—'}</td>
             </tr>
           ))}

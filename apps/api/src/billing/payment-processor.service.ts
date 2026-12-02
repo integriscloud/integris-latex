@@ -1,5 +1,5 @@
 import type { Payment, Prisma, Subscription } from '@integris/db';
-import { addPeriod, isOrganizationPlan, remainingValue } from '@integris/shared';
+import { addPeriod, invoiceNumber, isOrganizationPlan, remainingValue } from '@integris/shared';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ApiConfig } from '../config/api-config.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -26,7 +26,7 @@ export interface Verification {
 /** Work done after the transaction commits (receipt e-mail, limits, pause, credit notice). */
 interface AfterCommit {
   receiptId: string | null;
-  credited: { amountXof: number; receiptNumber: number } | null;
+  credited: { amountXof: number; receiptNumber: number; receiptCode: string } | null;
   holders: string[];
 }
 
@@ -224,7 +224,14 @@ export class PaymentProcessor {
       const receipt = await ReceiptsService.issue(tx, payment, this.billedTo(user, order, null));
       return {
         receiptId: receipt.id,
-        credited: credited > 0 ? { amountXof: credited, receiptNumber: receipt.number } : null,
+        credited:
+          credited > 0
+            ? {
+                amountXof: credited,
+                receiptNumber: receipt.number,
+                receiptCode: invoiceNumber(receipt.number, receipt.createdAt),
+              }
+            : null,
         holders: [],
       };
     }
@@ -646,6 +653,7 @@ export class PaymentProcessor {
           paymentId,
           after.credited.amountXof,
           after.credited.receiptNumber,
+          after.credited.receiptCode,
         );
       }
       for (const userId of after.holders) {

@@ -21,7 +21,7 @@ test.afterAll(async () => {
   await closeHelpers();
 });
 
-test('Standard yearly paid on the simulated LigdiCash: active plan and receipt by e-mail', async ({
+test('Standard yearly paid on the simulated LigdiCash: active plan and invoice by e-mail', async ({
   page,
 }) => {
   test.setTimeout(120_000);
@@ -73,10 +73,11 @@ test('Standard yearly paid on the simulated LigdiCash: active plan and receipt b
   await expect(page.getByText('Paiement vérifié.', { exact: false })).toBeVisible({
     timeout: 30_000,
   });
-  await expect(page.getByText('envoyé par e-mail', { exact: false })).toBeVisible();
+  // The paid invoice, numbered as on the platform of Integris Cloud (INV-AAAAMM-XXXXXX).
+  await expect(page.getByText(/Facture n° INV-\d{6}-\d{6} envoyée par e-mail/)).toBeVisible();
   await expect
     .poll(async () => (await lastMailAttachments(email)).map((file) => file.filename))
-    .toEqual([expect.stringMatching(/^integris-latex-\d{6}\.pdf$/)]);
+    .toEqual([expect.stringMatching(/^integris-latex-INV-\d{6}-\d{6}\.pdf$/)]);
 
   await page.getByRole('link', { name: "Retour à l'abonnement" }).click();
   await expect(page.getByText('Actif', { exact: true })).toBeVisible();

@@ -46,7 +46,7 @@ export function PaymentResult({
   const amount = (value: number) => t('amount', { amount: value });
   const plan = planNames[payment.planCode] ?? payment.planCode;
   const billing = getPathname({ href: '/app/billing', locale });
-  const number = String(payment.receiptNumber ?? 0).padStart(6, '0');
+  const number = payment.receiptCode ?? '';
 
   return (
     <div className={styles.result} aria-live="polite">

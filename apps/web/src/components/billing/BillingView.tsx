@@ -240,7 +240,7 @@ export function BillingView({
                     <span className={styles.text}>
                       {date(payment.createdAt)}
                       {payment.receiptNumber !== null &&
-                        ` · ${t('receipt', { number: String(payment.receiptNumber).padStart(6, '0') })}`}
+                        ` · ${t('receipt', { number: payment.receiptCode ?? '' })}`}
                       {payment.creditedXof > 0 &&
                         ` · ${t('credited', { amount: amount(payment.creditedXof) })}`}
                     </span>

@@ -17,12 +17,12 @@ done
 
 say "Nginx en HTTP seul (défis Let's Encrypt)"
 "$DEPLOY/app/nginx/render.sh"
-"$DC" up -d nginx
+bounded 300 "$DC" up -d nginx
 bounded 30 "$DC" exec -T nginx nginx -s reload
 
 for domain in "$APP_DOMAIN" "$FILES_DOMAIN"; do
   say "Certificat de $domain"
-  "$DC" run --rm certbot certonly --webroot -w /var/www/acme -d "$domain" \
+  bounded 300 "$DC" run --rm certbot certonly --webroot -w /var/www/acme -d "$domain" \
     --cert-name "$domain" --email "$LETSENCRYPT_EMAIL" --agree-tos --no-eff-email \
     --non-interactive --key-type ecdsa
 done

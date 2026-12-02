@@ -166,12 +166,11 @@ describe('checkout and LigdiCash callback', () => {
     expect(t.db.rows('receipt')[0]).toMatchObject({ number: 1 });
     // The VAT rate of the payment is kept: a later change of VAT_RATE_PERCENT leaves it alone.
     expect(t.db.rows('payment')[0]!.breakdown).toMatchObject({ vatRatePercent: 0 });
-    const mail = t.outbox.mails.find((item) => item.subject.includes('000001'))!;
+    // Invoice number as on the platform of Integris Cloud: INV-AAAAMM-XXXXXX.
+    const mail = t.outbox.mails.find((item) => /facture n° INV-\d{6}-000001$/.test(item.subject))!;
     expect(mail.to).toBe(user.email);
-    expect(mail.attachments?.[0]).toMatchObject({
-      filename: 'integris-latex-000001.pdf',
-      contentType: 'application/pdf',
-    });
+    expect(mail.attachments?.[0]).toMatchObject({ contentType: 'application/pdf' });
+    expect(mail.attachments?.[0]?.filename).toMatch(/^integris-latex-INV-\d{6}-000001\.pdf$/);
     const pdf = Buffer.from(mail.attachments![0]!.content).toString('latin1');
     expect(pdf.startsWith('%PDF-')).toBe(true);
     expect(t.storage.objects.has('receipts/000001.pdf')).toBe(true);
@@ -179,6 +178,7 @@ describe('checkout and LigdiCash callback', () => {
 
     const status = await as(user).get(`/billing/payments/${response.body.paymentId}`).expect(200);
     expect(status.body).toMatchObject({ status: 'SUCCEEDED', receiptNumber: 1, amountXof: 20000 });
+    expect(status.body.receiptCode).toMatch(/^INV-\d{6}-000001$/);
   });
 
   it('ignores forged or unknown callbacks and refuses another amount', async () => {

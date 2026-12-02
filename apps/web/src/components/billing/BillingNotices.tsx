@@ -54,7 +54,7 @@ export function BillingNotices({
                   plan,
                   date,
                   amount: t('amount', { amount: notice.amountXof ?? 0 }),
-                  number: String(notice.receiptNumber ?? 0).padStart(6, '0'),
+                  number: notice.receiptCode ?? '',
                 })}
                 {notice.type === 'PAYMENT_CREDITED' && (
                   <> {supportEmail ? t('refund', { email: supportEmail }) : t('refundReply')}</>

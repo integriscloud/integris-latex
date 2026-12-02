@@ -191,12 +191,13 @@ describe('apiEnvSchema', () => {
       'LIGDICASH_API_URL',
       'BILLING_SUPPORT_EMAIL',
       'BILLING_COMPANY_NAME',
-      'BILLING_RCCM',
-      'BILLING_IFU',
       'BILLING_ADDRESS',
     ]) {
       expect(message).toContain(name);
     }
+    // Shown on the invoices and the legal pages only when set (decision of 2 December 2026).
+    expect(message).not.toContain('BILLING_RCCM');
+    expect(message).not.toContain('BILLING_IFU');
   });
 
   it('needs the SMTP and sms.ligdicash.io settings in production only (step 14)', () => {
@@ -208,13 +209,7 @@ describe('apiEnvSchema', () => {
         return String(error);
       }
     };
-    const settings = [
-      'SMTP_HOST',
-      'SMTP_FROM',
-      'LIGDICASH_SMS_USER',
-      'LIGDICASH_SMS_API_KEY',
-      'LIGDICASH_SMS_TOKEN',
-    ];
+    const settings = ['SMTP_HOST', 'SMTP_FROM', 'LIGDICASH_SMS_API_KEY', 'LIGDICASH_SMS_TOKEN'];
     // Development: optional, the log providers stand in for them.
     expect(() => parseEnv(apiEnvSchema, base)).not.toThrow();
     const production = {
@@ -225,11 +220,13 @@ describe('apiEnvSchema', () => {
     };
     const missing = issues(production);
     for (const name of settings) expect(missing).toContain(name);
+    // As on the platform of Integris Cloud: no SMS user, an address and a sender name.
+    expect(missing).not.toContain('LIGDICASH_SMS_USER');
     const filled = issues({
       ...production,
       SMTP_HOST: 'smtp.integriscloud.com',
-      SMTP_FROM: 'Integris LaTeX <no-reply@integriscloud.com>',
-      LIGDICASH_SMS_USER: 'integris',
+      SMTP_FROM: 'no-reply@integriscloud.com',
+      SMTP_FROM_NAME: 'Integris LaTeX',
       LIGDICASH_SMS_API_KEY: 'key',
       LIGDICASH_SMS_TOKEN: 'token',
     });

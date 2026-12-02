@@ -217,6 +217,7 @@ const paymentRow = z.object({
   creditUsedXof: amount,
   status: z.string(),
   receiptNumber: z.number().int().positive().nullable(),
+  receiptCode: z.string().nullable(),
   providerTransactionId: z.string().nullable(),
   duplicateReason: z.string().nullable(),
   createdAt: date,

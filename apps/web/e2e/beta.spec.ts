@@ -7,30 +7,40 @@ test.afterAll(async () => {
   await closeHelpers();
 });
 
-test('the three legal pages are published as working versions, linked from the footer', async ({
+test('the four legal pages are published, provisional while a value is missing, linked from the footer', async ({
   page,
 }) => {
   await page.goto('/fr/terms');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-    "Conditions générales d'utilisation",
+    "Conditions générales d'utilisation et de vente",
   );
-  await expect(page.getByText('Version de travail — bêta, non définitive')).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Bêta fermée' })).toBeVisible();
+  // latex-dev does not set the LEGAL_* values: the banner and the markers are shown.
+  await expect(page.getByText('Version provisoire', { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Paiement et facturation' })).toBeVisible();
 
   await page.goto('/en/privacy');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Privacy policy');
-  await expect(page.getByText('Working version — beta, not final')).toBeVisible();
+  await expect(page.getByText('Provisional version', { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Legal framework' })).toBeVisible();
+  await expect(page.getByText('Law No. 001-2021/AN', { exact: false })).toBeVisible();
   await expect(
-    page.getByRole('heading', { name: 'Cookies and storage in the browser' }),
+    page.getByText('[to be completed: contact for personal data]').first(),
   ).toBeVisible();
+
+  await page.goto('/fr');
+  await page.getByRole('link', { name: 'Cookies' }).click();
+  await expect(page).toHaveURL(/\/fr\/cookies$/);
+  await expect(page.getByText('__Host-session', { exact: false })).toBeVisible();
 
   await page.goto('/fr');
   await page.getByRole('link', { name: 'Mentions légales' }).click();
   await expect(page).toHaveURL(/\/fr\/legal$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mentions légales');
-  // The identity of Integris Cloud comes from the configuration of the receipts.
+  // The identity of Integris Cloud comes from the configuration of the invoices.
   await expect(page.getByText('Éditeur', { exact: true })).toBeVisible();
-  await expect(page.getByText('RCCM', { exact: true })).toBeVisible();
+  await expect(
+    page.getByText('[à compléter : directeur ou directrice de la publication]').first(),
+  ).toBeVisible();
 });
 
 /** Makes the browser see a closed beta, whatever the setting of the API on latex-dev. */

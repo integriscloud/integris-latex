@@ -26,10 +26,11 @@
       "product": "Product",
       "account": "Account",
       "legal": "Legal",
-      "terms": "Terms of use",
+      "terms": "Terms of use and sale",
       "privacy": "Privacy",
       "copyright": "© {year} Integris Cloud. All rights reserved.",
-      "legalNotice": "Legal notice"
+      "legalNotice": "Legal notice",
+      "cookies": "Cookies"
     },
     "justNow": "just now"
   },
@@ -129,7 +130,7 @@
     "pricing": {
       "eyebrow": "Pricing",
       "title": "Start for free, pay when you need it",
-      "intro": "Prices in FCFA, taxes included. Pay by mobile money via LigdiCash, PDF receipt sent by email, no automatic renewal charge. Every plan lets you submit a document to a supervisor.",
+      "intro": "Prices in FCFA, taxes included. Pay by mobile money via LigdiCash, PDF invoice sent by email, no automatic renewal charge. Every plan lets you submit a document to a supervisor.",
       "period": "Billing period",
       "monthly": "Monthly",
       "yearly": "Yearly",
@@ -301,7 +302,7 @@
       "nameRequired": "Enter your first and last name.",
       "sendCode": "Get the code by SMS",
       "free": "Free, no bank card.",
-      "emailHelp": "To receive your receipts and log in by e-mail. A confirmation link will be sent to you.",
+      "emailHelp": "To receive your invoices and log in by e-mail. A confirmation link will be sent to you.",
       "verifySubtitle": "Enter the code received by SMS to confirm your number.",
       "create": "Create my account",
       "creating": "Creating the account…",
@@ -413,7 +414,7 @@
     "name": "Name",
     "phone": "Phone",
     "emailTitle": "E-mail address",
-    "emailText": "It is used to log in with a password and to receive your receipts.",
+    "emailText": "It is used to log in with a password and to receive your invoices.",
     "emailCurrent": "Confirmed address: {email}",
     "emailNone": "No confirmed address.",
     "emailPending": "Waiting for confirmation of {email}. Open the link received by e-mail.",
@@ -1616,7 +1617,7 @@
   "Billing": {
     "metaTitle": "Subscription",
     "title": "Subscription",
-    "subtitle": "Your plans, their due dates, your payments and receipts. No automatic charge: you renew when you wish.",
+    "subtitle": "Your plans, their due dates, your payments and invoices. No automatic charge: you renew when you wish.",
     "checkoutMetaTitle": "Payment",
     "checkoutTitle": "Choose and pay for a plan",
     "checkoutSubtitle": "Integris LaTeX computes the price from the plan grid. You pay on the secure LigdiCash page (Orange Money, Moov Money and the other LigdiCash methods).",
@@ -1656,13 +1657,13 @@
     "trialText": "{days, plural, one {# day} other {# days}} of Standard without paying, once. At the end, you go back to Free (reminder 3 days before); nothing is deleted.",
     "trialStart": "Start the trial",
     "trialStarted": "Your Standard trial has started.",
-    "emailRequired": "Receipts are sent by e-mail only: add and confirm your e-mail address before paying.",
+    "emailRequired": "Invoices are sent by e-mail only: add and confirm your e-mail address before paying.",
     "emailLink": "Add my e-mail",
     "creditTitle": "Credit balance",
     "creditText": "{amount}: deducted automatically from your next payment.",
-    "refund": "Would you rather have a refund? Write to {email} quoting the receipt number.",
-    "refundReply": "Would you rather have a refund? Reply to the receipt e-mail quoting its number.",
-    "paymentsTitle": "Payments and receipts",
+    "refund": "Would you rather have a refund? Write to {email} quoting the invoice number.",
+    "refundReply": "Would you rather have a refund? Reply to the invoice e-mail quoting its number.",
+    "paymentsTitle": "Payments and invoices",
     "noPayments": "No payment yet.",
     "purpose": {
       "NEW_SUBSCRIPTION": "{plan} subscription",
@@ -1677,13 +1678,13 @@
       "REFUNDED": "Refunded",
       "CREDITED": "Credited"
     },
-    "receipt": "Receipt no. {number}",
-    "receiptByEmail": "Receipts are sent by e-mail only.",
-    "resend": "Send the receipt again",
-    "resent": "Receipt sent again by e-mail.",
+    "receipt": "Invoice no. {number}",
+    "receiptByEmail": "Invoices are sent by e-mail only.",
+    "resend": "Send the invoice again",
+    "resent": "Invoice sent again by e-mail.",
     "credited": "{amount} credited",
     "notices": {
-      "PAYMENT_CREDITED": "A duplicate payment was added to your credit: {amount} (receipt no. {number}).",
+      "PAYMENT_CREDITED": "A duplicate payment was added to your credit: {amount} (invoice no. {number}).",
       "RENEWAL_REMINDER": "Your {plan} plan ends on {date}. Renew it to keep it.",
       "GRACE_STARTED": "Your {plan} plan has expired: it stays active until {date}, then goes back to Free.",
       "TRIAL_REMINDER": "Your Standard trial ends on {date}. Then you go back to Free.",
@@ -1743,7 +1744,7 @@
       "canceled": "Payment canceled on LigdiCash? You can resume it while it is pending.",
       "resume": "Resume the payment on LigdiCash",
       "succeeded": "Payment verified. Your {plan} plan is active.",
-      "receiptSent": "Receipt no. {number} sent by e-mail.",
+      "receiptSent": "Invoice no. {number} sent by e-mail.",
       "failed": "Payment not completed. No plan was activated.",
       "credited": "This payment did not change your plan (duplicate payment): {amount} were added to your credit balance.",
       "retry": "Choose again"
@@ -2630,7 +2631,7 @@
         "referenceHelp": "LigdiCash or Mobile Money transaction number.",
         "payment": "Duplicate payment refunded",
         "noPayment": "None in particular",
-        "paymentOption": "Receipt no. {receipt} · {amount, number, integer} FCFA",
+        "paymentOption": "Invoice no. {receipt} · {amount, number, integer} FCFA",
         "submit": "Record the refund",
         "done": "Refund recorded."
       },
@@ -2689,7 +2690,7 @@
     "payments": {
       "title": "Payments",
       "subtitle": "Every LigdiCash and credit payment, in FCFA incl. tax.",
-      "search": "Payer, phone, transaction or receipt no.",
+      "search": "Payer, phone, transaction or invoice no.",
       "status": "Status",
       "allStatuses": "All",
       "none": "No payment.",
@@ -2697,7 +2698,7 @@
       "payer": "Payer",
       "what": "Purchase",
       "amount": "Amount",
-      "receipt": "Receipt",
+      "receipt": "Invoice",
       "transaction": "Transaction",
       "order": "{purpose, select, NEW_SUBSCRIPTION {Subscription} RENEWAL {Renewal} UPGRADE {Upgrade} EXTRA_SEATS {Seats} other {Payment}} {plan}{seats, plural, one {} other { · # seats}}",
       "money": "{amount, number, integer} FCFA",
@@ -3330,83 +3331,148 @@
     "signInFirst": "Sign in to report a problem."
   },
   "Legal": {
-    "version": "Working version of 30 November 2026",
-    "draftTitle": "Working version — beta, not final",
-    "draftText": "This text comes with the closed beta of Integris LaTeX. It will be reviewed and completed before the service opens to the public; the passages marked \"TO BE COMPLETED\" are not settled yet.",
+    "version": "Version of 2 December 2026",
+    "draftTitle": "Provisional version",
+    "draftText": "Some information is not settled yet; it is marked “to be completed” and will be added as soon as possible. The rest of the text applies now.",
+    "toComplete": "[to be completed: {label}]",
+    "labels": {
+      "company": "company name",
+      "address": "address",
+      "email": "contact e-mail address",
+      "director": "director of publication",
+      "privacyContact": "contact for personal data",
+      "hosting": "hosting provider (name, address, contact)",
+      "retentionAccounts": "retention period of accounts",
+      "retentionLogs": "retention period of technical logs",
+      "retentionBilling": "retention period of invoices and payment records",
+      "cil": "references of the declaration to the CIL"
+    },
+    "facts": {
+      "company": "Publisher",
+      "address": "Address",
+      "email": "Contact",
+      "rccm": "RCCM",
+      "ifu": "IFU",
+      "director": "Director of publication",
+      "hosting": "Hosting provider"
+    },
+    "legal": {
+      "title": "Legal notice",
+      "sections": [
+        {
+          "title": "Publisher",
+          "paragraphs": [
+            "Integris LaTeX, at latex.integriscloud.com, is a service published by {company}, {address}. Contact: {email}.",
+            "Director of publication: {director}."
+          ]
+        },
+        {
+          "title": "Hosting",
+          "paragraphs": [
+            "The servers of Integris LaTeX are hosted by: {hosting}.",
+            "Compiled documents and images of users are served from the separate domain latex-files.integriscloud.com, through temporary links."
+          ]
+        },
+        {
+          "title": "Users' content",
+          "paragraphs": [
+            "Projects and documents are published under the responsibility of their authors. To report unlawful content, write to {email} with the address of the page concerned."
+          ]
+        },
+        {
+          "title": "Intellectual property",
+          "paragraphs": [
+            "The brand, the interface and the templates provided by Integris LaTeX belong to {company} or to their authors. Your documents remain yours.",
+            "The Plus Jakarta Sans, Source Serif 4 and JetBrains Mono fonts are distributed under the SIL Open Font License. Compilation uses TeX Live and its packages, each under its own license."
+          ]
+        },
+        {
+          "title": "Personal data and cookies",
+          "paragraphs": [
+            "The processing of personal data is described in the privacy policy, and cookies in the “Cookies” page."
+          ]
+        }
+      ]
+    },
     "terms": {
-      "title": "Terms of use",
+      "title": "Terms of use and sale",
       "sections": [
         {
           "title": "Purpose",
           "paragraphs": [
-            "These terms govern the use of Integris LaTeX, a collaborative online LaTeX editor run by Integris Cloud (see the legal notice) and available at latex.integriscloud.com.",
+            "These terms govern the use of Integris LaTeX, an online collaborative LaTeX editor published by {company} (see the legal notice), and the sale of its paid plans.",
             "By creating an account, you accept these terms and the privacy policy."
           ]
         },
         {
           "title": "Closed beta",
           "paragraphs": [
-            "The service is currently in closed beta: signing up requires an invitation code given by Integris Cloud. Features may change, and interruptions are possible during this period.",
-            "The \"Report a problem\" button lets you describe a difficulty; your message reaches us with the address of the page, your browser, your language and your screen size, without any content of your projects.",
-            "[TO BE COMPLETED: what becomes of accounts and projects at the end of the beta]"
+            "The service is currently in closed beta: signing up requires an invitation code given by {company}. Features may change, and interruptions may happen during this period.",
+            "The “Report a problem” button lets you describe an issue; your message reaches us with the address of the page, your browser, your language and your screen size, without any content of your projects.",
+            "Any change of these terms at the end of the beta will be announced to you before it applies, as described below."
           ]
         },
         {
           "title": "Account",
           "paragraphs": [
-            "An account is created with a phone number checked by a code sent by SMS. You give accurate information and you keep the codes you receive and your password to yourself.",
-            "An e-mail address is optional; it becomes necessary at the first payment, to receive the receipts.",
-            "[TO BE COMPLETED: conditions for suspending or closing an account]"
+            "An account is created with a phone number checked by a code received by SMS. You give accurate information and keep the codes received and your password to yourself.",
+            "An e-mail address is optional; it becomes necessary at the first payment, to receive invoices.",
+            "{company} may suspend an account used against these terms (fraud, harm to the security of the service or to the rights of others), telling you first except in an emergency."
           ]
         },
         {
-          "title": "Plans, prices and payment",
+          "title": "Plans and prices",
           "paragraphs": [
-            "The service offers the Free, Standard, Team and Business plans. Their prices, in CFA francs (XOF) including taxes, and their quotas are shown on the pricing page.",
-            "Payment is only made on the platform, through LigdiCash. An offer is only activated once the payment has been checked with LigdiCash. There is no automatic debit: reminders are sent before the due date.",
-            "After the due date, a 7-day grace period applies; the account then goes back to the Free plan. Nothing is deleted: projects beyond the limits of the Free plan become read-only.",
-            "Moving to a higher plan is immediate, the remaining days of the former plan being deducted from the price; moving to a lower plan takes effect at the end of the paid period.",
-            "Each payment gives a receipt sent by e-mail. No refund is made, except for an error or a duplicate payment; a duplicate payment is turned into credit, and its refund can be requested."
+            "The service offers the Free, Standard, Team and Business plans. Their prices and quotas are shown on the pricing page, in CFA francs (XOF), all taxes included; VAT appears on each invoice at its current rate (0% today).",
+            "Moving to a higher plan is immediate, the days left on the previous plan being deducted from the price; moving to a lower plan takes effect at the end of the paid period."
+          ]
+        },
+        {
+          "title": "Payment and invoicing",
+          "paragraphs": [
+            "Payment is made on the platform only, by Mobile Money (Orange Money, Moov Money), via LigdiCash. A plan is activated only once the payment is checked with LigdiCash.",
+            "There is no automatic charge: reminders are sent before the due date. After it, a 7-day grace period applies; then the account goes back to the Free plan. Nothing is deleted: projects beyond the limits of the Free plan become read-only.",
+            "Each payment gives a paid invoice, numbered (INV-YYYYMM-XXXXXX) and sent by e-mail.",
+            "No refund is made, except for an error or a duplicate payment. A duplicate payment is added to your credit balance, deducted from your next payment; you may ask for its refund at {email}, quoting the invoice."
           ]
         },
         {
           "title": "Quotas",
           "paragraphs": [
-            "Each plan sets quotas (projects, storage, compilations, collaborators…). A quota reached blocks the action concerned, with a clear message and an offer of a higher plan; no overage is billed automatically."
+            "Each plan sets quotas (projects, storage, compilations, collaborators…), per seat. A quota reached blocks the action concerned, with a clear message and an offer of a higher plan; no overage is ever charged automatically."
           ]
         },
         {
           "title": "Your content",
           "paragraphs": [
-            "You remain the owner of your projects, files, comments and submissions. You allow Integris Cloud to store them, compile them and show them to the people you share them with, only as far as the service requires.",
-            "You are responsible for the content you upload. Unlawful content and any attempt to get around the isolation of the compilation, the limits of the service or the security of the platform are forbidden.",
-            "In an organization (Team or Business), the owner and the administrators see numbers (projects, storage, compilations), never the content of the members' projects."
+            "You remain the owner of your projects. You grant {company} only the right to store them, compile them and show them to the people you share them with, to provide the service.",
+            "You agree not to upload unlawful content nor any file meant to harm the service or its users.",
+            "A deleted project stays 30 days in the trash before it is erased."
           ]
         },
         {
           "title": "Sharing, supervision and submissions",
           "paragraphs": [
-            "The owner of a project chooses who can open it and with which role (Editor, Supervisor, Reviewer, Viewer). A submission sends a frozen version of the project; only a Supervisor validates it, and the validation locks the submitted files."
+            "The owner of a project chooses who accesses it and with which role. The holder of a team or institution plan has no access to the content of its members' projects."
           ]
         },
         {
-          "title": "Liability",
+          "title": "Availability and liability",
           "paragraphs": [
-            "[TO BE COMPLETED: limits of liability of Integris Cloud and availability commitments]"
+            "{company} takes reasonable measures for the availability and security of the service, without guaranteeing uninterrupted availability, especially during the beta. Keep a copy of your important documents (ZIP export)."
           ]
         },
         {
           "title": "Changes to these terms",
           "paragraphs": [
-            "These terms may change, in particular at the end of the beta. The version in force is the one published on this page; you will be told about important changes.",
-            "[TO BE COMPLETED: notice period and how changes are accepted]"
+            "These terms may change. Significant changes are announced in the application or by e-mail before they apply; the version and its date are shown at the top of this page.",
+            "If you refuse the new terms, you may stop using the service and export your projects."
           ]
         },
         {
-          "title": "Applicable law and contact",
+          "title": "Governing law and contact",
           "paragraphs": [
-            "[TO BE COMPLETED: applicable law and competent court]",
-            "For any question, write to the address given in the legal notice."
+            "These terms are governed by the law of Burkina Faso. In case of disagreement, first write to {email} to seek an amicable solution; failing that, the dispute will be brought before the competent courts of Burkina Faso."
           ]
         }
       ]
@@ -3417,8 +3483,15 @@
         {
           "title": "Data controller",
           "paragraphs": [
-            "The personal data processed by Integris LaTeX is processed by Integris Cloud, whose identity is given in the legal notice.",
-            "[TO BE COMPLETED: contact dedicated to personal data]"
+            "The personal data processed by Integris LaTeX is processed by {company}, {address}.",
+            "Contact for personal data: {privacyContact}."
+          ]
+        },
+        {
+          "title": "Legal framework",
+          "paragraphs": [
+            "This processing complies with Law No. 001-2021/AN on the protection of persons with regard to the processing of personal data in Burkina Faso. The supervisory authority is the Commission de l'informatique et des libertés (CIL).",
+            "Declaration to the CIL: {cil}."
           ]
         },
         {
@@ -3426,84 +3499,78 @@
           "paragraphs": [
             "Account: first name, last name, phone number, e-mail address if you give it, language, and password if you choose one (only an encrypted fingerprint is kept).",
             "Content: projects, files, comments, submissions, version history and compiled documents.",
-            "Use and security: compilations and usage, notifications, IP address recorded with sensitive actions (payments, sharing, roles, validations) and for the anti-abuse limits.",
-            "Payment: amounts, status and references of the payments. The payment itself is entered at LigdiCash.",
-            "Beta: the invitation code used to sign up and the reports you send (message, address of the page, browser, language, screen size)."
+            "Use and security: compilations and usage, notifications, IP address recorded with sensitive actions (payments, shares, roles, validations) and for anti-abuse limits.",
+            "Payment: amounts, status, references of payments and invoices. The payment itself is entered at LigdiCash; we never see your Mobile Money code.",
+            "Beta: the invitation code used to sign up and the reports you send (message, page address, browser, language, screen size)."
           ]
         },
         {
           "title": "Purposes",
           "paragraphs": [
-            "Providing the service (editing, compilation, sharing, supervision), securing accounts (SMS codes, limits, anti-robot check), billing and sending receipts, sending notifications, and, during the beta, fixing the problems reported."
+            "Providing the service (editing, compilation, sharing, supervision), under the terms of use; securing accounts and preventing abuse (SMS codes, limits, anti-robot check); invoicing and sending invoices, as the law requires; sending notifications; and, during the beta, fixing the problems reported.",
+            "No data is sold or used for advertising."
           ]
         },
         {
           "title": "Recipients",
           "paragraphs": [
-            "Your content is only visible to the people you share it with. Acting for Integris Cloud: LigdiCash for payments and for sending SMS, and the mail server of Integris Cloud for e-mails.",
-            "No data is sold or used for advertising."
+            "Your content is visible only to the people you share it with. Working for {company}: LigdiCash for payments and SMS, and the mail server of Integris Cloud for e-mails.",
+            "Authorised staff of {company} access your data only for support or security."
           ]
         },
         {
           "title": "Hosting and security",
           "paragraphs": [
-            "[TO BE COMPLETED: hosting provider and location of the servers]",
-            "Exchanges with the service and between its servers are encrypted (TLS). Compiled documents are served from a separate domain through temporary links. Backups are encrypted and kept for three months at most."
+            "Hosting: {hosting}.",
+            "Exchanges with the service and between its servers are encrypted (TLS). Compiled documents are served from a separate domain, through temporary links. Backups are encrypted before they leave our servers."
           ]
         },
         {
           "title": "Retention periods",
           "paragraphs": [
-            "A deleted project stays 30 days in the trash before it is erased.",
-            "[TO BE COMPLETED: retention periods of accounts, logs, problem reports and billing records]"
-          ]
-        },
-        {
-          "title": "Cookies and storage in the browser",
-          "paragraphs": [
-            "Integris LaTeX uses a session cookie, needed to stay signed in, and a cookie that remembers your language. The browser also keeps a few display settings (for example the beta banner hidden). No advertising cookie and no audience measurement tool."
+            "A deleted project stays 30 days in the trash before it is erased. Encrypted backups are kept six months at most (7 daily, 4 weekly, 6 monthly).",
+            "Accounts: {retentionAccounts}. Technical logs: {retentionLogs}. Invoices and payment records: {retentionBilling}."
           ]
         },
         {
           "title": "Your rights",
           "paragraphs": [
-            "You can ask to access your data, to correct or erase it, and object to some processing, by writing to the address given in the legal notice.",
-            "[TO BE COMPLETED: competent data protection authority and references of the declaration]"
+            "You may ask for access to your data, its correction or its erasure, and object to a processing for a legitimate reason, by writing to {privacyContact}. You will get an answer as soon as possible.",
+            "You may also refer a matter to the Commission de l'informatique et des libertés (CIL)."
           ]
+        },
+        {
+          "title": "Cookies",
+          "paragraphs": ["Cookies and storage in the browser are described in the “Cookies” page."]
         }
       ]
     },
-    "legal": {
-      "title": "Legal notice",
-      "toComplete": "to be completed",
-      "companyName": "Publisher",
-      "rccm": "RCCM",
-      "ifu": "IFU",
-      "address": "Address",
-      "email": "Contact",
+    "cookies": {
+      "title": "Cookies",
       "sections": [
         {
-          "title": "Publisher of the service",
+          "title": "What we use",
           "paragraphs": [
-            "Integris LaTeX is a service of Integris Cloud, whose identity is given above.",
-            "[TO BE COMPLETED: publication director]"
+            "A session cookie (__Host-session), needed to log in: secure, out of reach of scripts, limited to the domain latex.integriscloud.com; it lasts until you log out, and 90 days at most.",
+            "A cookie that keeps the language you chose."
           ]
         },
         {
-          "title": "Hosting",
-          "paragraphs": ["[TO BE COMPLETED: name, address and contact of the hosting provider]"]
-        },
-        {
-          "title": "User content",
+          "title": "Storage in the browser",
           "paragraphs": [
-            "Projects and documents are published under the responsibility of their authors. Compiled documents and images are served from the separate domain latex-files.integriscloud.com."
+            "The browser keeps a few display settings: width of the editor panels, folded folders, automatic compilation, beta banner hidden. They never leave your device."
           ]
         },
         {
-          "title": "Intellectual property",
+          "title": "What we do not use",
           "paragraphs": [
-            "The brand, the interface and the templates provided by Integris LaTeX belong to Integris Cloud or to their authors.",
-            "[TO BE COMPLETED: licences of the templates and fonts]"
+            "No advertising cookie, no audience measurement tool and no third-party cookie. The files domain (latex-files.integriscloud.com) sets no cookie."
+          ]
+        },
+        {
+          "title": "Your choices",
+          "paragraphs": [
+            "You can delete these cookies and settings from your browser; deleting the session cookie logs you out. Any question: {privacyContact}."
           ]
         }
       ]

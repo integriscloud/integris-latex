@@ -1,9 +1,16 @@
 name: Images
 
 # Production images (deploy/README.md): built from a commit that passed the CI, pushed to the
-# private GitHub registry, tagged with the commit. Started by hand (Actions > Images > Run).
+# private GitHub registry, tagged with the commit. Started by hand (Actions > Images > Run):
+# the head of main, or the commit given in "commit" (full SHA, on main), the one a step of
+# deploy/ETAPE-*.md names.
 on:
   workflow_dispatch:
+    inputs:
+      commit:
+        description: Commit to build (full SHA on main; empty = head of main)
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -20,9 +27,31 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
+      - name: Commit to build
+        id: commit
+        env:
+          INPUT: ${{ inputs.commit }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          sha=${INPUT:-$HEAD_SHA}
+          [[ $sha =~ ^[0-9a-f]{40}$ ]] || { echo "::error::commit: a full SHA (40 hex) is expected"; exit 1; }
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ steps.commit.outputs.sha }}
+          fetch-depth: 0
           persist-credentials: false
+
+      # Only a commit of main (one that went through the CI).
+      - name: Commit on main
+        env:
+          SHA: ${{ steps.commit.outputs.sha }}
+        run: |
+          set -euo pipefail
+          # fetch-depth 0 brought every branch: origin/main is here, no credentials needed.
+          git merge-base --is-ancestor "$SHA" origin/main || { echo "::error::$SHA is not on main"; exit 1; }
 
       - name: Registry login
         env:
@@ -33,7 +62,7 @@ jobs:
       # ghcr.io/<owner>/integris-latex-{app,worker,tools}:<commit>
       - name: Build and push
         env:
-          SHA: ${{ github.sha }}
+          SHA: ${{ steps.commit.outputs.sha }}
           OWNER: ${{ github.repository_owner }}
           SOURCE: ${{ github.server_url }}/${{ github.repository }}
         run: |
