@@ -46,6 +46,24 @@ show_state() {
   if [ -s /opt/integris-backup/compose.yml ]; then
     bounded 30 docker compose --project-directory /opt/integris-backup ps --format '  {{.Service}} {{.Status}}' || true
   fi
+  # Isolation: each account reaches its own repository only (--private-repos), and nothing can be
+  # deleted (--append-only). Read from the running container, not only from compose.yml.
+  local id options
+  id=$(bounded 20 docker ps -q --filter label=com.docker.compose.project=integris-backup-storage \
+    --filter label=com.docker.compose.service=rest-server 2>/dev/null | head -n 1)
+  if [ -n "$id" ]; then
+    options=$(bounded 20 docker inspect --format '{{range .Config.Env}}{{println .}}{{end}}' "$id" | sed -n 's/^OPTIONS=//p')
+    if [[ " $options " == *" --private-repos "* && " $options " == *" --append-only "* ]]; then
+      echo "  TEST cloisonnement : rest-server lancé avec --private-repos et --append-only : OK"
+    else
+      echo "  TEST cloisonnement : ÉCHEC, options de rest-server : $options"
+    fi
+    echo "  TEST sans compte : HTTP $(bounded 20 curl -sS -o /dev/null -w '%{http_code}' --max-time 10 \
+      --cacert /etc/integris-backup/tls/server.crt --resolve backup.latex.internal:8443:172.16.0.224 \
+      https://backup.latex.internal:8443/integris-data/config 2>/dev/null || true) (401 attendu)"
+  else
+    echo "  TEST cloisonnement : rest-server ne tourne pas"
+  fi
   echo "  contrôle de fraîcheur : $(systemctl is-enabled integris-backup-freshness.timer 2>/dev/null || echo absent)"
   [ -s /var/lib/integris-backup/status.json ] && echo "  dernier état : $(cat /var/lib/integris-backup/status.json)"
   return 0
