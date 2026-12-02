@@ -321,6 +321,117 @@ sudo timeout -k 5 120 /opt/integris/deploy/ops/dc run --rm superadmin grant "+22
 3. Rechargez la page : l'entrée **Back-office** apparaît. Les super-administrateurs suivants se
    créent depuis l'interface.
 
+## 9 bis. app-latex : serveur SMTP 172.16.0.16 (kit `dce6655`)
+
+Le serveur SMTP de la plateforme mère (172.16.0.16, port 587, `SMTP_SECURE=false`) est dans le
+réseau privé partagé, que le pare-feu d'app-latex refusait. Le kit `dce6655` l'autorise, pour
+app-latex seulement, avant le refus du /16. Cette partie se fait quand vous voulez avant la
+partie 10 (premiers e-mails) ; elle ne touche ni aux conteneurs ni aux secrets.
+`SMTP_SECURE=false` veut dire « pas de TLS implicite » : l'API exige STARTTLS et vérifie le
+certificat.
+
+Ligne S1 (PC) : l'archive du kit `dce6655` sur latex-dev et son empreinte.
+
+```sh
+ssh latex-dev 'git -C ~/integris-latex archive --format=tar.gz -o /tmp/integris-kit-dce6655.tar.gz dce6655 deploy docker/texlive && sha256sum /tmp/integris-kit-dce6655.tar.gz'
+```
+
+Ligne S2 (PC) : la copie sur votre PC, puis son empreinte.
+
+```sh
+scp latex-dev:/tmp/integris-kit-dce6655.tar.gz .
+```
+
+```sh
+sha256sum integris-kit-dce6655.tar.gz
+```
+
+Ligne S3 (PC) : la copie sur app-latex, puis son empreinte là-bas.
+
+```sh
+scp integris-kit-dce6655.tar.gz prod1:
+```
+
+```sh
+ssh prod1 'sha256sum integris-kit-dce6655.tar.gz'
+```
+
+**Attendu** : la même empreinte aux lignes S1 à S3 (archive de 148 580 octets, 90 fichiers) :
+
+```
+04e427d1423becda09d65e25630a92f6cb0a1c1e79189d650646f3e0f963e13c
+```
+
+Ligne S4 (`ssh prod1`) : l'empreinte, puis l'extraction sûre (elle ne touche ni à `secrets` ni à
+votre `inventory.env`).
+
+```sh
+echo "04e427d1423becda09d65e25630a92f6cb0a1c1e79189d650646f3e0f963e13c  integris-kit-dce6655.tar.gz" | sha256sum -c -
+```
+
+```sh
+sudo tar -xzf integris-kit-dce6655.tar.gz -C /opt/integris --no-same-owner --exclude=deploy/secrets && sudo rm -rf -- /opt/integris/deploy/ca && sudo find /opt/integris -path /opt/integris/deploy/secrets -prune -o -exec chown root:root {} + && sudo find /opt/integris -path /opt/integris/deploy/secrets -prune -o -exec chmod go-w {} + && sudo install -d -m 0700 -o root -g root /opt/integris/deploy/secrets && sudo find /opt/integris -type f -not -path "/opt/integris/deploy/secrets/*" | wc -l
+```
+
+Ligne S5 : les deux valeurs du serveur SMTP dans l'inventaire (ajoutées une seule fois), puis leur
+relecture.
+
+```sh
+sudo grep -q '^SMTP_RELAY_IP=' /opt/integris/deploy/inventory.env || printf '\nSMTP_RELAY_IP=172.16.0.16\nSMTP_RELAY_PORT=587\n' | sudo tee -a /opt/integris/deploy/inventory.env >/dev/null; sudo grep -E '^SMTP_RELAY_(IP|PORT)=' /opt/integris/deploy/inventory.env
+```
+
+Ligne S6 : le pare-feu en dry-run (rien n'est modifié).
+
+```sh
+sudo /opt/integris/deploy/common/firewall-reload.sh app --dry-run
+```
+
+Ligne S7 : **gardez une seconde session SSH ouverte**, puis le rechargement réel. Après « Le
+pare-feu est appliqué », ouvrez une **nouvelle** session SSH depuis votre PC (`ssh prod1`) ; si
+elle passe, revenez et tapez `oui` avant 2 minutes. Sans `oui`, les règles précédentes reviennent
+seules.
+
+```sh
+sudo /opt/integris/deploy/common/firewall-reload.sh app
+```
+
+Ligne S8 : la règle en place.
+
+```sh
+sudo nft list chain inet integris role_output
+```
+
+Ligne S9 : le test de connexion SMTP depuis app-latex (borné à 45 s ; ni connexion au compte, ni
+message, ni identifiant lu ou affiché).
+
+```sh
+sudo /opt/integris/deploy/app/smtp-check.sh
+```
+
+Ligne S10, **seulement si S9 refuse le certificat** contre l'adresse 172.16.0.16 et affiche
+« noms du certificat : … » : refaites le test avec ce nom, qui est alors enregistré dans `api.env`
+(`SMTP_TLS_SERVERNAME`).
+
+```sh
+sudo /opt/integris/deploy/app/smtp-check.sh --servername <le nom affiché> --save
+```
+
+| Ligne   | Attendu                                                                                                                                                       | Arrêtez-vous si…                                                                                                               |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| S1 à S3 | la même empreinte `04e427d1423becda…`                                                                                                                         | une autre empreinte                                                                                                            |
+| S4      | `integris-kit-dce6655.tar.gz: OK`, puis `90`                                                                                                                  | `FAILED` ; autre nombre                                                                                                        |
+| S5      | `SMTP_RELAY_IP=172.16.0.16` et `SMTP_RELAY_PORT=587`, une fois chacun                                                                                         | une ligne en double                                                                                                            |
+| S6      | `TEST SMTP : sortie vers 172.16.0.16:587 … : OK`, toutes les lignes `TEST` à `OK`, `--dry-run : rien n'a été modifié`                                         | une `ERREUR`                                                                                                                   |
+| S7      | les mêmes `TEST`, la nouvelle session passe, `oui`, `Pare-feu rechargé et enregistré.`                                                                        | la nouvelle session ne passe pas : ne tapez rien, les anciennes règles reviennent dans les 2 minutes                           |
+| S8      | dans l'ordre : Données (5432, 6379, 9000), la sauvegarde `172.16.0.224:8443`, `ip daddr 172.16.0.16 tcp dport 587 accept`, puis `ip daddr 172.16.0.0/16 drop` | un autre ordre                                                                                                                 |
+| S9      | `TCP : connexion établie`, la bannière `220 …`, `STARTTLS : proposé`, le certificat, `TEST SMTP : STARTTLS et certificat vérifié … : OK`                      | `connexion TCP impossible` (pare-feu) ; `ne propose pas STARTTLS` ; certificat refusé sans nom proposé : envoyez-moi la sortie |
+| S10     | `TEST SMTP : … OK` et `SMTP_TLS_SERVERNAME=… enregistré`                                                                                                      | un refus : envoyez-moi la sortie                                                                                               |
+
+**Images** : si S9 passe directement (certificat qui porte l'adresse), les images de `e35176c`
+suffisent. **Si S10 a été nécessaire**, l'API doit connaître `SMTP_TLS_SERVERNAME`, ajouté par
+`dce6655` : lancez le workflow Images sur `dce6655c509dad2836722a2e88e97b605281cd64` une fois sa CI verte, puis
+`sudo /opt/integris/deploy/ops/update.sh dce6655c509dad2836722a2e88e97b605281cd64` ; je vous le confirmerai.
+
 ## 10. Vérifications et test de bout en bout
 
 Ligne 23 (votre PC) : HTTPS, en-têtes, domaine des fichiers, santé publique.
