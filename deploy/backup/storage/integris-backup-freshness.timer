@@ -1,0 +1,9 @@
+[Unit]
+Description=Integris LaTeX: hourly freshness check of the backups
+
+[Timer]
+OnCalendar=*-*-* *:10:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

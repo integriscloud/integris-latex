@@ -56,21 +56,27 @@ prouve le bon chemin : l'adresse publique, elle, ne répond jamais depuis latex-
 
 ## Sondes à créer
 
-Intervalle 60 s, 3 essais avant alerte, « Notification d'expiration du certificat » cochée sur
-les sondes HTTPS (alerte 21, 14 et 7 jours avant).
+Uptime Kuma 2.5 (image épinglée). Intervalle 60 s, 3 essais avant alerte, sauf mention contraire.
 
-| Nom                   | Type                   | URL / réglage                                                                         | Attendu                                                         |
-| --------------------- | ---------------------- | ------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| Site                  | HTTP(s) – mot-clé      | `https://latex.integriscloud.com/fr`, mot-clé `Integris LaTeX`                        | 200                                                             |
-| Web (Next.js)         | HTTP(s)                | `https://latex.integriscloud.com/healthz`                                             | 200                                                             |
-| API et dépendances    | HTTP(s) – requête JSON | `https://latex.integriscloud.com/api/health/ready`, expression `status` = `ok`        | 200 ; 503 si la base, Redis, MinIO ou tous les workers manquent |
-| Sauvegarde de la nuit | HTTP(s)                | `https://latex.integriscloud.com/api/health/backup`, intervalle 1 h                   | 200 ; 503 si aucune sauvegarde réussie depuis 26 h              |
-| Domaine des fichiers  | HTTP(s)                | `https://latex-files.integriscloud.com/preview/sonde`, codes acceptés `404`           | 404 (Nginx et le serveur de fichiers répondent)                 |
-| Certificat du site    | HTTP(s)                | `https://latex.integriscloud.com/fr`, expiration du certificat cochée, intervalle 1 j | alerte 21, 14 et 7 jours avant la fin                           |
+| Nom                        | Type                 | Réglage                                                                                                                                  | Attendu                                                                       |
+| -------------------------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Site                       | HTTP(s) – Mot-clé    | `https://latex.integriscloud.com/fr`, mot-clé `Integris LaTeX`                                                                           | 200 et le mot-clé                                                             |
+| Web (Next.js)              | HTTP(s)              | `https://latex.integriscloud.com/healthz`                                                                                                | 200                                                                           |
+| API, base et workers       | HTTP(s) – Json Query | `https://latex.integriscloud.com/api/health/ready` ; expression `status = "ok" and workers >= 1`, condition `==`, valeur attendue `true` | `true` ; 503 ou `false` si la base, Redis, MinIO ou tous les workers manquent |
+| Sauvegarde de data-latex   | HTTP(s)              | `https://latex.integriscloud.com/api/health/backup`, intervalle 3600 s                                                                   | 200 ; 503 si aucune sauvegarde réussie depuis 26 h                            |
+| Sauvegardes des 4 serveurs | Push                 | intervalle de battement 3900 s ; son URL va dans `install.sh --kuma-push` (latex-dev)                                                    | un battement `up` chaque heure ; `down` avec les dépôts en retard             |
+| Domaine des fichiers       | HTTP(s)              | `https://latex-files.integriscloud.com/preview/sonde`, codes acceptés `404`                                                              | 404 (Nginx et le serveur de fichiers répondent)                               |
+| Certificats                | HTTP(s)              | `https://latex.integriscloud.com/fr`, « Notification d'expiration du certificat » cochée, intervalle 86400 s                             | alerte 21, 14 et 7 jours avant la fin                                         |
 
 `/api/health/ready` détaille `database`, `redis`, `storage` (booléens) et `workers` (nombre de
-serveurs de compilation connectés). Avec un seul worker sur deux, la sonde reste verte :
-`docker compose logs worker` sur le serveur concerné, et `status.sh` de chaque serveur.
+serveurs de compilation connectés, 2 en temps normal). Avec un seul worker sur deux, la sonde
+reste verte : `docker compose logs worker` sur le serveur concerné, et `status.sh`.
+
+La sonde **Push** reçoit, chaque heure (minute 10), le résultat de
+`/opt/integris-backup/freshness.sh` sur latex-dev : chaque dépôt (`integris-data`, `-app`,
+`-compile1`, `-compile2`) doit avoir reçu un instantané depuis moins de 26 h. Sans battement
+pendant 65 minutes, elle passe aussi en panne. Le détail est dans
+`/var/lib/integris-backup/status.json` (`sudo deploy/backup/storage/install.sh --check`).
 
 ## Alertes
 
@@ -84,19 +90,17 @@ Associez les notifications à toutes les sondes et faites un essai (« Tester »
 
 ## Surveillance externe du chemin public (obligatoire en plus)
 
-Uptime Kuma ne voit pas le chemin public. Proposition : **Better Stack Uptime**, offre gratuite
-(10 sondes, toutes les 3 minutes, alertes par e-mail, échéance des certificats). Rien à
-installer, aucune règle de pare-feu : il passe par Internet comme un utilisateur. Vérifiez les
-conditions de l'offre gratuite à l'inscription ; UptimeRobot (offre gratuite, 5 minutes) fait
-l'affaire aussi si son usage commercial y est permis.
+Uptime Kuma ne voit pas le chemin public (DNS, traduction d'adresse de l'hébergeur, Internet).
+Proposition : **UptimeRobot, offre gratuite** (sondes toutes les 5 minutes, alertes par e-mail ;
+ses conditions actuelles autorisent l'usage commercial de l'offre gratuite : vérifiez-le à
+l'inscription). Rien à installer, aucune règle de pare-feu : il passe par Internet comme un
+utilisateur. Pas à pas : `deploy/ETAPE-9-sauvegardes.md`, partie 9.
 
-| Sonde externe     | URL                                                                         | Attendu                    |
-| ----------------- | --------------------------------------------------------------------------- | -------------------------- |
-| Site (public)     | `https://latex.integriscloud.com/fr`, mot-clé `Integris LaTeX`              | 200                        |
-| API (public)      | `https://latex.integriscloud.com/api/health/ready`, mot-clé `"status":"ok"` | 200                        |
-| Fichiers (public) | `https://latex-files.integriscloud.com/preview/sonde`                       | 404 accepté                |
-| Certificat        | échéance du certificat de `latex.integriscloud.com`                         | alerte 14 et 7 jours avant |
+| Sonde externe         | Type    | URL                                                                         | Attendu |
+| --------------------- | ------- | --------------------------------------------------------------------------- | ------- |
+| Integris LaTeX – site | Keyword | `https://latex.integriscloud.com/fr`, mot-clé `Integris LaTeX` (« exists ») | présent |
+| Integris LaTeX – API  | Keyword | `https://latex.integriscloud.com/api/health/ready`, mot-clé `"status":"ok"` | présent |
+| Integris LaTeX – web  | HTTP(s) | `https://latex.integriscloud.com/healthz`                                   | 200     |
 
-Alertes par e-mail vers les mêmes administrateurs. Les deux surveillances se complètent : rouge
-dehors et vert dans Uptime Kuma, c'est le chemin public (DNS, hébergeur) ; rouge des deux
-côtés, c'est l'Application.
+Les deux surveillances se complètent : rouge dehors et vert dans Uptime Kuma, c'est le chemin
+public (DNS, hébergeur) ; rouge des deux côtés, c'est l'Application.

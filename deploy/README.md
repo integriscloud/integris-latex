@@ -342,6 +342,13 @@ n'est pas `hostssl` (« no encryption »).
 > ajout seul ou stockage objet, `BACKUP_HOST_IP`, `BACKUP_PORT`, `ISOLATED_IPS` et le
 > certificat épinglé à changer (8.6), puis `harden.sh` et `setup.sh --reset` sur chaque serveur.
 
+**Pas à pas** : `deploy/ETAPE-9-sauvegardes.md`. Sur latex-dev, lancés par vous depuis le dépôt :
+`backup/storage/install.sh` (serveurs REST, certificat, contrôle de fraîcheur ; `--check` en
+lecture seule), `add-account.sh` (lignes des serveurs, compte de la rétention),
+`firewall-8443.sh` (une seule règle ajoutée au pare-feu de latex-dev, minuteur de retour arrière).
+Sur chaque serveur : `backup/pin-cert.sh` (certificat et empreinte épinglés), `setup.sh`,
+`backup.sh`, `restore-test.sh`. Les commandes ci-dessous en sont le détail.
+
 Principe :
 
 - **Chiffré avant de partir.** Chaque serveur chiffre ses sauvegardes avec le mot de passe
@@ -391,9 +398,10 @@ de fin (5 ans) et la ligne `BACKUP_CERT_SHA256=…`. Mettez cette ligne dans `in
 `deploy/backup/backup-server.crt` (public) et l'empreinte partent avec le kit (1.5) vers les 4
 serveurs. Relancé, le script garde le certificat existant et réaffiche son empreinte.
 
-Pare-feu de latex-dev : à ajouter **par vous** dans sa chaîne `input` (le kit ne touche pas au
-pare-feu de latex-dev ; sa politique est déjà `drop`). Seules les 4 adresses privées de la
-production entrent sur 8443 :
+Pare-feu de latex-dev : `firewall-8443.sh`, lancé **par vous**, ajoute à la chaîne `input` de
+sa table `inet latex` (politique `drop`) cette seule règle, avec retour arrière automatique
+sauf confirmation depuis une nouvelle session ; seules les 4 adresses privées de la production
+entrent sur 8443 :
 
 ```
 ip saddr 172.16.0.220-172.16.0.223 tcp dport 8443 accept

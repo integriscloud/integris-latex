@@ -1,0 +1,7 @@
+[Unit]
+Description=Integris LaTeX: freshness of the backups received on latex-dev
+
+[Service]
+Type=oneshot
+ExecStart=/opt/integris-backup/freshness.sh
+TimeoutStartSec=120
