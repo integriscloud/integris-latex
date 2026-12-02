@@ -492,8 +492,11 @@ besoin aussi (image `tools` des données initiales, 5.4).
 `gen-secrets.sh app` : la phrase de passe du bundle, puis l'effacement du bundle, puis les
 **secrets externes**, un par un, sous le nom qu'ils portent sur la plateforme Integris Cloud
 (tableau dans `env/REQUIRED-VALUES.md`). Les secrets (clés, jetons, mots de passe, compte SMTP)
-sont invisibles et demandés deux fois, les autres valeurs sont visibles ; après chaque saisie,
-seule la longueur s'affiche ; une valeur vide est refusée ; un récapitulatif (noms et longueurs)
+sont invisibles et demandés deux fois, les autres valeurs sont visibles ; tous les caractères
+imprimables sont acceptés (apostrophe, guillemets, `$`, accent grave, barre oblique inverse, `#`,
+espaces), seuls le retour à la ligne et les caractères de contrôle sont refusés, et chaque valeur
+est écrite au format que Docker Compose relit à l'identique (`deploy/tests/env-files.sh`) ; après
+chaque saisie, seule la longueur s'affiche ; une valeur vide est refusée ; un récapitulatif (noms et longueurs)
 précède la confirmation et l'écriture (`api.env`, root 600). Relancé, il ne redemande que ce qui
 manque (`--external`) ; `--replace <NOM>` en remplace un seul. `BETA_MODE=closed` est déjà réglé.
 

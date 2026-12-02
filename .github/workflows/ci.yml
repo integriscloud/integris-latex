@@ -125,6 +125,12 @@ jobs:
       - name: Test
         run: pnpm test
 
+      # Values typed by hand on the servers (passwords of other platforms) come back exactly from
+      # the env files, whatever their characters (deploy/tests/env-files.sh).
+      - name: Kit env files
+        timeout-minutes: 5
+        run: bash deploy/tests/env-files.sh
+
       - name: Build
         run: pnpm build
 

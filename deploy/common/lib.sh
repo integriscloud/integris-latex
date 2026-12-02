@@ -87,6 +87,86 @@ env_set() {
   fi
 }
 
+# Values typed by hand (passwords of other platforms): any printable character, quotes, $, `,
+# \, # and spaces included; only control characters (newline, tab…) are refused. Prints why a
+# value is refused, nothing when it is accepted.
+env_value_refusal() {
+  if [[ $1 == *[[:cntrl:]]* ]]; then
+    echo "retour à la ligne ou caractère de contrôle non pris en charge"
+  fi
+}
+
+# Encodes a value for an env file, the way that file is read:
+#   compose  read by Docker Compose (env_file, --env-file): double quotes, \ and " escaped by \,
+#            $ doubled ($$), anything else as is;
+#   shell    sourced by bash (set -a; . file): double quotes, \ " $ and ` escaped by \.
+# Pure bash: the value never appears in a command line. env_quote <compose|shell> <value>
+env_quote() {
+  local value=$2
+  value=${value//\\/\\\\}
+  value=${value//\"/\\\"}
+  case $1 in
+    compose) value=${value//\$/\$\$} ;;
+    shell)
+      value=${value//\$/\\\$}
+      value=${value//\`/\\\`}
+      ;;
+    *) die "env_quote : format inconnu ($1)" ;;
+  esac
+  printf '"%s"' "$value"
+}
+
+# Writes KEY=<encoded value> in an env file (replacing its line, or added at the end), atomically,
+# mode 600, without any external command. env_put <file> <key> <value> [compose|shell]
+env_put() {
+  local file=$1 key=$2 value=$3 format=${4:-compose} line out='' found=false encoded
+  [ -z "$(env_value_refusal "$value")" ] || die "$key : $(env_value_refusal "$value")"
+  encoded=$(env_quote "$format" "$value")
+  if [ -e "$file" ]; then
+    while IFS= read -r line || [ -n "$line" ]; do
+      if [[ $line == "$key="* ]]; then
+        out+="$key=$encoded"$'\n'
+        found=true
+      else
+        out+="$line"$'\n'
+      fi
+    done <"$file"
+  fi
+  $found || out+="$key=$encoded"$'\n'
+  (umask 077 && printf '%s' "$out" >"$file.new")
+  mv -f "$file.new" "$file"
+  chmod 600 "$file"
+}
+
+# Reads back the value of KEY written for Docker Compose (env_quote compose), or a plain or
+# single-quoted value, without sourcing the file; prints it on stdout (for $(…), never shown).
+env_read() {
+  local file=$1 key=$2 line raw='' out='' i char
+  while IFS= read -r line || [ -n "$line" ]; do
+    if [[ $line == "$key="* ]]; then raw=${line#"$key="}; fi
+  done <"$file"
+  if [[ $raw == \"*\" && ${#raw} -ge 2 ]]; then
+    raw=${raw:1:${#raw}-2}
+    for ((i = 0; i < ${#raw}; i++)); do
+      char=${raw:i:1}
+      if [ "$char" = "\\" ] && [ $((i + 1)) -lt ${#raw} ]; then
+        i=$((i + 1))
+        out+=${raw:i:1}
+      elif [ "$char" = '$' ] && [ "${raw:i+1:1}" = '$' ]; then
+        i=$((i + 1))
+        out+='$'
+      else
+        out+=$char
+      fi
+    done
+  elif [[ $raw == \'*\' && ${#raw} -ge 2 ]]; then
+    out=${raw:1:${#raw}-2}
+  else
+    out=$raw
+  fi
+  printf '%s' "$out"
+}
+
 # Random secret, hexadecimal: safe in URLs, env files and Redis ACLs.
 random_hex() { openssl rand -hex "${1:-32}"; }
 
@@ -259,14 +339,14 @@ check_runsc() {
 read_passphrase() {
   local var=$1 first again
   while :; do
-    read -r -s -p "Phrase de passe des bundles (20 caractères au moins) : " first
+    IFS= read -r -s -p "Phrase de passe des bundles (20 caractères au moins) : " first
     echo
     if [ "${2:-}" != --new ]; then break; fi
     if [ "${#first}" -lt 20 ]; then
       warn "trop courte"
       continue
     fi
-    read -r -s -p "Encore une fois : " again
+    IFS= read -r -s -p "Encore une fois : " again
     echo
     [ "$first" = "$again" ] && break
     warn "les deux saisies diffèrent"

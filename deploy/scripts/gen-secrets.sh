@@ -124,8 +124,11 @@ make_bundles() {
 # ───────────── External secrets of the application server ─────────────
 # Typed by hand on app-latex (decision of 2 December 2026), with the name each one has on the
 # platform of Integris Cloud so that it is easy to find there. "secret": read -s, typed twice;
-# "visible": typed once, on screen. Only the length of a value is ever printed; nothing goes to a
-# command line (pure bash writes), a log or the repository.
+# "visible": typed once, on screen. Any printable character is accepted (quotes, $, `, \, #,
+# spaces); api.env is read by Docker Compose only (env_file), so the values are written in its
+# format (common/lib.sh env_quote compose, tested by deploy/tests/env-files.sh). Only the length of
+# a value is ever printed; nothing goes to a command line (pure bash writes), a log or the
+# repository.
 # Our name | name on the platform of Integris Cloud | kind | rule
 EXTERNAL=(
   "LIGDICASH_API_KEY|LIGDICASH_API_KEY|secret|"
@@ -142,37 +145,22 @@ EXTERNAL=(
   "LIGDICASH_SMS_API_URL|SMS_API_URL|visible|https"
 )
 
-# Writes KEY='value' in an env file without any external command (no value in a command line),
-# atomically, mode 600. Single quotes: Docker Compose reads the value as is (no $ nor #).
-env_put() {
-  local file=$1 key=$2 value=$3 line out='' found=false
-  while IFS= read -r line || [ -n "$line" ]; do
-    if [[ $line == "$key="* ]]; then
-      out+="$key='$value'"$'\n'
-      found=true
-    else
-      out+="$line"$'\n'
-    fi
-  done <"$file"
-  $found || out+="$key='$value'"$'\n'
-  (umask 077 && printf '%s' "$out" >"$file.new")
-  mv -f "$file.new" "$file"
-  chmod 600 "$file"
-}
-
 # True when KEY has no real value yet in FILE (absent, empty or __FILL_ME__).
 env_missing() {
   local value
-  value=$(env_get "$1" "$2")
-  value=${value#\'}
-  value=${value%\'}
+  value=$(env_read "$1" "$2")
   [ -z "$value" ] || [ "$value" = __FILL_ME__ ]
 }
 
 # Checks a typed value; prints why it is refused, nothing when it is accepted.
 external_refusal() {
   local value=$1 rule=$2
-  case "$value" in *"'"* | *$'\n'*) echo "apostrophe ou retour à la ligne non pris en charge" && return ;; esac
+  local refusal
+  refusal=$(env_value_refusal "$value")
+  if [ -n "$refusal" ]; then
+    echo "$refusal"
+    return
+  fi
   case "$rule" in
     port) [[ $value =~ ^[0-9]{1,5}$ ]] || echo "un numéro de port est attendu (ex. 465 ou 587)" ;;
     bool) [[ $value =~ ^(true|false)$ ]] || echo "true (port 465) ou false (STARTTLS, port 587) est attendu" ;;
@@ -209,10 +197,10 @@ ask_external() {
     fi
     while :; do
       if [ "$kind" = secret ]; then
-        read -r -s -p "$ours (plateforme mère : $theirs), invisible : " value
+        IFS= read -r -s -p "$ours (plateforme mère : $theirs), invisible : " value
         echo
       else
-        read -r -p "$ours (plateforme mère : $theirs) : " value
+        IFS= read -r -p "$ours (plateforme mère : $theirs) : " value
       fi
       if [ -z "$value" ]; then
         warn "valeur vide refusée"
@@ -224,7 +212,7 @@ ask_external() {
         continue
       fi
       if [ "$kind" = secret ]; then
-        read -r -s -p "$ours, encore une fois : " again
+        IFS= read -r -s -p "$ours, encore une fois : " again
         echo
         if [ "$value" != "$again" ]; then
           warn "les deux saisies diffèrent : recommencez"
@@ -252,7 +240,7 @@ ask_external() {
     typed=()
     die "arrêt : rien n'a été écrit"
   fi
-  for entry in "${order[@]}"; do env_put "$file" "${entry%%|*}" "${typed[${entry%%|*}]}"; done
+  for entry in "${order[@]}"; do env_put "$file" "${entry%%|*}" "${typed[${entry%%|*}]}" compose; done
   typed=()
   echo "  $count valeur(s) écrite(s) dans $file (root, 600)"
   local left=()
