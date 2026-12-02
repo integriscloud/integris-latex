@@ -48,8 +48,8 @@ table inet integris {
   }
 
   # Output. On Application the policy is accept: the rules below restrict nothing there (the
-  # LigdiCash and SMS APIs, SMTP and Let's Encrypt are on the Internet), only role_output
-  # refuses the private network. On Données and Compilation the policy is drop: these rules and
+  # LigdiCash and SMS APIs and Let's Encrypt are on the Internet), only role_output refuses the
+  # private network (after the data server, the backup space and the SMTP server of Integris Cloud). On Données and Compilation the policy is drop: these rules and
   # role_output are exactly what may leave.
   chain output {
     type filter hook output priority filter; policy ${OUTPUT_POLICY};

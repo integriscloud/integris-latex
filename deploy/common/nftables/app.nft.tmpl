@@ -11,13 +11,15 @@
   }
 
   # Output is open towards the Internet (docs/spec.md: refused by default on Données and
-  # Compilation only): LigdiCash API, SMS API, SMTP of Integris, Let's Encrypt. Inside the
-  # private network, shared with other machines, only the data server on its three ports and the
-  # backup space, before the rest of the network is refused.
+  # Compilation only): LigdiCash API, SMS API, Let's Encrypt. Inside the private network, shared
+  # with other machines, only the data server on its three ports, the backup space and the SMTP
+  # server of the platform of Integris Cloud, before the rest of the network is refused.
   chain role_output {
     ip daddr ${DATA_IP} tcp dport { 5432, 6379, 9000 } accept
     # Nightly backup of this server's settings.
     ip daddr ${BACKUP_HOST_IP} tcp dport ${BACKUP_PORT} accept
+    # E-mails (account checks, invoices) through the SMTP server of Integris Cloud, STARTTLS.
+    ip daddr ${SMTP_RELAY_IP} tcp dport ${SMTP_RELAY_PORT} accept
     ip daddr ${PRIVATE_NET} drop
   }
 }

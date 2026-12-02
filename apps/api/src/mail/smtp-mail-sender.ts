@@ -5,7 +5,9 @@ import type { Mail, MailSender } from './mail-sender.js';
 
 /**
  * The SMTP server of Integris (MAIL_PROVIDER=smtp). TLS is required: implicit on port 465
- * (SMTP_SECURE=true), STARTTLS otherwise; the server certificate is always verified.
+ * (SMTP_SECURE=true); otherwise STARTTLS, which the server must offer (requireTLS: no message
+ * ever leaves in clear). The server certificate is always verified, against SMTP_TLS_SERVERNAME
+ * when set (SMTP_HOST given as an address), else against SMTP_HOST.
  */
 @Injectable()
 export class SmtpMailSender implements MailSender, OnModuleDestroy {
@@ -24,7 +26,7 @@ export class SmtpMailSender implements MailSender, OnModuleDestroy {
       secure: env.SMTP_SECURE,
       requireTLS: !env.SMTP_SECURE,
       auth: env.SMTP_USER ? { user: env.SMTP_USER, pass: env.SMTP_PASSWORD ?? '' } : undefined,
-      tls: { rejectUnauthorized: true },
+      tls: { rejectUnauthorized: true, servername: env.SMTP_TLS_SERVERNAME },
       connectionTimeout: 15_000,
       greetingTimeout: 15_000,
       socketTimeout: 30_000,

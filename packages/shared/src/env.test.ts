@@ -233,6 +233,19 @@ describe('apiEnvSchema', () => {
     for (const name of settings) expect(filled).not.toContain(name);
   });
 
+  it('takes an optional name for the certificate of an SMTP server given by its address', () => {
+    expect(
+      parseEnv(apiEnvSchema, { ...base, SMTP_TLS_SERVERNAME: '' }).SMTP_TLS_SERVERNAME,
+    ).toBeUndefined();
+    expect(
+      parseEnv(apiEnvSchema, { ...base, SMTP_TLS_SERVERNAME: 'mail.integriscloud.com' })
+        .SMTP_TLS_SERVERNAME,
+    ).toBe('mail.integriscloud.com');
+    expect(() => parseEnv(apiEnvSchema, { ...base, SMTP_TLS_SERVERNAME: 'bad name' })).toThrow(
+      /SMTP_TLS_SERVERNAME/,
+    );
+  });
+
   it('needs TLS to PostgreSQL, Redis and MinIO with the ACL user api in production (step 15)', () => {
     const production = {
       ...base,

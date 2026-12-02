@@ -73,6 +73,15 @@ export const apiEnvSchema = z
     // Cloud) or a full "Integris LaTeX <no-reply@integriscloud.com>".
     SMTP_FROM: optionalText(),
     SMTP_FROM_NAME: optionalText(),
+    // Name the certificate of the SMTP server is checked against (and sent as SNI) when SMTP_HOST
+    // is an address, e.g. 172.16.0.16 for the server of Integris Cloud (deploy/app/smtp-check.sh).
+    SMTP_TLS_SERVERNAME: z.preprocess(
+      (value) => (value === '' ? undefined : value),
+      z
+        .string()
+        .regex(/^[A-Za-z0-9.-]{1,253}$/)
+        .optional(),
+    ),
     // Notifications (step 14): SMS per user and per UTC day; beyond it, only the in-app one stays.
     NOTIFY_SMS_PER_USER_PER_DAY: positiveInt(10),
     // Attempts of one SMS or e-mail of the notification queue before it is given up.

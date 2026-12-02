@@ -875,3 +875,22 @@ Plus tard, `live-restore` les garderait en marche pendant le redémarrage de Doc
 2. `sudo systemctl reboot` ;
 3. au retour, `sudo /opt/integris/deploy/ops/docker-network-fix.sh <rôle> --dry-run`, qui doit
    afficher `TEST réseau Docker : … OK` sans rien changer.
+
+### 8.14 Recharger le pare-feu seul (changement des règles ou de l'inventaire)
+
+Après une modification de `common/nftables/*.nft.tmpl` ou d'une adresse de l'inventaire (par
+exemple `SMTP_RELAY_IP`), sans relancer tout `harden.sh` : gardez une seconde session SSH ouverte,
+puis sur le serveur concerné :
+
+```sh
+sudo /opt/integris/deploy/common/firewall-reload.sh <app|data|compile1|compile2> --dry-run
+```
+
+```sh
+sudo /opt/integris/deploy/common/firewall-reload.sh <app|data|compile1|compile2>
+```
+
+Le script produit les règles, les teste (lignes `TEST`, identiques à celles de `harden.sh`), les
+vérifie par `nft -c`, puis les applique avec retour automatique aux anciennes règles au bout de
+2 minutes : confirmez depuis une **nouvelle** session SSH, comme pour `harden.sh`. Rien d'autre
+n'est modifié.
