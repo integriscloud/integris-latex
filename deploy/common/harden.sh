@@ -37,15 +37,32 @@ esac
 . /etc/os-release
 [ "${VERSION_ID:-}" = 13 ] || warn "ce kit est écrit pour Debian 13 (trouvé : ${PRETTY_NAME:-inconnu})"
 
-# This server's private address must be the one of its role in the inventory.
+# Guard: this machine must be the server of its role, by name and private address, never
+# latex-dev (or any ISOLATED_IPS machine), and never a container: a container shares the kernel
+# of its host, whose sysctl, swap and clock this script would change.
 case "$ROLE" in
-  app) OWN_IP=$APP_IP ;;
-  data) OWN_IP=$DATA_IP ;;
-  compile1) OWN_IP=$COMPILE1_IP ;;
-  compile2) OWN_IP=$COMPILE2_IP ;;
+  app) OWN_IP=$APP_IP HOSTNAME_KEY=APP_HOSTNAME ;;
+  data) OWN_IP=$DATA_IP HOSTNAME_KEY=DATA_HOSTNAME ;;
+  compile1) OWN_IP=$COMPILE1_IP HOSTNAME_KEY=COMPILE1_HOSTNAME ;;
+  compile2) OWN_IP=$COMPILE2_IP HOSTNAME_KEY=COMPILE2_HOSTNAME ;;
 esac
+OWN_HOSTNAME=${!HOSTNAME_KEY:-}
+[ -n "$OWN_HOSTNAME" ] ||
+  die "$HOSTNAME_KEY est vide dans l'inventaire : mettez-y le nom de ce serveur (sortie de « hostname »)"
+[ "$(hostname)" = "$OWN_HOSTNAME" ] ||
+  die "cette machine s'appelle « $(hostname) », pas « $OWN_HOSTNAME » ($HOSTNAME_KEY) : mauvais serveur, rôle ou inventaire"
 ip -4 -o addr show | grep -qw "inet $OWN_IP" ||
   die "ce serveur n'a pas l'adresse $OWN_IP du rôle $ROLE (ip -4 addr) : mauvais rôle ou inventaire"
+for item in $(list_items "$ISOLATED_IPS"); do
+  for address in $(ip -4 -o addr show | awk '{sub(/\/.*/, "", $4); print $4}'); do
+    ! ip_in_list "$address" "$item" ||
+      die "cette machine porte l'adresse $address (ISOLATED_IPS : latex-dev) : ce script ne s'y applique jamais"
+  done
+done
+if in_container; then
+  $DRY_RUN || die "conteneur détecté : ce script ne s'applique que sur une VM de production (le noyau est partagé avec l'hôte)"
+  warn "conteneur détecté : dry-run seulement, rien ne sera appliqué"
+fi
 
 # An isolated machine is never one of the 4 servers nor an administration address: the firewall
 # would cut them.

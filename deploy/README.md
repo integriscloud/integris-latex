@@ -156,8 +156,7 @@ sudo /opt/integris/deploy/common/harden.sh <rôle> --dry-run | less   # ce qui s
 sudo /opt/integris/deploy/common/harden.sh <rôle>
 ```
 
-Le script affiche d'abord ce qu'il va faire et attend `oui`. Il refuse de démarrer si l'adresse
-privée du rôle n'est pas celle du serveur (mauvais rôle ou inventaire). Puis il s'arrête deux fois
+Le script affiche d'abord ce qu'il va faire et attend `oui`. Il refuse de démarrer si le nom de la machine (`hostname`) ou son adresse privée ne sont pas ceux du rôle dans l'inventaire (`*_HOSTNAME`, `*_IP`), si elle porte une adresse de `ISOLATED_IPS` (latex-dev), ou, hors `--dry-run`, s'il tourne dans un conteneur, qui partage le noyau de son hôte. Puis il s'arrête deux fois
 pour vous protéger :
 
 1. **Après le rechargement de SSH** : depuis un autre terminal, `ssh debian@<IP publique>` doit

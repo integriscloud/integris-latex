@@ -144,6 +144,12 @@ check_listeners() {
   return "$bad"
 }
 
+# True inside a container (Docker, Podman, systemd-nspawn, LXC): it shares the host's kernel.
+in_container() {
+  if systemd-detect-virt --container --quiet 2>/dev/null; then return 0; fi
+  [ -e /.dockerenv ] || [ -e /run/.containerenv ] || grep -qa 'container=' /proc/1/environ 2>/dev/null
+}
+
 # Source addresses of the SSH sessions open on this server, one per line.
 ssh_peers() {
   ss -Htn state established '( sport = :22 )' | awk '{print $4}' |
