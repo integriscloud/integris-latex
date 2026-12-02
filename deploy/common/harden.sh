@@ -447,7 +447,7 @@ test_firewall() {
     die "TEST : depuis $ISOLATED_IPS, attendu « ${expected:-rien} », trouvé « $isolated »"
   ! grep -n '@isolated' "$RULES" | grep -v -e 'jump role_isolated' -e 'counter drop$' | grep -q . ||
     die "TEST : une autre règle mentionne @isolated"
-  echo "  TEST isolement : rien de nouveau n'entre depuis $ISOLATED_IPS (latex-dev), avant toute autre règle$([ "$KIND" = app ] && echo ', sauf le 443 (Uptime Kuma)') : OK"
+  echo "  TEST isolement : rien de nouveau n'entre depuis $ISOLATED_IPS (latex-dev), avant toute autre règle, $([ "$KIND" = app ] && echo 'sauf le 443 (Uptime Kuma)' || echo 'sans exception') : OK"
   output=$(chain_rules "$RULES" role_output)
   n=0
   while IFS= read -r line; do
@@ -465,6 +465,68 @@ test_firewall() {
   fi
 }
 test_firewall
+
+# Exact flows of the role, with --dry-run too: who may come in on which port (the real need of
+# each client), and on Données and Compilation, the output policy and every way out.
+test_flows() {
+  local input output role_in role_out expected_in expected_out policy line
+  input=$(chain_rules "$RULES" input)
+  # In the common input chain, nothing is accepted but the loopback, the replies, ICMP and SSH
+  # from the administration addresses; every port of the role is in role_input.
+  while IFS= read -r line; do
+    case "$line" in
+      *accept*)
+        case "$line" in
+          'iif lo accept' | 'ct state established,related accept' | 'ip protocol icmp '* | 'meta l4proto ipv6-icmp '* | 'tcp dport 22 ip saddr @admin ct state new accept') ;;
+          *) die "TEST entrée : règle commune inattendue « $line »" ;;
+        esac
+        ;;
+    esac
+  done <<<"$input"
+  role_in=$(chain_rules "$RULES" role_input)
+  role_out=$(chain_rules "$RULES" role_output)
+  case "$KIND" in
+    app)
+      expected_in='tcp dport { 80, 443 } accept'
+      expected_out="ip daddr $DATA_IP tcp dport { 5432, 6379, 9000 } accept
+ip daddr $BACKUP_HOST_IP tcp dport $BACKUP_PORT accept
+ip daddr $PRIVATE_NET drop"
+      ;;
+    data)
+      expected_in="ip saddr $APP_IP tcp dport { 5432, 6379, 9000 } accept
+ip saddr { $COMPILE1_IP, $COMPILE2_IP } tcp dport { 6379, 9000 } accept"
+      expected_out="ip daddr $BACKUP_HOST_IP tcp dport $BACKUP_PORT accept"
+      ;;
+    compile)
+      expected_in=
+      expected_out="ip daddr $DATA_IP tcp dport { 6379, 9000 } accept
+ip daddr $BACKUP_HOST_IP tcp dport $BACKUP_PORT accept"
+      ;;
+  esac
+  [ "$role_in" = "$expected_in" ] || die "TEST entrée : role_input inattendu :
+$role_in"
+  [ "$role_out" = "$expected_out" ] || die "TEST sortie : role_output inattendu :
+$role_out"
+  case "$KIND" in
+    app) echo "  TEST entrée : SSH depuis $ADMIN_IPS ; 80 et 443 pour tous ; rien d'autre : OK" ;;
+    data) echo "  TEST entrée : SSH depuis $ADMIN_IPS ; 5432, 6379, 9000 depuis $APP_IP (app) ; 6379, 9000 depuis $COMPILE1_IP et $COMPILE2_IP (workers) ; rien d'autre : OK" ;;
+    compile) echo "  TEST entrée : SSH depuis $ADMIN_IPS ; rien d'autre : OK" ;;
+  esac
+  [ "$KIND" = app ] && return 0
+  policy=$(chain_rules "$RULES" output | sed -n 's/.*policy \([a-z]*\);.*/\1/p')
+  [ "$policy" = drop ] || die "TEST sortie : policy $policy, attendu drop"
+  output=$(chain_rules "$RULES" output | grep accept)
+  [ "$output" = "oif lo accept
+ct state established,related accept
+ip protocol icmp accept
+meta l4proto ipv6-icmp accept
+ip daddr @resolvers meta l4proto { tcp, udp } th dport 53 accept
+meta skuid { 0, _chrony } udp dport 123 accept
+meta skuid { 0, _apt } tcp dport 443 accept" ] || die "TEST sortie : règles communes inattendues :
+$output"
+  echo "  TEST sortie : policy drop ; seuls sortent : les réponses, la boucle locale, ICMP, DNS vers $(nft_list "$DNS_SERVERS" DNS_SERVERS) (53), NTP par chrony et root (123), HTTPS par root et _apt (443, paquets et images)$([ "$KIND" = compile ] && echo ", Redis et MinIO de $DATA_IP (6379, 9000)"), la sauvegarde $BACKUP_HOST_IP:$BACKUP_PORT : OK"
+}
+test_flows
 # The containers of the role: host network or none, no published port, listening where allowed.
 python3 -I "$DEPLOY/common/check-compose.py" "$KIND" "$DEPLOY" || die "TEST services : voir ci-dessus"
 
