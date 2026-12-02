@@ -7,8 +7,9 @@
 #      rewritten, never removed), password or key (SSH_PASSWORD_LOGIN), fail2ban on SSH;
 #   3. kernel settings, swap and low swappiness, no LLMNR nor MulticastDNS, persistent journal,
 #      the internal name of the data server;
-#   4. the firewall of the role: refused unless one open SSH session comes from ADMIN_IPS, then
-#      applied with an automatic rollback after 2 minutes unless you confirm it from a NEW SSH
+#   4. the firewall of the role, nothing new from ISOLATED_IPS (latex-dev) but app-latex's 443,
+#      tested on the generated rules (also with --dry-run); refused unless one open SSH session
+#      comes from ADMIN_IPS, then applied with an automatic rollback after 2 minutes unless you confirm it from a NEW SSH
 #      session (a mistake never locks you out);
 #   5. Docker without its own firewall rules (every service uses the host network, nftables
 #      stays the only filter), its weekly cleanup and, on the compilation servers, gVisor (runsc).
@@ -27,7 +28,7 @@ KIND=${ROLE%[12]}
 
 require_root
 load_inventory APP_IP DATA_IP COMPILE1_IP COMPILE2_IP PRIVATE_NET ADMIN_IPS ADMIN_USER \
-  SSH_PASSWORD_LOGIN DNS_SERVERS NTP_SERVERS BACKUP_HOST_IP BACKUP_PORT
+  SSH_PASSWORD_LOGIN DNS_SERVERS NTP_SERVERS ISOLATED_IPS BACKUP_HOST_IP BACKUP_PORT
 case "$SSH_PASSWORD_LOGIN" in
   yes | no) ;;
   *) die "SSH_PASSWORD_LOGIN vaut yes ou no (trouvé : $SSH_PASSWORD_LOGIN)" ;;
@@ -46,6 +47,15 @@ esac
 ip -4 -o addr show | grep -qw "inet $OWN_IP" ||
   die "ce serveur n'a pas l'adresse $OWN_IP du rôle $ROLE (ip -4 addr) : mauvais rôle ou inventaire"
 
+# An isolated machine is never one of the 4 servers nor an administration address: the firewall
+# would cut them.
+for item in $(list_items "$ISOLATED_IPS"); do
+  for own in $APP_IP $DATA_IP $COMPILE1_IP $COMPILE2_IP; do
+    ! ip_in_list "$own" "$item" || die "ISOLATED_IPS ($item) contient $own, un des 4 serveurs"
+  done
+  ! ip_in_list "${item%/*}" "$ADMIN_IPS" || die "ISOLATED_IPS ($item) recoupe ADMIN_IPS"
+done
+
 # Swap: the data server holds PostgreSQL, Redis and MinIO in 3.8 GB.
 SWAP_SIZE=$([ "$KIND" = data ] && echo 4G || echo 2G)
 SSH_MODE=$([ "$SSH_PASSWORD_LOGIN" = yes ] && echo 'mot de passe ou clé' || echo 'clé seulement')
@@ -62,7 +72,9 @@ Ce script va, sur ce serveur ($ROLE, $OWN_IP) :
      backup.latex.internal ($BACKUP_HOST_IP, port $BACKUP_PORT) ;
   4. appliquer le pare-feu du rôle : SSH depuis $ADMIN_IPS seulement$([ "$KIND" = app ] && echo ', 80/443 ouverts'),
      réseau privé $PRIVATE_NET refusé sauf les 4 serveurs sur leurs ports ;
-     vérifié d'abord, annulé tout seul au bout de 2 minutes sans confirmation depuis une
+     rien de nouveau depuis $ISOLATED_IPS (latex-dev)$([ "$KIND" = app ] && echo ' sauf le 443 (Uptime Kuma)'),
+     sortie vers la sauvegarde $BACKUP_HOST_IP:$BACKUP_PORT ;
+     règles testées avant tout, annulé tout seul au bout de 2 minutes sans confirmation depuis une
      nouvelle session ;
   5. installer Docker (sans règles de pare-feu à lui)$([ "$KIND" = compile ] && echo ' et gVisor') et son nettoyage hebdomadaire.
 EOF
@@ -327,8 +339,9 @@ fi
 # ───────────── 4. Firewall ─────────────
 
 say "Pare-feu nftables du rôle $ROLE"
-export NFT_ADMIN_IPS NFT_DNS_SERVERS OUTPUT_POLICY
+export NFT_ADMIN_IPS NFT_ISOLATED_IPS NFT_DNS_SERVERS OUTPUT_POLICY
 NFT_ADMIN_IPS=$(nft_list "$ADMIN_IPS" ADMIN_IPS)
+NFT_ISOLATED_IPS=$(nft_list "$ISOLATED_IPS" ISOLATED_IPS)
 NFT_DNS_SERVERS=$(nft_list "$DNS_SERVERS" DNS_SERVERS)
 [ -n "$(list_items "$NTP_SERVERS")" ] || die "NTP_SERVERS est vide"
 # Output refused by default on Données and Compilation (docs/spec.md, "Pare-feu").
@@ -337,15 +350,77 @@ RULES=$(mktemp)
 trap 'rm -f "$RULES"' EXIT
 {
   render "$DEPLOY/common/nftables/base.nft.tmpl" - \
-    NFT_ADMIN_IPS NFT_DNS_SERVERS OUTPUT_POLICY
+    NFT_ADMIN_IPS NFT_ISOLATED_IPS NFT_DNS_SERVERS OUTPUT_POLICY
   echo
   render "$DEPLOY/common/nftables/$KIND.nft.tmpl" - \
     APP_IP DATA_IP COMPILE1_IP COMPILE2_IP PRIVATE_NET BACKUP_HOST_IP BACKUP_PORT
 } >"$RULES"
 
+# Rules of one chain of the generated ruleset, without comments nor blank lines.
+chain_rules() {
+  awk -v head="chain $2 {" 'index($0, head) {on = 1; next} on && /^ *}/ {exit}
+    on && !/^ *(#|$)/ {sub(/^ +/, ""); print}' "$1"
+}
+
+# Tests of the generated rules, with --dry-run too: latex-dev is refused before anything else,
+# app-latex's 443 is its only way in, and the backup leaves before the private network is refused.
+test_firewall() {
+  local input isolated output expected seen=false line n=0 isolation=0 established=0 backup=0 private=0
+  grep -q "elements = { $NFT_ISOLATED_IPS }" "$RULES" || die "TEST : $ISOLATED_IPS absent du set isolated"
+  input=$(chain_rules "$RULES" input)
+  while IFS= read -r line; do
+    n=$((n + 1))
+    case "$line" in
+      'ct state established,related accept') established=$n ;;
+      'ip saddr @isolated jump role_isolated') isolation=$n ;;
+      'ip saddr @isolated counter drop') if [ "$isolation" -eq $((n - 1)) ]; then seen=true; fi ;;
+    esac
+    # Before the isolation: only the loopback, the replies and the invalid packets.
+    if [ "$isolation" -eq 0 ]; then
+      case "$line" in
+        'type filter hook input '* | 'iif lo accept' | 'ct state established,related accept' | 'ct state invalid drop') ;;
+        *) die "TEST : la règle « $line » passe avant l'isolement de $ISOLATED_IPS" ;;
+      esac
+    fi
+  done <<<"$input"
+  if [ "$established" -eq 0 ] || ! $seen; then
+    die "TEST : l'entrée ne refuse pas $ISOLATED_IPS juste après les réponses (ct state established)"
+  fi
+  isolated=$(chain_rules "$RULES" role_isolated)
+  expected=
+  if [ "$KIND" = app ]; then expected='tcp dport 443 accept'; fi
+  [ "$isolated" = "$expected" ] ||
+    die "TEST : depuis $ISOLATED_IPS, attendu « ${expected:-rien} », trouvé « $isolated »"
+  ! grep -n '@isolated' "$RULES" | grep -v -e 'jump role_isolated' -e 'counter drop$' | grep -q . ||
+    die "TEST : une autre règle mentionne @isolated"
+  echo "  TEST isolement : rien de nouveau n'entre depuis $ISOLATED_IPS (latex-dev), avant toute autre règle$([ "$KIND" = app ] && echo ', sauf le 443 (Uptime Kuma)') : OK"
+  output=$(chain_rules "$RULES" role_output)
+  n=0
+  while IFS= read -r line; do
+    n=$((n + 1))
+    if [ "$backup" -eq 0 ] && [ "$line" = "ip daddr $BACKUP_HOST_IP tcp dport $BACKUP_PORT accept" ]; then backup=$n; fi
+    if [ "$private" -eq 0 ] && [ "$line" = "ip daddr $PRIVATE_NET drop" ]; then private=$n; fi
+  done <<<"$output"
+  [ "$backup" -gt 0 ] || die "TEST : pas de sortie vers la sauvegarde $BACKUP_HOST_IP:$BACKUP_PORT"
+  [ "$private" -eq 0 ] || [ "$backup" -lt "$private" ] ||
+    die "TEST : la sortie vers la sauvegarde vient après le refus de $PRIVATE_NET"
+  if [ "$OUTPUT_POLICY" = drop ]; then
+    echo "  TEST sauvegarde : sortie vers $BACKUP_HOST_IP:$BACKUP_PORT autorisée, tout le reste refusé (policy drop) : OK"
+  else
+    echo "  TEST sauvegarde : sortie vers $BACKUP_HOST_IP:$BACKUP_PORT autorisée avant le refus de $PRIVATE_NET : OK"
+  fi
+}
+test_firewall
+
 if $DRY_RUN; then
   printf '\n--- /etc/nftables.conf\n'
   cat "$RULES"
+  if command -v nft >/dev/null; then
+    nft -c -f "$RULES" || die "règles refusées par nft -c"
+    echo "  TEST syntaxe : nft -c accepte ces règles : OK"
+  else
+    echo "  TEST syntaxe : nft absent (installé par harden.sh), nft -c passera juste avant l'application"
+  fi
 else
   # Checks before anything is applied: the rules parse, and this session will still get in.
   nft -c -f "$RULES" || die "règles refusées par nft -c (rien n'a été appliqué)"

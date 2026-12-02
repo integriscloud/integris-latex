@@ -2,6 +2,10 @@
 # their failures (deploy/monitoring/uptime-kuma.md). Listens on the loopback only: reach it
 # through an SSH tunnel (ssh -L 3001:127.0.0.1:3001 <machine>) or behind the reverse proxy of
 # that machine with its own password.
+# On latex-dev the public address of app-latex is out of reach (no hairpin NAT): the two names
+# of the site resolve, in this container only, to its private address. The probes keep the real
+# names in their URLs, so TLS checks the right certificate (SNI and name). app-latex accepts
+# latex-dev on 443 only.
 name: integris-monitoring
 
 services:
@@ -10,6 +14,9 @@ services:
     restart: unless-stopped
     ports:
       - '127.0.0.1:3001:3001'
+    extra_hosts:
+      - 'latex.integriscloud.com:172.16.0.220'
+      - 'latex-files.integriscloud.com:172.16.0.220'
     volumes:
       - uptime-kuma:/app/data
 

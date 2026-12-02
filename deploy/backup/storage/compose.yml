@@ -1,10 +1,12 @@
 # Backup space of the beta on latex-dev (TEMPORARY: to move to a separate storage, deploy/README.md
 # 3.5). restic REST servers on the host network, the only way Docker leaves the firewall of
 # latex-dev in charge (a published port would bypass it):
-# - rest-server: APPEND-ONLY, TLS, on the private address of latex-dev (to which the hosting
-#   provider forwards its public address), port 8443, opened by the firewall of latex-dev to the
-#   public addresses of the 4 servers only. One account per server, each in its own repository
-#   (--private-repos): a server may add backups and read its own, never delete or change one.
+# - rest-server: APPEND-ONLY, TLS with the self-signed certificate of make-cert.sh (pinned by the
+#   4 servers), listening on the private address of latex-dev only, port 8443, opened by the
+#   firewall of latex-dev to the private addresses of the 4 servers only (172.16.0.220 to .223:
+#   the servers cannot reach the public address of latex-dev). One account per server, each in
+#   its own repository (--private-repos): a server may add backups and read its own, never
+#   delete or change one.
 # - rest-admin: the same repositories, deletion allowed, on the loopback only, for the retention
 #   run by the administrator through an SSH tunnel (prune.sh). Its account is separate.
 # Both only ever see encrypted data: the restic password stays on the 4 servers and with you.

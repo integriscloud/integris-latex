@@ -18,6 +18,8 @@ set -a
 # shellcheck disable=SC1090
 . "$SECRETS/backup.env"
 set +a
+# The backup space is trusted by its pinned certificate only.
+check_pinned_cert "$RESTIC_CACERT" "$(env_get "$DEPLOY/inventory.env" BACKUP_CERT_SHA256)"
 export RESTIC_CACHE_DIR=/var/cache/restic
 ROLE=$(env_get "$SECRETS/release.env" ROLE)
 HOST=integris-$ROLE

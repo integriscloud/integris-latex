@@ -1,20 +1,19 @@
 #!/usr/bin/env bash
 # Server certificate signed by the internal CA, on the administration workstation:
-#   deploy/ca/issue-cert.sh data   <DATA_IP>        [directory]   (default: ~/integris-latex-ca)
-#   deploy/ca/issue-cert.sh backup <BACKUP_HOST_IP> [directory]
-# data:   data.latex.internal, shared by PostgreSQL, Redis and MinIO on the data server.
-# backup: backup.latex.internal, the restic REST server of the off-site backup host.
-# Writes <role>.key and <role>.crt (825 days) for that name and IP. Every client checks the name
-# against the CA (sslmode=verify-full, rediss://, https://, restic --cacert).
+#   deploy/ca/issue-cert.sh data <DATA_IP> [directory]   (default: ~/integris-latex-ca)
+# data: data.latex.internal, shared by PostgreSQL, Redis and MinIO on the data server (the backup
+# space has its own pinned certificate, deploy/backup/storage/make-cert.sh).
+# Writes data.key and data.crt (825 days) for that name and IP. Every client checks the name
+# against the CA (sslmode=verify-full, rediss://, https://).
 # Renew before the end date (deploy/README.md, "Renouveler le certificat interne").
 set -euo pipefail
 
 ROLE=${1:-}
 case "$ROLE" in
-  data | backup) ;;
-  *) echo "usage : issue-cert.sh <data|backup> <IP> [répertoire de l'autorité]" >&2; exit 1 ;;
+  data) ;;
+  *) echo "usage : issue-cert.sh data <IP> [répertoire de l'autorité]" >&2; exit 1 ;;
 esac
-IP=${2:?usage : issue-cert.sh <data|backup> <IP> [répertoire de l autorité]}
+IP=${2:?usage : issue-cert.sh data <IP> [répertoire de l autorité]}
 DIR=${3:-$HOME/integris-latex-ca}
 NAME=$ROLE.latex.internal
 umask 077

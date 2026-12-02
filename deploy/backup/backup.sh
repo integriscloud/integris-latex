@@ -25,6 +25,8 @@ set -a
 # shellcheck disable=SC1090
 . "$ENV_FILE"
 set +a
+# The backup space is trusted by its pinned certificate only.
+check_pinned_cert "$RESTIC_CACERT" "$(env_get "$DEPLOY/inventory.env" BACKUP_CERT_SHA256)"
 export RESTIC_CACHE_DIR=/var/cache/restic
 restic_run() { restic "$@"; }
 # The address only: the account's password stays out of the logs.

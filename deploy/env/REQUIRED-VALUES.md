@@ -5,20 +5,22 @@ Tout le reste (mots de passe, clés, secrets) est **généré sur les serveurs**
 
 ## Dans `deploy/inventory.env` (poste d'administration, rien de secret)
 
-| Valeur                                            | Exemple                                                                         | Usage                                                                                 |
-| ------------------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `APP_PUBLIC_IP` … `COMPILE2_PUBLIC_IP`            | 102.204.24.220 … 223                                                            | DNS, SSH depuis le poste                                                              |
-| `APP_IP`, `DATA_IP`, `COMPILE1_IP`, `COMPILE2_IP` | 172.16.0.220 … 223                                                              | Trafic entre serveurs : pare-feu, adresses d'écoute, certificat interne, `/etc/hosts` |
-| `PRIVATE_NET`                                     | 172.16.0.0/16                                                                   | Réseau privé partagé, refusé sauf les 4 serveurs                                      |
-| `ADMIN_IPS`                                       | 102.180.94.121                                                                  | Seules adresses autorisées en SSH                                                     |
-| `ADMIN_USER`                                      | debian                                                                          | Compte d'administration (sudo), existant sur les 4 serveurs                           |
-| `SSH_PASSWORD_LOGIN`                              | yes, puis no après 2.3                                                          | Mot de passe accepté en SSH ou clé seulement                                          |
-| `deploy/authorized_keys`                          | `ssh-ed25519 AAAA… integris-prod` (`~/.ssh/id_ed25519_integris_prod.pub`)       | Clé(s) publique(s), nécessaires au passage à la clé (2.3)                             |
-| `DNS_SERVERS`, `NTP_SERVERS`                      | `172.16.0.28 8.8.8.8` ; `0.debian.pool.ntp.org 1.debian.pool.ntp.org` (remplis) | Sortie 53 vers ces résolveurs ; sortie 123 pour chrony seulement                      |
-| `APP_DOMAIN`, `FILES_DOMAIN`                      | latex.integriscloud.com, latex-files.integriscloud.com                          | Enregistrements A vers `APP_PUBLIC_IP`                                                |
-| `LETSENCRYPT_EMAIL`                               | admin@integriscloud.com                                                         | Avis d'expiration Let's Encrypt                                                       |
-| `IMAGE_REPO`                                      | ghcr.io/integris-cloud/integris-latex                                           | Registre des images (minuscules)                                                      |
-| `BACKUP_HOST_IP`                                  | 203.0.113.10                                                                    | Espace de sauvegarde hors site (serveur REST restic en ajout seul, port 443)          |
+| Valeur                                                    | Exemple                                                                         | Usage                                                                                    |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `APP_PUBLIC_IP` … `COMPILE2_PUBLIC_IP`                    | 102.204.24.220 … 223                                                            | DNS, SSH depuis le poste                                                                 |
+| `APP_IP`, `DATA_IP`, `COMPILE1_IP`, `COMPILE2_IP`         | 172.16.0.220 … 223                                                              | Trafic entre serveurs : pare-feu, adresses d'écoute, certificat interne, `/etc/hosts`    |
+| `PRIVATE_NET`                                             | 172.16.0.0/16                                                                   | Réseau privé partagé, refusé sauf les 4 serveurs                                         |
+| `ADMIN_IPS`                                               | 102.180.94.121                                                                  | Seules adresses autorisées en SSH                                                        |
+| `ADMIN_USER`                                              | debian                                                                          | Compte d'administration (sudo), existant sur les 4 serveurs                              |
+| `SSH_PASSWORD_LOGIN`                                      | yes, puis no après 2.3                                                          | Mot de passe accepté en SSH ou clé seulement                                             |
+| `deploy/authorized_keys`                                  | `ssh-ed25519 AAAA… integris-prod` (`~/.ssh/id_ed25519_integris_prod.pub`)       | Clé(s) publique(s), nécessaires au passage à la clé (2.3)                                |
+| `DNS_SERVERS`, `NTP_SERVERS`                              | `172.16.0.28 8.8.8.8` ; `0.debian.pool.ntp.org 1.debian.pool.ntp.org` (remplis) | Sortie 53 vers ces résolveurs ; sortie 123 pour chrony seulement                         |
+| `APP_DOMAIN`, `FILES_DOMAIN`                              | latex.integriscloud.com, latex-files.integriscloud.com                          | Enregistrements A vers `APP_PUBLIC_IP`                                                   |
+| `LETSENCRYPT_EMAIL`                                       | admin@integriscloud.com                                                         | Avis d'expiration Let's Encrypt                                                          |
+| `IMAGE_REPO`                                              | ghcr.io/integris-cloud/integris-latex                                           | Registre des images (minuscules)                                                         |
+| `ISOLATED_IPS`                                            | 172.16.0.224 (latex-dev, rempli)                                                | Rien de nouveau n'entre depuis ces machines ; sauf le 443 de l'Application (Uptime Kuma) |
+| `BACKUP_HOST_IP`, `BACKUP_PORT`                           | 172.16.0.224, 8443 (remplis)                                                    | Espace de sauvegarde (latex-dev, adresse privée) : serveur REST restic en ajout seul     |
+| `BACKUP_CERT_SHA256` et `deploy/backup/backup-server.crt` | empreinte affichée par `make-cert.sh` (README 3.5)                              | Certificat auto-signé de l'espace de sauvegarde, épinglé                                 |
 
 ## Dans `/opt/integris/deploy/secrets/api.env` (serveur Application, `sudoedit`)
 

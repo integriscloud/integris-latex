@@ -30,6 +30,20 @@ UTC. Les flux : SSH depuis `ADMIN_IPS` seulement (102.180.94.121) ; 80 et 443 su
 seulement ; Application → Données sur 5432, 6379 et 9000 ; Compilation → Données sur 6379 et
 9000 ; rien d'autre, ni depuis Internet ni depuis le réseau privé.
 
+**latex-dev** (102.204.24.224 → 172.16.0.224), le serveur de développement où tourne Claude Code,
+est dans le même réseau privé partagé. Il ne joint pas les adresses publiques de la production
+(pas de retour NAT, « hairpin ») ; elle-même ne joint pas la sienne. Pour la bêta, il porte
+l'espace de sauvegarde et Uptime Kuma, tous deux par son adresse **privée** :
+
+- **Les 4 serveurs → latex-dev 8443** : la sauvegarde de chaque nuit (serveur REST restic en ajout
+  seul, certificat auto-signé épinglé). Leur seule sortie vers latex-dev.
+- **latex-dev → Application 443** : Uptime Kuma, sur le port public du site. Sa seule entrée en
+  production.
+- **Isolement** : les 4 pare-feu refusent toute connexion nouvelle venant de latex-dev
+  (`ISOLATED_IPS`), avant toute autre règle, sauf ce 443 de l'Application. Seules les réponses
+  aux connexions ouvertes par le serveur lui-même (sa sauvegarde) reviennent. latex-dev ne
+  touche jamais la production : ni SSH, ni base, ni ping.
+
 Dans ce document, `<admin>` est la valeur `ADMIN_USER` de l'inventaire (`debian`), `<tag>` le
 commit dont la CI a construit les images (étape 1.4). Pour SSH et `scp` depuis votre poste,
 utilisez l'adresse **publique** (`<APP_PUBLIC_IP>`…) ; l'inventaire et les certificats
@@ -74,7 +88,7 @@ cp deploy/inventory.env.example deploy/inventory.env
 
 Les adresses, le réseau privé, `ADMIN_IPS=102.180.94.121`, `ADMIN_USER=debian` et
 `SSH_PASSWORD_LOGIN=yes`, `DNS_SERVERS` et `NTP_SERVERS` sont déjà remplis ; complétez
-`LETSENCRYPT_EMAIL` et `IMAGE_REPO` (pas nécessaires au durcissement) ; `BACKUP_HOST_IP` (latex-dev) et `BACKUP_PORT` sont remplis (voir `deploy/env/REQUIRED-VALUES.md`).
+`LETSENCRYPT_EMAIL` et `IMAGE_REPO` (pas nécessaires au durcissement) ; `ISOLATED_IPS`, `BACKUP_HOST_IP` (latex-dev, adresse privée) et `BACKUP_PORT` sont remplis ; `BACKUP_CERT_SHA256` reste vide jusqu'à 3.5 (voir `deploy/env/REQUIRED-VALUES.md`).
 
 Pour le passage à la clé (2.3, facultatif maintenant, recommandé), créez la clé et sa partie
 publique dans le kit :
@@ -89,14 +103,14 @@ cat ~/.ssh/id_ed25519_integris_prod.pub > deploy/authorized_keys
 ### 1.3 Autorité de certification interne
 
 ```sh
-deploy/ca/make-ca.sh 172.16.0.221 102.204.24.224    # ~/integris-latex-ca/ca.key et ca.crt
+deploy/ca/make-ca.sh 172.16.0.221                   # ~/integris-latex-ca/ca.key et ca.crt
 deploy/ca/issue-cert.sh data 172.16.0.221           # data.key et data.crt (data.latex.internal)
-deploy/ca/issue-cert.sh backup 102.204.24.224       # backup.key et backup.crt (backup.latex.internal)
 ```
 
-Attendu : `data.crt: OK` et `backup.crt: OK`, puis pour chacun le sujet, le nom
-(`DNS:data.latex.internal` ou `DNS:backup.latex.internal`), l'IP (l'adresse **privée** du
-serveur Données, celle que les autres serveurs joignent) et la date de fin (dans 825 jours). L'autorité ne peut signer que ces deux noms et ces deux IP. Gardez
+Attendu : `data.crt: OK`, puis le sujet, le nom `DNS:data.latex.internal`, l'IP (l'adresse
+**privée** du serveur Données, celle que les autres serveurs joignent) et la date de fin (dans
+825 jours). L'autorité ne peut signer que ce nom et cette IP. L'espace de sauvegarde n'en dépend
+pas : il a son propre certificat, auto-signé et épinglé (3.5). Gardez
 `~/integris-latex-ca/ca.key` **hors ligne** (clé USB chiffrée) : elle ne va jamais sur un serveur.
 
 ### 1.4 Images
@@ -148,7 +162,10 @@ pour vous protéger :
    `MaxAuthTries 3`, `LoginGraceTime 20`) est réécrit avec les mêmes règles, tirées de
    `ADMIN_USER` et `ADMIN_IPS`, et n'est **jamais supprimé** : en cas de refus, il est remis tel
    qu'il était. Le reste des réglages SSH va dans `10-integris.conf`.
-2. **Avant et après le pare-feu** : il vérifie d'abord les règles (`nft -c`) et qu'au moins une
+2. **Avant et après le pare-feu** : il teste d'abord les règles produites (aussi avec
+   `--dry-run`, lignes `TEST`) : latex-dev refusé juste après les réponses, avant SSH et les
+   ports du rôle, avec le seul 443 de l'Application en exception ; sortie vers la sauvegarde
+   (172.16.0.224:8443) avant le refus du réseau privé. Il vérifie ensuite la syntaxe (`nft -c`) et qu'au moins une
    session SSH ouverte vient de `ADMIN_IPS` ; sinon il s'arrête **sans rien appliquer** (c'est le
    cas si l'hébergeur masquait votre adresse). Après application, ouvrez une **nouvelle** session
    `ssh debian@<IP publique>`, puis tapez `oui`. Sans réponse, ou si votre session tombe, les
@@ -172,6 +189,17 @@ ssh debian@<IP publique> 'sudo nft list ruleset | head -5; sudo fail2ban-client 
 ssh debian@<IP publique> 'sudo swapon --show; sysctl vm.swappiness; resolvectl status | grep -E "LLMNR|MulticastDNS"; sudo ss -lunp | grep -cE ":(5353|5355)\b"'
 ssh debian@<IP publique> 'docker info --format "{{.SecurityOptions}} {{json .Runtimes}}"; systemctl list-timers integris-docker-cleanup.timer --no-pager | sed -n 2p'
 ```
+
+Isolement de latex-dev, sur chaque serveur (à lancer de temps en temps : le compteur doit rester à 0,
+ou presque) :
+
+```sh
+ssh debian@<IP publique> 'sudo nft list set inet integris isolated; sudo nft list chain inet integris input | grep -A1 "@isolated jump"; sudo nft list chain inet integris role_isolated'
+```
+
+Attendu : `elements = { 172.16.0.224 }` ; `ip saddr @isolated counter packets … drop` juste après
+le saut ; `role_isolated` vide, sauf `tcp dport 443 accept` sur l'Application. Ne le testez **pas**
+depuis latex-dev : il ne doit jamais ouvrir de connexion vers la production.
 
 Attendu : la table `inet integris`, fail2ban actif ; `/swapfile` de 4G (Données) ou 2G,
 `vm.swappiness = 10` ; `-LLMNR -mDNS` et `0` port 5353/5355 ; sur les serveurs de compilation
@@ -283,13 +311,13 @@ Attendu : `integris-api`, `integris-backup`, `integris-worker` « enabled », pu
 
 ### 3.5 Espace de sauvegarde (latex-dev, provisoire)
 
-> **Provisoire.** Pour la bêta, les sauvegardes vont sur **latex-dev** (102.204.24.224), la
+> **Provisoire.** Pour la bêta, les sauvegardes vont sur **latex-dev** (172.16.0.224, son adresse privée), la
 > seule machine hors des 4 serveurs, qui porte aussi la supervision et le développement. Une
 > panne ou une compromission de latex-dev ne touche pas la production, mais une panne de
 > l'hébergeur peut toucher les 5 machines à la fois. **Avant la fin de la bêta, déplacez les
 > sauvegardes vers un stockage séparé** (autre hébergeur ou autre site) : même serveur REST en
-> ajout seul ou stockage objet, `BACKUP_HOST_IP` et `BACKUP_PORT` à changer, certificat à refaire
-> (8.6), puis `setup.sh --reset` sur chaque serveur.
+> ajout seul ou stockage objet, `BACKUP_HOST_IP`, `BACKUP_PORT`, `ISOLATED_IPS` et le
+> certificat épinglé à changer (8.6), puis `harden.sh` et `setup.sh --reset` sur chaque serveur.
 
 Principe :
 
@@ -314,16 +342,20 @@ Principe :
     second serveur REST de latex-dev qui n'écoute que sur sa boucle locale.
 
 **Sur latex-dev** (une seule fois). Le port 443 y est déjà pris par Nginx : le serveur REST
-écoute sur **8443**, sur l'adresse privée de latex-dev (172.16.0.224), celle vers laquelle
-l'hébergeur traduit 102.204.24.224. Il tourne sur le réseau de l'hôte, ce qui laisse le pare-feu
-de latex-dev décider. Un port publié par Docker passerait outre ce pare-feu.
+écoute sur **8443**, sur l'adresse **privée** de latex-dev seulement (172.16.0.224) : les
+serveurs ne joignent pas son adresse publique. Il tourne sur le réseau de l'hôte, ce qui laisse
+le pare-feu de latex-dev décider. Un port publié par Docker passerait outre ce pare-feu.
+
+Le certificat TLS est **auto-signé**, fait sur latex-dev, et sa clé n'en sort jamais. Les 4
+serveurs l'**épinglent** : restic ne fait confiance qu'à ce certificat-là (`--cacert`, par
+`RESTIC_CACERT`), et chaque sauvegarde vérifie d'abord son empreinte SHA-256
+(`BACKUP_CERT_SHA256`). Un autre certificat, même signé par une autorité reconnue, est refusé.
 
 ```sh
-sudo mkdir -p /opt/integris-backup /etc/integris-backup/tls /srv/integris-backup/repositories
+sudo mkdir -p /opt/integris-backup /etc/integris-backup /srv/integris-backup/repositories
 sudo install -m 0644 deploy/backup/storage/compose.yml /opt/integris-backup/
-scp ~/integris-latex-ca/{backup.crt,backup.key} debian@102.204.24.224:     # depuis votre poste
-sudo install -m 0644 backup.crt /etc/integris-backup/tls/server.crt
-sudo install -m 0600 backup.key /etc/integris-backup/tls/server.key && shred -u backup.key
+sudo deploy/backup/storage/make-cert.sh                                   # clé et certificat, empreinte
+install -m 0644 /etc/integris-backup/tls/server.crt deploy/backup/backup-server.crt
 command -v htpasswd || sudo apt install apache2-utils                      # pour htpasswd
 sudo install -m 0600 /dev/null /etc/integris-backup/htpasswd
 sudo install -m 0600 /dev/null /etc/integris-backup/htpasswd-admin
@@ -331,16 +363,22 @@ sudo htpasswd -B /etc/integris-backup/htpasswd-admin integris-admin       # comp
 cd /opt/integris-backup && sudo docker compose up -d
 ```
 
-Pare-feu de latex-dev : à ajouter **par vous** dans ses règles nftables (le kit ne touche pas au
-pare-feu de latex-dev), avant toute règle qui rejette :
+`make-cert.sh` affiche le sujet, `DNS:backup.latex.internal, IP Address:172.16.0.224`, la date
+de fin (5 ans) et la ligne `BACKUP_CERT_SHA256=…`. Mettez cette ligne dans `inventory.env` ;
+`deploy/backup/backup-server.crt` (public) et l'empreinte partent avec le kit (1.5) vers les 4
+serveurs. Relancé, le script garde le certificat existant et réaffiche son empreinte.
+
+Pare-feu de latex-dev : à ajouter **par vous** dans sa chaîne `input` (le kit ne touche pas au
+pare-feu de latex-dev ; sa politique est déjà `drop`). Seules les 4 adresses privées de la
+production entrent sur 8443 :
 
 ```
-tcp dport 8443 ip saddr { 102.204.24.220, 102.204.24.221, 102.204.24.222, 102.204.24.223 } accept
-tcp dport 8443 drop
+ip saddr 172.16.0.220-172.16.0.223 tcp dport 8443 accept
 ```
 
 Attendu : `sudo docker compose ps` montre `rest-server` et `rest-admin` « Up » ; `sudo ss -ltn`
-montre `172.16.0.224:8443` et `127.0.0.1:8444`, rien d'autre de neuf.
+montre `172.16.0.224:8443` et `127.0.0.1:8444`, rien d'autre de neuf. Le serveur REST n'écoute
+pas sur l'adresse publique : même sans pare-feu, il n'y serait pas joignable.
 
 **Sur chaque serveur de production** (Données maintenant ; Compilation en 4, Application en 5.1,
 une fois `gen-secrets.sh` et `install-tls.sh` passés) :
@@ -349,28 +387,29 @@ une fois `gen-secrets.sh` et `install-tls.sh` passés) :
 sudo /opt/integris/deploy/backup/setup.sh
 ```
 
-Il affiche ce qu'il va faire, demande deux fois le mot de passe restic (le **même** sur les 4
-serveurs, 20 caractères au moins, jamais affiché), écrit `backup.env` et `restic-password`
-(root, 600), installe la sauvegarde de chaque nuit, puis affiche une ligne
-`integris-<rôle>:$2y$…`. Ajoutez cette ligne sur latex-dev, puis rechargez le serveur REST :
+Il vérifie d'abord l'empreinte de `deploy/backup/backup-server.crt` (il s'arrête si elle n'est
+pas celle de l'inventaire), affiche ce qu'il va faire, demande deux fois le mot de passe restic
+(le **même** sur les 4 serveurs, 20 caractères au moins, jamais affiché), écrit `backup.env`,
+`restic-password` et le certificat épinglé (`secrets/tls/backup-server.crt`), installe la
+sauvegarde de chaque nuit, puis affiche une ligne `integris-<rôle>:$2y$…`. Ajoutez cette ligne
+sur latex-dev, puis rechargez le serveur REST :
 
 ```sh
 sudoedit /etc/integris-backup/htpasswd          # une ligne par serveur
 cd /opt/integris-backup && sudo docker compose restart rest-server
 ```
 
-Vérification depuis le serveur de production : la connexion passe par l'adresse publique de
-latex-dev, et le serveur REST doit voir l'**adresse publique** du serveur. C'est ce que le pare-feu
-ci-dessus laisse passer.
+Vérification depuis le serveur de production (par l'adresse privée de latex-dev, que son
+pare-feu de sortie autorise sur 8443 seulement) :
 
 ```sh
-curl -s -o /dev/null -w '%{http_code}\n' --cacert /opt/integris/deploy/secrets/tls/ca.crt https://backup.latex.internal:8443/
+curl -s -o /dev/null -w '%{http_code}\n' --cacert /opt/integris/deploy/secrets/tls/backup-server.crt https://backup.latex.internal:8443/
 ```
 
-Attendu : `401` (le serveur répond, en TLS vérifié, et exige un compte). Un délai dépassé
-signifie que la connexion arrive à latex-dev avec une autre adresse source. Regardez-la sur
-latex-dev avec `sudo tcpdump -ni any tcp port 8443 -c 3` pendant le `curl`, puis ajoutez-la au
-pare-feu de latex-dev seulement si c'est bien l'adresse privée de ce serveur (172.16.0.22x).
+Attendu : `401` (le serveur répond, en TLS vérifié avec le certificat épinglé, et exige un
+compte). Un délai dépassé : regardez sur latex-dev `sudo tcpdump -ni any tcp port 8443 -c 3`
+pendant le `curl` ; la source doit être l'adresse privée du serveur (172.16.0.22x), sinon
+signalez-le avant de toucher au pare-feu.
 
 ## 4. Serveurs de compilation (1 puis 2)
 
@@ -500,21 +539,28 @@ Vous créez vous-même le compte administrateur au premier accès. Il surveille
 `latex.integriscloud.com`, `latex-files.integriscloud.com`, la santé de l'API, la sauvegarde de la
 nuit et l'échéance du certificat.
 
+latex-dev ne joint pas l'adresse publique de l'Application : Uptime Kuma la sonde par son
+adresse privée, 172.16.0.220:443, sous les vrais noms (résolus vers 172.16.0.220 dans son seul
+conteneur : TLS vérifie le bon certificat). Il ne voit donc pas le chemin public (DNS, traduction
+d'adresse de l'hébergeur, accès depuis Internet) : ajoutez une **surveillance externe gratuite**
+de ce chemin, décrite dans le même document.
+
 ## 7. Vérifications finales (dans l'ordre)
 
-| Vérification          | Commande                                                                                                   | Attendu                                                                                                                 |
-| --------------------- | ---------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| En-têtes du site      | `curl -sI https://latex.integriscloud.com/fr`                                                              | 200, `strict-transport-security`, `content-security-policy`, `x-content-type-options: nosniff`, `x-frame-options: DENY` |
-| Redirection HTTP      | `curl -sI http://latex.integriscloud.com/fr`                                                               | 301 vers `https://`                                                                                                     |
-| Domaine des fichiers  | `curl -sI https://latex-files.integriscloud.com/`                                                          | 404, `x-robots-tag`, aucun `set-cookie`                                                                                 |
-| Documentation OpenAPI | `curl -sI https://latex.integriscloud.com/api/docs`                                                        | 404                                                                                                                     |
-| Webhook LigdiCash     | `curl -s -o /dev/null -w '%{http_code}\n' https://latex.integriscloud.com/api/payments/ligdicash/callback` | 403 (GET refusé ; LigdiCash envoie un POST)                                                                             |
-| Santé                 | `curl -s https://latex.integriscloud.com/api/health/ready`                                                 | `"status":"ok"`, `"workers":2`                                                                                          |
-| Ports exposés         | depuis un poste hors liste d'administration : `nc -zv 102.204.24.221 5432` ; `nc -zv 102.204.24.220 22`    | délai dépassé (rien ne répond)                                                                                          |
-| Réseau privé          | depuis une autre machine de 172.16.0.0/16 : `nc -zv 172.16.0.221 5432` ; `nc -zv 172.16.0.222 22`          | délai dépassé                                                                                                           |
-| Bêta fermée           | ouvrir `/fr/signup` dans un navigateur                                                                     | champ « Code d'invitation », bandeau « Version bêta »                                                                   |
-| Compilation           | créer un projet, compiler                                                                                  | PDF affiché, servi par `latex-files.integriscloud.com`                                                                  |
-| Restauration          | 8.4                                                                                                        | `Test de restauration : OK`                                                                                             |
+| Vérification           | Commande                                                                                                              | Attendu                                                                                                                 |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| En-têtes du site       | `curl -sI https://latex.integriscloud.com/fr`                                                                         | 200, `strict-transport-security`, `content-security-policy`, `x-content-type-options: nosniff`, `x-frame-options: DENY` |
+| Redirection HTTP       | `curl -sI http://latex.integriscloud.com/fr`                                                                          | 301 vers `https://`                                                                                                     |
+| Domaine des fichiers   | `curl -sI https://latex-files.integriscloud.com/`                                                                     | 404, `x-robots-tag`, aucun `set-cookie`                                                                                 |
+| Documentation OpenAPI  | `curl -sI https://latex.integriscloud.com/api/docs`                                                                   | 404                                                                                                                     |
+| Webhook LigdiCash      | `curl -s -o /dev/null -w '%{http_code}\n' https://latex.integriscloud.com/api/payments/ligdicash/callback`            | 403 (GET refusé ; LigdiCash envoie un POST)                                                                             |
+| Santé                  | `curl -s https://latex.integriscloud.com/api/health/ready`                                                            | `"status":"ok"`, `"workers":2`                                                                                          |
+| Ports exposés          | depuis un poste hors liste d'administration : `nc -zv 102.204.24.221 5432` ; `nc -zv 102.204.24.220 22`               | délai dépassé (rien ne répond)                                                                                          |
+| Réseau privé           | depuis une autre machine de 172.16.0.0/16 (**pas** latex-dev) : `nc -zv 172.16.0.221 5432` ; `nc -zv 172.16.0.222 22` | délai dépassé                                                                                                           |
+| Isolement de latex-dev | 2.2, sur chaque serveur (compteurs et règles, sans connexion depuis latex-dev)                                        | `elements = { 172.16.0.224 }`, seul le 443 de l'Application en exception                                                |
+| Bêta fermée            | ouvrir `/fr/signup` dans un navigateur                                                                                | champ « Code d'invitation », bandeau « Version bêta »                                                                   |
+| Compilation            | créer un projet, compiler                                                                                             | PDF affiché, servi par `latex-files.integriscloud.com`                                                                  |
+| Restauration           | 8.4                                                                                                                   | `Test de restauration : OK`                                                                                             |
 
 `sudo /opt/integris/deploy/ops/status.sh` résume l'état de chaque serveur (version, conteneurs,
 disque, pare-feu, et santé publique ou dernières sauvegardes selon le rôle).
@@ -641,10 +687,15 @@ sudo /opt/integris/deploy/ops/update.sh "$(sudo sed -n 's/^IMAGE_TAG=//p' /opt/i
 ### 8.6 Renouveler le certificat interne (avant sa date de fin, 825 jours)
 
 Sur le poste : `deploy/ca/issue-cert.sh data 172.16.0.221`, puis 3.2, puis sur Données
-`sudo /opt/integris/deploy/ops/dc restart` (quelques secondes d'interruption). Pour l'espace de
-sauvegarde : `deploy/ca/issue-cert.sh backup 102.204.24.224`, copie comme en 3.5, puis
-`sudo docker compose restart` dans `/opt/integris-backup` sur latex-dev. La CA (10 ans) reste la même : rien
-à changer sur les autres serveurs.
+`sudo /opt/integris/deploy/ops/dc restart` (quelques secondes d'interruption). La CA (10 ans) reste la
+même : rien à changer sur les autres serveurs.
+
+Certificat de l'espace de sauvegarde (5 ans, épinglé) : sur latex-dev,
+`sudo deploy/backup/storage/make-cert.sh --renew`, puis la nouvelle ligne `BACKUP_CERT_SHA256` dans
+l'inventaire, `deploy/backup/backup-server.crt` remplacé, le kit réinstallé sur les 4 serveurs
+(1.5) et `sudo /opt/integris/deploy/backup/setup.sh` sur chacun (il garde `backup.env` et installe
+le nouveau certificat). Enfin `sudo docker compose restart rest-server` dans `/opt/integris-backup`.
+Entre les deux, les sauvegardes s'arrêtent d'elles-mêmes : l'empreinte ne correspond plus.
 
 ### 8.7 Mises à jour du système
 

@@ -4,11 +4,20 @@
     tcp dport { 80, 443 } accept
   }
 
+  # From latex-dev: 443 only, for Uptime Kuma (the public port of the site anyway). Port 80,
+  # SSH and everything else stay refused.
+  chain role_isolated {
+    tcp dport 443 accept
+  }
+
   # Output is open towards the Internet (docs/spec.md: refused by default on Données and
   # Compilation only): LigdiCash API, SMS API, SMTP of Integris, Let's Encrypt. Inside the
-  # private network, shared with other machines, only the data server, on its three ports.
+  # private network, shared with other machines, only the data server on its three ports and the
+  # backup space, before the rest of the network is refused.
   chain role_output {
     ip daddr ${DATA_IP} tcp dport { 5432, 6379, 9000 } accept
+    # Nightly backup of this server's settings.
+    ip daddr ${BACKUP_HOST_IP} tcp dport ${BACKUP_PORT} accept
     ip daddr ${PRIVATE_NET} drop
   }
 }

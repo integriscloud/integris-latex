@@ -5,6 +5,10 @@
     ip saddr { ${COMPILE1_IP}, ${COMPILE2_IP} } tcp dport { 6379, 9000 } accept
   }
 
+  # From latex-dev: nothing.
+  chain role_isolated {
+  }
+
   # Nightly backups to the backup space, nothing else.
   chain role_output {
     ip daddr ${BACKUP_HOST_IP} tcp dport ${BACKUP_PORT} accept

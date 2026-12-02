@@ -5,11 +5,13 @@
 # keep it in your password manager, the same for the 4 servers), generates the password of this
 # server's account on the backup space, writes /opt/integris/deploy/secrets/backup.env (600), then
 # prints the line to add to the htpasswd file of the backup space (a bcrypt hash, no secret).
-# Installs the nightly timer. Safe to run again: an existing backup.env is kept unless --reset.
+# Installs the backup space's certificate (deploy/backup/backup-server.crt) once its fingerprint
+# matches BACKUP_CERT_SHA256, then the nightly timer. Safe to run again: an existing backup.env is kept unless --reset.
 set -euo pipefail
 . "$(dirname "$0")/../common/lib.sh"
 require_root
-load_inventory BACKUP_HOST_IP BACKUP_PORT
+load_inventory BACKUP_HOST_IP BACKUP_PORT BACKUP_CERT_SHA256
+check_pinned_cert "$DEPLOY/backup/backup-server.crt" "$BACKUP_CERT_SHA256"
 RELEASE=$SECRETS/release.env
 ROLE=$(env_get "$RELEASE" ROLE)
 [ -n "$ROLE" ] || die "$RELEASE sans ROLE : lancez d'abord gen-secrets.sh"
@@ -31,7 +33,8 @@ Ce script va, sur ce serveur ($ROLE) :
   2. générer le mot de passe du compte $BACKUP_USER de l'espace de sauvegarde ;
   3. écrire $TARGET et $SECRETS/restic-password (root, 600) ;
   4. afficher la ligne htpasswd de $BACKUP_USER à ajouter sur l'espace de sauvegarde ;
-  5. installer la sauvegarde de chaque nuit (integris-backup.timer, $AT UTC) :
+  5. installer le certificat épinglé de l'espace de sauvegarde (empreinte $(normalize_sha256 "$BACKUP_CERT_SHA256" | cut -c1-16)…) ;
+  6. installer la sauvegarde de chaque nuit (integris-backup.timer, $AT UTC) :
      $([ "$ROLE" = data ] && echo "base PostgreSQL, fichiers MinIO et réglages" || echo "réglages du serveur")
 MSG
 
@@ -71,6 +74,9 @@ else
   unset RESTIC_PASSWORD BACKUP_REST_PASSWORD
 fi
 
+install -d -m 0700 "$SECRETS/tls"
+install -m 0644 "$DEPLOY/backup/backup-server.crt" "$SECRETS/tls/backup-server.crt"
+echo "  certificat de l'espace de sauvegarde : $SECRETS/tls/backup-server.crt (empreinte vérifiée)"
 install -m 0644 "$DEPLOY/backup/integris-backup.service" "$DEPLOY/backup/integris-backup.timer" \
   /etc/systemd/system/
 install -d /etc/systemd/system/integris-backup.timer.d

@@ -10,6 +10,14 @@ table inet integris {
     elements = { ${NFT_ADMIN_IPS} }
   }
 
+  # latex-dev (development, Claude Code) and any other machine of the shared private network
+  # that must never open a connection to production (ISOLATED_IPS).
+  set isolated {
+    type ipv4_addr
+    flags interval
+    elements = { ${NFT_ISOLATED_IPS} }
+  }
+
   set resolvers {
     type ipv4_addr
     elements = { ${NFT_DNS_SERVERS} }
@@ -20,6 +28,11 @@ table inet integris {
     iif lo accept
     ct state established,related accept
     ct state invalid drop
+    # Isolation: nothing new comes in from latex-dev, before any other rule (SSH, ping, ports of
+    # the role); only replies to connections this server opened itself (its backup) got in
+    # above. role_isolated holds the one exception of the role, if any.
+    ip saddr @isolated jump role_isolated
+    ip saddr @isolated counter drop
     # Path MTU, unreachable and ping (limited); IPv6 neighbour discovery.
     ip protocol icmp icmp type { echo-request, destination-unreachable, time-exceeded, parameter-problem } limit rate 10/second accept
     meta l4proto ipv6-icmp icmpv6 type { nd-neighbor-solicit, nd-neighbor-advert, nd-router-advert, packet-too-big, destination-unreachable, time-exceeded, parameter-problem } accept

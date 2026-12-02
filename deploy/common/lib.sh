@@ -101,6 +101,22 @@ nft_list() {
   list_items "$value" | paste -sd, - | sed 's/,/, /g'
 }
 
+# SHA-256 fingerprint of a certificate, as 64 lowercase hex digits; and the same normalization
+# of a fingerprint copied by hand (colons, spaces and case ignored).
+cert_sha256() { openssl x509 -in "$1" -noout -fingerprint -sha256 | sed 's/^.*=//' | tr -d ':' | tr 'A-F' 'a-f'; }
+normalize_sha256() { printf '%s' "$1" | tr -d ': ' | tr 'A-F' 'a-f'; }
+
+# Refuses a pinned certificate whose fingerprint is not the expected one: check_pinned_cert FILE SHA256.
+check_pinned_cert() {
+  local actual expected
+  [ -s "$1" ] || die "certificat $1 absent"
+  expected=$(normalize_sha256 "$2")
+  [[ $expected =~ ^[0-9a-f]{64}$ ]] || die "empreinte SHA-256 invalide : $2"
+  actual=$(cert_sha256 "$1") || die "$1 n'est pas un certificat lisible"
+  [ "$actual" = "$expected" ] ||
+    die "le certificat $1 n'a pas l'empreinte épinglée (attendue $expected, trouvée $actual) : rien n'est envoyé"
+}
+
 # Source addresses of the SSH sessions open on this server, one per line.
 ssh_peers() {
   ss -Htn state established '( sport = :22 )' | awk '{print $4}' |
