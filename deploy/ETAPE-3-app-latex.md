@@ -1,5 +1,9 @@
 # Étape 3 : durcissement réel d'app-latex (102.204.24.220)
 
+> **Mise à jour du 2 décembre 2026** : les commandes d'extraction du kit ne touchent plus jamais à
+> `/opt/integris/deploy/secrets` (ni `tar`, ni `chown`, ni `chmod`), et le comptage des fichiers
+> l'exclut (README 2.1). Les nombres attendus ci-dessous en tiennent compte.
+
 Cette étape applique pour de bon `harden.sh app` : paquets, SSH, swap et réglages du système,
 pare-feu nftables, Docker. Elle commence par un dry-run de contrôle, identique à celui de l'étape
 2 bis, sur le kit du commit `6cea3a6`. Ce kit diffère de celui de l'étape 2 bis par :
@@ -85,19 +89,19 @@ Ligne 2 : extrait la nouvelle version par-dessus celle de l'étape 2 bis (`inven
 pas dans l'archive : il reste tel quel).
 
 ```sh
-sudo tar -xzf integris-kit-6cea3a6.tar.gz -C /opt/integris --no-same-owner
+sudo tar -xzf integris-kit-6cea3a6.tar.gz -C /opt/integris --no-same-owner --exclude=deploy/secrets
 ```
 
 Ligne 3 : remet les droits.
 
 ```sh
-sudo chown -R root:root /opt/integris && sudo chmod -R go-w /opt/integris && sudo chmod 700 /opt/integris/deploy/secrets
+sudo find /opt/integris -path /opt/integris/deploy/secrets -prune -o -exec chown root:root {} + && sudo find /opt/integris -path /opt/integris/deploy/secrets -prune -o -exec chmod go-w {} + && sudo install -d -m 0700 -o root -g root /opt/integris/deploy/secrets
 ```
 
 Ligne 4 : compte les fichiers (ceux du kit, plus votre `inventory.env`).
 
 ```sh
-sudo find /opt/integris -type f | wc -l
+sudo find /opt/integris -type f -not -path "/opt/integris/deploy/secrets/*" | wc -l
 ```
 
 Ligne 5 : garde l'inventaire de l'étape 2 bis, pose le nouveau (il ajoute les noms des quatre
@@ -126,7 +130,7 @@ B doivent y figurer, tous deux depuis 102.180.94.121).
 ss -Htn state established '( sport = :22 )'
 ```
 
-**Ne continuez que si** : ligne 1 `OK`, ligne 4 `77`, ligne 5 les quatre noms ajoutés puis `app-latex`, ligne 6
+**Ne continuez que si** : ligne 1 `OK`, ligne 4 `76`, ligne 5 les quatre noms ajoutés puis `app-latex`, ligne 6
 `code de sortie : 0`, ligne 7 les quatre lignes `TEST` (tableau de la partie 5) sans `ERREUR`,
 ligne 8 deux lignes `… 172.16.0.220:22 102.180.94.121:<port>` et aucune autre adresse source.
 
@@ -221,7 +225,7 @@ Vous pouvez maintenant fermer le terminal B.
 | Ligne | Attendu                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Arrêtez-vous si…                                                                                    |
 | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
 | 1     | `integris-kit-6cea3a6.tar.gz: OK`                                                                                                                                                                                                                                                                                                                                                                                                                       | `FAILED`                                                                                            |
-| 4     | `77` (76 fichiers du kit et votre `inventory.env`)                                                                                                                                                                                                                                                                                                                                                                                                      | autre nombre                                                                                        |
+| 4     | `76` (75 fichiers du kit hors `secrets` et votre `inventory.env`)                                                                                                                                                                                                                                                                                                                                                                                       | autre nombre                                                                                        |
 | 5     | `4a5,8`, puis `> APP_HOSTNAME=app-latex`, `> DATA_HOSTNAME=data-latex`, `> COMPILE1_HOSTNAME=compilation-1`, `> COMPILE2_HOSTNAME=compilation-2`, puis `app-latex`                                                                                                                                                                                                                                                                                      | une ligne `<`, une autre valeur, ou un autre nom que `app-latex` (le garde-fou refuserait la suite) |
 | 6     | `code de sortie : 0`                                                                                                                                                                                                                                                                                                                                                                                                                                    | autre code                                                                                          |
 | 7     | `TEST isolement : … sauf le 443 (Uptime Kuma) : OK` ; `TEST sauvegarde : sortie vers 172.16.0.224:8443 autorisée avant le refus de 172.16.0.0/16 : OK` ; `TEST services : api host, collab host, web host, nginx host, migrate host, superadmin host, certbot host ; aucun port publié ; web, api et collab sur 127.0.0.1, Nginx seul sur 80/443 : OK` ; `TEST syntaxe : nft absent (installé par harden.sh), nft -c passera juste avant l'application` | une ligne `ERREUR` ou un `TEST` absent                                                              |

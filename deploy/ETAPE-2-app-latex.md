@@ -1,5 +1,9 @@
 # Étape 2 : kit à jour et `harden.sh --dry-run` sur app-latex (102.204.24.220)
 
+> **Mise à jour du 2 décembre 2026** : les commandes d'extraction du kit ne touchent plus jamais à
+> `/opt/integris/deploy/secrets` (ni `tar`, ni `chown`, ni `chmod`), et le comptage des fichiers
+> l'exclut (README 2.1). Les nombres attendus ci-dessous en tiennent compte.
+
 Cette étape remplace le kit de l'étape 1 (commit `c67b313`) par celui du commit `586dd7a`, pose
 l'inventaire, puis lance **uniquement** `harden.sh app --dry-run` : le script affiche tout ce
 qu'il ferait (fichiers, pare-feu) et **ne change rien**. Pas de paquet, pas de pare-feu, pas de
@@ -68,19 +72,19 @@ Ligne 2 : extrait la nouvelle version par-dessus celle de l'étape 1 (aucun fich
 entre les deux versions ; le dossier des secrets est vide).
 
 ```sh
-sudo tar -xzf integris-kit-586dd7a.tar.gz -C /opt/integris --no-same-owner
+sudo tar -xzf integris-kit-586dd7a.tar.gz -C /opt/integris --no-same-owner --exclude=deploy/secrets
 ```
 
 Ligne 3 : remet les droits (kit à root, non modifiable par les autres comptes, secrets en 700).
 
 ```sh
-sudo chown -R root:root /opt/integris && sudo chmod -R go-w /opt/integris && sudo chmod 700 /opt/integris/deploy/secrets
+sudo find /opt/integris -path /opt/integris/deploy/secrets -prune -o -exec chown root:root {} + && sudo find /opt/integris -path /opt/integris/deploy/secrets -prune -o -exec chmod go-w {} + && sudo install -d -m 0700 -o root -g root /opt/integris/deploy/secrets
 ```
 
 Ligne 4 : compte les fichiers du kit.
 
 ```sh
-sudo find /opt/integris -type f | wc -l
+sudo find /opt/integris -type f -not -path "/opt/integris/deploy/secrets/*" | wc -l
 ```
 
 Ligne 5 : pose l'inventaire. Toutes les valeurs dont `harden.sh` a besoin y sont déjà (adresses,
@@ -151,7 +155,7 @@ less ~/harden-dry-run.txt
 | Ligne | Attendu                                                                                                                                                                                                                                                                                                   | Arrêtez-vous si…                                                                                                                     |
 | ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | 1     | `integris-kit-586dd7a.tar.gz: OK`                                                                                                                                                                                                                                                                         | `FAILED`                                                                                                                             |
-| 4     | `71`                                                                                                                                                                                                                                                                                                      | autre nombre                                                                                                                         |
+| 4     | `70`                                                                                                                                                                                                                                                                                                      | autre nombre                                                                                                                         |
 | 6     | `APP_IP=172.16.0.220`, `PRIVATE_NET=172.16.0.0/16`, `ADMIN_IPS=102.180.94.121`, `ADMIN_USER=debian`, `SSH_PASSWORD_LOGIN=yes`, `DNS_SERVERS="172.16.0.28 8.8.8.8"`, `NTP_SERVERS="0.debian.pool.ntp.org 1.debian.pool.ntp.org"`                                                                           | une valeur différente, ou une ligne absente                                                                                          |
 | 8     | `code de sortie : 0`                                                                                                                                                                                                                                                                                      | autre code ; le fichier contient `ERREUR` (`grep ERREUR ~/harden-dry-run.txt`)                                                       |
 | 9     | `Ce script va, sur ce serveur (app, 172.16.0.220)`, puis les 5 points : SSH « compte debian depuis 102.180.94.121 seulement (05-integris-acces.conf, réécrit, jamais supprimé) », swap de 2G, pare-feu « SSH depuis 102.180.94.121 seulement, 80/443 ouverts », « annulé tout seul au bout de 2 minutes » | `ce serveur n'a pas l'adresse 172.16.0.220`                                                                                          |

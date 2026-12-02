@@ -179,9 +179,9 @@ for port in 5432 6379 9000 9001; do
 done
 echo "  TEST écoute : 5432, 6379 et la console 9001 sur $DATA_IP seulement ; 9000 sur $DATA_IP et la boucle locale de MinIO (127.0.0.1, ::1), jamais 0.0.0.0 : OK"
 problems=$(secret_mode_problems)
-[ -z "$problems" ] || die "TEST droits : accessibles au groupe ou aux autres, ou d'un autre groupe que root :
+[ -z "$problems" ] || die "TEST droits : propriétaire, groupe ou mode inattendu :
 $problems"
-echo "  TEST droits : sous $SECRETS, dossiers 0700 et fichiers 0600, groupe root, propriétaires root, 999 (PostgreSQL, Redis) ou 65532 (MinIO) ; seuls tls/ca.crt (public) et .gitkeep lisibles par d'autres : OK"
+echo "  TEST droits : sous $SECRETS, dossiers 0700 et fichiers 0600, groupe root ; propriétaire 999 pour tls/postgres, tls/redis, redis/ et pg_hba.conf (clés privées comprises), 65532 pour tls/minio, root pour le reste ; seuls tls/ca.crt (public) et .gitkeep lisibles par d'autres : OK"
 verify() {
   openssl s_client "$@" -servername "$INTERNAL_DATA_HOST" -CAfile "$TLS/ca.crt" -verify_return_error \
     -verify_hostname "$INTERNAL_DATA_HOST" </dev/null 2>&1 | grep -q 'Verify return code: 0 (ok)'

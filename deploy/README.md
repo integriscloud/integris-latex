@@ -147,11 +147,17 @@ Attendu : `integris-kit.tar.gz` (quelques centaines de Ko).
 ```sh
 scp integris-kit.tar.gz debian@<IP publique>:
 ssh -t debian@<IP publique>
-sudo mkdir -p /opt/integris && sudo tar -xzf integris-kit.tar.gz -C /opt/integris && rm integris-kit.tar.gz
-sudo chown -R root:root /opt/integris && sudo chmod -R go-w /opt/integris
+sudo mkdir -p /opt/integris && sudo tar -xzf integris-kit.tar.gz -C /opt/integris --no-same-owner --exclude=deploy/secrets && rm integris-kit.tar.gz
+sudo find /opt/integris -path /opt/integris/deploy/secrets -prune -o -exec chown root:root {} + && sudo find /opt/integris -path /opt/integris/deploy/secrets -prune -o -exec chmod go-w {} + && sudo install -d -m 0700 -o root -g root /opt/integris/deploy/secrets
 sudo /opt/integris/deploy/common/harden.sh <rôle> --dry-run | less   # ce qui sera écrit, sans rien changer
 sudo /opt/integris/deploy/common/harden.sh <rôle>
 ```
+
+L'extraction et les droits du kit **ne touchent jamais** à `/opt/integris/deploy/secrets` : `tar`
+l'exclut, `chown` et `chmod` le sautent (`-prune`), et seul le dossier lui-même est remis en
+`0700` root. Ses fichiers gardent les propriétaires que les conteneurs attendent (999 pour
+PostgreSQL et Redis, 65532 pour MinIO, `common/lib.sh` `secure_secrets`). Utilisez toujours ces
+deux lignes pour installer une nouvelle version du kit.
 
 Le script affiche d'abord ce qu'il va faire et attend `oui`. Il refuse de démarrer si le nom de la machine (`hostname`) ou son adresse privée ne sont pas ceux du rôle dans l'inventaire (`*_HOSTNAME`, `*_IP`), si elle porte une adresse de `ISOLATED_IPS` (latex-dev), ou, hors `--dry-run`, s'il tourne dans un conteneur, qui partage le noyau de son hôte. Puis il s'arrête deux fois
 pour vous protéger :
@@ -584,7 +590,7 @@ de colonne attend la version suivante.
 
 1. Construisez les images du nouveau commit (1.4) → `<tag>`. Si le kit a changé, refaites
    l'archive (1.5) et réinstallez-la sur chaque serveur :
-   `sudo tar -xzf integris-kit.tar.gz -C /opt/integris && sudo chmod 700 /opt/integris/deploy/secrets`
+   `sudo tar -xzf integris-kit.tar.gz -C /opt/integris --no-same-owner --exclude=deploy/secrets`, puis les droits du kit comme en 2.1
    (l'archive ne contient aucun secret : ceux du serveur restent en place ; chaque script du kit
    remet aussi ce dossier en 700).
 2. Données : `sudo /opt/integris/deploy/backup/backup.sh --db-only` → « Sauvegarde terminée ».

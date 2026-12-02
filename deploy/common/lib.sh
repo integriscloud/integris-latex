@@ -307,25 +307,43 @@ bundle_load() {
 
 # Rights of the secrets directory: directories 0700, files 0600, group root everywhere (never a
 # group of the host: there, gid 999 is systemd-journal), owner root except what a container reads
-# as its own user (postgres and redis images uid 999, Chainguard MinIO 65532). Only the public
+# as its own user: postgres and redis images uid 999 (tls/postgres, tls/redis, redis/,
+# pg_hba.conf, private keys included), Chainguard MinIO 65532 (tls/minio). Only the public
 # certificate of the internal authority (tls/ca.crt, mounted into the Node containers) and the
 # placeholder .gitkeep may be readable by others.
-# secret_mode_problems: one line per item that breaks this rule (mode, owner, path; no content).
-secret_mode_problems() {
-  find "$SECRETS" -mindepth 1 \( \( -perm /077 ! -name .gitkeep ! -path "$SECRETS/tls/ca.crt" \) -o ! -gid 0 \) \
-    -printf '%m %u:%g %p\n'
+secret_owner() {
+  case "$1" in
+    tls/postgres | tls/postgres/* | tls/redis | tls/redis/* | redis | redis/* | pg_hba.conf) echo 999 ;;
+    tls/minio | tls/minio/*) echo 65532 ;;
+    *) echo 0 ;;
+  esac
 }
-# secure_secrets: puts every item right; prints what was wrong before.
+# secret_mode_problems: one line per item that breaks this rule (mode, uid:gid, path, what is
+# wrong; never the content), the directory itself included.
+secret_mode_problems() {
+  local mode uid gid path wrong expected
+  while read -r mode uid gid path; do
+    wrong=
+    expected=$(secret_owner "$path")
+    if [ "$uid" != "$expected" ]; then wrong="propriétaire attendu $expected"; fi
+    if [ "$gid" != 0 ]; then wrong="${wrong:+$wrong, }groupe attendu root"; fi
+    case "$path" in
+      .gitkeep | tls/ca.crt) ;;
+      *) if (((8#$mode & 8#077) != 0)); then wrong="${wrong:+$wrong, }accessible au groupe ou aux autres"; fi ;;
+    esac
+    if [ -n "$wrong" ]; then printf '%s %s:%s %s (%s)\n' "$mode" "$uid" "$gid" "$path" "$wrong"; fi
+  done < <(stat -c '%a %u %g .' "$SECRETS"; find "$SECRETS" -mindepth 1 -printf '%m %U %G %P\n')
+}
+# secure_secrets: puts every item right (owner, group, mode); prints what was wrong before.
 secure_secrets() {
   local before path
   before=$(secret_mode_problems)
   chown root:root "$SECRETS"
   chmod 0700 "$SECRETS"
-  chgrp -R 0 "$SECRETS"
-  for path in tls/postgres tls/redis redis pg_hba.conf; do
-    if [ -e "$SECRETS/$path" ]; then chown -R 999:0 "$SECRETS/$path"; fi
-  done
-  if [ -e "$SECRETS/tls/minio" ]; then chown -R 65532:0 "$SECRETS/tls/minio"; fi
+  while IFS= read -r -d '' path; do
+    path=${path#"$SECRETS"/}
+    chown -h "$(secret_owner "$path"):0" "$SECRETS/$path"
+  done < <(find "$SECRETS" -mindepth 1 -print0)
   find "$SECRETS" -mindepth 1 -type d -exec chmod 0700 {} +
   find "$SECRETS" -mindepth 1 -type f ! -name .gitkeep ! -path "$SECRETS/tls/ca.crt" -exec chmod 0600 {} +
   printf '%s' "$before"

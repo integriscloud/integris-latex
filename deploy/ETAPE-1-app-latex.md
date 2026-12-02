@@ -1,5 +1,9 @@
 # Étape 1 : le kit sur app-latex (102.204.24.220)
 
+> **Mise à jour du 2 décembre 2026** : les commandes d'extraction du kit ne touchent plus jamais à
+> `/opt/integris/deploy/secrets` (ni `tar`, ni `chown`, ni `chmod`), et le comptage des fichiers
+> l'exclut (README 2.1). Les nombres attendus ci-dessous en tiennent compte.
+
 Cette étape amène le kit sur app-latex et lit l'état du serveur. Elle ne modifie rien d'autre
 que `/opt/integris` : **pas de pare-feu, pas de changement SSH, pas de paquet**, et `harden.sh`
 n'est pas lancé. latex-dev ne se connecte jamais à la production : tout passe par votre PC, où
@@ -43,9 +47,9 @@ C'est le seul bloc qui modifie quelque chose, et seulement `/opt/integris`.
 ```sh
 echo "93af07a73ee6ef030d8dde3eb899333818e2eb75a5009de888db3cca40412ed6  integris-kit-c67b313.tar.gz" | sha256sum -c -
 sudo mkdir /opt/integris
-sudo tar -xzf integris-kit-c67b313.tar.gz -C /opt/integris --no-same-owner
-sudo chown -R root:root /opt/integris && sudo chmod -R go-w /opt/integris && sudo chmod 700 /opt/integris/deploy/secrets
-sudo find /opt/integris -type f | wc -l
+sudo tar -xzf integris-kit-c67b313.tar.gz -C /opt/integris --no-same-owner --exclude=deploy/secrets
+sudo find /opt/integris -path /opt/integris/deploy/secrets -prune -o -exec chown root:root {} + && sudo find /opt/integris -path /opt/integris/deploy/secrets -prune -o -exec chmod go-w {} + && sudo install -d -m 0700 -o root -g root /opt/integris/deploy/secrets
+sudo find /opt/integris -type f -not -path "/opt/integris/deploy/secrets/*" | wc -l
 ```
 
 1. Vérifie l'empreinte une dernière fois, sur le serveur.
@@ -90,7 +94,7 @@ Ce que lit chaque ligne :
 | -------------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
 | `sha256sum -c`       | `integris-kit-c67b313.tar.gz: OK`                                                                           | `FAILED`                                                                                          |
 | `mkdir`              | aucun message                                                                                               | `File exists` : le kit est déjà là, ne pas écraser, à signaler                                    |
-| nombre de fichiers   | `70`                                                                                                        | autre nombre                                                                                      |
+| nombre de fichiers   | `69`                                                                                                        | autre nombre                                                                                      |
 | OS                   | `VERSION_ID="13"`                                                                                           | autre version                                                                                     |
 | adresse              | `inet 172.16.0.220/16`, passerelle `172.16.255.254`                                                         | autre adresse : l'inventaire est faux                                                             |
 | session SSH          | une ligne `… 172.16.0.220:22 102.180.94.121:<port>`                                                         | **toute autre adresse source** : la future règle SSH vous couperait, ne lancez jamais `harden.sh` |

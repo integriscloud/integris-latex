@@ -1,5 +1,9 @@
 # Étape 2 bis : kit corrigé pour le réseau réel, `harden.sh --dry-run` sur app-latex
 
+> **Mise à jour du 2 décembre 2026** : les commandes d'extraction du kit ne touchent plus jamais à
+> `/opt/integris/deploy/secrets` (ni `tar`, ni `chown`, ni `chmod`), et le comptage des fichiers
+> l'exclut (README 2.1). Les nombres attendus ci-dessous en tiennent compte.
+
 Le test réseau de l'étape 2 a montré que latex-dev est dans le même réseau privé partagé que la
 production : depuis app-latex, son adresse publique 102.204.24.224 ne répond pas (pas de retour
 NAT), son adresse privée 172.16.0.224 répond. Le kit en tient compte :
@@ -77,19 +81,19 @@ Ligne 2 : extrait la nouvelle version par-dessus celle de l'étape 2 (aucun fich
 `inventory.env` n'est pas dans l'archive, il n'est pas touché).
 
 ```sh
-sudo tar -xzf integris-kit-31151c0.tar.gz -C /opt/integris --no-same-owner
+sudo tar -xzf integris-kit-31151c0.tar.gz -C /opt/integris --no-same-owner --exclude=deploy/secrets
 ```
 
 Ligne 3 : remet les droits.
 
 ```sh
-sudo chown -R root:root /opt/integris && sudo chmod -R go-w /opt/integris && sudo chmod 700 /opt/integris/deploy/secrets
+sudo find /opt/integris -path /opt/integris/deploy/secrets -prune -o -exec chown root:root {} + && sudo find /opt/integris -path /opt/integris/deploy/secrets -prune -o -exec chmod go-w {} + && sudo install -d -m 0700 -o root -g root /opt/integris/deploy/secrets
 ```
 
 Ligne 4 : compte les fichiers (ceux du kit, plus votre `inventory.env`).
 
 ```sh
-sudo find /opt/integris -type f | wc -l
+sudo find /opt/integris -type f -not -path "/opt/integris/deploy/secrets/*" | wc -l
 ```
 
 Ligne 5 : garde l'inventaire de l'étape 2, avant de le remplacer.
@@ -164,7 +168,7 @@ sudo sha256sum /etc/ssh/sshd_config.d/05-integris-acces.conf; ls /etc/ssh/sshd_c
 | Ligne | Attendu                                                                                                                                                                                                                                                                                                                                                                                                | Arrêtez-vous si…                                                                                                                         |
 | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
 | 1     | `integris-kit-31151c0.tar.gz: OK`                                                                                                                                                                                                                                                                                                                                                                      | `FAILED`                                                                                                                                 |
-| 4     | `74` (73 fichiers du kit et votre `inventory.env`)                                                                                                                                                                                                                                                                                                                                                     | autre nombre                                                                                                                             |
+| 4     | `73` (72 fichiers du kit hors `secrets` et votre `inventory.env`)                                                                                                                                                                                                                                                                                                                                      | autre nombre                                                                                                                             |
 | 7     | `20c20,21`, `< BACKUP_HOST_IP=102.204.24.224`, `---`, `> ISOLATED_IPS=172.16.0.224`, `> BACKUP_HOST_IP=172.16.0.224`, puis `21a23`, `> BACKUP_CERT_SHA256=` (vide pour l'instant : rempli à la mise en place de la sauvegarde)                                                                                                                                                                         | toute autre ligne `<` : une valeur que vous aviez changée à la main serait perdue (elle reste dans `/root/inventory.env.etape2`)         |
 | 8     | `APP_IP=172.16.0.220`, `PRIVATE_NET=172.16.0.0/16`, `ADMIN_IPS=102.180.94.121`, `ADMIN_USER=debian`, `SSH_PASSWORD_LOGIN=yes`, `DNS_SERVERS="172.16.0.28 8.8.8.8"`, `NTP_SERVERS="0.debian.pool.ntp.org 1.debian.pool.ntp.org"`, `ISOLATED_IPS=172.16.0.224`, `BACKUP_HOST_IP=172.16.0.224`, `BACKUP_PORT=8443`                                                                                        | une valeur différente ou absente                                                                                                         |
 | 9     | la même empreinte qu'à l'étape 2                                                                                                                                                                                                                                                                                                                                                                       | une autre empreinte : le fichier a changé depuis, signalez-le                                                                            |
