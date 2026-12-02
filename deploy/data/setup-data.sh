@@ -1,0 +1,191 @@
+#!/usr/bin/env bash
+# Services of the data server (deploy/ETAPE-6-data-services.md, deploy/README.md 3):
+#   sudo /opt/integris/deploy/data/setup-data.sh --dry-run    tests and plan, changes nothing
+#   sudo /opt/integris/deploy/data/setup-data.sh [--renew-tls]
+# In this order: the internal certificate (one-off authority whose key is erased once it has
+# signed, data/make-tls.sh); every secret, generated HERE (gen-secrets.sh data: PostgreSQL
+# passwords, one Redis ACL user and one MinIO key per service), never printed; the two bundles
+# for the other servers, encrypted with a passphrase you type (read -s); PostgreSQL, Redis and
+# MinIO from images pinned by digest; buckets, policies and keys of MinIO; then the tests.
+# Safe to run again: nothing that exists is regenerated (--renew-tls makes a new certificate).
+set -euo pipefail
+. "$(dirname "$0")/../common/lib.sh"
+. "$(dirname "$0")/make-tls.sh"
+
+DRY_RUN=false RENEW_TLS=
+for arg in "$@"; do
+  case "$arg" in
+    --dry-run) DRY_RUN=true ;;
+    --renew-tls) RENEW_TLS=--renew ;;
+    *) die "usage : setup-data.sh [--dry-run] [--renew-tls]" ;;
+  esac
+done
+require_root
+require_role_machine data "$DRY_RUN"
+load_inventory DATA_IP APP_IP COMPILE1_IP COMPILE2_IP ADMIN_USER
+COMPOSE=$DEPLOY/data/compose.yml
+DC=$DEPLOY/ops/dc
+
+# ───────────── Tests on the kit (also with --dry-run) ─────────────
+
+# Every image of the role is pinned by its digest: what runs is exactly what was checked.
+test_images() {
+  local images unpinned
+  images=$(sed -n 's/^ *image: *//p' "$COMPOSE")
+  unpinned=$(grep -v '@sha256:[0-9a-f]\{64\}$' <<<"$images" || true)
+  [ -z "$unpinned" ] || die "TEST images : non épinglée(s) par empreinte : $unpinned"
+  # shellcheck disable=SC2001 # one line per image
+  echo "  TEST images : $(sed 's/@sha256:\(.\{12\}\).*/@sha256:\1…/' <<<"$images" | paste -sd, - | sed 's/,/, /g'), toutes épinglées par empreinte : OK"
+}
+
+# The memory limits of the containers leave the system at least 600 MiB.
+test_memory() {
+  local total=0 value mib ram
+  while read -r value; do
+    case "$value" in
+      *g) mib=$((${value%g} * 1024)) ;;
+      *m) mib=${value%m} ;;
+      *) die "TEST mémoire : mem_limit inattendu : $value" ;;
+    esac
+    total=$((total + mib))
+  done < <(sed -n 's/^ *mem_limit: *//p' "$COMPOSE")
+  ram=$(($(awk '/^MemTotal:/ {print $2}' /proc/meminfo) / 1024))
+  [ $((ram - total)) -ge 600 ] || die "TEST mémoire : plafonds $total Mio pour $ram Mio de mémoire"
+  echo "  TEST mémoire : plafonds PostgreSQL 1400 Mio, Redis 640 Mio, MinIO 1024 Mio = $total Mio sur $ram Mio, $((ram - total)) Mio pour le système, swap de $(awk '/^SwapTotal:/ {print int($2/1024)}' /proc/meminfo) Mio en secours : OK"
+}
+
+# PostgreSQL: TLS and scram only, from the application server; the data server itself (seed,
+# backups) by socket or TLS. Never trust, md5, a plain host line or a wider network.
+test_pg_hba() {
+  local rules
+  rules=$(render "$DEPLOY/data/postgres/pg_hba.conf.tmpl" - APP_IP DATA_IP | grep -v -e '^#' -e '^$')
+  ! grep -qE '\b(trust|md5|password)\b|^host[[:space:]]|0\.0\.0\.0|::/0' <<<"$rules" ||
+    die "TEST PostgreSQL : pg_hba.conf permet trop : $rules"
+  [ "$(grep '^hostssl' <<<"$rules" | awk '{print $3 "@" $4}' | paste -sd' ')" = \
+    "integris_app@$APP_IP/32 integris_owner@$APP_IP/32 integris_owner@$DATA_IP/32" ] ||
+    die "TEST PostgreSQL : lignes hostssl inattendues"
+  echo "  TEST PostgreSQL : TLS et scram-sha-256 seulement ; integris_app et integris_owner depuis $APP_IP, integris_owner depuis $DATA_IP ; superutilisateur par le socket local seulement : OK"
+}
+
+# Redis: the default user is off; each service has its own user, the worker only its queues,
+# collab only its channel.
+test_redis_acl() {
+  local acl
+  acl=$(cat "$DEPLOY/data/redis/users.acl.tmpl")
+  grep -qx 'user default off' <<<"$acl" || die "TEST Redis : l'utilisateur default n'est pas coupé"
+  [ "$(awk '{print $2}' <<<"$acl" | paste -sd' ')" = "default health api worker collab" ] ||
+    die "TEST Redis : utilisateurs inattendus"
+  # shellcheck disable=SC2016 # the template's placeholders, literally
+  grep -q '^user worker on #${REDIS_WORKER_HASH} resetkeys resetchannels ~bull:compile:\* ~bull:wizard-preview:\* ' <<<"$acl" ||
+    die "TEST Redis : l'utilisateur worker n'est pas limité à ses files"
+  # shellcheck disable=SC2016 # the template's placeholders, literally
+  grep -q '^user collab on #${REDIS_COLLAB_HASH} resetkeys resetchannels &collab:events -@all +subscribe +unsubscribe +ping +quit$' <<<"$acl" ||
+    die "TEST Redis : l'utilisateur collab n'est pas limité à collab:events"
+  grep -qx 'port 0' "$DEPLOY/data/redis/redis.conf.tmpl" || die "TEST Redis : le port en clair n'est pas coupé"
+  echo "  TEST Redis : TLS seulement (port 0) ; default coupé ; health (PING), api, worker (files bull:compile et bull:wizard-preview), collab (canal collab:events) : OK"
+}
+
+# MinIO: one key per service; the worker has no right on "projects".
+test_minio_policies() {
+  local worker
+  worker=$(sed -n "/integris-worker.json <<'POLICY'/,/^POLICY/p" "$DEPLOY/data/minio/setup.sh")
+  [ -n "$worker" ] || die "TEST MinIO : politique du worker introuvable"
+  ! grep -q 'projects' <<<"$worker" || die "TEST MinIO : la clé worker a un droit sur projects"
+  echo "  TEST MinIO : clés integris-api, integris-worker (compile-output et compile-cache seulement, rien sur projects), integris-backup ; root seulement sur ce serveur : OK"
+}
+
+say "Tests du kit"
+python3 -I "$DEPLOY/common/check-compose.py" data "$DEPLOY" || die "TEST services : voir ci-dessus"
+test_images
+test_memory
+test_pg_hba
+test_redis_acl
+test_minio_policies
+grep -q '^table inet integris' /etc/nftables.conf 2>/dev/null ||
+  die "le pare-feu du kit n'est pas en place : harden.sh data d'abord (étape 4)"
+check_docker_network || die "TEST réseau Docker : deploy/README.md 8.13"
+
+TLS=$SECRETS/tls
+cat <<EOF
+
+Ce script va, sur data-latex ($DATA_IP) :
+  1. certificat interne : $([ -s "$TLS/ca.crt" ] && [ -z "$RENEW_TLS" ] && echo "déjà présent, gardé" || echo "autorité éphémère (clé détruite après signature), certificat de $INTERNAL_DATA_HOST et $DATA_IP, 825 jours") ;
+  2. secrets : $([ -s "$SECRETS/shared.env" ] && echo "déjà générés, gardés" || echo "mots de passe PostgreSQL, Redis (un utilisateur par service) et MinIO (une clé par service), générés ici") ;
+     rien n'est affiché ; fichiers root 600 dans $SECRETS ;
+  3. bundles chiffrés app.bundle.gpg et compile.bundle.gpg dans /home/$ADMIN_USER$([ -s "/home/$ADMIN_USER/app.bundle.gpg" ] && echo " : déjà présents, gardés" || echo ", avec une phrase de passe que vous tapez (deux fois, invisible)") ;
+  4. démarrer PostgreSQL, Redis et MinIO (images épinglées), sur $DATA_IP seulement ;
+  5. créer les buckets, les politiques et les clés de MinIO ;
+  6. vérifier : ports d'écoute, TLS, refus sans TLS, plafonds de mémoire.
+EOF
+if $DRY_RUN; then
+  say "--dry-run : rien n'a été modifié"
+  exit 0
+fi
+read -r -p "Tapez « oui » pour continuer : " answer
+[ "$answer" = oui ] || die "arrêt : rien n'a été modifié"
+
+# ───────────── 1 to 3. Certificate, secrets, bundles ─────────────
+
+say "1. Certificat interne"
+make_data_tls "$DATA_IP" "$TLS" "$RENEW_TLS"
+say "2 et 3. Secrets et bundles"
+"$DEPLOY/scripts/gen-secrets.sh" data
+
+# ───────────── 4. Start ─────────────
+
+say "4. PostgreSQL, Redis et MinIO"
+"$DC" pull --quiet
+"$DC" up -d
+for _ in $(seq 1 36); do
+  states=$("$DC" ps --format '{{.Service}}={{.Health}}' | sort | paste -sd' ')
+  [ "$states" = "minio=healthy postgres=healthy redis=healthy" ] && break
+  sleep 5
+done
+echo "  $states"
+[ "$states" = "minio=healthy postgres=healthy redis=healthy" ] ||
+  die "les services ne sont pas « healthy » après 3 minutes : sudo $DC logs --tail 50"
+
+say "5. MinIO : buckets, politiques, clés"
+"$DEPLOY/data/minio/setup.sh"
+
+# ───────────── 6. Tests of the running services ─────────────
+
+say "6. Vérifications"
+check_listeners data "$DATA_IP" || die "TEST écoute : voir ci-dessus"
+for port in 5432 6379 9000 9001; do
+  addresses=$(ss -Htln "( sport = :$port )" | awk '{print $4}' | sed 's/:[0-9]*$//' | sort -u | paste -sd' ')
+  [ "$addresses" = "$DATA_IP" ] || die "TEST écoute : port $port sur « $addresses », attendu $DATA_IP seul"
+done
+echo "  TEST écoute : 5432, 6379, 9000 et 9001 sur $DATA_IP seulement (ni 127.0.0.1, ni 0.0.0.0) : OK"
+verify() {
+  openssl s_client "$@" -servername "$INTERNAL_DATA_HOST" -CAfile "$TLS/ca.crt" -verify_return_error \
+    -verify_hostname "$INTERNAL_DATA_HOST" </dev/null 2>&1 | grep -q 'Verify return code: 0 (ok)'
+}
+verify -connect "$INTERNAL_DATA_HOST:5432" -starttls postgres || die "TEST TLS : PostgreSQL"
+verify -connect "$INTERNAL_DATA_HOST:6379" || die "TEST TLS : Redis"
+verify -connect "$INTERNAL_DATA_HOST:9000" || die "TEST TLS : MinIO"
+echo "  TEST TLS : PostgreSQL, Redis et MinIO présentent le certificat de $INTERNAL_DATA_HOST, vérifié par l'autorité interne : OK"
+# Without TLS: PostgreSQL refuses before any password, Redis has no plain port.
+if refusal=$("$DC" exec -T postgres psql \
+  "host=$INTERNAL_DATA_HOST dbname=integris_latex user=integris_owner sslmode=disable" -c 'select 1' 2>&1 >/dev/null); then
+  die "TEST sans TLS : PostgreSQL accepte une connexion en clair"
+fi
+grep -q 'no encryption' <<<"$refusal" || die "TEST sans TLS : refus de PostgreSQL inattendu : $refusal"
+if timeout 10 "$DC" exec -T redis redis-cli -h "$INTERNAL_DATA_HOST" -p 6379 PING 2>/dev/null | grep -q PONG; then
+  die "TEST sans TLS : Redis répond en clair"
+fi
+echo "  TEST sans TLS : PostgreSQL refuse (« no encryption »), Redis ne répond pas en clair : OK"
+for service in postgres:1400 redis:640 minio:1024; do
+  name=${service%%:*} limit=${service##*:}
+  bytes=$(docker inspect -f '{{.HostConfig.Memory}}' "$("$DC" ps -q "$name")")
+  [ "$bytes" = $((limit * 1024 * 1024)) ] || die "TEST mémoire : $name plafonné à $bytes octets, attendu $limit Mio"
+done
+echo "  TEST mémoire : plafonds appliqués (PostgreSQL 1400 Mio, Redis 640 Mio, MinIO 1024 Mio) ; utilisation :"
+mapfile -t containers < <("$DC" ps -q)
+docker stats --no-stream --format '    {{.Name}} {{.MemUsage}}' "${containers[@]}"
+
+say "Terminé. Bundles à copier par votre poste (deploy/ETAPE-6-data-services.md) :"
+for file in app.bundle.gpg compile.bundle.gpg; do
+  echo "  /home/$ADMIN_USER/$file : SHA-256 $(sha256sum "/home/$ADMIN_USER/$file" | cut -d' ' -f1)"
+done
+echo "  autorité interne : SHA-256 $(cert_sha256 "$TLS/ca.crt")"

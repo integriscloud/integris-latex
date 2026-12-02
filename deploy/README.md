@@ -107,16 +107,13 @@ cat ~/.ssh/id_ed25519_integris_prod.pub > deploy/authorized_keys
 
 ### 1.3 Autorité de certification interne
 
-```sh
-deploy/ca/make-ca.sh 172.16.0.221                   # ~/integris-latex-ca/ca.key et ca.crt
-deploy/ca/issue-cert.sh data 172.16.0.221           # data.key et data.crt (data.latex.internal)
-```
-
-Attendu : `data.crt: OK`, puis le sujet, le nom `DNS:data.latex.internal`, l'IP (l'adresse
-**privée** du serveur Données, celle que les autres serveurs joignent) et la date de fin (dans
-825 jours). L'autorité ne peut signer que ce nom et cette IP. L'espace de sauvegarde n'en dépend
-pas : il a son propre certificat, auto-signé et épinglé (3.5). Gardez
-`~/integris-latex-ca/ca.key` **hors ligne** (clé USB chiffrée) : elle ne va jamais sur un serveur.
+Rien à faire sur le poste. L'autorité interne est créée **sur data-latex** par
+`data/setup-data.sh` (3.1) : une autorité éphémère, limitée par ses contraintes de nom à
+`data.latex.internal` et 172.16.0.221, signe le certificat de PostgreSQL, Redis et MinIO
+(825 jours), puis **sa clé est détruite** (elle n'a existé qu'en mémoire, dans `/run`). Personne
+ne peut donc signer un autre certificat, ni ici ni ailleurs. Son certificat public part vers
+app-latex et les workers dans les bundles chiffrés. L'espace de sauvegarde n'en dépend pas : il a
+son propre certificat, auto-signé et épinglé (3.5).
 
 ### 1.4 Images
 
@@ -250,72 +247,74 @@ Attendu : `Login Succeeded`.
 
 ## 3. Serveur Données
 
-### 3.1 Secrets et fichiers
+### 3.1 Certificat, secrets et démarrage (`deploy/ETAPE-6-data-services.md`)
 
 ```sh
-sudo /opt/integris/deploy/scripts/gen-secrets.sh data
+sudo /opt/integris/deploy/data/setup-data.sh --dry-run   # tests du kit et plan, rien ne change
+sudo /opt/integris/deploy/data/setup-data.sh             # « oui », puis la phrase de passe deux fois
 ```
 
-Attendu : `postgres.env`, `minio.env`, `redis.env`, `seed.env`, `redis/…` et `pg_hba.conf`
-écrits, et deux _bundles_ dans `/home/<admin>`. Les réglages des sauvegardes viennent en 3.5.
+Dans l'ordre, sur data-latex :
 
-Récupérez les bundles sur votre poste (ils seront effacés après usage) :
+1. **Certificat interne** : autorité éphémère, certificat de `data.latex.internal` et
+   172.16.0.221, clé de l'autorité détruite (1.3).
+2. **Secrets, générés ici** (`scripts/gen-secrets.sh data`) : mots de passe PostgreSQL
+   (`postgres`, `integris_owner`, `integris_app`), un utilisateur Redis par service (`health`,
+   `api`, `worker`, `collab` ; `default` coupé), une clé MinIO par service (`integris-api`,
+   `integris-worker`, `integris-backup`) et le compte root de MinIO. Fichiers root 600 dans
+   `/opt/integris/deploy/secrets`. **Rien n'est affiché**, jamais.
+3. **Bundles chiffrés** pour les autres serveurs, dans `/home/debian` : `app.bundle.gpg` (comptes
+   `integris_app`, `integris_owner`, Redis `api` et `collab`, clé MinIO `integris-api`) et
+   `compile.bundle.gpg` (Redis `worker`, clé MinIO `integris-worker`), chacun avec le certificat
+   de l'autorité. Ils sont chiffrés (gpg symétrique, AES-256) avec une **phrase de passe que vous
+   tapez** (`read -s`, deux fois, jamais affichée ni écrite ; gardez-la dans votre gestionnaire de
+   mots de passe). Seuls leurs SHA-256 sont affichés.
+4. **PostgreSQL, Redis et MinIO** (images épinglées par empreinte), en réseau hôte, sur
+   172.16.0.221 seulement.
+5. **MinIO** : buckets (aucun public), politiques et clés (`data/minio/setup.sh`).
+6. **Tests** : ports d'écoute, TLS vérifié par l'autorité, refus sans TLS, plafonds de mémoire.
+
+### 3.2 Transport des bundles (par votre poste, jamais par latex-dev)
+
+Les serveurs ne se parlent pas en SSH, et latex-dev ne voit jamais un secret. Chaque bundle passe
+par votre PC, **chiffré**, avec son SHA-256 vérifié aux trois bouts :
 
 ```sh
-scp <admin>@<DATA_PUBLIC_IP>:'app.bundle.env compile.bundle.env' .
-ssh <admin>@<DATA_PUBLIC_IP> 'shred -u app.bundle.env compile.bundle.env'
+scp prod2:app.bundle.gpg .            # data-latex → PC
+sha256sum app.bundle.gpg              # le même SHA-256 que celui affiché par setup-data.sh
+scp app.bundle.gpg prod1:             # PC → app-latex
+ssh prod1 'sha256sum app.bundle.gpg'  # encore le même
+rm app.bundle.gpg                     # rien ne reste sur le PC (le fichier est chiffré de toute façon)
 ```
 
-### 3.2 Certificat
+De même pour `compile.bundle.gpg` vers `prod3` et `prod4`. Sur le serveur de destination,
+`gen-secrets.sh <rôle> --bundle /home/debian/<…>.bundle.gpg` demande la phrase de passe
+(`read -s`), déchiffre en mémoire, écrit les fichiers du rôle (root 600) et le certificat de
+l'autorité, puis **efface le bundle**. Une phrase de passe fausse ne laisse rien d'écrit. Sur
+data-latex, effacez les bundles une fois les trois serveurs servis :
+`sudo shred -u /home/debian/app.bundle.gpg /home/debian/compile.bundle.gpg`
+(`gen-secrets.sh data --bundles` les refait au besoin, avec les mêmes secrets).
+
+Avant cela, `app/check-data-access.sh` vérifie depuis app-latex, avec le bundle, chaque compte
+contre data-latex (bon mot de passe accepté, mauvais refusé, droits limités), sans rien
+installer (`deploy/ETAPE-6-data-services.md`).
+
+### 3.3 Mémoire
+
+Les plafonds sont fixés dans `data/compose.yml` : PostgreSQL 1,4 Go (`shared_buffers` 384 Mo),
+Redis 640 Mo (données plafonnées à 384 Mo) et MinIO 1 Go (`GOMEMLIMIT` 800 Mio), soit 3 Go sur
+3,8 Go. Le reste va au système et aux sauvegardes, avec 4 Go de swap en secours.
+`setup-data.sh` vérifie les plafonds appliqués :
 
 ```sh
-ssh <admin>@<DATA_PUBLIC_IP> mkdir -p integris-tls
-scp ~/integris-latex-ca/{ca.crt,data.crt,data.key} <admin>@<DATA_PUBLIC_IP>:integris-tls/
-ssh -t <admin>@<DATA_PUBLIC_IP> sudo /opt/integris/deploy/ca/install-tls.sh data
-```
-
-Attendu : le sujet et `DNS:data.latex.internal` du certificat, puis « Certificats installés ».
-
-### 3.3 Démarrage
-
-```sh
-sudo /opt/integris/deploy/ops/dc up -d
-sleep 30; sudo /opt/integris/deploy/ops/dc ps
-```
-
-Attendu : `postgres`, `redis` et `minio` « Up … (healthy) ». Adresses d'écoute et mémoire :
-
-```sh
-sudo ss -tlnp | grep -E ':(5432|6379|9000|9001)\b'
 sudo docker stats --no-stream --format 'table {{.Name}}\t{{.MemUsage}}'
 ```
 
-Attendu : 5432, 6379, 9000 et la console 9001 sur `172.16.0.221` seulement (ni `127.0.0.1`, ni
-`0.0.0.0`) ; le pare-feu n'ouvre jamais 9001 ; les limites de mémoire 1,4 Go (PostgreSQL), 640 Mo
-(Redis, données plafonnées à 384 Mo) et 1 Go (MinIO), soit 3 Go sur 3,8 Go, le reste au système et
-aux sauvegardes, avec 4 Go de swap en secours. Une adresse publique traduite vers 172.16.0.221
-reste fermée par le pare-feu : seules les adresses privées de l'Application et des serveurs de
-compilation passent. Vérifications TLS :
+### 3.4 Données initiales
 
-```sh
-openssl s_client -connect data.latex.internal:6379 -CAfile /opt/integris/deploy/secrets/tls/ca.crt \
-  -verify_return_error </dev/null 2>&1 | grep -E 'Verify return code'
-openssl s_client -connect data.latex.internal:9000 -CAfile /opt/integris/deploy/secrets/tls/ca.crt \
-  -verify_return_error </dev/null 2>&1 | grep -E 'Verify return code'
-openssl s_client -starttls postgres -connect data.latex.internal:5432 \
-  -CAfile /opt/integris/deploy/secrets/tls/ca.crt -verify_return_error </dev/null 2>&1 | grep -E 'Verify return code'
-```
-
-Attendu : trois fois `Verify return code: 0 (ok)`. Aucun port en clair n'est ouvert : Redis
-n'écoute qu'en TLS (`port 0`), PostgreSQL refuse toute connexion sans TLS (`hostssl`).
-
-### 3.4 MinIO : buckets et clés
-
-```sh
-sudo /opt/integris/deploy/data/minio/setup.sh
-```
-
-Attendu : `integris-api`, `integris-backup`, `integris-worker` « enabled », puis « MinIO prêt ».
+Elles viennent avec la mise en place de l'Application (5.4). Le serveur n'accepte aucune
+connexion en clair : Redis n'a pas de port en clair (`port 0`), PostgreSQL refuse tout ce qui
+n'est pas `hostssl` (« no encryption »).
 
 ### 3.5 Espace de sauvegarde (latex-dev, provisoire)
 
@@ -389,7 +388,7 @@ montre `172.16.0.224:8443` et `127.0.0.1:8444`, rien d'autre de neuf. Le serveur
 pas sur l'adresse publique : même sans pare-feu, il n'y serait pas joignable.
 
 **Sur chaque serveur de production** (Données maintenant ; Compilation en 4, Application en 5.1,
-une fois `gen-secrets.sh` et `install-tls.sh` passés) :
+une fois `gen-secrets.sh` passé) :
 
 ```sh
 sudo /opt/integris/deploy/backup/setup.sh
@@ -424,12 +423,9 @@ signalez-le avant de toucher au pare-feu.
 Pour `compile1` (puis la même chose pour `compile2` avec `<COMPILE2_PUBLIC_IP>`) :
 
 ```sh
-scp compile.bundle.env <admin>@<COMPILE1_PUBLIC_IP>:
-ssh <admin>@<COMPILE1_PUBLIC_IP> mkdir -p integris-tls
-scp ~/integris-latex-ca/ca.crt <admin>@<COMPILE1_PUBLIC_IP>:integris-tls/
+scp compile.bundle.gpg <admin>@<COMPILE1_PUBLIC_IP>:   # 3.2, SHA-256 vérifié
 ssh -t <admin>@<COMPILE1_PUBLIC_IP>
-sudo /opt/integris/deploy/scripts/gen-secrets.sh compile1 --bundle /home/<admin>/compile.bundle.env
-sudo /opt/integris/deploy/ca/install-tls.sh compile1
+sudo /opt/integris/deploy/scripts/gen-secrets.sh compile1 --bundle /home/<admin>/compile.bundle.gpg
 sudo /opt/integris/deploy/backup/setup.sh                  # 3.5 : ligne htpasswd pour latex-dev
 sudo /opt/integris/deploy/compile/build-texlive.sh        # ~10 Go, 15 à 40 minutes, 25 Go libres exigés
 sudo /opt/integris/deploy/ops/update.sh <tag>
@@ -445,7 +441,7 @@ côté de l'ancienne. Le nettoyage hebdomadaire (8.11) retire le reste.
 Attendu : `worker.env` et `sandbox.env` écrits ; « OK : main.pdf produit dans le bac à sable
 gVisor » ; « Version <tag> en place sur compile1 » ; dans les journaux, `sandbox proxy
 listening`, puis deux lignes `worker connected to Redis` (files `compile` et `wizard-preview`).
-Après `compile2`, effacez la copie du bundle sur votre poste : `shred -u compile.bundle.env`.
+Après `compile2`, effacez la copie du bundle sur votre poste : `rm compile.bundle.gpg`.
 
 Le worker n'a **pas** le socket Docker : seul le conteneur `sandbox-proxy` (sans réseau, sans
 secret) le voit, et il refuse tout ce qui n'est pas un bac à sable conforme à `sandbox.env`
@@ -466,12 +462,8 @@ réseau ni montage, en nombre limité) et arrêter les compilations de son serve
 ### 5.1 Secrets
 
 ```sh
-scp app.bundle.env <admin>@<APP_PUBLIC_IP>: && shred -u app.bundle.env
-ssh <admin>@<APP_PUBLIC_IP> mkdir -p integris-tls
-scp ~/integris-latex-ca/ca.crt <admin>@<APP_PUBLIC_IP>:integris-tls/
-ssh -t <admin>@<APP_PUBLIC_IP>
-sudo /opt/integris/deploy/scripts/gen-secrets.sh app --bundle /home/<admin>/app.bundle.env
-sudo /opt/integris/deploy/ca/install-tls.sh app
+ssh -t <admin>@<APP_PUBLIC_IP>                       # le bundle y est depuis 3.2
+sudo /opt/integris/deploy/scripts/gen-secrets.sh app --bundle /home/<admin>/app.bundle.gpg
 sudo /opt/integris/deploy/backup/setup.sh                  # 3.5 : ligne htpasswd pour latex-dev
 sudoedit /opt/integris/deploy/secrets/api.env       # chaque ligne __FILL_ME__ (env/REQUIRED-VALUES.md)
 ```
@@ -694,16 +686,12 @@ sudo /opt/integris/deploy/ops/update.sh "$(sudo sed -n 's/^IMAGE_TAG=//p' /opt/i
 
 ### 8.6 Renouveler le certificat interne (avant sa date de fin, 825 jours)
 
-Sur le poste : `deploy/ca/issue-cert.sh data 172.16.0.221`, puis 3.2, puis sur Données
-`sudo /opt/integris/deploy/ops/dc restart` (quelques secondes d'interruption). La CA (10 ans) reste la
-même : rien à changer sur les autres serveurs.
-
-Certificat de l'espace de sauvegarde (5 ans, épinglé) : sur latex-dev,
-`sudo deploy/backup/storage/make-cert.sh --renew`, puis la nouvelle ligne `BACKUP_CERT_SHA256` dans
-l'inventaire, `deploy/backup/backup-server.crt` remplacé, le kit réinstallé sur les 4 serveurs
-(1.5) et `sudo /opt/integris/deploy/backup/setup.sh` sur chacun (il garde `backup.env` et installe
-le nouveau certificat). Enfin `sudo docker compose restart rest-server` dans `/opt/integris-backup`.
-Entre les deux, les sauvegardes s'arrêtent d'elles-mêmes : l'empreinte ne correspond plus.
+La clé de l'autorité n'existe plus : on en refait une. Sur data-latex,
+`sudo /opt/integris/deploy/data/setup-data.sh --renew-tls` (nouvelle autorité éphémère, nouveau
+certificat), puis `sudo /opt/integris/deploy/ops/dc restart` (quelques secondes d'interruption) et
+`sudo /opt/integris/deploy/scripts/gen-secrets.sh data --bundles` : les bundles portent le
+nouveau certificat de l'autorité. Sur app-latex et les workers, installez-le depuis le bundle
+(3.2), puis redémarrez leurs services : l'ancien certificat n'y est plus reconnu.
 
 ### 8.7 Mises à jour du système
 

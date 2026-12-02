@@ -1,13 +1,17 @@
 #!/usr/bin/env bash
 # Generates every random secret ON THE SERVER and writes the environment files of its role in
 # /opt/integris/deploy/secrets (mode 600, root). No secret is in the repository (deploy/README.md).
-#   sudo deploy/scripts/gen-secrets.sh data
-#   sudo deploy/scripts/gen-secrets.sh app      --bundle /home/<admin>/app.bundle.env
-#   sudo deploy/scripts/gen-secrets.sh compile1 --bundle /home/<admin>/compile.bundle.env
-#   sudo deploy/scripts/gen-secrets.sh compile2 --bundle /home/<admin>/compile.bundle.env
-# The data server generates the passwords of PostgreSQL, Redis and MinIO and leaves two bundles
-# in the home of the administration account: app.bundle.env and compile.bundle.env. Copy them
-# through your workstation (the servers do not talk SSH to each other); they are erased once used.
+#   sudo deploy/scripts/gen-secrets.sh data                (run by data/setup-data.sh)
+#   sudo deploy/scripts/gen-secrets.sh data --bundles      bundles made again (same secrets)
+#   sudo deploy/scripts/gen-secrets.sh app      --bundle /home/<admin>/app.bundle.gpg
+#   sudo deploy/scripts/gen-secrets.sh compile1 --bundle /home/<admin>/compile.bundle.gpg
+#   sudo deploy/scripts/gen-secrets.sh compile2 --bundle /home/<admin>/compile.bundle.gpg
+# The data server generates the passwords of PostgreSQL, Redis and MinIO and leaves two bundles,
+# ENCRYPTED with a passphrase you type (read -s, never displayed nor written), in the home of the
+# administration account: app.bundle.gpg and compile.bundle.gpg, with the internal CA
+# certificate. You carry them through your workstation (the servers do not talk SSH to each
+# other, latex-dev never sees them), check their SHA-256 at each end, and the receiving server
+# asks the same passphrase, then erases its copy. No secret is ever printed.
 # A file that already exists is never overwritten: run again after a change of template only
 # after moving the old file away.
 set -euo pipefail
@@ -15,7 +19,11 @@ set -euo pipefail
 
 ROLE=${1:-}
 BUNDLE=
-[ "${2:-}" = --bundle ] && BUNDLE=${3:-}
+REMAKE_BUNDLES=false
+case "${2:-}" in
+  --bundle) BUNDLE=${3:-} ;;
+  --bundles) REMAKE_BUNDLES=true ;;
+esac
 case "$ROLE" in
   data | app | compile1 | compile2) ;;
   *) die "usage : gen-secrets.sh <data|app|compile1|compile2> [--bundle <fichier>]" ;;
@@ -55,18 +63,57 @@ write_release() {
   chmod 600 "$target"
 }
 
-# Reads the bundle written by the data server, then erases it.
+# Decrypts the bundle written by the data server (passphrase typed here) into the environment
+# of this script only, and installs the internal CA certificate it carries.
 read_bundle() {
-  [ -n "$BUNDLE" ] && [ -s "$BUNDLE" ] || die "bundle introuvable : --bundle <fichier> (voir deploy/README.md)"
-  set -a
-  # shellcheck disable=SC1090
-  . "$BUNDLE"
-  set +a
+  bundle_load "$BUNDLE"
+  install -d -m 0755 "$SECRETS/tls"
+  printf '%s' "$INTERNAL_CA_B64" | base64 -d >"$SECRETS/tls/ca.crt"
+  chmod 644 "$SECRETS/tls/ca.crt"
+  echo "  autorité interne installée : $SECRETS/tls/ca.crt (SHA-256 $(cert_sha256 "$SECRETS/tls/ca.crt"))"
 }
 
 forget_bundle() { shred -u "$BUNDLE" 2>/dev/null || rm -f "$BUNDLE"; }
 
 sha() { printf '%s' "$1" | sha256sum | cut -d' ' -f1; }
+
+# The two encrypted bundles of the data server, in the home of the administration account, unless
+# they exist (--bundles makes them again). Nothing secret is printed: names and SHA-256 only.
+make_bundles() {
+  local home_dir=/home/$ADMIN_USER ca_b64 file
+  if [ -s "$home_dir/app.bundle.gpg" ] && [ -s "$home_dir/compile.bundle.gpg" ] && ! $REMAKE_BUNDLES; then
+    echo "  bundles déjà présents dans $home_dir : gardés (--bundles pour les refaire)"
+  else
+    [ -s "$SECRETS/tls/ca.crt" ] || die "$SECRETS/tls/ca.crt manquant : le certificat interne vient d'abord (data/setup-data.sh)"
+    ca_b64=$(base64 -w0 "$SECRETS/tls/ca.crt")
+    say "Bundles chiffrés pour les autres serveurs (dans $home_dir, à copier par votre poste)"
+    echo "Choisissez la phrase de passe des bundles : vous la retaperez sur app-latex et les workers."
+    read_passphrase BUNDLE_PASSPHRASE --new
+    umask 077
+    {
+      echo "# For gen-secrets.sh app. Never commit, never keep."
+      echo "DB_APP_PASSWORD=$DB_APP_PASSWORD"
+      echo "DB_OWNER_PASSWORD=$DB_OWNER_PASSWORD"
+      echo "REDIS_API_PASSWORD=$REDIS_API_PASSWORD"
+      echo "REDIS_COLLAB_PASSWORD=$REDIS_COLLAB_PASSWORD"
+      echo "MINIO_API_SECRET_KEY=$MINIO_API_SECRET_KEY"
+      echo "INTERNAL_CA_B64=$ca_b64"
+    } | encrypt_to "$home_dir/app.bundle.gpg" BUNDLE_PASSPHRASE
+    {
+      echo "# For gen-secrets.sh compile1 and compile2. Never commit, never keep."
+      echo "REDIS_WORKER_PASSWORD=$REDIS_WORKER_PASSWORD"
+      echo "MINIO_WORKER_SECRET_KEY=$MINIO_WORKER_SECRET_KEY"
+      echo "INTERNAL_CA_B64=$ca_b64"
+    } | encrypt_to "$home_dir/compile.bundle.gpg" BUNDLE_PASSPHRASE
+    unset BUNDLE_PASSPHRASE
+    chown "$ADMIN_USER:" "$home_dir/app.bundle.gpg" "$home_dir/compile.bundle.gpg"
+    chmod 600 "$home_dir/app.bundle.gpg" "$home_dir/compile.bundle.gpg"
+  fi
+  for file in app.bundle.gpg compile.bundle.gpg; do
+    echo "  $home_dir/$file : SHA-256 $(sha256sum "$home_dir/$file" | cut -d' ' -f1)"
+  done
+  echo "  autorité interne : SHA-256 $(cert_sha256 "$SECRETS/tls/ca.crt")"
+}
 
 case "$ROLE" in
   data)
@@ -119,24 +166,7 @@ case "$ROLE" in
     install -d -m 0700 "$SRV/backup" "$SRV/backup/staging"
     install -d -m 0700 -o 65532 -g 65532 "$SRV/minio" "$SRV/backup/staging/minio"
 
-    say "Bundles pour les autres serveurs (dans /home/$ADMIN_USER, à copier par votre poste)"
-    HOME_DIR=/home/$ADMIN_USER
-    {
-      echo "# For gen-secrets.sh app, then erased. Never commit, never keep."
-      echo "DB_APP_PASSWORD=$DB_APP_PASSWORD"
-      echo "DB_OWNER_PASSWORD=$DB_OWNER_PASSWORD"
-      echo "REDIS_API_PASSWORD=$REDIS_API_PASSWORD"
-      echo "REDIS_COLLAB_PASSWORD=$REDIS_COLLAB_PASSWORD"
-      echo "MINIO_API_SECRET_KEY=$MINIO_API_SECRET_KEY"
-    } >"$HOME_DIR/app.bundle.env"
-    {
-      echo "# For gen-secrets.sh compile1 and compile2, then erased. Never commit, never keep."
-      echo "REDIS_WORKER_PASSWORD=$REDIS_WORKER_PASSWORD"
-      echo "MINIO_WORKER_SECRET_KEY=$MINIO_WORKER_SECRET_KEY"
-    } >"$HOME_DIR/compile.bundle.env"
-    chown "$ADMIN_USER:" "$HOME_DIR/app.bundle.env" "$HOME_DIR/compile.bundle.env"
-    chmod 600 "$HOME_DIR/app.bundle.env" "$HOME_DIR/compile.bundle.env"
-    echo "  $HOME_DIR/app.bundle.env et $HOME_DIR/compile.bundle.env écrits"
+    make_bundles
     write_release
     ;;
 

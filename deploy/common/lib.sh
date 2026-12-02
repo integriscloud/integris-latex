@@ -244,6 +244,67 @@ check_runsc() {
   echo "  TEST gVisor : $version, runtime runsc connu de Docker : OK"
 }
 
+# Passphrase of the encrypted bundles (secrets carried from data-latex to the other servers
+# through your workstation): typed by you, never displayed, never written, kept in your password
+# manager. read_passphrase VAR [--new]: --new asks twice and wants 20 characters at least.
+read_passphrase() {
+  local var=$1 first again
+  while :; do
+    read -r -s -p "Phrase de passe des bundles (20 caractères au moins) : " first
+    echo
+    if [ "${2:-}" != --new ]; then break; fi
+    if [ "${#first}" -lt 20 ]; then
+      warn "trop courte"
+      continue
+    fi
+    read -r -s -p "Encore une fois : " again
+    echo
+    [ "$first" = "$again" ] && break
+    warn "les deux saisies diffèrent"
+  done
+  printf -v "$var" '%s' "$first"
+}
+
+# Symmetric gpg (AES-256, integrity protected) with the passphrase in the variable named $2; the
+# passphrase goes through a pipe (never in the arguments, never on disk), gpg works in a tmpfs
+# home that is erased. encrypt_to FILE VAR < plaintext ; decrypt_from FILE VAR > plaintext.
+gpg_with_passphrase() {
+  local var=$1 home status=0
+  shift
+  home=$(mktemp -d /run/integris-gpg.XXXXXX)
+  gpg --homedir "$home" --batch --yes --quiet --no-symkey-cache --pinentry-mode loopback \
+    --passphrase-fd 3 "$@" 3< <(printf '%s' "${!var}") || status=$?
+  gpgconf --homedir "$home" --kill all 2>/dev/null || true
+  rm -rf -- "${home:?}"
+  return "$status"
+}
+encrypt_to() {
+  gpg_with_passphrase "$2" --symmetric --cipher-algo AES256 --s2k-mode 3 --s2k-digest-algo SHA512 \
+    --s2k-count 65011712 --output "$1"
+}
+decrypt_from() { gpg_with_passphrase "$2" --decrypt "$1"; }
+
+# Decrypts an encrypted bundle of the data server (passphrase typed here, read -s) into the
+# environment of the calling script only: NAME=value lines, values in [A-Za-z0-9+/=]. Nothing is
+# written, nothing printed but the bundle's SHA-256. bundle_load FILE
+bundle_load() {
+  local file=$1 plain line name
+  if [ -z "$file" ] || [ ! -s "$file" ]; then die "bundle introuvable : $file"; fi
+  echo "  bundle $file : SHA-256 $(sha256sum "$file" | cut -d' ' -f1)"
+  read_passphrase BUNDLE_PASSPHRASE
+  plain=$(decrypt_from "$file" BUNDLE_PASSPHRASE) ||
+    die "déchiffrement impossible : phrase de passe incorrecte ou bundle abîmé (rien n'a été écrit)"
+  unset BUNDLE_PASSPHRASE
+  while IFS= read -r line; do
+    case "$line" in '#'* | '') continue ;; esac
+    [[ $line =~ ^([A-Z0-9_]+)=([A-Za-z0-9+/=]*)$ ]] || die "ligne inattendue dans le bundle"
+    name=${BASH_REMATCH[1]}
+    printf -v "$name" '%s' "${BASH_REMATCH[2]}"
+    export "${name?}"
+  done <<<"$plain"
+  [ -n "${INTERNAL_CA_B64:-}" ] || die "le bundle ne contient pas le certificat de l'autorité interne"
+}
+
 # Source addresses of the SSH sessions open on this server, one per line.
 ssh_peers() {
   ss -Htn state established '( sport = :22 )' | awk '{print $4}' |

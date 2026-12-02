@@ -6,3 +6,4 @@ authorized_keys
 # only the placeholder of the directory is committed.
 secrets/*
 !secrets/.gitkeep
+*.bundle.gpg
