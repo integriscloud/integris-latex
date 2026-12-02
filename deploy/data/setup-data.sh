@@ -2,6 +2,7 @@
 # Services of the data server (deploy/ETAPE-6-data-services.md, deploy/README.md 3):
 #   sudo /opt/integris/deploy/data/setup-data.sh --dry-run    tests and plan, changes nothing
 #   sudo /opt/integris/deploy/data/setup-data.sh [--renew-tls]
+#   sudo /opt/integris/deploy/data/setup-data.sh --verify-only    the tests of part 6 alone
 # In this order: the internal certificate (one-off authority whose key is erased once it has
 # signed, data/make-tls.sh); every secret, generated HERE (gen-secrets.sh data: PostgreSQL
 # passwords, one Redis ACL user and one MinIO key per service), never printed; the two bundles
@@ -12,19 +13,100 @@ set -euo pipefail
 . "$(dirname "$0")/../common/lib.sh"
 . "$(dirname "$0")/make-tls.sh"
 
-DRY_RUN=false RENEW_TLS=
+DRY_RUN=false RENEW_TLS='' VERIFY_ONLY=false
 for arg in "$@"; do
   case "$arg" in
     --dry-run) DRY_RUN=true ;;
     --renew-tls) RENEW_TLS=--renew ;;
-    *) die "usage : setup-data.sh [--dry-run] [--renew-tls]" ;;
+    --verify-only) VERIFY_ONLY=true ;;
+    *) die "usage : setup-data.sh [--dry-run | --verify-only] [--renew-tls]" ;;
   esac
 done
 require_root
-require_role_machine data "$DRY_RUN"
+# --verify-only reads and connects, changes nothing: like a dry-run for the guard.
+if $DRY_RUN || $VERIFY_ONLY; then require_role_machine data true; else require_role_machine data false; fi
 load_inventory DATA_IP APP_IP COMPILE1_IP COMPILE2_IP ADMIN_USER
 COMPOSE=$DEPLOY/data/compose.yml
 DC=$DEPLOY/ops/dc
+TLS=$SECRETS/tls
+
+# ───────────── 6. Tests of the running services ─────────────
+
+# Every test ends by itself: each command is bounded (common/lib.sh bounded), the containers'
+# clients have their own limit, and the plain-text tests are bounded TCP connections.
+verify_services() {
+  local port addresses extra problems refusal reply service name limit bytes id containers
+  say "6. Vérifications"
+  check_listeners data "$DATA_IP" || die "TEST écoute : voir ci-dessus"
+  # MinIO always adds a listener on the loopback for its API (127.0.0.1 and ::1, port 9000),
+  # whatever --address says, and no setting removes it (docs/spec.md, "Réseau et pare-feu"):
+  # accepted for MinIO's 9000 only, never 0.0.0.0 nor another address.
+  for port in 5432 6379 9000 9001; do
+    addresses=$(bounded 10 ss -Htln "( sport = :$port )" | awk '{print $4}' | sed 's/:[0-9]*$//' | sort -u)
+    grep -qx "$DATA_IP" <<<"$addresses" || die "TEST écoute : port $port pas sur $DATA_IP"
+    extra=$(grep -vx "$DATA_IP" <<<"$addresses" || true)
+    if [ "$port" = 9000 ]; then extra=$(grep -vx -e '127.0.0.1' -e '\[::1\]' <<<"$extra" || true); fi
+    [ -z "$extra" ] || die "TEST écoute : port $port aussi sur « $(paste -sd' ' <<<"$extra") », attendu $DATA_IP seul"
+  done
+  echo "  TEST écoute : 5432, 6379 et la console 9001 sur $DATA_IP seulement ; 9000 sur $DATA_IP et la boucle locale de MinIO (127.0.0.1, ::1), jamais 0.0.0.0 : OK"
+  problems=$(secret_mode_problems)
+  [ -z "$problems" ] || die "TEST droits : propriétaire, groupe ou mode inattendu :
+$problems"
+  echo "  TEST droits : sous $SECRETS, dossiers 0700 et fichiers 0600, groupe root ; propriétaire 999 pour tls/postgres, tls/redis, redis/ et pg_hba.conf (clés privées comprises), 65532 pour tls/minio, root pour le reste ; seuls tls/ca.crt (public) et .gitkeep lisibles par d'autres : OK"
+  verify() {
+    bounded 10 openssl s_client "$@" -servername "$INTERNAL_DATA_HOST" -CAfile "$TLS/ca.crt" -verify_return_error \
+      -verify_hostname "$INTERNAL_DATA_HOST" 2>&1 | grep -q 'Verify return code: 0 (ok)'
+  }
+  verify -connect "$INTERNAL_DATA_HOST:5432" -starttls postgres || die "TEST TLS : PostgreSQL"
+  verify -connect "$INTERNAL_DATA_HOST:6379" || die "TEST TLS : Redis"
+  verify -connect "$INTERNAL_DATA_HOST:9000" || die "TEST TLS : MinIO"
+  echo "  TEST TLS : PostgreSQL, Redis et MinIO présentent le certificat de $INTERNAL_DATA_HOST, vérifié par l'autorité interne : OK"
+  # Without TLS: PostgreSQL refuses before any password (psql bounded inside its container too);
+  # Redis has no plain port: a plain PING over a bounded TCP connection gets no PONG.
+  if refusal=$(bounded 15 "$DC" exec -T postgres timeout -k 2 8 psql \
+    "host=$INTERNAL_DATA_HOST dbname=integris_latex user=integris_owner sslmode=disable connect_timeout=5" \
+    -c 'select 1' 2>&1 >/dev/null); then
+    die "TEST sans TLS : PostgreSQL accepte une connexion en clair"
+  fi
+  grep -q 'no encryption' <<<"$refusal" || die "TEST sans TLS : refus de PostgreSQL inattendu : $refusal"
+  # shellcheck disable=SC2016 # the inner script gets the address as $1
+  reply=$(bounded 6 bash -c 'exec 3<>"/dev/tcp/$1/6379" || exit 0; printf "PING\r\n" >&3; timeout 3 head -c 64 <&3' \
+    _ "$DATA_IP" 2>/dev/null | tr -cd '[:print:]' || true)
+  if grep -q PONG <<<"$reply"; then die "TEST sans TLS : Redis répond en clair"; fi
+  echo "  TEST sans TLS : PostgreSQL refuse (« no encryption »), Redis ne répond pas en clair : OK"
+  for service in postgres:1400 redis:640 minio:1024; do
+    name=${service%%:*} limit=${service##*:}
+    id=$(bounded 20 "$DC" ps -q "$name")
+    [ -n "$id" ] || die "TEST mémoire : $name ne tourne pas"
+    bytes=$(bounded 20 docker inspect -f '{{.HostConfig.Memory}}' "$id")
+    [ "$bytes" = $((limit * 1024 * 1024)) ] || die "TEST mémoire : $name plafonné à $bytes octets, attendu $limit Mio"
+  done
+  echo "  TEST mémoire : plafonds appliqués (PostgreSQL 1400 Mio, Redis 640 Mio, MinIO 1024 Mio) ; utilisation :"
+  mapfile -t containers < <(bounded 20 "$DC" ps -q)
+  bounded 30 docker stats --no-stream --format '    {{.Name}} {{.MemUsage}}' "${containers[@]}"
+}
+
+# The SHA-256 of the two bundles and the fingerprint of the internal CA certificate (the same
+# value as openssl x509 -fingerprint -sha256, without colons).
+show_fingerprints() {
+  local file
+  for file in app.bundle.gpg compile.bundle.gpg; do
+    if [ -s "/home/$ADMIN_USER/$file" ]; then
+      echo "  /home/$ADMIN_USER/$file : SHA-256 $(sha256sum "/home/$ADMIN_USER/$file" | cut -d' ' -f1)"
+    else
+      echo "  /home/$ADMIN_USER/$file : absent (déjà transmis et effacé)"
+    fi
+  done
+  echo "  autorité interne : SHA-256 $(cert_sha256 "$TLS/ca.crt")"
+}
+
+
+if $VERIFY_ONLY; then
+  verify_services
+  say "Terminé (vérifications seules : rien n'a été modifié ni redémarré)."
+  show_fingerprints
+  exit 0
+fi
 
 # ───────────── Tests on the kit (also with --dry-run) ─────────────
 
@@ -105,7 +187,6 @@ grep -q '^table inet integris' /etc/nftables.conf 2>/dev/null ||
   die "le pare-feu du kit n'est pas en place : harden.sh data d'abord (étape 4)"
 check_docker_network || die "TEST réseau Docker : deploy/README.md 8.13"
 
-TLS=$SECRETS/tls
 cat <<EOF
 
 Ce script va, sur data-latex ($DATA_IP) :
@@ -144,15 +225,15 @@ else
 fi
 
 say "4. PostgreSQL, Redis et MinIO"
-"$DC" pull --quiet
-"$DC" up -d
+bounded 900 "$DC" pull --quiet
+bounded 300 "$DC" up -d
 # Rights changed under running services: they start again, to prove they start with them.
-if [ -n "$fixed" ] && [ -n "$("$DC" ps -q)" ]; then
+if [ -n "$fixed" ] && [ -n "$(bounded 20 "$DC" ps -q)" ]; then
   echo "  droits corrigés : redémarrage des services pour vérifier qu'ils démarrent avec eux"
-  "$DC" restart
+  bounded 300 "$DC" restart
 fi
 for _ in $(seq 1 36); do
-  states=$("$DC" ps --format '{{.Service}}={{.Health}}' | sort | paste -sd' ')
+  states=$(bounded 20 "$DC" ps --format '{{.Service}}={{.Health}}' | sort | paste -sd' ')
   [ "$states" = "minio=healthy postgres=healthy redis=healthy" ] && break
   sleep 5
 done
@@ -161,56 +242,8 @@ echo "  $states"
   die "les services ne sont pas « healthy » après 3 minutes : sudo $DC logs --tail 50"
 
 say "5. MinIO : buckets, politiques, clés"
-"$DEPLOY/data/minio/setup.sh"
+bounded 300 "$DEPLOY/data/minio/setup.sh"
 
-# ───────────── 6. Tests of the running services ─────────────
-
-say "6. Vérifications"
-check_listeners data "$DATA_IP" || die "TEST écoute : voir ci-dessus"
-# MinIO always adds a listener on the loopback for its API (127.0.0.1 and ::1, port 9000), whatever
-# --address says, and no setting removes it (docs/spec.md, "Réseau et pare-feu"): accepted for
-# MinIO's 9000 only, never 0.0.0.0 nor another address.
-for port in 5432 6379 9000 9001; do
-  addresses=$(ss -Htln "( sport = :$port )" | awk '{print $4}' | sed 's/:[0-9]*$//' | sort -u)
-  grep -qx "$DATA_IP" <<<"$addresses" || die "TEST écoute : port $port pas sur $DATA_IP"
-  extra=$(grep -vx "$DATA_IP" <<<"$addresses" || true)
-  if [ "$port" = 9000 ]; then extra=$(grep -vx -e '127.0.0.1' -e '\[::1\]' <<<"$extra" || true); fi
-  [ -z "$extra" ] || die "TEST écoute : port $port aussi sur « $(paste -sd' ' <<<"$extra") », attendu $DATA_IP seul"
-done
-echo "  TEST écoute : 5432, 6379 et la console 9001 sur $DATA_IP seulement ; 9000 sur $DATA_IP et la boucle locale de MinIO (127.0.0.1, ::1), jamais 0.0.0.0 : OK"
-problems=$(secret_mode_problems)
-[ -z "$problems" ] || die "TEST droits : propriétaire, groupe ou mode inattendu :
-$problems"
-echo "  TEST droits : sous $SECRETS, dossiers 0700 et fichiers 0600, groupe root ; propriétaire 999 pour tls/postgres, tls/redis, redis/ et pg_hba.conf (clés privées comprises), 65532 pour tls/minio, root pour le reste ; seuls tls/ca.crt (public) et .gitkeep lisibles par d'autres : OK"
-verify() {
-  openssl s_client "$@" -servername "$INTERNAL_DATA_HOST" -CAfile "$TLS/ca.crt" -verify_return_error \
-    -verify_hostname "$INTERNAL_DATA_HOST" </dev/null 2>&1 | grep -q 'Verify return code: 0 (ok)'
-}
-verify -connect "$INTERNAL_DATA_HOST:5432" -starttls postgres || die "TEST TLS : PostgreSQL"
-verify -connect "$INTERNAL_DATA_HOST:6379" || die "TEST TLS : Redis"
-verify -connect "$INTERNAL_DATA_HOST:9000" || die "TEST TLS : MinIO"
-echo "  TEST TLS : PostgreSQL, Redis et MinIO présentent le certificat de $INTERNAL_DATA_HOST, vérifié par l'autorité interne : OK"
-# Without TLS: PostgreSQL refuses before any password, Redis has no plain port.
-if refusal=$("$DC" exec -T postgres psql \
-  "host=$INTERNAL_DATA_HOST dbname=integris_latex user=integris_owner sslmode=disable" -c 'select 1' 2>&1 >/dev/null); then
-  die "TEST sans TLS : PostgreSQL accepte une connexion en clair"
-fi
-grep -q 'no encryption' <<<"$refusal" || die "TEST sans TLS : refus de PostgreSQL inattendu : $refusal"
-if timeout 10 "$DC" exec -T redis redis-cli -h "$INTERNAL_DATA_HOST" -p 6379 PING 2>/dev/null | grep -q PONG; then
-  die "TEST sans TLS : Redis répond en clair"
-fi
-echo "  TEST sans TLS : PostgreSQL refuse (« no encryption »), Redis ne répond pas en clair : OK"
-for service in postgres:1400 redis:640 minio:1024; do
-  name=${service%%:*} limit=${service##*:}
-  bytes=$(docker inspect -f '{{.HostConfig.Memory}}' "$("$DC" ps -q "$name")")
-  [ "$bytes" = $((limit * 1024 * 1024)) ] || die "TEST mémoire : $name plafonné à $bytes octets, attendu $limit Mio"
-done
-echo "  TEST mémoire : plafonds appliqués (PostgreSQL 1400 Mio, Redis 640 Mio, MinIO 1024 Mio) ; utilisation :"
-mapfile -t containers < <("$DC" ps -q)
-docker stats --no-stream --format '    {{.Name}} {{.MemUsage}}' "${containers[@]}"
-
+verify_services
 say "Terminé. Bundles à copier par votre poste (deploy/ETAPE-6-data-services.md) :"
-for file in app.bundle.gpg compile.bundle.gpg; do
-  echo "  /home/$ADMIN_USER/$file : SHA-256 $(sha256sum "/home/$ADMIN_USER/$file" | cut -d' ' -f1)"
-done
-echo "  autorité interne : SHA-256 $(cert_sha256 "$TLS/ca.crt")"
+show_fingerprints

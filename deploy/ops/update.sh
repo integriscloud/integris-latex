@@ -87,7 +87,7 @@ say "$ROLE : version $TAG (précédente : ${CURRENT:-aucune})"
 if [ -n "$BUILD" ]; then
   build_images "$BUILD"
 elif [ "$ROLE" != data ]; then
-  "$DC" --profile tools pull --quiet
+  bounded 900 "$DC" --profile tools pull --quiet
 fi
 
 case $ROLE in
@@ -114,11 +114,11 @@ case $ROLE in
     done
     "$DC" up -d --no-deps nginx
     wait_healthy nginx
-    "$DC" exec -T nginx nginx -s reload
+    bounded 30 "$DC" exec -T nginx nginx -s reload
     say "Vérification publique"
     load_inventory APP_DOMAIN APP_IP
-    curl -fsS --resolve "$APP_DOMAIN:443:127.0.0.1" "https://$APP_DOMAIN/api/health/ready" && echo
+    bounded 30 curl -fsS --connect-timeout 5 --max-time 20 --resolve "$APP_DOMAIN:443:127.0.0.1" "https://$APP_DOMAIN/api/health/ready" && echo
     ;;
 esac
-docker image prune -f --filter "until=720h" >/dev/null
+bounded 600 docker image prune -f --filter "until=720h" >/dev/null
 say "Version $TAG en place sur $ROLE."

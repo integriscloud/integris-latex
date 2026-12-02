@@ -107,12 +107,12 @@ if ! $DRY_RUN; then
   # Debian over HTTPS: the firewall only lets HTTPS out for packages.
   sed -i 's|http://deb.debian.org|https://deb.debian.org|g; s|http://security.debian.org|https://security.debian.org|g' \
     /etc/apt/sources.list.d/*.sources /etc/apt/sources.list 2>/dev/null || true
-  apt-get update -q
-  DEBIAN_FRONTEND=noninteractive apt-get install -yq --no-install-recommends \
+  bounded 600 apt-get update -q
+  DEBIAN_FRONTEND=noninteractive bounded 1800 apt-get install -yq --no-install-recommends \
     ca-certificates curl gnupg jq openssl gettext-base sudo nftables fail2ban python3 python3-systemd \
     unattended-upgrades apt-listchanges needrestart chrony
   # restic: every server backs up at least its settings (deploy/backup).
-  DEBIAN_FRONTEND=noninteractive apt-get install -yq restic
+  DEBIAN_FRONTEND=noninteractive bounded 900 apt-get install -yq restic
 fi
 
 put /etc/apt/apt.conf.d/20auto-upgrades 0644 <<'EOF'
@@ -279,7 +279,7 @@ EOF
     die "arrêt : la configuration SSH d'avant est rétablie"
   fi
   systemctl enable --now fail2ban
-  systemctl restart fail2ban
+  bounded 120 systemctl restart fail2ban
 fi
 rm -rf -- "${SSH_SAVED:?}"
 
@@ -344,11 +344,11 @@ if ! $DRY_RUN; then
   grep -q '^/swapfile ' /etc/fstab || echo '/swapfile none swap sw 0 0' >>/etc/fstab
   swapon --show=NAME --noheadings | grep -qx /swapfile || swapon /swapfile
   if systemctl is-active --quiet systemd-resolved; then
-    systemctl restart systemd-resolved
+    bounded 120 systemctl restart systemd-resolved
   fi
   # The default Debian pool is resolved to addresses the firewall does not open.
   sed -i 's/^pool /#pool /' /etc/chrony/chrony.conf
-  systemctl restart systemd-journald chrony
+  bounded 120 systemctl restart systemd-journald chrony
   # Every server reaches the data server and the backup space by the names of their
   # certificates. Also in cloud-init's template when there is one: it may rewrite /etc/hosts at
   # boot (manage_etc_hosts).
@@ -550,7 +550,7 @@ EOF
     systemctl enable nftables
     rm -f "$PREVIOUS"
     # fail2ban rebuilds its own table after a flush of the ruleset.
-    systemctl restart fail2ban
+    bounded 120 systemctl restart fail2ban
   else
     echo
     systemctl stop integris-nft-rollback.timer 2>/dev/null || true
@@ -569,7 +569,7 @@ say "Docker$([ "$KIND" = compile ] && echo ' et gVisor (runsc)'), nettoyage hebd
 if ! $DRY_RUN; then
   install -d -m 0755 /etc/apt/keyrings
   if [ ! -s /etc/apt/keyrings/docker.asc ]; then
-    curl -fsSL https://download.docker.com/linux/debian/gpg -o /etc/apt/keyrings/docker.asc
+    bounded 90 curl -fsSL --connect-timeout 10 --max-time 60 https://download.docker.com/linux/debian/gpg -o /etc/apt/keyrings/docker.asc
   fi
   # Fingerprint of the Docker release key, checked before trusting it.
   gpg --show-keys --with-colons /etc/apt/keyrings/docker.asc | grep -q '^fpr:::::::::9DC858229FC7DD38854AE2D88D81803C0EBFCD88:' ||
@@ -577,15 +577,15 @@ if ! $DRY_RUN; then
   printf 'deb [arch=%s signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/debian %s stable\n' \
     "$(dpkg --print-architecture)" "$VERSION_CODENAME" >/etc/apt/sources.list.d/docker.list
   if [ "$KIND" = compile ] && [ ! -s /etc/apt/keyrings/gvisor.gpg ]; then
-    curl -fsSL https://gvisor.dev/archive.key | gpg --dearmor -o /etc/apt/keyrings/gvisor.gpg
+    bounded 90 curl -fsSL --connect-timeout 10 --max-time 60 https://gvisor.dev/archive.key | gpg --dearmor -o /etc/apt/keyrings/gvisor.gpg
     printf 'deb [arch=%s signed-by=/etc/apt/keyrings/gvisor.gpg] https://storage.googleapis.com/gvisor/releases release main\n' \
       "$(dpkg --print-architecture)" >/etc/apt/sources.list.d/gvisor.list
   fi
-  apt-get update -q
+  bounded 600 apt-get update -q
   # gVisor first: the Docker package starts dockerd as soon as it is installed, with the runsc
   # runtime of daemon.json already in place.
   if [ "$KIND" = compile ]; then
-    DEBIAN_FRONTEND=noninteractive apt-get install -yq runsc
+    DEBIAN_FRONTEND=noninteractive bounded 900 apt-get install -yq runsc
   fi
 fi
 
@@ -598,14 +598,14 @@ if [ "$KIND" = compile ]; then DAEMON_JSON=$DEPLOY/common/docker/daemon-compile.
 put /etc/docker/daemon.json 0644 <"$DAEMON_JSON"
 
 if ! $DRY_RUN; then
-  DEBIAN_FRONTEND=noninteractive apt-get install -yq docker-ce docker-ce-cli containerd.io \
+  DEBIAN_FRONTEND=noninteractive bounded 1800 apt-get install -yq docker-ce docker-ce-cli containerd.io \
     docker-compose-plugin
 fi
 
 if $DRY_RUN; then
   echo "  TEST réseau Docker : vérifié après l'installation (tables nft, docker0, réseaux Docker, routage)"
 else
-  systemctl restart docker
+  bounded 180 systemctl restart docker
   # A Docker started earlier without this daemon.json (kit before 2 December 2026) leaves docker0
   # and its iptables-nft tables until a reboot: removed here.
   docker_network_reset

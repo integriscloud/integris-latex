@@ -8,7 +8,7 @@ require_root
 RELEASE=$SECRETS/release.env
 ROLE=$(env_get "$RELEASE" ROLE)
 say "Rôle $ROLE, version $(env_get "$RELEASE" IMAGE_TAG) (précédente : $(env_get "$RELEASE" IMAGE_TAG_PREVIOUS))"
-"$DEPLOY/ops/dc" ps --format 'table {{.Service}}\t{{.Status}}\t{{.Image}}'
+bounded 20 "$DEPLOY/ops/dc" ps --format 'table {{.Service}}\t{{.Status}}\t{{.Image}}'
 say "Disque"
 df -h / "$SRV" 2>/dev/null | sort -u
 say "Pare-feu (nftables) et bannissements (fail2ban)"
@@ -25,7 +25,7 @@ case $ROLE in
     for url in "https://$APP_DOMAIN/healthz" "https://$APP_DOMAIN/api/health/ready" \
       "https://$APP_DOMAIN/api/health/backup"; do
       printf '  %s -> ' "$url"
-      curl -s -o /dev/null -w '%{http_code}\n' --resolve "${APP_DOMAIN}:443:127.0.0.1" "$url" || echo erreur
+      bounded 20 curl -s --connect-timeout 5 --max-time 15 -o /dev/null -w '%{http_code}\n' --resolve "${APP_DOMAIN}:443:127.0.0.1" "$url" || echo erreur
     done
     systemctl list-timers integris-certbot.timer --no-pager | sed -n 2p
     ;;

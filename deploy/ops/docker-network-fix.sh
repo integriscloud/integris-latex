@@ -26,8 +26,8 @@ if [ "$KIND" = compile ]; then DAEMON_JSON=$DEPLOY/common/docker/daemon-compile.
 say "État actuel"
 echo "  tables nftables : $(nft list tables | paste -sd, -)"
 echo "  docker0 : $(ip -br link show docker0 2>/dev/null || echo absent)"
-echo "  réseaux Docker en pont : $(docker network ls --filter driver=bridge --format '{{.Name}}' | paste -sd, - || true)"
-echo "  conteneurs : $(docker ps -q | wc -l) en cours"
+echo "  réseaux Docker en pont : $(bounded 20 docker network ls --filter driver=bridge --format '{{.Name}}' | paste -sd, - || true)"
+echo "  conteneurs : $(bounded 20 docker ps -q | wc -l) en cours"
 if cmp -s "$DAEMON_JSON" /etc/docker/daemon.json; then
   echo "  /etc/docker/daemon.json : déjà celui du kit"
 else
@@ -52,7 +52,7 @@ read -r -p "Tapez « oui » pour continuer : " answer
 [ "$answer" = oui ] || die "arrêt : rien n'a été modifié"
 
 install -m 0644 "$DAEMON_JSON" /etc/docker/daemon.json
-systemctl restart docker
+bounded 180 systemctl restart docker
 docker_network_reset
 check_docker_network || die "TEST réseau Docker : voir ci-dessus"
 if [ "$KIND" = compile ]; then check_runsc || die "TEST gVisor : voir ci-dessus"; fi

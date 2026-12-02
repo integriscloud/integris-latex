@@ -63,17 +63,17 @@ report() {
   local ok=$1
   printf '{"ok":%s,"startedAt":"%s","finishedAt":"%s","dbOnly":%s}\n' \
     "$ok" "$STARTED" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$DB_ONLY" |
-    "$DC" exec -T -e MINIO_BACKUP_SECRET_KEY minio bash -c '
+    bounded 3600 "$DC" exec -T -e MINIO_BACKUP_SECRET_KEY minio bash -c '
       mc alias set backup https://data.latex.internal:9000 integris-backup "$MINIO_BACKUP_SECRET_KEY" >/dev/null &&
       mc pipe backup/ops/backup-status.json >/dev/null' || warn "état de la sauvegarde non enregistré dans MinIO"
 }
 trap 'report false; die "sauvegarde échouée (voir ci-dessus)"' ERR
 
 say "PostgreSQL : pg_dump (format custom) et rôles"
-"$DC" exec -T -u postgres postgres pg_dump --format=custom --compress=6 integris_latex \
+bounded 3600 "$DC" exec -T -u postgres postgres pg_dump --format=custom --compress=6 integris_latex \
   >"$STAGING/db/integris_latex.dump.part"
 mv "$STAGING/db/integris_latex.dump.part" "$STAGING/db/integris_latex.dump"
-"$DC" exec -T -u postgres postgres pg_dumpall --roles-only --no-role-passwords \
+bounded 600 "$DC" exec -T -u postgres postgres pg_dumpall --roles-only --no-role-passwords \
   >"$STAGING/db/roles.sql"
 
 TAGS=(--tag integris-latex)
@@ -85,7 +85,7 @@ else
   say "MinIO : miroir de chaque bucket (clé integris-backup, lecture seule)"
   install -d -o 65532 -g 65532 -m 0700 "$STAGING/minio"
   # shellcheck disable=SC2016 # expanded inside the container
-  "$DC" exec -T -e MINIO_BACKUP_SECRET_KEY minio bash -c '
+  bounded 3600 "$DC" exec -T -e MINIO_BACKUP_SECRET_KEY minio bash -c '
     set -euo pipefail
     mc alias set backup https://data.latex.internal:9000 integris-backup "$MINIO_BACKUP_SECRET_KEY" >/dev/null
     for bucket in templates projects exam-papers receipts compile-output compile-cache; do

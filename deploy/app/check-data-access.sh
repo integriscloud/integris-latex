@@ -43,7 +43,20 @@ masked() {
 # that shares another container's network ("container:…") inherits that container's names.
 NAMES=(--add-host "$INTERNAL_DATA_HOST:$DATA_IP")
 [[ $NETWORK == container:* ]] && NAMES=()
-run() { docker run --rm --network "$NETWORK" "${NAMES[@]}" -v "$WORK/ca.crt:/ca.crt:ro" "$@"; }
+# Every test ends by itself, under 20 seconds even when data-latex does not answer: the client
+# runs under `timeout` inside its container (12 s), the docker command under `timeout -k` outside
+# (15 s, SIGKILL 5 s later), and the container, named, is removed in any case (a killed
+# `docker run` would leave it running).
+RUNS=0
+run() {
+  local name status=0
+  RUNS=$((RUNS + 1))
+  name=integris-check-$$-$RUNS
+  bounded 15 docker run --rm --name "$name" --network "$NETWORK" "${NAMES[@]}" \
+    -v "$WORK/ca.crt:/ca.crt:ro" "$@" || status=$?
+  bounded 15 docker rm -f "$name" >/dev/null 2>&1 || true
+  return "$status"
+}
 FAILED=0
 # expect <label> <expected text (grep -E)> <command...>
 expect() {
@@ -59,25 +72,28 @@ expect() {
 }
 PG_URL="host=$INTERNAL_DATA_HOST port=5432 dbname=integris_latex sslmode=verify-full sslrootcert=/ca.crt"
 PG_WHO="select current_user || ' tls=' || ssl from pg_stat_ssl where pid = pg_backend_pid()"
-psql_as() { PGPASSWORD=$2 run -e PGPASSWORD --entrypoint psql "$PG_IMAGE" "$PG_URL user=$1" -Atc "$PG_WHO"; }
+psql_as() {
+  PGPASSWORD=$2 run -e PGPASSWORD --entrypoint timeout "$PG_IMAGE" -k 2 12 \
+    psql "$PG_URL user=$1 connect_timeout=5" -Atc "$PG_WHO"
+}
 redis_as() {
   local user=$1 password=$2
   shift 2
-  REDISCLI_AUTH=$password run -e REDISCLI_AUTH --entrypoint redis-cli "$REDIS_IMAGE" \
-    --tls --cacert /ca.crt -h "$INTERNAL_DATA_HOST" -p 6379 --user "$user" "$@"
+  REDISCLI_AUTH=$password run -e REDISCLI_AUTH --entrypoint timeout "$REDIS_IMAGE" -k 2 12 \
+    redis-cli -t 5 --tls --cacert /ca.crt -h "$INTERNAL_DATA_HOST" -p 6379 --user "$user" "$@"
 }
 mc_as() {
   local key=$1 secret=$2
   shift 2
   MC_HOST_data="https://$key:$secret@$INTERNAL_DATA_HOST:9000" run -e MC_HOST_data -e SSL_CERT_FILE=/ca.crt \
-    --entrypoint mc "$MINIO_IMAGE" "$@"
+    --entrypoint timeout "$MINIO_IMAGE" -k 2 12 mc "$@"
 }
 
 mc_ok() { mc_as "$@" && echo LISTE-OK; }
 
 say "Images (celles de data-latex, épinglées par empreinte)"
 for image in "$PG_IMAGE" "$REDIS_IMAGE" "$MINIO_IMAGE"; do
-  docker pull --quiet "$image" >/dev/null
+  bounded 600 docker pull --quiet "$image" >/dev/null
   echo "  ${image%%@*}@${image##*@}" | cut -c1-90
 done
 
@@ -99,7 +115,7 @@ expect "integris-api, bonne clé : bucket projects lisible" '^LISTE-OK$' mc_ok i
 expect "integris-api, mauvaise clé : refusé" 'Access Key Id|signature|Access Denied|InvalidAccessKeyId|SignatureDoesNotMatch' mc_as integris-api "$WRONG" ls data/projects
 expect "integris-api : bucket ops non listable (droits limités)" 'Access Denied' mc_as integris-api "$MINIO_API_SECRET_KEY" ls data/ops
 
-for image in "$PG_IMAGE" "$REDIS_IMAGE" "$MINIO_IMAGE"; do docker image rm "$image" >/dev/null 2>&1 || true; done
+for image in "$PG_IMAGE" "$REDIS_IMAGE" "$MINIO_IMAGE"; do bounded 60 docker image rm "$image" >/dev/null 2>&1 || true; done
 unset DB_APP_PASSWORD DB_OWNER_PASSWORD REDIS_API_PASSWORD REDIS_COLLAB_PASSWORD MINIO_API_SECRET_KEY SECRET_VALUES
 [ "$FAILED" -eq 0 ] || die "au moins un test d'accès a échoué (ci-dessus)"
 say "Accès depuis app-latex conformes. Le bundle reste dans $BUNDLE_FILE pour gen-secrets.sh app."

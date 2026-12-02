@@ -74,18 +74,18 @@ say "Chargement du dump dans un PostgreSQL jetable, sans réseau"
 docker run -d --name "$CONTAINER" --network none -e POSTGRES_PASSWORD=restore-test \
   -v "$(dirname "$DUMP"):/restore:ro" "$POSTGRES_IMAGE" >/dev/null
 for _ in $(seq 60); do
-  docker exec "$CONTAINER" pg_isready -U postgres >/dev/null 2>&1 && break
+  bounded 10 docker exec "$CONTAINER" pg_isready -U postgres >/dev/null 2>&1 && break
   sleep 2
 done
-docker exec "$CONTAINER" psql -q -U postgres -c 'CREATE ROLE integris_owner; CREATE ROLE integris_app;'
-docker exec "$CONTAINER" createdb -U postgres -O integris_owner integris_latex
-docker exec "$CONTAINER" pg_restore -U postgres -d integris_latex --exit-on-error /restore/integris_latex.dump
+bounded 60 docker exec "$CONTAINER" psql -q -U postgres -c 'CREATE ROLE integris_owner; CREATE ROLE integris_app;'
+bounded 60 docker exec "$CONTAINER" createdb -U postgres -O integris_owner integris_latex
+bounded 3600 docker exec "$CONTAINER" pg_restore -U postgres -d integris_latex --exit-on-error /restore/integris_latex.dump
 
 QUERY='SELECT (SELECT count(*) FROM "User") AS users, (SELECT count(*) FROM "Project") AS projects,
   (SELECT count(*) FROM "Payment") AS payments, (SELECT count(*) FROM "AuditLog") AS audit,
   (SELECT max("createdAt") FROM "AuditLog") AS last_audit'
-RESTORED=$(docker exec "$CONTAINER" psql -U postgres -d integris_latex -At -F ' ' -c "$QUERY")
-LIVE=$("$DC" exec -T -u postgres postgres psql -d integris_latex -At -F ' ' -c "$QUERY")
+RESTORED=$(bounded 120 docker exec "$CONTAINER" psql -U postgres -d integris_latex -At -F ' ' -c "$QUERY")
+LIVE=$(bounded 120 "$DC" exec -T -u postgres postgres psql -d integris_latex -At -F ' ' -c "$QUERY")
 
 say "Comparaison"
 config_check | tail -n 1 || true

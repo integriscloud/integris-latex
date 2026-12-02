@@ -14,6 +14,15 @@ LETSENCRYPT=${LETSENCRYPT_DIR:-/etc/letsencrypt}
 export SECRETS_DIR=$SECRETS SRV_DIR=$SRV LETSENCRYPT_DIR=$LETSENCRYPT
 export INTERNAL_DATA_HOST=data.latex.internal
 
+# Runs a command with a time limit: SIGTERM after <seconds>, SIGKILL 5 seconds later (a
+# `docker compose exec` may ignore SIGTERM), stdin from /dev/null (an exec waiting for input never
+# ends). bounded <seconds> <command...>
+bounded() {
+  local limit=$1
+  shift
+  timeout -k 5 "$limit" "$@" </dev/null
+}
+
 say() { printf '\033[1m==> %s\033[0m\n' "$*"; }
 warn() { printf '\033[33mATTENTION : %s\033[0m\n' "$*" >&2; }
 die() {
@@ -202,7 +211,7 @@ check_docker_network() {
     warn "l'interface docker0 existe"
     bad=1
   fi
-  bridges=$(docker network ls --filter driver=bridge --format '{{.Name}}')
+  bridges=$(bounded 20 docker network ls --filter driver=bridge --format '{{.Name}}')
   if [ -n "$bridges" ]; then
     warn "réseau Docker en pont : $bridges"
     bad=1
@@ -231,7 +240,7 @@ docker_network_reset() {
     grep -q '^table inet integris' /etc/nftables.conf ||
       die "/etc/nftables.conf n'est pas celui du kit : rien n'est rechargé"
     nft -f /etc/nftables.conf
-    systemctl restart fail2ban
+    bounded 120 systemctl restart fail2ban
     echo "  tables nftables de Docker supprimées (/etc/nftables.conf rechargé, fail2ban relancé)"
   fi
 }
@@ -239,8 +248,8 @@ docker_network_reset() {
 # gVisor on a compilation server: runsc installed and known to Docker.
 check_runsc() {
   local version
-  version=$(runsc --version 2>/dev/null | head -1) || { warn "runsc absent"; return 1; }
-  docker info --format '{{json .Runtimes}}' | grep -q '"runsc"' || { warn "Docker ne connaît pas le runtime runsc"; return 1; }
+  version=$(bounded 20 runsc --version 2>/dev/null | head -1) || { warn "runsc absent"; return 1; }
+  bounded 20 docker info --format '{{json .Runtimes}}' | grep -q '"runsc"' || { warn "Docker ne connaît pas le runtime runsc"; return 1; }
   echo "  TEST gVisor : $version, runtime runsc connu de Docker : OK"
 }
 

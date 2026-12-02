@@ -283,6 +283,9 @@ Dans l'ordre, sur data-latex :
    0600, groupe root, propriétaire root ou l'utilisateur du conteneur), TLS vérifié par
    l'autorité, refus sans TLS, plafonds de mémoire.
 
+`setup-data.sh --verify-only` refait seulement ces tests, sans rien modifier ni redémarrer.
+Chaque test se termine de lui-même en moins de 15 secondes, même si un service ne répond jamais.
+
 Relancer `setup-data.sh` ne régénère rien (secrets, certificat, bundles) : il corrige les droits
 s'il le faut (et redémarre alors les services pour prouver qu'ils démarrent avec), puis refait les
 tests.

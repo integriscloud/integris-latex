@@ -17,7 +17,8 @@ MINIO_WORKER_SECRET_KEY=$(env_get "$SHARED" MINIO_WORKER_SECRET_KEY)
 MINIO_BACKUP_SECRET_KEY=$(env_get "$SHARED" MINIO_BACKUP_SECRET_KEY)
 export MINIO_API_SECRET_KEY MINIO_WORKER_SECRET_KEY MINIO_BACKUP_SECRET_KEY
 
-"$DEPLOY/ops/dc" exec -T \
+# The script goes in through stdin: a time limit, SIGKILL 5 seconds after (never without bound).
+timeout -k 5 180 "$DEPLOY/ops/dc" exec -T \
   -e MINIO_API_SECRET_KEY -e MINIO_WORKER_SECRET_KEY -e MINIO_BACKUP_SECRET_KEY \
   minio bash -s <<'SCRIPT'
 set -euo pipefail

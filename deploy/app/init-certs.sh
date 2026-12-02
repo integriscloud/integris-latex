@@ -18,7 +18,7 @@ done
 say "Nginx en HTTP seul (défis Let's Encrypt)"
 "$DEPLOY/app/nginx/render.sh"
 "$DC" up -d nginx
-"$DC" exec nginx nginx -s reload
+bounded 30 "$DC" exec -T nginx nginx -s reload
 
 for domain in "$APP_DOMAIN" "$FILES_DOMAIN"; do
   say "Certificat de $domain"
@@ -29,8 +29,8 @@ done
 
 say "Configuration complète (HTTPS) et rechargement"
 "$DEPLOY/app/nginx/render.sh"
-"$DC" exec nginx nginx -t
-"$DC" exec nginx nginx -s reload
+bounded 30 "$DC" exec -T nginx nginx -t
+bounded 30 "$DC" exec -T nginx nginx -s reload
 
 say "Renouvellement automatique"
 install -m 0644 "$DEPLOY/app/integris-certbot.service" /etc/systemd/system/

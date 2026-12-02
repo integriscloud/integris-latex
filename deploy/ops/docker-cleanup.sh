@@ -33,7 +33,7 @@ if [ -n "$REPO" ]; then
 fi
 
 say "Images sans nom, cache de construction et conteneurs arrêtés de plus d'une semaine"
-run docker image prune -f
+run bounded 600 docker image prune -f
 run docker builder prune -f --filter until=168h
 run docker container prune -f --filter until=168h
 

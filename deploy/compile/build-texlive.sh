@@ -9,7 +9,7 @@ set -euo pipefail
 require_root
 IMAGE=integris/texlive:2026
 [ -f "$KIT_ROOT/docker/texlive/Dockerfile" ] || die "$KIT_ROOT/docker/texlive absent du kit"
-docker info --format '{{json .Runtimes}}' | grep -q runsc || die "runtime runsc absent de Docker (harden.sh compile)"
+bounded 20 docker info --format '{{json .Runtimes}}' | grep -q runsc || die "runtime runsc absent de Docker (harden.sh compile)"
 
 # 59 GB disks: the image takes about 9.2 GB, and its build up to 12 GB more while the base layers
 # are downloaded and unpacked; the rest of the server (system, worker image, journal, sandboxes)
@@ -20,7 +20,7 @@ say "Espace libre pour Docker : ${free_gb:-?} Go (il en faut 25)"
 
 say "Construction de $IMAGE"
 # Host network: Docker has no NAT of its own on these servers (harden.sh).
-docker build --network host -t "$IMAGE" "$KIT_ROOT/docker/texlive"
+bounded 7200 docker build --network host -t "$IMAGE" "$KIT_ROOT/docker/texlive"
 
 say "Compilation d'essai dans gVisor"
 WORK=$(mktemp -d)
@@ -33,7 +33,7 @@ Integris LaTeX : compilation d'essai.
 \end{document}
 TEX
 tar -C "$WORK/in" -cf - main.tex |
-  docker run --interactive --rm --runtime=runsc --network=none --read-only --cap-drop=ALL \
+  timeout -k 5 300 docker run --interactive --rm --runtime=runsc --network=none --read-only --cap-drop=ALL \
     --security-opt=no-new-privileges --user=10001:10001 --cpus=2 --memory=2048m \
     --memory-swap=2048m --pids-limit=128 \
     --tmpfs=/work:rw,nosuid,nodev,size=1024m,mode=0700,uid=10001,gid=10001 \

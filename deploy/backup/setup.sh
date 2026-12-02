@@ -43,7 +43,7 @@ if [ -s "$TARGET" ] && [ "${1:-}" != --reset ]; then
 else
   read -r -p "Tapez « oui » pour continuer : " answer
   [ "$answer" = oui ] || die "arrêt : rien n'a été modifié"
-  command -v htpasswd >/dev/null || DEBIAN_FRONTEND=noninteractive apt-get install -yq apache2-utils >/dev/null
+  command -v htpasswd >/dev/null || DEBIAN_FRONTEND=noninteractive bounded 600 apt-get install -yq apache2-utils >/dev/null
   # The same password on the 4 servers, typed here, never displayed, never written elsewhere.
   while :; do
     read -r -s -p "Mot de passe de chiffrement des sauvegardes (20 caractères au moins) : " RESTIC_PASSWORD
