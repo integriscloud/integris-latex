@@ -202,8 +202,82 @@ En cas d'erreur sur une valeur après coup : `sudo /opt/integris/deploy/scripts/
 Ligne 17 : plus rien à remplir, droits du fichier, bundle effacé (aucune valeur affichée).
 
 ```sh
-sudo grep -c __FILL_ME__ /opt/integris/deploy/secrets/api.env; sudo stat -c '%a %U' /opt/integris/deploy/secrets/api.env; ls /home/debian/app.bundle.gpg 2>&1 | tail -1; sudo grep -oE '^(BILLING_COMPANY_NAME|BILLING_ADDRESS|BILLING_SUPPORT_EMAIL|PAYMENT_PROVIDER|SMS_PROVIDER|MAIL_PROVIDER|BETA_MODE)=.*' /opt/integris/deploy/secrets/api.env
+sudo grep -cE '^[A-Z0-9_]+=.*__FILL_ME__' /opt/integris/deploy/secrets/api.env; sudo stat -c '%a %U' /opt/integris/deploy/secrets/api.env; ls /home/debian/app.bundle.gpg 2>&1 | tail -1; sudo grep -oE '^(BILLING_COMPANY_NAME|BILLING_ADDRESS|BILLING_SUPPORT_EMAIL|PAYMENT_PROVIDER|SMS_PROVIDER|MAIL_PROVIDER|BETA_MODE)=.*' /opt/integris/deploy/secrets/api.env
 ```
+
+### 6 bis. Reprise de la saisie (kit `ee26c5d`)
+
+**Si la ligne 16 a refusé une valeur** (« apostrophe ou retour à la ligne non pris en charge ») :
+le kit `ee26c5d` accepte tous les caractères imprimables (apostrophe, guillemets, `$`, accent grave,
+barre oblique inverse, `#`, espaces) ; seuls le retour à la ligne et les caractères de contrôle
+restent refusés. Le bundle est déjà déchiffré et effacé : la reprise ne demande que les secrets
+externes qui manquent. Les images restent celles de `e35176c` (aucun code de l'application n'a
+changé).
+
+Ligne R1 (PC) : l'archive du kit `ee26c5d` sur latex-dev et son empreinte.
+
+```sh
+ssh latex-dev 'git -C ~/integris-latex archive --format=tar.gz -o /tmp/integris-kit-ee26c5d.tar.gz ee26c5d deploy docker/texlive && sha256sum /tmp/integris-kit-ee26c5d.tar.gz'
+```
+
+Ligne R2 (PC) : la copie sur votre PC, puis son empreinte.
+
+```sh
+scp latex-dev:/tmp/integris-kit-ee26c5d.tar.gz .
+```
+
+```sh
+sha256sum integris-kit-ee26c5d.tar.gz
+```
+
+Ligne R3 (PC) : la copie sur app-latex (mot de passe demandé), puis son empreinte là-bas.
+
+```sh
+scp integris-kit-ee26c5d.tar.gz prod1:
+```
+
+```sh
+ssh prod1 'sha256sum integris-kit-ee26c5d.tar.gz'
+```
+
+**Attendu** : la même empreinte aux lignes R1, R2 et R3 (archive de 144 271 octets, 87 fichiers) :
+
+```
+cc215efed5c2c972543ef5eb842bb1905f9dca779d1dbd89f1c86a115c42dc97
+```
+
+Ligne R4 (`ssh prod1`) : l'empreinte, puis l'extraction sûre (elle ne touche jamais à `secrets`).
+
+```sh
+echo "cc215efed5c2c972543ef5eb842bb1905f9dca779d1dbd89f1c86a115c42dc97  integris-kit-ee26c5d.tar.gz" | sha256sum -c -
+```
+
+```sh
+sudo tar -xzf integris-kit-ee26c5d.tar.gz -C /opt/integris --no-same-owner --exclude=deploy/secrets && sudo rm -rf -- /opt/integris/deploy/ca && sudo find /opt/integris -path /opt/integris/deploy/secrets -prune -o -exec chown root:root {} + && sudo find /opt/integris -path /opt/integris/deploy/secrets -prune -o -exec chmod go-w {} + && sudo install -d -m 0700 -o root -g root /opt/integris/deploy/secrets && sudo find /opt/integris -type f -not -path "/opt/integris/deploy/secrets/*" | wc -l
+```
+
+Ligne R5 : **la reprise de la saisie** : seules les valeurs qui manquent sont demandées, puis le
+récapitulatif et `oui`.
+
+```sh
+sudo /opt/integris/deploy/scripts/gen-secrets.sh app --external
+```
+
+Ligne R6 : plus aucune valeur à remplir (les commentaires du fichier, qui citent `__FILL_ME__`, ne
+comptent pas), droits du fichier.
+
+```sh
+sudo grep -cE '^[A-Z0-9_]+=.*__FILL_ME__' /opt/integris/deploy/secrets/api.env; sudo stat -c '%a %U' /opt/integris/deploy/secrets/api.env
+```
+
+| Ligne   | Attendu                                                                                                                                                                                                                        | Arrêtez-vous si…                                                          |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------- |
+| R1 à R3 | la même empreinte `cc215efed5c2c972…`                                                                                                                                                                                          | une autre empreinte                                                       |
+| R4      | `integris-kit-ee26c5d.tar.gz: OK`, puis `87`                                                                                                                                                                                   | `FAILED` ; autre nombre                                                   |
+| R5      | une question par valeur manquante (les 12 si rien n'avait été écrit), chacune suivie de sa longueur ; le récapitulatif ; `… valeur(s) écrite(s)` ; s'il ne manquait rien : `toutes les valeurs externes sont déjà renseignées` | une valeur refusée qui ne contient pas de retour à la ligne : signalez-le |
+| R6      | `0`, puis `600 root`                                                                                                                                                                                                           | un nombre autre que `0` : relancez R5                                     |
+
+Puis reprenez à la partie 7 (ligne 18).
 
 ## 7. app-latex : Nginx, Let's Encrypt, migrations et démarrage
 
