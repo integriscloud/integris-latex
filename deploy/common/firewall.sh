@@ -85,7 +85,7 @@ test_firewall
 # Exact flows of the role, with --dry-run too: who may come in on which port (the real need of
 # each client), and on Données and Compilation, the output policy and every way out.
 test_flows() {
-  local input output role_in role_out expected_in expected_out policy line
+  local input output role_in role_out expected_in expected_out policy line smtp_rules
   input=$(chain_rules "$RULES" input)
   # In the common input chain, nothing is accepted but the loopback, the replies, ICMP and SSH
   # from the administration addresses; every port of the role is in role_input.
@@ -129,17 +129,23 @@ $role_out"
     data) echo "  TEST entrée : SSH depuis $ADMIN_IPS ; 5432, 6379, 9000 depuis $APP_IP (app) ; 6379, 9000 depuis $COMPILE1_IP et $COMPILE2_IP (workers) ; rien d'autre : OK" ;;
     compile) echo "  TEST entrée : SSH depuis $ADMIN_IPS ; rien d'autre : OK" ;;
   esac
-  # E-mails: the SMTP server of Integris Cloud, from app-latex only, before the /16 is refused.
-  if grep -qF "ip daddr $SMTP_RELAY_IP " <<<"$output$role_out"; then
-    [ "$KIND" = app ] || die "TEST SMTP : seul app-latex joint le serveur SMTP ($SMTP_RELAY_IP)"
-  fi
+  # E-mails: the SMTP server of Integris Cloud, from app-latex only, before the /16 is refused
+  # (its place in role_output is checked above). Counted on the whole ruleset, comments aside.
+  smtp_rules=$(grep -v '^[[:space:]]*#' "$RULES" | grep -cF "ip daddr $SMTP_RELAY_IP " || true)
   if [ "$KIND" = app ]; then
+    [ "$smtp_rules" = 1 ] || die "TEST SMTP : $smtp_rules règle(s) vers $SMTP_RELAY_IP, attendu 1 (role_output)"
     echo "  TEST SMTP : sortie vers $SMTP_RELAY_IP:$SMTP_RELAY_PORT (serveur SMTP de la plateforme mère) autorisée avant le refus de $PRIVATE_NET, et seulement celle-là dans ce réseau : OK"
   else
+    [ "$smtp_rules" = 0 ] || die "TEST SMTP : seul app-latex joint le serveur SMTP ($SMTP_RELAY_IP)"
     echo "  TEST SMTP : aucune sortie vers le serveur SMTP $SMTP_RELAY_IP (réservé à app-latex) : OK"
   fi
-  [ "$KIND" = app ] && return 0
   policy=$(chain_rules "$RULES" output | sed -n 's/.*policy \([a-z]*\);.*/\1/p')
+  if [ "$KIND" = app ]; then
+    [ "$policy" = accept ] || die "TEST sortie : policy $policy, attendu accept (Application)"
+    echo "  TEST sortie : policy accept vers Internet (API LigdiCash et SMS, Let's Encrypt, paquets, images) ; dans $PRIVATE_NET, seuls $DATA_IP (5432, 6379, 9000), la sauvegarde $BACKUP_HOST_IP:$BACKUP_PORT et le serveur SMTP $SMTP_RELAY_IP:$SMTP_RELAY_PORT, le reste refusé : OK"
+    FLOWS_TESTED=true
+    return 0
+  fi
   [ "$policy" = drop ] || die "TEST sortie : policy $policy, attendu drop"
   output=$(chain_rules "$RULES" output | grep accept)
   [ "$output" = "oif lo accept
@@ -151,8 +157,13 @@ meta skuid { 0, _chrony } udp dport 123 accept
 meta skuid { 0, _apt } tcp dport 443 accept" ] || die "TEST sortie : règles communes inattendues :
 $output"
   echo "  TEST sortie : policy drop ; seuls sortent : les réponses, la boucle locale, ICMP, DNS vers $(nft_list "$DNS_SERVERS" DNS_SERVERS) (53), NTP par chrony et root (123), HTTPS par root et _apt (443 : paquets Debian, dépôts Docker et gVisor, images GHCR)$([ "$KIND" = compile ] && echo ", Redis et MinIO de $DATA_IP (6379, 9000)"), la sauvegarde $BACKUP_HOST_IP:$BACKUP_PORT : OK"
+  FLOWS_TESTED=true
 }
+# A test that stops early without die (a failed command in a condition does not stop the script)
+# leaves FLOWS_TESTED false: nothing is applied then.
+FLOWS_TESTED=false
 test_flows
+$FLOWS_TESTED || die "TEST : tests des flux interrompus (rien n'a été appliqué)"
 # The containers of the role: host network or none, no published port, listening where allowed.
 python3 -I "$DEPLOY/common/check-compose.py" "$KIND" "$DEPLOY" || die "TEST services : voir ci-dessus"
 
@@ -166,7 +177,9 @@ if $DRY_RUN; then
     echo "  TEST syntaxe : nft absent (installé par harden.sh), nft -c passera juste avant l'application"
   fi
 else
-  # Checks before anything is applied: the rules parse, and this session will still get in.
+  # Checks before anything is applied: every test went to its end, the rules parse, and this
+  # session will still get in.
+  $FLOWS_TESTED || die "TEST : tests des flux interrompus (rien n'a été appliqué)"
   nft -c -f "$RULES" || die "règles refusées par nft -c (rien n'a été appliqué)"
   require_admin_session "$ADMIN_IPS"
   # The rules in place now, preceded by a flush: restoring them removes the new ones (an empty
