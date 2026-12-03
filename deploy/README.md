@@ -921,3 +921,71 @@ Le script produit les règles, les teste (lignes `TEST`, identiques à celles de
 vérifie par `nft -c`, puis les applique avec retour automatique aux anciennes règles au bout de
 2 minutes : confirmez depuis une **nouvelle** session SSH, comme pour `harden.sh`. Rien d'autre
 n'est modifié.
+
+### 8.15 SSH de latex-dev limité à votre adresse
+
+latex-dev porte les sauvegardes, le compte de rétention et la supervision : son port 22 n'est
+ouvert qu'à 102.180.94.121 (décision du 3 décembre 2026). `firewall-ssh.sh`, lancé **par vous**
+sur latex-dev depuis la copie de travail du kit, remplace dans la chaîne `input` de sa table
+`inet latex` la ligne `tcp dport { 22, 80, 443 } accept` par :
+
+```
+ip saddr 102.180.94.121 tcp dport 22 accept
+tcp dport { 80, 443 } accept
+```
+
+Rien d'autre ne change : 80 et 443 (test-latex), 8443 (sauvegardes), la boucle locale
+(`pnpm dev`), les sessions déjà ouvertes et les tables de Docker. SSH par IPv6 se ferme avec
+(latex-dev n'a pas d'adresse IPv6 publique). Contrairement à `firewall-8443.sh`, la confirmation
+est une **commande séparée**, lancée depuis une **nouvelle** session SSH :
+
+```sh
+sudo deploy/backup/storage/firewall-ssh.sh --dry-run    # ce qui changerait, rien n'est appliqué
+sudo deploy/backup/storage/firewall-ssh.sh              # applique ; retour automatique dans 2 minutes
+sudo deploy/backup/storage/firewall-ssh.sh --confirm    # depuis une NOUVELLE session : garde et enregistre
+sudo deploy/backup/storage/firewall-ssh.sh --rollback   # remet tout de suite les règles précédentes
+sudo deploy/backup/storage/firewall-ssh.sh --status     # lecture seule
+```
+
+- Le script s'arrête si aucune session SSH ouverte ne vient de 102.180.94.121 (vous ne vous
+  connectez pas depuis cette adresse), ou si le fichier produit change autre chose que cette
+  ligne.
+- `--confirm` refuse s'il ne voit aucune session SSH ouverte **depuis** l'application, ou si le
+  délai de 2 minutes est passé (les règles précédentes sont alors déjà revenues ; relancez).
+- Une fois confirmé : `/etc/nftables.conf` enregistré, l'ancien gardé dans
+  `/etc/nftables.conf.avant-ssh`.
+
+**Avant de l'appliquer**, vérifiez que vous pouvez vous connecter à la **console Proxmox** de
+latex-dev (interface Proxmox de l'hébergeur → la VM → _Console_, compte `debian` et son mot de
+passe) : c'est le seul accès si votre adresse change.
+
+**Secours par la console Proxmox** (la console ne passe ni par le réseau ni par SSH) :
+
+- Dans les 2 minutes suivant l'application : rien à faire, les règles précédentes reviennent
+  seules ; ou, tout de suite :
+  `sudo ~/integris-kit-<commit>/deploy/backup/storage/firewall-ssh.sh --rollback`.
+- Après la confirmation, pour rouvrir SSH à toutes les adresses **jusqu'au prochain
+  redémarrage** (aucun guillemet à taper, utile si le clavier de la console est mal configuré) :
+
+  ```sh
+  sudo nft insert rule inet latex input tcp dport 22 accept
+  ```
+
+- Pour revenir **durablement** aux règles d'avant (8443 compris) :
+
+  ```sh
+  sudo cp /etc/nftables.conf.avant-ssh /etc/nftables.conf && sudo nft -c -f /etc/nftables.conf && sudo nft -f /etc/nftables.conf
+  ```
+
+- Si votre adresse a seulement changé (`curl -s https://ifconfig.me` depuis votre PC), mettez la
+  nouvelle à la place (remplacez `NOUVELLE_IP`) :
+
+  ```sh
+  sudo sed -i 's/ip saddr 102.180.94.121 tcp dport 22/ip saddr NOUVELLE_IP tcp dport 22/' /etc/nftables.conf && sudo nft -c -f /etc/nftables.conf && sudo nft -f /etc/nftables.conf
+  ```
+
+  puis signalez-la-moi : l'adresse est écrite dans `firewall-ssh.sh` (`ADMIN_IP`) et dans
+  `inventory.env.example` (`ADMIN_IPS`).
+
+`sudo nft list chain inet latex input` montre les règles chargées. Ne lancez jamais
+`nft flush ruleset` sur latex-dev : il effacerait aussi les règles de Docker (test-latex).

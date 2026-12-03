@@ -28,7 +28,9 @@ ip -4 -o addr show | grep -qw 'inet 172.16.0.224' || die "172.16.0.224 absente :
 command -v nft >/dev/null || die "nft absent"
 [ -s "$CONF" ] || die "$CONF absent"
 grep -q '^table inet latex {' "$CONF" || die "$CONF ne contient pas la table inet latex attendue : rien n'est modifié"
-[ "$(grep -cF "$ANCHOR" "$CONF")" = 1 ] || die "ligne « $ANCHOR » introuvable (ou en double) dans $CONF"
+# Once the rule is in, the anchor may be gone (firewall-ssh.sh splits it): only needed to add it.
+grep -qF "tcp dport 8443" "$CONF" || [ "$(grep -cF "$ANCHOR" "$CONF")" = 1 ] ||
+  die "ligne « $ANCHOR » introuvable (ou en double) dans $CONF"
 
 WORK=$(mktemp -d)
 trap 'rm -rf -- "${WORK:?}"' EXIT
@@ -44,7 +46,7 @@ else
   ' "$CONF" >"$NEW"
 fi
 say "Différence avec $CONF (une seule ligne ajoutée attendue)"
-diff -u "$CONF" "$NEW" | sed -n '3,$p' | grep -E '^[-+]' || echo "  (aucune)"
+{ diff -u "$CONF" "$NEW" || true; } | sed -n '3,$p' | grep -E '^[-+]' || echo "  (aucune)"
 added=$(diff "$CONF" "$NEW" | grep -c '^>' || true)
 removed=$(diff "$CONF" "$NEW" | grep -c '^<' || true)
 if [ "$removed" != 0 ] || [ "$added" -gt 1 ]; then die "le fichier produit change autre chose qu'une ligne : arrêt"; fi
