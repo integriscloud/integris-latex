@@ -925,7 +925,8 @@ n'est modifié.
 ### 8.15 SSH de latex-dev limité à votre adresse
 
 latex-dev porte les sauvegardes, le compte de rétention et la supervision : son port 22 n'est
-ouvert qu'à 102.180.94.121 (décision du 3 décembre 2026). `firewall-ssh.sh`, lancé **par vous**
+ouvert qu'à 102.180.94.121 (décision du 3 décembre 2026, **appliqué et confirmé le même jour**,
+kit `8109fff`). `firewall-ssh.sh`, lancé **par vous**
 sur latex-dev depuis la copie de travail du kit, remplace dans la chaîne `input` de sa table
 `inet latex` la ligne `tcp dport { 22, 80, 443 } accept` par :
 
@@ -953,7 +954,12 @@ sudo deploy/backup/storage/firewall-ssh.sh --status     # lecture seule
 - `--confirm` refuse s'il ne voit aucune session SSH ouverte **depuis** l'application, ou si le
   délai de 2 minutes est passé (les règles précédentes sont alors déjà revenues ; relancez).
 - Une fois confirmé : `/etc/nftables.conf` enregistré, l'ancien gardé dans
-  `/etc/nftables.conf.avant-ssh`.
+  `/etc/nftables.conf.avant-ssh`. `test-latex (Nginx local) : HTTP 401` est le résultat attendu
+  (authentification de la préversion : Nginx répond).
+- La ligne « en écoute » ne montre que les ports que le pare-feu concerne ou que latex-dev sert
+  (22, 80, 443, 3000, 4000, 1234, 8443) : 127.0.0.1:3001 (Uptime Kuma) et 127.0.0.1:8444
+  (`rest-admin`), sur la boucle locale, n'y figurent pas.
+  `ss -Htln | grep -E ':(3001|8444) '` les montre.
 
 **Avant de l'appliquer**, vérifiez que vous pouvez vous connecter à la **console Proxmox** de
 latex-dev (interface Proxmox de l'hébergeur → la VM → _Console_, compte `debian` et son mot de
