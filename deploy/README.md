@@ -93,7 +93,7 @@ cp deploy/inventory.env.example deploy/inventory.env
 
 Les adresses, le réseau privé, `ADMIN_IPS=102.180.94.121`, `ADMIN_USER=debian` et
 `SSH_PASSWORD_LOGIN=yes`, `DNS_SERVERS` et `NTP_SERVERS` sont déjà remplis ; complétez
-`LETSENCRYPT_EMAIL` et `IMAGE_REPO` (pas nécessaires au durcissement) ; `ISOLATED_IPS`, `BACKUP_HOST_IP` (latex-dev, adresse privée) et `BACKUP_PORT` sont remplis ; `BACKUP_CERT_SHA256` reste vide jusqu'à 3.5 (voir `deploy/env/REQUIRED-VALUES.md`).
+`LETSENCRYPT_EMAIL` et `IMAGE_REPO` (pas nécessaires au durcissement) ; `ISOLATED_IPS`, `BACKUP_HOST_IP` (latex-dev, adresse privée) et `BACKUP_PORT` sont remplis ; `BACKUP_CERT_SHA256` est rempli (certificat de l'espace de sauvegarde fait le 3 décembre 2026, 3.5 ; voir `deploy/env/REQUIRED-VALUES.md`).
 
 Pour le passage à la clé (2.3, facultatif maintenant, recommandé), créez la clé et sa partie
 publique dans le kit :
@@ -398,6 +398,13 @@ de fin (5 ans) et la ligne `BACKUP_CERT_SHA256=…`. Mettez cette ligne dans `in
 `deploy/backup/backup-server.crt` (public) et l'empreinte partent avec le kit (1.5) vers les 4
 serveurs. Relancé, le script garde le certificat existant et réaffiche son empreinte.
 
+**Fait le 3 décembre 2026** : le certificat public est commité (`deploy/backup/backup-server.crt`,
+`O=Integris Cloud, CN=backup.latex.internal`, `DNS:backup.latex.internal, IP Address:172.16.0.224`,
+valable jusqu'au 2 décembre 2031) et son empreinte est dans `inventory.env.example` :
+`BACKUP_CERT_SHA256=bdcf8b08e58e0a3026192c3904ae4ed3195b5616cff9e2dfdb07b1737247403e`. Un
+nouveau certificat (renouvellement, autre stockage) change les deux, puis `pin-cert.sh` sur
+chaque serveur.
+
 Pare-feu de latex-dev : `firewall-8443.sh`, lancé **par vous**, ajoute à la chaîne `input` de
 sa table `inet latex` (politique `drop`) cette seule règle, avec retour arrière automatique
 sauf confirmation depuis une nouvelle session ; seules les 4 adresses privées de la production
@@ -665,9 +672,14 @@ base (8.5).
   6 mensuelles. Il faut `restic` sur le poste.
 
   ```sh
-  deploy/backup/storage/prune.sh debian@102.204.24.224 --dry-run   # ce qui serait supprimé
-  deploy/backup/storage/prune.sh debian@102.204.24.224
+  bash deploy/backup/storage/prune.sh latex-dev --dry-run   # ce qui serait supprimé
+  bash deploy/backup/storage/prune.sh latex-dev
   ```
+
+  - `latex-dev` est l'alias SSH de votre poste. Il passe par **son propre agent SSH**
+    (`IdentityAgent ~/.ssh/latex-agent.sock`, l'agent de GNOME refusant de signer) : à lancer
+    avant le script, voir « Poste d'administration : agent SSH de latex-dev » dans
+    `deploy/ETAPE-9-sauvegardes.md` (partie 8, lignes 23a à 23c, la commande de chaque semaine).
 
   - Le script ouvre un tunnel SSH vers le serveur REST local de latex-dev (`127.0.0.1:8444`).
   - Il demande le compte `integris-admin` (3.5) et le mot de passe restic. Ils restent sur votre

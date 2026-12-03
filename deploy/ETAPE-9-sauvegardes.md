@@ -270,6 +270,48 @@ Ligne 23 (PC) : **la commande de chaque semaine**.
 bash deploy/backup/storage/prune.sh latex-dev
 ```
 
+### Poste d'administration : agent SSH de latex-dev
+
+Sur votre PC, l'agent de GNOME refuse de signer pour la clé de latex-dev. Depuis le
+3 décembre 2026, latex-dev passe par **son propre agent**, déclaré dans le bloc
+`Host latex-dev` de `~/.ssh/config` (une ligne ajoutée, le reste du bloc ne change pas) :
+
+```
+Host latex-dev
+    IdentityAgent ~/.ssh/latex-agent.sock
+```
+
+Tout ce qui passe par `latex-dev` l'utilise : la rétention (lignes 22 et 23), le tunnel
+d'Uptime Kuma (ligne 26), `ssh latex-dev`. Les serveurs de production (`prod1` à `prod4`) ne
+changent pas.
+
+**Chaque semaine**, depuis le dossier où la ligne 21 a extrait `prune.sh`, une commande à la
+fois :
+
+Ligne 23a (PC) : lance l'agent de latex-dev s'il ne tourne pas (aucun mot de passe demandé).
+
+```sh
+S=~/.ssh/latex-agent.sock; SSH_AUTH_SOCK=$S timeout -k 5 10 ssh-add -l >/dev/null 2>&1; r=$?; if [ "$r" -eq 2 ]; then rm -f -- "${S:?}" && timeout -k 5 10 ssh-agent -a "$S" >/dev/null && echo "agent de latex-dev lancé : $S"; else echo "agent de latex-dev déjà actif : $S"; fi
+```
+
+Ligne 23b (PC) : y charge la clé de latex-dev pour 2 heures (phrase de passe demandée, si la clé
+en a une). Remplacez `<clé de latex-dev>` par le fichier de la ligne `IdentityFile` de votre bloc
+`Host latex-dev` ; si `ssh-add -l` de la ligne suivante la montre déjà, sautez cette ligne.
+
+```sh
+SSH_AUTH_SOCK=~/.ssh/latex-agent.sock timeout --foreground -k 5 120 ssh-add -t 2h <clé de latex-dev> && SSH_AUTH_SOCK=~/.ssh/latex-agent.sock ssh-add -l
+```
+
+Ligne 23c (PC) : la rétention elle-même (comptes et mots de passe demandés par le script).
+
+```sh
+timeout -k 5 10 ssh -o BatchMode=yes latex-dev true && echo "SSH latex-dev : OK" && bash deploy/backup/storage/prune.sh latex-dev
+```
+
+Attendu : `agent de latex-dev lancé` (ou `déjà actif`), l'empreinte de la clé, `SSH latex-dev :
+OK`, puis la sortie de la ligne 23. `BatchMode=yes` échoue au lieu de demander quoi que ce soit :
+si la ligne 23c s'arrête avant `OK`, la clé n'est pas dans l'agent (ligne 23b).
+
 ## 9. Supervision
 
 ### 9.1 Uptime Kuma (latex-dev, vous)
@@ -403,5 +445,5 @@ sauvegardes de la nuit sont arrivées seules, et la sonde Push est verte.
 Le premier testeur peut être invité (code d'invitation au back-office). La copie de travail du
 kit sur latex-dev peut rester (elle sert aux prochaines commandes de latex-dev) ; pour la
 retirer un jour : `git -C ~/integris-latex worktree remove ~/integris-kit-71cce22`. Chaque semaine : la
-ligne 23 (rétention). Chaque mois : la ligne 18 (test de restauration). **Avant la fin de la
+lignes 23a à 23c (agent SSH de latex-dev, puis rétention). Chaque mois : la ligne 18 (test de restauration). **Avant la fin de la
 bêta** : déplacer les sauvegardes vers un stockage séparé de l'hébergeur (deploy/README.md 3.5).

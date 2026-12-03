@@ -21,7 +21,7 @@ Tout le reste (mots de passe, clés, secrets) est **généré sur les serveurs**
 | `IMAGE_REPO`                                              | ghcr.io/integriscloud/integris-latex (rempli)                                   | Registre des images (minuscules)                                                         |
 | `ISOLATED_IPS`                                            | 172.16.0.224 (latex-dev, rempli)                                                | Rien de nouveau n'entre depuis ces machines ; sauf le 443 de l'Application (Uptime Kuma) |
 | `BACKUP_HOST_IP`, `BACKUP_PORT`                           | 172.16.0.224, 8443 (remplis)                                                    | Espace de sauvegarde (latex-dev, adresse privée) : serveur REST restic en ajout seul     |
-| `BACKUP_CERT_SHA256` et `deploy/backup/backup-server.crt` | empreinte affichée par `make-cert.sh` (README 3.5)                              | Certificat auto-signé de l'espace de sauvegarde, épinglé                                 |
+| `BACKUP_CERT_SHA256` et `deploy/backup/backup-server.crt` | **rempli** : `bdcf8b08…403e`, certificat commité (README 3.5, 3 décembre 2026)  | Certificat auto-signé de l'espace de sauvegarde, épinglé                                 |
 
 ## Dans `/opt/integris/deploy/secrets/api.env` (serveur Application)
 
