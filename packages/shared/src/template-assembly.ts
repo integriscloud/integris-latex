@@ -3,6 +3,7 @@ import {
   type TemplateCover,
   type TemplateDomain,
   TEMPLATE_COUNTRIES,
+  TEMPLATE_PROFILE_IDS,
   type TemplateField,
   type TemplateFieldValues,
   type TemplateLanguage,
@@ -751,8 +752,19 @@ export const TEMPLATE_PROFILES: readonly TemplateProfile[] = [
   },
 ];
 
+/**
+ * The profile of an id, or the general profile (the first one) when none is chosen. An id that is
+ * not a profile is an error: it never falls back to the general profile.
+ */
 export function templateProfile(id: TemplateProfileId | undefined): TemplateProfile {
-  return TEMPLATE_PROFILES.find((profile) => profile.id === id) ?? TEMPLATE_PROFILES[0]!;
+  if (id === undefined) return TEMPLATE_PROFILES[0]!;
+  const profile = TEMPLATE_PROFILES.find((item) => item.id === id);
+  if (!profile) {
+    throw new Error(
+      `Unknown template profile "${String(id)}": expected one of ${TEMPLATE_PROFILE_IDS.join(', ')}`,
+    );
+  }
+  return profile;
 }
 
 /** Profiles offered for a document type, the general profile first. */

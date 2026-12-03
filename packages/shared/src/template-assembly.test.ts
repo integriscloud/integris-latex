@@ -10,7 +10,7 @@ import {
   TEMPLATE_PROFILES,
   templateProfile,
 } from './template-assembly.js';
-import { parseTemplateFields, TEMPLATE_PROFILE_IDS } from './templates.js';
+import { parseTemplateFields, TEMPLATE_PROFILE_IDS, type TemplateProfileId } from './templates.js';
 
 const DOMAIN = `%%% titre
 Titre d'exemple du domaine
@@ -99,6 +99,16 @@ describe('template profiles', () => {
       'ISFP – Master (gestion)',
     ]);
     expect(templateProfile(undefined).id).toBe('burkina');
+  });
+
+  it('refuses an unknown profile instead of falling back to the general one', () => {
+    expect(templateProfile('esi-master').id).toBe('esi-master');
+    expect(() => templateProfile('general' as TemplateProfileId)).toThrow(
+      'Unknown template profile "general"',
+    );
+    expect(() => assemble({ profile: 'esi' as TemplateProfileId })).toThrow(
+      'Unknown template profile "esi"',
+    );
   });
 
   it('offers the profiles of a document type', () => {

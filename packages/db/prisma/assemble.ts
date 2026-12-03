@@ -6,6 +6,8 @@
 //     every variant the CI compiles (scripts/check-templates.mjs): each template in each language
 //     as the gallery shows it, then each profile with the witness template and its conforming cover,
 //     and the commented empty plan. One folder per variant: <out>/<name>/.
+// An unknown or ambiguous profile, domain or cover stops it with exit code 64. pnpm --filter …
+// exec reports any failure as 1: to see 64, run it from packages/db (pnpm exec tsx prisma/assemble.ts …).
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import {
@@ -13,7 +15,11 @@ import {
   assembleTemplate,
   type CvData,
   cvDataSchema,
+  TEMPLATE_COVERS,
+  TEMPLATE_DOMAINS,
+  TEMPLATE_PROFILE_IDS,
   TEMPLATE_PROFILES,
+  templateProfile,
   type TemplateCover,
   type TemplateDomain,
   type TemplateFieldValues,
@@ -124,6 +130,26 @@ function assemble(
   return files;
 }
 
+/**
+ * A choice given on the command line: exactly one of its values, or nothing (the wizard's
+ * default). Anything else stops the script with the values it accepts, never a silent default.
+ */
+function choice<T extends string>(
+  kind: string,
+  value: string | undefined,
+  values: readonly T[],
+): T | undefined {
+  if (!value) return undefined;
+  if ((values as readonly string[]).includes(value)) return value as T;
+  const close = values.filter((item) => item.includes(value) || value.includes(item));
+  console.error(
+    close.length > 1
+      ? `assemble.ts: ambiguous ${kind} "${value}": ${close.join(', ')}`
+      : `assemble.ts: unknown ${kind} "${value}": expected one of ${values.join(', ')}`,
+  );
+  process.exit(64);
+}
+
 const args = process.argv.slice(2);
 if (args[0] === '--all' && args[1]) {
   const out = args[1];
@@ -181,10 +207,25 @@ if (args[0] === '--all' && args[1]) {
     );
     process.exit(64);
   }
+  const chosen = {
+    profile: choice<TemplateProfileId>('profile', profile, TEMPLATE_PROFILE_IDS),
+    domain: choice<TemplateDomain>('domain', domain, TEMPLATE_DOMAINS),
+    cover: choice<TemplateCover>('cover', cover, TEMPLATE_COVERS),
+  };
+  const category = templateStyle(slug)!.category;
+  if (
+    chosen.profile &&
+    !(templateProfile(chosen.profile).appliesTo as readonly string[]).includes(category)
+  ) {
+    console.error(
+      `assemble.ts: profile "${chosen.profile}" does not apply to ${category} (${slug})`,
+    );
+    process.exit(64);
+  }
   const files = assemble(slug, language, {
-    ...(profile ? { profile: profile as TemplateProfileId } : {}),
-    ...(domain ? { domain: domain as TemplateDomain } : {}),
-    ...(cover ? { cover: cover as TemplateCover } : {}),
+    ...(chosen.profile ? { profile: chosen.profile } : {}),
+    ...(chosen.domain ? { domain: chosen.domain } : {}),
+    ...(chosen.cover ? { cover: chosen.cover } : {}),
     ...(options.includes('--sans-photo') ? { photo: false } : {}),
     ...(sections !== undefined
       ? { sections: sections.split(',').filter(Boolean) as TemplateFieldValues['sections'] }

@@ -49,9 +49,18 @@ const from = option('from');
 /** Every variant, as a project folder written by the assembly script: { name, folder }. */
 async function variants(root) {
   if (!from) await run('pnpm', ['exec', 'tsx', 'prisma/assemble.ts', '--all', root], { cwd: DB });
-  return readdirSync(root)
+  const names = readdirSync(root)
     .sort()
-    .filter((name) => statSync(join(root, name)).isDirectory() && (!only || only.includes(name)))
+    .filter((name) => statSync(join(root, name)).isDirectory());
+  // A name of --only that is no variant is an error, not a run that checks nothing.
+  const unknown = (only ?? []).filter((name) => !names.includes(name));
+  if (unknown.length) {
+    throw new Error(
+      `--only: no variant named ${unknown.join(', ')} (variants: ${names.join(', ')})`,
+    );
+  }
+  return names
+    .filter((name) => !only || only.includes(name))
     .map((name) => ({ name, folder: join(root, name) }))
     .filter((_, index) => index % shards === shard - 1);
 }
