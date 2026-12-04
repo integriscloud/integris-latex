@@ -40,6 +40,7 @@ export const AUTH_ERROR_CODES = [
   'invite_invalid',
   'invite_expired',
   'invite_exhausted',
+  'invite_rate_limited',
 ] as const;
 export type AuthErrorCode = (typeof AUTH_ERROR_CODES)[number];
 
@@ -241,6 +242,13 @@ export const meResponseSchema = z.object({
   reauthUntil: z.number().int().nullable(),
 });
 export type MeResponse = z.infer<typeof meResponseSchema>;
+
+/**
+ * Answer of POST /auth/signup: the session, and whether the number already had an account (its
+ * owner is then signed in to it unchanged, and the page says so instead of "account created").
+ */
+export const signupResponseSchema = meResponseSchema.extend({ existingAccount: z.boolean() });
+export type SignupResponse = z.infer<typeof signupResponseSchema>;
 
 export const authConfigSchema = z.object({
   allowedDialCodes: z.array(z.string()),

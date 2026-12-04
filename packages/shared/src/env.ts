@@ -121,6 +121,11 @@ export const apiEnvSchema = z
     AUTH_CAPTCHA_AFTER_FAILURES: positiveInt(3),
     AUTH_LOCK_AFTER_FAILURES: positiveInt(10),
     AUTH_LOCK_SECONDS: positiveInt(900),
+    // Closed beta: wrong invitation codes have their own limits, per number and per IP, and never
+    // count as failed sign-ins (no CAPTCHA, no lock). The IP limit is higher: mobile operators
+    // put many users behind one address.
+    INVITE_FAILURES_PER_ID_HOUR: positiveInt(10),
+    INVITE_FAILURES_PER_IP_HOUR: positiveInt(30),
     // SMS sent per day by the whole platform (toll-fraud guard): warning in the logs at 80 %,
     // codes refused at 100 %.
     SMS_DAILY_LIMIT: positiveInt(1000),

@@ -86,6 +86,16 @@ test('create a project, upload files, import a ZIP, use the trash', async ({ pag
   test.setTimeout(90_000);
   await newAccount(page, 1);
   await expect(page.getByText("Aucun projet pour l'instant")).toBeVisible();
+  // Three ways to start, under the empty list.
+  await expect(page.getByRole('link', { name: 'Choisir un modèle' })).toHaveAttribute(
+    'href',
+    '/fr/app/templates',
+  );
+  await expect(page.getByRole('link', { name: 'Projet vide' })).toHaveAttribute(
+    'href',
+    '/fr/app/new',
+  );
+  await expect(page.getByRole('link', { name: 'Importer un ZIP' })).toHaveCount(2);
 
   // Empty project.
   await page.getByRole('link', { name: 'Nouveau projet' }).first().click();

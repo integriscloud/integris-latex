@@ -13,6 +13,7 @@ import {
   reauthVerifySchema,
   selectSpaceSchema,
   SESSION_COOKIE,
+  type SignupResponse,
   signupSchema,
   tokenSchema,
   updatePreferencesSchema,
@@ -87,13 +88,14 @@ export class AuthController {
   @HttpCode(200)
   @ApiZodBody(signupSchema)
   @ApiOkResponse({
-    description: 'Account created (or existing account of this number); signed in.',
+    description:
+      'Account created, or existing account of this number (existingAccount: true); signed in.',
   })
   signup(
     @ZodBody(signupSchema) body: z.infer<typeof signupSchema>,
     @Req() request: Request,
     @Res({ passthrough: true }) res: Response,
-  ): Promise<MeResponse> {
+  ): Promise<SignupResponse> {
     return this.auth.signup(body, clientIp(request), res, sessionCookie(request));
   }
 

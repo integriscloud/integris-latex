@@ -308,6 +308,9 @@
       "creating": "Creating the account…",
       "readyTitle": "Your account is created.",
       "readyText": "Welcome, {name}. Your space is ready.",
+      "existingTitle": "This number already has an account.",
+      "existingText": "Welcome back, {name}. You are signed in to your account, which is unchanged: the name and e-mail address you typed were not applied.",
+      "existingInvite": "Your invitation code was not used.",
       "emailSent": "A confirmation link has been sent to {email}. Open it to confirm your address.",
       "open": "Open my space",
       "openInvitation": "Open the invitation",
@@ -381,7 +384,8 @@
       "invite_required": "Enter your invitation code: during the beta, sign-up is by invitation.",
       "invite_invalid": "This invitation code is not valid. Check it with the person who gave it to you.",
       "invite_expired": "This invitation code has expired.",
-      "invite_exhausted": "This invitation code has already been used as many times as planned."
+      "invite_exhausted": "This invitation code has already been used as many times as planned.",
+      "invite_rate_limited": "Too many wrong invitation codes. Check the code you received, then try again in {minutes, plural, one {# minute} other {# minutes}}."
     }
   },
   "Spaces": {
@@ -512,6 +516,8 @@
     "noMatch": "No project matches your search.",
     "emptyTitle": "No projects yet",
     "emptyText": "Create your first project: blank, from a template, or imported from Overleaf or Prism.",
+    "emptyTemplate": "Choose a template",
+    "emptyBlank": "Blank project",
     "meta": "Edited {when} · {size}",
     "sharedBy": "Shared by {name}",
     "open": "Open",

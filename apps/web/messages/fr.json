@@ -308,6 +308,9 @@
       "creating": "Création du compte…",
       "readyTitle": "Votre compte est créé.",
       "readyText": "Bienvenue, {name}. Votre espace est prêt.",
+      "existingTitle": "Ce numéro a déjà un compte.",
+      "existingText": "Bon retour, {name}. Vous êtes connecté(e) à votre compte, qui reste tel qu'il était : le nom et l'adresse e-mail saisis n'ont pas été pris en compte.",
+      "existingInvite": "Votre code d'invitation n'a pas été utilisé.",
       "emailSent": "Un lien de confirmation a été envoyé à {email}. Ouvrez-le pour confirmer votre adresse.",
       "open": "Ouvrir mon espace",
       "openInvitation": "Ouvrir l'invitation",
@@ -381,7 +384,8 @@
       "invite_required": "Saisissez votre code d'invitation : pendant la bêta, l'inscription se fait sur invitation.",
       "invite_invalid": "Ce code d'invitation n'est pas valable. Vérifiez-le auprès de la personne qui vous l'a donné.",
       "invite_expired": "Ce code d'invitation a expiré.",
-      "invite_exhausted": "Ce code d'invitation a déjà servi le nombre de fois prévu."
+      "invite_exhausted": "Ce code d'invitation a déjà servi le nombre de fois prévu.",
+      "invite_rate_limited": "Trop de codes d'invitation incorrects. Vérifiez le code reçu, puis réessayez dans {minutes, plural, one {# minute} other {# minutes}}."
     }
   },
   "Spaces": {
@@ -512,6 +516,8 @@
     "noMatch": "Aucun projet ne correspond à votre recherche.",
     "emptyTitle": "Aucun projet pour l'instant",
     "emptyText": "Créez votre premier projet : vide, à partir d'un modèle, ou importé depuis Overleaf ou Prism.",
+    "emptyTemplate": "Choisir un modèle",
+    "emptyBlank": "Projet vide",
     "meta": "Modifié {when} · {size}",
     "sharedBy": "Partagé par {name}",
     "open": "Ouvrir",

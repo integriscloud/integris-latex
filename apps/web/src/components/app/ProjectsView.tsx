@@ -78,7 +78,17 @@ export function ProjectsView({ list, now }: { list: ProjectList; now: string }) 
           icon={FolderPlus}
           title={t('emptyTitle')}
           text={t('emptyText')}
-          action={<ButtonLink href={href('/app/new')}>{t('new')}</ButtonLink>}
+          action={
+            <div className={styles.emptyActions}>
+              <ButtonLink href={href('/app/templates')}>{t('emptyTemplate')}</ButtonLink>
+              <ButtonLink href={href('/app/new')} variant="secondary">
+                {t('emptyBlank')}
+              </ButtonLink>
+              <ButtonLink href={`${href('/app/new')}?tab=zip`} variant="secondary">
+                {t('import')}
+              </ButtonLink>
+            </div>
+          }
         />
       </Panel>
     );

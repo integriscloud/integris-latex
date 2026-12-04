@@ -1,6 +1,11 @@
 'use client';
 
-import { type AuthConfig, formatPhone, type MeResponse, normalizePhone } from '@integris/shared';
+import {
+  type AuthConfig,
+  formatPhone,
+  normalizePhone,
+  type SignupResponse,
+} from '@integris/shared';
 import {
   Alert,
   AuthCard,
@@ -58,7 +63,7 @@ export function SignupForm({ config, locale, brand, barEnd }: SignupFormProps) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ClientError | null>(null);
   const [resent, setResent] = useState(false);
-  const [me, setMe] = useState<MeResponse | null>(null);
+  const [me, setMe] = useState<SignupResponse | null>(null);
 
   // Errors about the invitation code show under its own field, the others under the number.
   const inviteError = error?.code.startsWith('invite_') ? error : null;
@@ -101,7 +106,7 @@ export function SignupForm({ config, locale, brand, barEnd }: SignupFormProps) {
     setBusy(true);
     setError(null);
     setResent(false);
-    const result = await send<MeResponse>(
+    const result = await send<SignupResponse>(
       'auth/signup',
       {
         phone,
@@ -261,11 +266,20 @@ export function SignupForm({ config, locale, brand, barEnd }: SignupFormProps) {
 
         {step === 2 && me && (
           <AuthCard>
-            <Alert tone="success">
-              <strong>{t('signup.readyTitle')}</strong>
-              <span>{t('signup.readyText', { name: me.user.displayName })}</span>
-            </Alert>
-            {me.user.pendingEmail && (
+            {me.existingAccount ? (
+              // The number already had an account: signed in to it, nothing typed was applied.
+              <Alert tone="success">
+                <strong>{t('signup.existingTitle')}</strong>
+                <span>{t('signup.existingText', { name: me.user.displayName })}</span>
+                {closedBeta && <span>{t('signup.existingInvite')}</span>}
+              </Alert>
+            ) : (
+              <Alert tone="success">
+                <strong>{t('signup.readyTitle')}</strong>
+                <span>{t('signup.readyText', { name: me.user.displayName })}</span>
+              </Alert>
+            )}
+            {!me.existingAccount && me.user.pendingEmail && (
               <p className={styles.text}>
                 {t('signup.emailSent', { email: me.user.pendingEmail })}
               </p>

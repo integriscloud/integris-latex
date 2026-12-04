@@ -2,8 +2,10 @@ import { expect, type Page, test } from '@playwright/test';
 import {
   closeHelpers,
   deleteTestUsers,
+  ensureBetaInvite,
   enterCode,
   forgetMessages,
+  hydrated,
   lastMailLink,
   lastSmsCode,
   noSmsSent,
@@ -203,6 +205,33 @@ test('confirm an e-mail, set a password, log in with it', async ({ page }) => {
   await page.getByLabel('Mot de passe', { exact: true }).fill('ma-these-en-geologie');
   await page.getByRole('button', { name: 'Se connecter', exact: true }).click();
   await expect(page).toHaveURL(/\/fr\/app$/);
+});
+
+test('signing up again with a number that has an account signs in and says so', async ({
+  page,
+  context,
+}) => {
+  const phone = testPhone(test.info().project.name, 5);
+  await signUp(page, phone);
+  await context.clearCookies();
+  // A second code for the same number right away: past the resend delay of the first one.
+  await resetLimits([phone.e164]);
+  await forgetMessages(phone.e164);
+  await page.goto('/fr/signup');
+  await hydrated(page);
+  await page.getByLabel('Prénom').fill('Autre');
+  await page.getByLabel('Nom', { exact: true }).fill('Nom');
+  await page.getByLabel('Numéro de téléphone').fill(phone.local);
+  const invite = page.getByLabel("Code d'invitation");
+  if (await invite.isVisible()) await invite.fill(await ensureBetaInvite());
+  await page.getByRole('checkbox').check();
+  await page.getByRole('button', { name: 'Recevoir le code par SMS' }).click();
+  await enterCode(page, await lastSmsCode(phone.e164));
+  await page.getByRole('button', { name: 'Créer mon compte' }).click();
+  await expect(page.getByText('Ce numéro a déjà un compte.')).toBeVisible();
+  // The account is unchanged: still the first name typed at its creation.
+  await expect(page.getByText(/Bon retour, Awa Kaboré/)).toBeVisible();
+  await expect(page.getByText('Votre compte est créé.')).toHaveCount(0);
 });
 
 test('signed-out visitors are sent to the sign-in page', async ({ page }) => {

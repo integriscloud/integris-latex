@@ -198,3 +198,11 @@
 .fromTemplate p {
   flex: 1 1 240px;
 }
+
+/* The three ways to start a first project, under the empty list. */
+.emptyActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-3);
+  justify-content: center;
+}

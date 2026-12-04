@@ -12,6 +12,7 @@ import {
   type OtpRequest,
   type PasswordLoginRequest,
   type SignupRequest,
+  type SignupResponse,
   type UserPreferences,
 } from '@integris/shared';
 import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
@@ -107,15 +108,22 @@ export class AuthService {
   }
 
   /**
-   * Closed beta: no signup SMS without a valid invitation code. A refused code counts as a failed
-   * attempt of the number and of the address (CAPTCHA, then lock), like a wrong SMS code, under
-   * an identifier of its own so that it never clears the failures of the SMS codes.
+   * Closed beta: no signup SMS without a valid invitation code. A mistyped code is not a failed
+   * sign-in (no CAPTCHA, no lock): only unknown or withdrawn codes count, on limits of their own
+   * per number and per address that stop the guessing of codes (`invite_rate_limited`).
    */
   private async checkInvite(phone: string, ip: string, body: OtpRequest): Promise<void> {
-    const identifier = `invite:${phone}`;
-    await this.limits.beginAttempt(identifier, ip);
-    await this.beta.check(body.inviteCode);
-    await this.limits.release(identifier, ip);
+    await this.limits.beginInviteCheck(phone, ip);
+    try {
+      await this.beta.check(body.inviteCode);
+    } catch (error) {
+      const code = error instanceof ApiError && (error.getResponse() as { code: string }).code;
+      if (code !== 'invite_invalid') {
+        await this.limits.inviteChecked(phone, ip);
+      }
+      throw error;
+    }
+    await this.limits.inviteChecked(phone, ip);
   }
 
   /**
@@ -157,14 +165,15 @@ export class AuthService {
 
   /**
    * Creates the account once the number is proven. If the number already has an account, its
-   * owner has just proven possession of the phone, so they are signed in to it unchanged.
+   * owner has just proven possession of the phone, so they are signed in to it unchanged and the
+   * answer says so (`existingAccount`).
    */
   async signup(
     body: SignupRequest,
     ip: string,
     res: Response,
     previous?: string,
-  ): Promise<MeResponse> {
+  ): Promise<SignupResponse> {
     const phone = this.phone(body.phone, body.dialCode);
     await this.verifyCode(
       phone,
@@ -175,6 +184,7 @@ export class AuthService {
     );
 
     let user = await this.prisma.client.user.findUnique({ where: { phone } });
+    const existingAccount = user !== null;
     if (!user) {
       try {
         // Closed beta: the invitation code is counted with the account, or neither is written.
@@ -197,10 +207,11 @@ export class AuthService {
         }
       } catch (error) {
         if (!isUniqueViolation(error)) throw error;
+        // Created by a concurrent request of the same sign-up: that one counts as the creation.
         user = await this.prisma.client.user.findUniqueOrThrow({ where: { phone } });
       }
     }
-    return this.startSession(user, res, previous);
+    return { ...(await this.startSession(user, res, previous)), existingAccount };
   }
 
   async loginWithOtp(

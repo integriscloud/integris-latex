@@ -43,7 +43,12 @@ export async function resetLimits(identifiers: string[]): Promise<void> {
   const keys: string[] = [];
   for (const ip of ['127.0.0.1', '::1', '::ffff:127.0.0.1']) {
     const hash = keyed(ip);
-    keys.push(`rl:send:ip:hour:${hash}`, `rl:send:ip:day:${hash}`, `rl:fail:ip:${hash}`);
+    keys.push(
+      `rl:send:ip:hour:${hash}`,
+      `rl:send:ip:day:${hash}`,
+      `rl:fail:ip:${hash}`,
+      `rl:invite:ip:${hash}`,
+    );
   }
   for (const identifier of identifiers) {
     const hash = keyed(identifier);
@@ -52,6 +57,7 @@ export async function resetLimits(identifiers: string[]): Promise<void> {
       `rl:send:id:day:${hash}`,
       `rl:fail:id:${hash}`,
       `rl:lock:${hash}`,
+      `rl:invite:id:${hash}`,
       `otp:cooldown:${hash}`,
     );
   }

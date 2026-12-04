@@ -97,6 +97,47 @@ export class RateLimitService {
   }
 
   /**
+   * Reserves one invitation code check (closed beta) for `identifier` from `ip`: counted on
+   * counters of their own, never with the failed sign-ins. Throws `invite_rate_limited` with the
+   * wait once the wrong codes reach a limit. `inviteChecked` gives the reservation back when the
+   * code was not a wrong guess.
+   */
+  async beginInviteCheck(identifier: string, ip: string): Promise<void> {
+    const env = this.config.env;
+    const limits: Limit[] = [
+      {
+        key: `rl:invite:id:${this.hash(identifier)}`,
+        max: env.INVITE_FAILURES_PER_ID_HOUR,
+        windowSeconds: 3600,
+      },
+      {
+        key: `rl:invite:ip:${this.hash(ipBucket(ip))}`,
+        max: env.INVITE_FAILURES_PER_IP_HOUR,
+        windowSeconds: 3600,
+      },
+    ];
+    let retryAfter = 0;
+    for (const limit of limits) {
+      const [count, ttl] = await this.hit(limit.key, limit.windowSeconds);
+      if (count > limit.max) retryAfter = Math.max(retryAfter, ttl);
+    }
+    if (retryAfter > 0) {
+      throw new ApiError(HttpStatus.TOO_MANY_REQUESTS, 'invite_rate_limited', retryAfter);
+    }
+  }
+
+  /** The invitation code was not a wrong guess (valid, expired or used up): not counted. */
+  async inviteChecked(identifier: string, ip: string): Promise<void> {
+    await this.redis.client.eval(
+      RELEASE_SCRIPT,
+      2,
+      `rl:invite:id:${this.hash(identifier)}`,
+      `rl:invite:ip:${this.hash(ipBucket(ip))}`,
+      0,
+    );
+  }
+
+  /**
    * Read-only check before sending a message: throws `locked` while the identifier is locked and
    * reports whether a CAPTCHA is required (failures of the identifier or of the IP).
    */

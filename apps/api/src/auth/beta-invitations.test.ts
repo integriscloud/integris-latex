@@ -62,11 +62,12 @@ describe('closed beta sign-up', () => {
     expect(await ctx.redis.client.get(devSmsKey(PHONE))).toBeNull();
   });
 
-  it('asks for a CAPTCHA after repeated wrong invitation codes', async () => {
-    const threshold = ctx.env.AUTH_CAPTCHA_AFTER_FAILURES;
-    for (let i = 0; i < threshold; i++) {
+  it('never treats a mistyped invitation code as a failed sign-in', async () => {
+    // More wrong codes than the CAPTCHA threshold of the sign-ins: still no CAPTCHA, no lock.
+    for (let i = 0; i < ctx.env.AUTH_CAPTCHA_AFTER_FAILURES + 2; i++) {
       await post('otp', { ...LOCAL, purpose: 'signup', locale: 'fr', inviteCode: 'NOPE' }).expect(
         403,
+        { code: 'invite_invalid' },
       );
     }
     ctx.prisma.addBetaInvitation({ code: 'UNIV-OUAGA' });
@@ -75,7 +76,45 @@ describe('closed beta sign-up', () => {
       purpose: 'signup',
       locale: 'fr',
       inviteCode: 'UNIV-OUAGA',
-    }).expect(428, { code: 'captcha_required' });
+    }).expect(200);
+    await post('signup', {
+      ...LOCAL,
+      ...PROFILE,
+      code: await lastCode(),
+      inviteCode: 'UNIV-OUAGA',
+    }).expect(200);
+  });
+
+  it('limits the wrong invitation codes of a number on counters of their own', async () => {
+    const limit = ctx.env.INVITE_FAILURES_PER_ID_HOUR;
+    ctx.prisma.addBetaInvitation({ code: 'OLD', validUntil: new Date(Date.now() - 1000) });
+    ctx.prisma.addBetaInvitation({ code: 'UNIV-OUAGA' });
+    // Codes that exist (expired, valid) are not guesses: they never count.
+    for (let i = 0; i < limit; i++) {
+      await post('otp', { ...LOCAL, purpose: 'signup', locale: 'fr', inviteCode: 'OLD' }).expect(
+        403,
+        { code: 'invite_expired' },
+      );
+    }
+    for (let i = 0; i < limit; i++) {
+      // Another address each time: the limit of the number applies on its own.
+      ip = `10.3.${ipCounter}.${i + 1}`;
+      await post('otp', { ...LOCAL, purpose: 'signup', locale: 'fr', inviteCode: 'NOPE' }).expect(
+        403,
+        { code: 'invite_invalid' },
+      );
+    }
+    const res = await post('otp', {
+      ...LOCAL,
+      purpose: 'signup',
+      locale: 'fr',
+      inviteCode: 'UNIV-OUAGA',
+    }).expect(429);
+    expect(res.body.code).toBe('invite_rate_limited');
+    expect(res.body.retryAfter).toBeGreaterThan(0);
+    // Signing in is not affected.
+    ctx.prisma.addUser({ phone: PHONE, phoneVerifiedAt: new Date() });
+    await post('otp', { ...LOCAL, purpose: 'login', locale: 'fr' }).expect(200);
   });
 
   it('creates the account with a code typed in any case and counts one use', async () => {
@@ -91,7 +130,9 @@ describe('closed beta sign-up', () => {
       ...PROFILE,
       code: await lastCode(),
       inviteCode: 'univ-ouaga',
-    }).expect(200);
+    })
+      .expect(200)
+      .expect((res) => expect(res.body.existingAccount).toBe(false));
     expect(invitation.useCount).toBe(1);
     expect(ctx.prisma.users[0]?.betaInvitationId).toBe(invitation.id);
   });
@@ -129,7 +170,9 @@ describe('closed beta sign-up', () => {
       ...PROFILE,
       code: await lastCode(),
       inviteCode: 'UNIV-OUAGA',
-    }).expect(200);
+    })
+      .expect(200)
+      .expect((res) => expect(res.body.existingAccount).toBe(true));
     expect(invitation.useCount).toBe(0);
     expect(ctx.prisma.users).toHaveLength(1);
   });
