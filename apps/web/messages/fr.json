@@ -308,6 +308,7 @@
       "creating": "Création du compte…",
       "readyTitle": "Votre compte est créé.",
       "readyText": "Bienvenue, {name}. Votre espace est prêt.",
+      "welcomeOffer": "Bienvenue : le plan Standard vous est offert jusqu'au {date}. Ensuite, vous repassez en Gratuit, sans rien perdre.",
       "existingTitle": "Ce numéro a déjà un compte.",
       "existingText": "Bon retour, {name}. Vous êtes connecté(e) à votre compte, qui reste tel qu'il était : le nom et l'adresse e-mail saisis n'ont pas été pris en compte.",
       "existingInvite": "Votre code d'invitation n'a pas été utilisé.",
@@ -1660,6 +1661,8 @@
     "seats": "{used} sur {total, plural, one {# siège occupé} other {# sièges occupés}}",
     "periodEnd": "Payé jusqu'au {date}",
     "trialEnd": "Essai jusqu'au {date}, puis retour en Gratuit si vous ne payez pas",
+    "welcomeEnd": "Offre de bienvenue jusqu'au {date}, puis retour en Gratuit si vous ne payez pas",
+    "welcomeStatus": "Offre de bienvenue",
     "graceEnd": "Échéance passée : l'offre reste active jusqu'au {date}, puis repasse en Gratuit. Rien n'est supprimé.",
     "paused": "En pause tant que vous occupez un siège Team ou Business : {days, plural, one {# jour restant} other {# jours restants}} à la reprise.",
     "expired": "Expiré le {date}. Les projets au-delà des limites du Gratuit sont en lecture seule.",
@@ -1670,6 +1673,11 @@
     "choosePlan": "Choisir une offre",
     "noSubscription": "Vous utilisez l'offre Gratuit.",
     "trialTitle": "Essai Standard gratuit",
+    "welcomeTitle": "Offre de bienvenue",
+    "welcomeState": {
+      "trialing": "Le plan Standard vous est offert jusqu'au {date}, puis vous repassez en Gratuit (rappel 3 jours avant) ; rien n'est supprimé. Si vous payez le Standard pendant l'offre, la période payée commence à cette date : vous ne perdez aucun jour.",
+      "over": "Votre offre de bienvenue de {days, plural, one {# jour} other {# jours}} est terminée. Elle remplace l'essai gratuit, qui n'est donc plus proposé."
+    },
     "trialText": "{days, plural, one {# jour} other {# jours}} de Standard sans paiement, une seule fois. À la fin, vous repassez en Gratuit (rappel 3 jours avant) ; rien n'est supprimé.",
     "trialStart": "Commencer l'essai",
     "trialStarted": "Votre essai Standard a commencé.",
@@ -1704,7 +1712,10 @@
       "RENEWAL_REMINDER": "Votre offre {plan} se termine le {date}. Renouvelez-la pour la garder.",
       "GRACE_STARTED": "Votre offre {plan} est échue : elle reste active jusqu'au {date}, puis repasse en Gratuit.",
       "TRIAL_REMINDER": "Votre essai Standard se termine le {date}. Ensuite, vous repassez en Gratuit.",
-      "TRIAL_ENDED": "Votre essai Standard est terminé : vous êtes en Gratuit. Rien n'a été supprimé."
+      "TRIAL_ENDED": "Votre essai Standard est terminé : vous êtes en Gratuit. Rien n'a été supprimé.",
+      "WELCOME_OFFER_STARTED": "Bienvenue : le plan Standard vous est offert jusqu'au {date}. Ensuite, vous repassez en Gratuit, sans rien perdre.",
+      "WELCOME_OFFER_REMINDER": "Votre offre de bienvenue (Standard) se termine le {date}. Ensuite, vous repassez en Gratuit.",
+      "WELCOME_OFFER_ENDED": "Votre offre de bienvenue est terminée : vous êtes en Gratuit. Rien n'a été supprimé."
     },
     "dismiss": "Masquer",
     "noticesLabel": "Messages sur votre abonnement",
@@ -1784,7 +1795,8 @@
     },
     "trialOfferTitle": "Ou essayez d'abord gratuitement",
     "trialOfferText": "{days, plural, one {# jour} other {# jours}} de Standard sans paiement, une seule fois par compte. À la fin, retour en Gratuit si vous ne payez pas (rappel 3 jours avant).",
-    "trialPaidAfter": "Vous êtes en essai jusqu'au {date} : la période payée commencera à la fin de l'essai."
+    "trialPaidAfter": "Vous êtes en essai jusqu'au {date} : la période payée commencera à la fin de l'essai.",
+    "welcomePaidAfter": "Votre offre de bienvenue court jusqu'au {date} : la période payée commencera à sa fin."
   },
   "BillingErrors": {
     "plan_unavailable": "Cette offre ne peut pas être choisie ici.",
@@ -2461,6 +2473,9 @@
       "GRACE_ENDING": "L'offre {plan, select, FREE {Gratuit} STANDARD {Standard} TEAM {Team} BUSINESS {Business} other {}} dont vous bénéficiez repasse en Gratuit le {date} si elle n'est pas renouvelée. Rien n'est supprimé.",
       "TRIAL_REMINDER": "Votre essai Standard se termine le {date}.",
       "TRIAL_ENDED": "Votre essai Standard est terminé : vous êtes repassé en Gratuit.",
+      "WELCOME_OFFER_STARTED": "Bienvenue : le plan Standard vous est offert jusqu'au {date}.",
+      "WELCOME_OFFER_REMINDER": "Votre offre de bienvenue (Standard) se termine le {date}.",
+      "WELCOME_OFFER_ENDED": "Votre offre de bienvenue est terminée : vous êtes repassé en Gratuit.",
       "BUSINESS_TRIAL_STARTED": "L'essai Business de « {name} » a commencé ; il se termine le {date}.",
       "BUSINESS_TRIAL_REMINDER": "L'essai Business de « {name} » se termine le {date}. Sans paiement, l'organisation repasse en Gratuit ; rien n'est supprimé.",
       "BUSINESS_TRIAL_EXTENDED": "L'essai Business de « {name} » est prolongé jusqu'au {date}.",

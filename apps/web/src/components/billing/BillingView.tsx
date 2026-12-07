@@ -75,7 +75,9 @@ export function BillingView({
   const subscriptionText = (row: BilledSubscription) => {
     switch (row.status) {
       case 'TRIALING':
-        return t('trialEnd', { date: date(row.currentPeriodEnd) });
+        return t(row.welcomeOffer ? 'welcomeEnd' : 'trialEnd', {
+          date: date(row.currentPeriodEnd),
+        });
       case 'GRACE':
         return t('graceEnd', { date: date(row.graceEndsAt ?? row.currentPeriodEnd) });
       case 'PAUSED':
@@ -117,7 +119,11 @@ export function BillingView({
                 <h2 className={styles.planName}>
                   {locale === 'fr' ? row.planName.fr : row.planName.en}
                 </h2>
-                <Badge tone={STATUS_TONE[row.status]}>{t(`status.${row.status}`)}</Badge>
+                <Badge tone={STATUS_TONE[row.status]}>
+                  {row.status === 'TRIALING' && row.welcomeOffer
+                    ? t('welcomeStatus')
+                    : t(`status.${row.status}`)}
+                </Badge>
               </div>
               <p className={styles.text}>
                 {row.organization
@@ -178,35 +184,47 @@ export function BillingView({
         </ButtonLink>
       </div>
 
-      {overview.trial.days && overview.trial.state !== 'subscribed' && (
-        <Panel title={t('trialTitle')}>
-          <div className={styles.form}>
-            {overview.trial.state === 'available' ? (
-              <>
-                <p className={styles.text}>{t('trialText', { days: overview.trial.days })}</p>
-                <p className={styles.text}>{t('trialRule')}</p>
-                <div className={styles.actions}>
-                  <Button
-                    variant="secondary"
-                    disabled={busy !== null}
-                    onClick={() =>
-                      void run('trial', () => apiPost('billing/trial'), t('trialStarted'))
-                    }
-                  >
-                    {t('trialStart')}
-                  </Button>
-                </div>
-              </>
-            ) : (
-              <p className={styles.text}>
-                {t(`trialState.${overview.trial.state}`, {
-                  date: overview.trial.endsAt ? date(overview.trial.endsAt) : '',
-                })}
-              </p>
-            )}
-          </div>
+      {overview.trial.welcomeOffer && overview.trial.state !== 'subscribed' && (
+        <Panel title={t('welcomeTitle')}>
+          <p className={styles.text}>
+            {overview.trial.state === 'trialing' && overview.trial.endsAt
+              ? t('welcomeState.trialing', { date: date(overview.trial.endsAt) })
+              : t('welcomeState.over', { days: overview.trial.days ?? 0 })}
+          </p>
         </Panel>
       )}
+
+      {!overview.trial.welcomeOffer &&
+        overview.trial.days &&
+        overview.trial.state !== 'subscribed' && (
+          <Panel title={t('trialTitle')}>
+            <div className={styles.form}>
+              {overview.trial.state === 'available' ? (
+                <>
+                  <p className={styles.text}>{t('trialText', { days: overview.trial.days })}</p>
+                  <p className={styles.text}>{t('trialRule')}</p>
+                  <div className={styles.actions}>
+                    <Button
+                      variant="secondary"
+                      disabled={busy !== null}
+                      onClick={() =>
+                        void run('trial', () => apiPost('billing/trial'), t('trialStarted'))
+                      }
+                    >
+                      {t('trialStart')}
+                    </Button>
+                  </div>
+                </>
+              ) : (
+                <p className={styles.text}>
+                  {t(`trialState.${overview.trial.state}`, {
+                    date: overview.trial.endsAt ? date(overview.trial.endsAt) : '',
+                  })}
+                </p>
+              )}
+            </div>
+          </Panel>
+        )}
 
       {overview.creditBalance > 0 && (
         <Panel title={t('creditTitle')}>

@@ -18,6 +18,7 @@ import {
 import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
 import type { Response } from 'express';
 import { randomBytes } from 'node:crypto';
+import { startWelcomeOffer } from '../billing/welcome-offer.js';
 import { ApiError } from '../common/api-error.js';
 import { ApiConfig } from '../config/api-config.js';
 import { MAIL_SENDER, type MailSender } from '../mail/mail-sender.js';
@@ -185,11 +186,13 @@ export class AuthService {
 
     let user = await this.prisma.client.user.findUnique({ where: { phone } });
     const existingAccount = user !== null;
+    let welcomeOfferEndsAt: Date | null = null;
     if (!user) {
       try {
-        // Closed beta: the invitation code is counted with the account, or neither is written.
-        user = await this.prisma.client.$transaction(async (tx) =>
-          tx.user.create({
+        // Closed beta: the invitation code is counted with the account and gives the welcome
+        // offer, or nothing is written.
+        const created = await this.prisma.client.$transaction(async (tx) => {
+          const account = await tx.user.create({
             data: {
               phone,
               phoneVerifiedAt: new Date(),
@@ -197,8 +200,14 @@ export class AuthService {
               locale: body.locale,
               betaInvitationId: await this.beta.consume(tx, body.inviteCode),
             },
-          }),
-        );
+          });
+          const offerEnd = account.betaInvitationId
+            ? await startWelcomeOffer(tx, account.id, ip)
+            : null;
+          return { account, offerEnd };
+        });
+        user = created.account;
+        welcomeOfferEndsAt = created.offerEnd;
         this.logger.log(`account created ${user.id}`);
         if (body.email) {
           await this.requestEmailVerification(user, body.email, body.locale, ip).catch(() => {
@@ -211,7 +220,11 @@ export class AuthService {
         user = await this.prisma.client.user.findUniqueOrThrow({ where: { phone } });
       }
     }
-    return { ...(await this.startSession(user, res, previous)), existingAccount };
+    return {
+      ...(await this.startSession(user, res, previous)),
+      existingAccount,
+      welcomeOfferEndsAt: welcomeOfferEndsAt?.toISOString() ?? null,
+    };
   }
 
   async loginWithOtp(

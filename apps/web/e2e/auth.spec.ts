@@ -234,6 +234,27 @@ test('signing up again with a number that has an account signs in and says so', 
   await expect(page.getByText('Votre compte est créé.')).toHaveCount(0);
 });
 
+test('a new account of the closed beta gets the welcome offer: 30 days of Standard', async ({
+  page,
+}) => {
+  const config = (await (await page.request.get('/api/auth/config')).json()) as {
+    betaMode: string;
+  };
+  test.skip(config.betaMode !== 'closed', 'the welcome offer comes with an invitation code');
+  const phone = testPhone(test.info().project.name, 6);
+  await page.goto('/fr/signup');
+  created.push(phone.e164);
+  await signUpAs(page, phone, undefined, 'current page');
+  await expect(page.getByText(/le plan Standard vous est offert jusqu'au/)).toBeVisible();
+  await page.goto('/fr/app/billing');
+  await expect(page.getByText('Offre de bienvenue', { exact: true }).first()).toBeVisible();
+  await expect(
+    page.getByText(/Le plan Standard vous est offert jusqu'au .*, puis vous repassez en Gratuit/),
+  ).toBeVisible();
+  // It replaces the 14-day trial.
+  await expect(page.getByRole('button', { name: "Commencer l'essai" })).toHaveCount(0);
+});
+
 test('signed-out visitors are sent to the sign-in page', async ({ page }) => {
   for (const path of ['/fr/app', '/fr/spaces', '/fr/account']) {
     await page.goto(path);

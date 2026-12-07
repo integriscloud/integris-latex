@@ -151,6 +151,17 @@ export async function ensureBetaInvite(): Promise<string> {
   return E2E_BETA_INVITE;
 }
 
+/**
+ * Ends the welcome offer of an account created in closed beta (lot 1), for the tests that need a
+ * new account on FREE; nothing to do in open sign-up.
+ */
+export async function endWelcomeOffer(e164: string): Promise<void> {
+  await prisma().subscription.updateMany({
+    where: { user: { phone: e164 }, welcomeOffer: true, status: 'TRIALING' },
+    data: { status: 'CANCELED' },
+  });
+}
+
 /** Problem reports sent by an account, newest first (step 15). */
 export async function problemReportsOf(e164: string) {
   return prisma().problemReport.findMany({

@@ -19,7 +19,7 @@ import {
   Steps,
   TextField,
 } from '@integris/ui';
-import { useTranslations } from 'next-intl';
+import { useFormatter, useTranslations } from 'next-intl';
 import { type FormEvent, type ReactNode, useState } from 'react';
 import { getPathname, useRouter } from '../../i18n/navigation';
 import type { ClientError } from '../../lib/api-client';
@@ -40,6 +40,7 @@ export interface SignupFormProps {
 
 export function SignupForm({ config, locale, brand, barEnd }: SignupFormProps) {
   const t = useTranslations('Auth');
+  const format = useFormatter();
   const router = useRouter();
   const message = useErrorMessage();
   const { send, captchaRequired, captchaState } = useAuthRequest();
@@ -277,6 +278,13 @@ export function SignupForm({ config, locale, brand, barEnd }: SignupFormProps) {
               <Alert tone="success">
                 <strong>{t('signup.readyTitle')}</strong>
                 <span>{t('signup.readyText', { name: me.user.displayName })}</span>
+                {me.welcomeOfferEndsAt && (
+                  <span>
+                    {t('signup.welcomeOffer', {
+                      date: format.dateTime(new Date(me.welcomeOfferEndsAt), { dateStyle: 'long' }),
+                    })}
+                  </span>
+                )}
               </Alert>
             )}
             {!me.existingAccount && me.user.pendingEmail && (

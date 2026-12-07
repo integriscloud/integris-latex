@@ -321,7 +321,11 @@ export function CheckoutForm({
         )}
         {standardNew && trial.state === 'trialing' && trial.endsAt && (
           <Alert tone="info" announce={false}>
-            <p>{t('trialPaidAfter', { date: date(trial.endsAt) })}</p>
+            <p>
+              {t(trial.welcomeOffer ? 'welcomePaidAfter' : 'trialPaidAfter', {
+                date: date(trial.endsAt),
+              })}
+            </p>
           </Alert>
         )}
         {standardNew && trial.state === 'available' && trial.days && (

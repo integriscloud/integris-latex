@@ -31,6 +31,11 @@ export const DEFAULT_LIGDICASH_MIN_AMOUNT = 100;
 export const RENEWAL_REMINDER_DAYS = [5, 1] as const;
 /** Reminder before the end of a trial, and before the end of the grace period (to members). */
 export const TRIAL_REMINDER_DAYS = 3;
+/**
+ * Welcome offer of the closed beta (lot 1): days of STANDARD given with the invitation code, in
+ * place of the 14-day trial. Reminded TRIAL_REMINDER_DAYS before the end, like a trial.
+ */
+export const WELCOME_OFFER_DAYS = 30;
 export const GRACE_REMINDER_DAYS = 3;
 
 const DAY_MS = 86_400_000;
@@ -350,6 +355,8 @@ export const billedSubscriptionSchema = z.object({
   currentPeriodEnd: date,
   graceEndsAt: date.nullable(),
   trialEndsAt: date.nullable(),
+  /** TRIALING: the welcome offer of the closed beta, not the 14-day trial. */
+  welcomeOffer: z.boolean(),
   /** Days left when the STANDARD resumes (paused while a TEAM or BUSINESS seat is held). */
   pausedRemainingDays: count.nullable(),
   /** Change paid in advance, applied at the period end. */
@@ -369,6 +376,9 @@ export const BILLING_NOTICE_TYPES = [
   'GRACE_STARTED',
   'TRIAL_REMINDER',
   'TRIAL_ENDED',
+  'WELCOME_OFFER_STARTED',
+  'WELCOME_OFFER_REMINDER',
+  'WELCOME_OFFER_ENDED',
 ] as const;
 export type BillingNoticeType = (typeof BILLING_NOTICE_TYPES)[number];
 
@@ -394,10 +404,12 @@ export const billingOverviewSchema = z.object({
   /**
    * The 14-day STANDARD trial (once per account, never after a paid STANDARD): `available`, in
    * progress (`trialing`, ends at `endsAt`), or why not: `used`, `paid` (a STANDARD was paid),
-   * `subscribed` (a STANDARD is held now).
+   * `subscribed` (a STANDARD is held now). `welcomeOffer`: the account got the welcome offer of the
+   * closed beta, which replaces the trial (its state is then the state of the offer).
    */
   trial: z.object({
     available: z.boolean(),
+    welcomeOffer: z.boolean(),
     days: z.number().int().positive().nullable(),
     state: z.enum(TRIAL_STATES),
     endsAt: date.nullable(),

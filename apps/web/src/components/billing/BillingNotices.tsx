@@ -45,7 +45,11 @@ export function BillingNotices({
           : '';
         const plan = (notice.planCode && planNames[notice.planCode]) ?? notice.planCode ?? '';
         const tone =
-          notice.type === 'GRACE_STARTED' || notice.type === 'TRIAL_ENDED' ? 'warning' : 'info';
+          notice.type === 'GRACE_STARTED' ||
+          notice.type === 'TRIAL_ENDED' ||
+          notice.type === 'WELCOME_OFFER_ENDED'
+            ? 'warning'
+            : 'info';
         return (
           <li key={notice.id}>
             <Alert tone={tone} announce={false}>

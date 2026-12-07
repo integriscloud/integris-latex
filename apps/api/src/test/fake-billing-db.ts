@@ -155,6 +155,7 @@ const DEFAULTS: Record<string, () => Row> = {
     paidValueXof: 0,
     paidFromAt: null,
     trialEndsAt: null,
+    welcomeOffer: false,
     planRevisionId: null,
     pendingPlanRevisionId: null,
   }),

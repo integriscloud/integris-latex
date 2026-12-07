@@ -79,6 +79,8 @@ test('Standard yearly paid on the simulated LigdiCash: active plan and invoice b
     .poll(async () => (await lastMailAttachments(email)).map((file) => file.filename))
     .toEqual([expect.stringMatching(/^integris-latex-INV-\d{6}-\d{6}\.pdf$/)]);
 
+  // A tap before the page reacts is ignored (HydrationGate).
+  await hydrated(page);
   await page.getByRole('link', { name: "Retour à l'abonnement" }).click();
   await expect(page.getByText('Actif', { exact: true })).toBeVisible();
   await expect(page.getByText('Payé', { exact: true }).first()).toBeVisible();

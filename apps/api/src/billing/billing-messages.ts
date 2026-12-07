@@ -87,6 +87,12 @@ export const billingSms = {
     en: (date: string, link: string) =>
       `Integris LaTeX: your Standard trial ends on ${date}, then you go back to Free. Keep Standard: ${link}`,
   },
+  welcomeOfferEnding: {
+    fr: (date: string, link: string) =>
+      `Integris LaTeX : votre offre de bienvenue (Standard) se termine le ${date}, puis vous repassez en Gratuit. Continuer en Standard : ${link}`,
+    en: (date: string, link: string) =>
+      `Integris LaTeX: your welcome offer (Standard) ends on ${date}, then you go back to Free. Keep Standard: ${link}`,
+  },
 } as const;
 
 /** Labels of the receipt PDF. */

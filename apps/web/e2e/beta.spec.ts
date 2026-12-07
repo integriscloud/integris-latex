@@ -1,5 +1,12 @@
 import { expect, type Page, test } from '@playwright/test';
-import { closeHelpers, deleteTestUsers, problemReportsOf, signUp, testPhone } from './auth-helpers';
+import {
+  closeHelpers,
+  deleteTestUsers,
+  hydrated,
+  problemReportsOf,
+  signUp,
+  testPhone,
+} from './auth-helpers';
 
 // Closed beta and legal pages (docs/spec.md, "décisions étape 15").
 
@@ -27,12 +34,15 @@ test('the four legal pages are published, provisional while a value is missing, 
     page.getByText('[to be completed: contact for personal data]').first(),
   ).toBeVisible();
 
+  // In closed beta, the banner shows once the page reacts and moves the footer: wait for it.
   await page.goto('/fr');
+  await hydrated(page);
   await page.getByRole('link', { name: 'Cookies' }).click();
   await expect(page).toHaveURL(/\/fr\/cookies$/);
   await expect(page.getByText('__Host-session', { exact: false })).toBeVisible();
 
   await page.goto('/fr');
+  await hydrated(page);
   await page.getByRole('link', { name: 'Mentions légales' }).click();
   await expect(page).toHaveURL(/\/fr\/legal$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mentions légales');

@@ -3,6 +3,7 @@ import { crc32, deflateRawSync } from 'node:zlib';
 import {
   closeHelpers,
   deleteTestUsers,
+  endWelcomeOffer,
   eraseAllProjects,
   hydrated,
   signUp,
@@ -66,6 +67,7 @@ async function newAccount(page: Page, index: number) {
   const phone = testPhone(test.info().project.name, 50 + index);
   created.push(phone.e164);
   await signUp(page, phone);
+  return phone;
 }
 
 /** Types the project name once the form reacts (a value typed before hydration would be lost). */
@@ -192,7 +194,9 @@ test('create a project, upload files, import a ZIP, use the trash', async ({ pag
 });
 
 test('the FREE plan blocks a 4th project with an upgrade offer', async ({ page }) => {
-  await newAccount(page, 2);
+  const phone = await newAccount(page, 2);
+  // Closed beta: the new account starts with the welcome offer (STANDARD).
+  await endWelcomeOffer(phone.e164);
   for (const name of ['Un', 'Deux', 'Trois']) {
     await page.goto('/fr/app/new');
     await fillName(page, name);

@@ -6,6 +6,7 @@ import {
   RENEWAL_REMINDER_DAYS,
   SUBSCRIPTION_GRACE_DAYS,
   TRIAL_REMINDER_DAYS,
+  WELCOME_OFFER_DAYS,
 } from '@integris/shared';
 import {
   Injectable,
@@ -86,6 +87,7 @@ export class BillingScheduler implements OnApplicationBootstrap, OnModuleDestroy
       ['pending changes', () => this.applyPendingChanges(now)],
       ['grace', () => this.startGrace(now)],
       ['renewal reminders', () => this.renewalReminders(now)],
+      ['welcome offers', () => this.welcomeOfferNotices(now)],
       ['trial reminders', () => this.trialReminders(now)],
       ['business trial reminders', () => this.businessTrialReminders(now)],
       ['grace reminders', () => this.graceReminders(now)],
@@ -279,7 +281,43 @@ export class BillingScheduler implements OnApplicationBootstrap, OnModuleDestroy
     return sent;
   }
 
-  /** 3 days before the end of a trial (no grace after it: back to FREE directly). */
+  /**
+   * Welcome offers of the closed beta started in the last 2 days (new accounts, and beta accounts
+   * that got it at the deployment of lot 1): told once in the application.
+   */
+  async welcomeOfferNotices(now: Date): Promise<number> {
+    const db = this.prisma.client;
+    const offers = await db.subscription.findMany({
+      where: {
+        status: 'TRIALING',
+        welcomeOffer: true,
+        currentPeriodEnd: { gte: new Date(now.getTime() + (WELCOME_OFFER_DAYS - 2) * DAY_MS) },
+      },
+      take: 500,
+    });
+    let sent = 0;
+    for (const offer of offers) {
+      if (!offer.userId) continue;
+      const fresh = await this.notifier.notice(
+        db,
+        offer.userId,
+        'WELCOME_OFFER_STARTED',
+        {
+          planCode: 'STANDARD',
+          date: offer.currentPeriodEnd.toISOString(),
+          subscriptionId: offer.id,
+        },
+        `welcome-started:${offer.id}`,
+      );
+      if (fresh) sent++;
+    }
+    return sent;
+  }
+
+  /**
+   * 3 days before the end of a trial or of a welcome offer (no grace after it: back to FREE
+   * directly).
+   */
   async trialReminders(now: Date): Promise<number> {
     const db = this.prisma.client;
     const trials = await db.subscription.findMany({
@@ -292,19 +330,19 @@ export class BillingScheduler implements OnApplicationBootstrap, OnModuleDestroy
     let sent = 0;
     for (const trial of trials) {
       if (!trial.userId) continue;
-      const key = `trial:${trial.id}`;
+      const welcome = trial.welcomeOffer;
+      const sms = welcome ? billingSms.welcomeOfferEnding : billingSms.trialEnding;
       const fresh = await this.notifier.notice(
         db,
         trial.userId,
-        'TRIAL_REMINDER',
+        welcome ? 'WELCOME_OFFER_REMINDER' : 'TRIAL_REMINDER',
         {
           planCode: 'STANDARD',
           date: trial.currentPeriodEnd.toISOString(),
           subscriptionId: trial.id,
         },
-        key,
-        (locale) =>
-          billingSms.trialEnding[locale](formatDate(trial.currentPeriodEnd), this.link(locale)),
+        `${welcome ? 'welcome' : 'trial'}:${trial.id}`,
+        (locale) => sms[locale](formatDate(trial.currentPeriodEnd), this.link(locale)),
       );
       if (fresh) sent++;
     }
@@ -320,16 +358,28 @@ export class BillingScheduler implements OnApplicationBootstrap, OnModuleDestroy
       // Converted to a paid STANDARD: the trial end is not the end of the plan.
       if (!trial.userId || trial.currentPeriodEnd.getTime() !== trial.trialEndsAt?.getTime())
         continue;
+      // Followed by another STANDARD (a trial ended just before the welcome offer of lot 1).
+      const followed = await db.subscription.count({
+        where: {
+          userId: trial.userId,
+          id: { not: trial.id },
+          OR: [
+            { status: 'TRIALING', currentPeriodEnd: { gt: now } },
+            { status: { in: ['ACTIVE', 'GRACE', 'PAUSED'] } },
+          ],
+        },
+      });
+      if (followed) continue;
       await this.notifier.notice(
         db,
         trial.userId,
-        'TRIAL_ENDED',
+        trial.welcomeOffer ? 'WELCOME_OFFER_ENDED' : 'TRIAL_ENDED',
         {
           planCode: 'STANDARD',
           date: trial.currentPeriodEnd.toISOString(),
           subscriptionId: trial.id,
         },
-        `trial-ended:${trial.id}`,
+        `${trial.welcomeOffer ? 'welcome-ended' : 'trial-ended'}:${trial.id}`,
       );
     }
     return sent;

@@ -247,7 +247,11 @@ export type MeResponse = z.infer<typeof meResponseSchema>;
  * Answer of POST /auth/signup: the session, and whether the number already had an account (its
  * owner is then signed in to it unchanged, and the page says so instead of "account created").
  */
-export const signupResponseSchema = meResponseSchema.extend({ existingAccount: z.boolean() });
+export const signupResponseSchema = meResponseSchema.extend({
+  existingAccount: z.boolean(),
+  /** End of the welcome offer of the closed beta given with the new account (lot 1), if any. */
+  welcomeOfferEndsAt: z.string().datetime().nullable(),
+});
 export type SignupResponse = z.infer<typeof signupResponseSchema>;
 
 export const authConfigSchema = z.object({

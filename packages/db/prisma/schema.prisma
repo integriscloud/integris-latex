@@ -431,6 +431,9 @@ model Subscription {
   paidValueXof          Int                @default(0)
   paidFromAt            DateTime?
   trialEndsAt           DateTime?
+  // Welcome offer of the closed beta (lot 1): 30 days of STANDARD given with the invitation code,
+  // in place of the 14-day trial (TRIALING, same end and payment rules)
+  welcomeOffer          Boolean            @default(false)
   createdAt             DateTime           @default(now())
   updatedAt             DateTime           @updatedAt
 

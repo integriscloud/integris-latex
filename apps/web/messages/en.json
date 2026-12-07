@@ -308,6 +308,7 @@
       "creating": "Creating the account…",
       "readyTitle": "Your account is created.",
       "readyText": "Welcome, {name}. Your space is ready.",
+      "welcomeOffer": "Welcome: the Standard plan is yours for free until {date}. Then you go back to Free, without losing anything.",
       "existingTitle": "This number already has an account.",
       "existingText": "Welcome back, {name}. You are signed in to your account, which is unchanged: the name and e-mail address you typed were not applied.",
       "existingInvite": "Your invitation code was not used.",
@@ -1660,6 +1661,8 @@
     "seats": "{used} of {total, plural, one {# seat taken} other {# seats taken}}",
     "periodEnd": "Paid until {date}",
     "trialEnd": "Trial until {date}, then back to Free unless you pay",
+    "welcomeEnd": "Welcome offer until {date}, then back to Free unless you pay",
+    "welcomeStatus": "Welcome offer",
     "graceEnd": "Due date passed: the plan stays active until {date}, then goes back to Free. Nothing is deleted.",
     "paused": "Paused while you hold a Team or Business seat: {days, plural, one {# day left} other {# days left}} when it resumes.",
     "expired": "Expired on {date}. Projects beyond the Free limits are read-only.",
@@ -1670,6 +1673,11 @@
     "choosePlan": "Choose a plan",
     "noSubscription": "You are on the Free plan.",
     "trialTitle": "Free Standard trial",
+    "welcomeTitle": "Welcome offer",
+    "welcomeState": {
+      "trialing": "The Standard plan is yours for free until {date}, then you go back to Free (reminder 3 days before); nothing is deleted. If you pay for Standard during the offer, the paid period starts on that date: you lose no day.",
+      "over": "Your {days, plural, one {# day} other {# days}} welcome offer is over. It replaces the free trial, which is therefore no longer offered."
+    },
     "trialText": "{days, plural, one {# day} other {# days}} of Standard without paying, once. At the end, you go back to Free (reminder 3 days before); nothing is deleted.",
     "trialStart": "Start the trial",
     "trialStarted": "Your Standard trial has started.",
@@ -1704,7 +1712,10 @@
       "RENEWAL_REMINDER": "Your {plan} plan ends on {date}. Renew it to keep it.",
       "GRACE_STARTED": "Your {plan} plan has expired: it stays active until {date}, then goes back to Free.",
       "TRIAL_REMINDER": "Your Standard trial ends on {date}. Then you go back to Free.",
-      "TRIAL_ENDED": "Your Standard trial is over: you are on Free. Nothing was deleted."
+      "TRIAL_ENDED": "Your Standard trial is over: you are on Free. Nothing was deleted.",
+      "WELCOME_OFFER_STARTED": "Welcome: the Standard plan is yours for free until {date}. Then you go back to Free, without losing anything.",
+      "WELCOME_OFFER_REMINDER": "Your welcome offer (Standard) ends on {date}. Then you go back to Free.",
+      "WELCOME_OFFER_ENDED": "Your welcome offer is over: you are on Free. Nothing was deleted."
     },
     "dismiss": "Hide",
     "noticesLabel": "Messages about your subscription",
@@ -1784,7 +1795,8 @@
     },
     "trialOfferTitle": "Or try it for free first",
     "trialOfferText": "{days, plural, one {# day} other {# days}} of Standard without paying, once per account. At the end, back to Free unless you pay (reminder 3 days before).",
-    "trialPaidAfter": "You are on trial until {date}: the paid period will start at the end of the trial."
+    "trialPaidAfter": "You are on trial until {date}: the paid period will start at the end of the trial.",
+    "welcomePaidAfter": "Your welcome offer runs until {date}: the paid period will start when it ends."
   },
   "BillingErrors": {
     "plan_unavailable": "This plan cannot be chosen here.",
@@ -2461,6 +2473,9 @@
       "GRACE_ENDING": "The {plan, select, FREE {Free} STANDARD {Standard} TEAM {Team} BUSINESS {Business} other {}} plan you use goes back to Free on {date} unless it is renewed. Nothing is deleted.",
       "TRIAL_REMINDER": "Your Standard trial ends on {date}.",
       "TRIAL_ENDED": "Your Standard trial is over: you are back on Free.",
+      "WELCOME_OFFER_STARTED": "Welcome: the Standard plan is yours for free until {date}.",
+      "WELCOME_OFFER_REMINDER": "Your welcome offer (Standard) ends on {date}.",
+      "WELCOME_OFFER_ENDED": "Your welcome offer is over: you are back on Free.",
       "BUSINESS_TRIAL_STARTED": "The Business trial of \"{name}\" started; it ends on {date}.",
       "BUSINESS_TRIAL_REMINDER": "The Business trial of \"{name}\" ends on {date}. Without a payment, the organization goes back to Free; nothing is deleted.",
       "BUSINESS_TRIAL_EXTENDED": "The Business trial of \"{name}\" is extended until {date}.",

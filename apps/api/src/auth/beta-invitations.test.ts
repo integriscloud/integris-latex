@@ -30,6 +30,9 @@ describe('closed beta sign-up', () => {
   beforeEach(async () => {
     await ctx.redis.client.flushdb();
     ctx.prisma.users = [];
+    ctx.prisma.subscriptions = [];
+    ctx.prisma.auditLogs = [];
+    ctx.prisma.plans[0]!.isActive = true;
     ctx.prisma.betaInvitations = [];
     ip = `10.2.0.${++ipCounter}`;
   });
@@ -137,6 +140,53 @@ describe('closed beta sign-up', () => {
     expect(ctx.prisma.users[0]?.betaInvitationId).toBe(invitation.id);
   });
 
+  it('gives the welcome offer with the account: 30 days of STANDARD, in place of the trial', async () => {
+    ctx.prisma.addBetaInvitation({ code: 'UNIV-OUAGA' });
+    await post('otp', { ...LOCAL, purpose: 'signup', locale: 'fr', inviteCode: 'UNIV-OUAGA' });
+    const res = await post('signup', {
+      ...LOCAL,
+      ...PROFILE,
+      code: await lastCode(),
+      inviteCode: 'UNIV-OUAGA',
+    }).expect(200);
+    const [account] = ctx.prisma.users;
+    const [offer] = ctx.prisma.subscriptions;
+    expect(ctx.prisma.subscriptions).toHaveLength(1);
+    expect(offer).toMatchObject({
+      planId: 'plan-standard',
+      userId: account!.id,
+      status: 'TRIALING',
+      welcomeOffer: true,
+    });
+    const end = offer!.currentPeriodEnd as Date;
+    expect(Math.round((end.getTime() - Date.now()) / 86_400_000)).toBe(30);
+    expect(offer!.trialEndsAt).toEqual(end);
+    expect(res.body.welcomeOfferEndsAt).toBe(end.toISOString());
+    expect(account!.trialUsedAt).not.toBeNull();
+    expect(ctx.prisma.auditLogs).toContainEqual(
+      expect.objectContaining({
+        action: 'SUBSCRIPTION_WELCOME_OFFER_STARTED',
+        targetId: offer!.id,
+        actorId: null,
+      }),
+    );
+  });
+
+  it('creates the account without the offer while the STANDARD plan is inactive', async () => {
+    ctx.prisma.plans[0]!.isActive = false;
+    ctx.prisma.addBetaInvitation({ code: 'UNIV-OUAGA' });
+    await post('otp', { ...LOCAL, purpose: 'signup', locale: 'fr', inviteCode: 'UNIV-OUAGA' });
+    const res = await post('signup', {
+      ...LOCAL,
+      ...PROFILE,
+      code: await lastCode(),
+      inviteCode: 'UNIV-OUAGA',
+    }).expect(200);
+    expect(res.body.welcomeOfferEndsAt).toBeNull();
+    expect(ctx.prisma.users).toHaveLength(1);
+    expect(ctx.prisma.subscriptions).toHaveLength(0);
+  });
+
   it('refuses the account when the code ran out between the SMS and the sign-up', async () => {
     const invitation = ctx.prisma.addBetaInvitation({ code: 'LAST', maxUses: 1 });
     await post('otp', { ...LOCAL, purpose: 'signup', locale: 'fr', inviteCode: 'LAST' }).expect(
@@ -172,9 +222,11 @@ describe('closed beta sign-up', () => {
       inviteCode: 'UNIV-OUAGA',
     })
       .expect(200)
-      .expect((res) => expect(res.body.existingAccount).toBe(true));
+      .expect((res) => expect(res.body.existingAccount).toBe(true))
+      .expect((res) => expect(res.body.welcomeOfferEndsAt).toBeNull());
     expect(invitation.useCount).toBe(0);
     expect(ctx.prisma.users).toHaveLength(1);
+    expect(ctx.prisma.subscriptions).toHaveLength(0);
   });
 });
 
@@ -189,6 +241,16 @@ describe('open sign-up (BETA_MODE=off)', () => {
         .set('Origin', ORIGIN)
         .send({ ...LOCAL, purpose: 'signup', locale: 'fr' })
         .expect(200);
+      // Without an invitation code, no welcome offer: the 14-day trial stays available.
+      const sms = (await ctx.redis.client.get(devSmsKey(PHONE))) ?? '';
+      const signup = await request(ctx.app.getHttpServer())
+        .post('/api/auth/signup')
+        .set('Origin', ORIGIN)
+        .send({ ...LOCAL, ...PROFILE, code: /\d{6}/.exec(sms)?.[0] })
+        .expect(200);
+      expect(signup.body.welcomeOfferEndsAt).toBeNull();
+      expect(ctx.prisma.subscriptions).toHaveLength(0);
+      expect(ctx.prisma.users[0]?.trialUsedAt).toBeNull();
     } finally {
       await ctx.app.close();
     }

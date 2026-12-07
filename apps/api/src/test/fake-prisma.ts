@@ -11,6 +11,11 @@ export class FakePrisma {
   users: User[] = [];
   memberships: (Membership & { organization: Organization })[] = [];
   betaInvitations: BetaInvitation[] = [];
+  // Welcome offer of the closed beta (lot 1): the STANDARD plan, the subscriptions and the audit
+  // entries written with a new account.
+  plans = [{ id: 'plan-standard', code: 'STANDARD', isActive: true }];
+  subscriptions: (Record<string, unknown> & { id: string })[] = [];
+  auditLogs: Record<string, unknown>[] = [];
 
   addBetaInvitation(data: Partial<BetaInvitation> & { code: string }): BetaInvitation {
     const invitation: BetaInvitation = {
@@ -117,6 +122,26 @@ export class FakePrisma {
         this.unique(data, user.id);
         Object.assign(user, data);
         return user;
+      },
+    },
+    plan: {
+      findUnique: async ({ where }: { where: { code: string } }) =>
+        this.plans.find((plan) => plan.code === where.code) ?? null,
+    },
+    planRevision: {
+      findFirst: async () => null,
+    },
+    subscription: {
+      create: async ({ data }: { data: Record<string, unknown> }) => {
+        const subscription = { id: randomUUID(), ...data };
+        this.subscriptions.push(subscription);
+        return subscription;
+      },
+    },
+    auditLog: {
+      create: async ({ data }: { data: Record<string, unknown> }) => {
+        this.auditLogs.push(data);
+        return data;
       },
     },
     membership: {

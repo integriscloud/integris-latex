@@ -12,6 +12,7 @@ import {
   billingOverviewSchema,
   paymentStatusSchema,
   invoiceNumber,
+  WELCOME_OFFER_DAYS,
 } from '@integris/shared';
 import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
 import { ApiError } from '../common/api-error.js';
@@ -354,6 +355,7 @@ export class BillingService {
         currentPeriodEnd: subscription.currentPeriodEnd.toISOString(),
         graceEndsAt: subscription.graceEndsAt?.toISOString() ?? null,
         trialEndsAt: subscription.trialEndsAt?.toISOString() ?? null,
+        welcomeOffer: subscription.welcomeOffer,
         pausedRemainingDays: subscription.pausedRemainingDays,
         pending: pendingPlan
           ? {
@@ -365,13 +367,17 @@ export class BillingService {
       });
     }
     const trial = await this.trialState(db, user);
+    // The welcome offer of the closed beta replaces the trial: its panel tells about the offer.
+    const welcomeOffer =
+      (await db.subscription.count({ where: { userId: user.id, welcomeOffer: true } })) > 0;
     return billingOverviewSchema.parse({
       subscriptions: rows,
       creditBalance,
       payments,
       trial: {
         available: Boolean(trialPlan?.trialDays) && trial.state === 'available',
-        days: trialPlan?.trialDays ?? null,
+        welcomeOffer,
+        days: welcomeOffer ? WELCOME_OFFER_DAYS : (trialPlan?.trialDays ?? null),
         state: trial.state,
         endsAt: trial.endsAt?.toISOString() ?? null,
       },

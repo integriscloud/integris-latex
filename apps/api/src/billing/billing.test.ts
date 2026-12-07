@@ -1,13 +1,16 @@
+import type { Prisma } from '@integris/db';
 import { addPeriod } from '@integris/shared';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { type BillingTestApp, createBillingTestApp } from '../test/billing-app.js';
 import { NotificationQueue } from '../notifications/notification-queue.service.js';
+import { PrismaService } from '../prisma/prisma.service.js';
 import { TEST_USER_HEADER } from '../test/projects-app.js';
 import { BillingScheduler } from './billing-scheduler.service.js';
 import { paymentIdOf } from './ligdicash-callback.controller.js';
 import { isLigdicashPage } from './ligdicash.provider.js';
 import { PaymentProcessor } from './payment-processor.service.js';
+import { startWelcomeOffer } from './welcome-offer.js';
 
 const ORIGIN = 'http://127.0.0.1:3000';
 const DAY_MS = 86_400_000;
@@ -472,6 +475,119 @@ describe('trial', () => {
     t.db.rows('subscription')[0]!.status = 'EXPIRED';
     expect((await as(user).get('/billing')).body.trial.state).toBe('paid');
     expect((await as(user).post('/billing/trial')).body.code).toBe('trial_unavailable');
+  });
+});
+
+describe('welcome offer of the closed beta', () => {
+  const welcome = async (who = user, now = new Date()) =>
+    startWelcomeOffer(
+      t.app.get(PrismaService).client as unknown as Prisma.TransactionClient,
+      who.id as string,
+      null,
+      now,
+    );
+
+  it('gives 30 days of STANDARD in place of the trial, and a payment starts at its end', async () => {
+    const end = (await welcome())!;
+    expect(Math.round((end.getTime() - Date.now()) / DAY_MS)).toBe(30);
+    const [offer] = t.db.rows('subscription');
+    expect(offer).toMatchObject({ status: 'TRIALING', welcomeOffer: true, trialEndsAt: end });
+    const overview = (await as(user).get('/billing').expect(200)).body;
+    expect(overview.trial).toMatchObject({
+      available: false,
+      welcomeOffer: true,
+      days: 30,
+      state: 'trialing',
+      endsAt: end.toISOString(),
+    });
+    expect(overview.subscriptions[0]).toMatchObject({ status: 'TRIALING', welcomeOffer: true });
+    expect((await as(user).post('/billing/trial')).body.code).toBe('trial_unavailable');
+    expect(
+      t.db.rows('auditLog', { action: 'SUBSCRIPTION_WELCOME_OFFER_STARTED', targetId: offer!.id }),
+    ).toHaveLength(1);
+
+    const monthly = { kind: 'NEW', plan: 'STANDARD', period: 'MONTHLY', seats: 1 };
+    expect((await quote(monthly)).body.periodStart).toBe(end.toISOString());
+    await pay(monthly);
+    expect(t.db.rows('subscription')).toHaveLength(1);
+    expect(t.db.rows('subscription')[0]).toMatchObject({
+      status: 'ACTIVE',
+      currentPeriodStart: end,
+    });
+  });
+
+  it('is not given while the STANDARD plan is inactive', async () => {
+    t.db.rows('plan', { code: 'STANDARD' })[0]!.isActive = false;
+    try {
+      expect(await welcome()).toBeNull();
+      expect(t.db.rows('subscription')).toHaveLength(0);
+    } finally {
+      t.db.rows('plan', { code: 'STANDARD' })[0]!.isActive = true;
+    }
+  });
+
+  it('is told at its start, reminded 3 days before its end by SMS, and told at its end', async () => {
+    const end = (await welcome())!;
+    const scheduler = t.app.get(BillingScheduler);
+    await scheduler.welcomeOfferNotices(new Date());
+    await scheduler.welcomeOfferNotices(new Date());
+    expect(
+      t.db.rows('notification', { type: 'WELCOME_OFFER_STARTED', channel: 'IN_APP' }),
+    ).toHaveLength(1);
+    // Not told again once the start is more than 2 days old.
+    await scheduler.welcomeOfferNotices(new Date(Date.now() + 3 * DAY_MS));
+    expect(t.db.rows('notification', { type: 'WELCOME_OFFER_STARTED' })).toHaveLength(1);
+
+    await scheduler.trialReminders(new Date(Date.now() + 26 * DAY_MS));
+    expect(t.db.rows('notification', { type: 'WELCOME_OFFER_REMINDER' })).toHaveLength(0);
+    await scheduler.trialReminders(new Date(Date.now() + 28 * DAY_MS));
+    await scheduler.trialReminders(new Date(Date.now() + 28.5 * DAY_MS));
+    await flushNotifications();
+    expect(t.db.rows('notification', { type: 'TRIAL_REMINDER' })).toHaveLength(0);
+    expect(
+      t.db.rows('notification', { type: 'WELCOME_OFFER_REMINDER', channel: 'IN_APP' }),
+    ).toHaveLength(1);
+    expect(t.outbox.sms).toHaveLength(1);
+    expect(t.outbox.sms[0]!.text).toContain('offre de bienvenue');
+
+    await scheduler.trialReminders(new Date(end.getTime() + 3600_000));
+    expect(
+      t.db.rows('notification', { type: 'WELCOME_OFFER_ENDED', channel: 'IN_APP' }),
+    ).toHaveLength(1);
+    expect(t.db.rows('notification', { type: 'TRIAL_ENDED' })).toHaveLength(0);
+  });
+
+  it('keeps running while a TEAM or BUSINESS seat is held', async () => {
+    const end = (await welcome())!;
+    await pay({
+      kind: 'NEW',
+      plan: 'TEAM',
+      period: 'MONTHLY',
+      seats: 2,
+      organization: { name: 'Équipe' },
+    });
+    await t.app.get(BillingScheduler).syncPauses(new Date());
+    expect(t.db.rows('subscription', { welcomeOffer: true })[0]).toMatchObject({
+      status: 'TRIALING',
+      pausedAt: null,
+      currentPeriodEnd: end,
+    });
+  });
+
+  it('does not tell the end of a trial followed by another STANDARD', async () => {
+    const ended = new Date(Date.now() - DAY_MS);
+    t.db.insert('subscription', {
+      planId: 'STANDARD',
+      userId: user.id,
+      status: 'EXPIRED',
+      billingPeriod: 'MONTHLY',
+      currentPeriodStart: new Date(ended.getTime() - 14 * DAY_MS),
+      currentPeriodEnd: ended,
+      trialEndsAt: ended,
+    });
+    await welcome();
+    await t.app.get(BillingScheduler).trialReminders(new Date());
+    expect(t.db.rows('notification', { type: 'TRIAL_ENDED' })).toHaveLength(0);
   });
 });
 

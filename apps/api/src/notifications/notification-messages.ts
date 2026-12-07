@@ -88,6 +88,12 @@ const SENTENCES: Record<Locale, (type: NotificationType, payload: Payload) => st
         return `Votre essai Standard se termine le ${date}.`;
       case 'TRIAL_ENDED':
         return 'Votre essai Standard est terminé : vous êtes repassé en Gratuit.';
+      case 'WELCOME_OFFER_STARTED':
+        return `Bienvenue : le plan Standard vous est offert jusqu'au ${date}.`;
+      case 'WELCOME_OFFER_REMINDER':
+        return `Votre offre de bienvenue (Standard) se termine le ${date}.`;
+      case 'WELCOME_OFFER_ENDED':
+        return 'Votre offre de bienvenue est terminée : vous êtes repassé en Gratuit.';
       case 'BUSINESS_TRIAL_STARTED':
         return `L'essai Business de « ${str(p.name)} » a commencé ; il se termine le ${date}.`;
       case 'BUSINESS_TRIAL_REMINDER':
@@ -153,6 +159,12 @@ const SENTENCES: Record<Locale, (type: NotificationType, payload: Payload) => st
         return `Your Standard trial ends on ${date}.`;
       case 'TRIAL_ENDED':
         return 'Your Standard trial is over: you are back on Free.';
+      case 'WELCOME_OFFER_STARTED':
+        return `Welcome: the Standard plan is yours for free until ${date}.`;
+      case 'WELCOME_OFFER_REMINDER':
+        return `Your welcome offer (Standard) ends on ${date}.`;
+      case 'WELCOME_OFFER_ENDED':
+        return 'Your welcome offer is over: you are back on Free.';
       case 'BUSINESS_TRIAL_STARTED':
         return `The Business trial of "${str(p.name)}" started; it ends on ${date}.`;
       case 'BUSINESS_TRIAL_REMINDER':
