@@ -57,7 +57,11 @@ test('back-office: SMS code, credit and refund, notification centre; plan price 
   await page.goto('/fr/admin/users');
   await page.getByLabel('Nom, téléphone ou e-mail').fill(phone.e164.slice(-8));
   await page.getByRole('button', { name: 'Rechercher' }).click();
-  await page.getByRole('row').nth(1).getByRole('link').click();
+  // The list of the search, not the full list shown before it (another account first).
+  await expect(page).toHaveURL(/[?&]q=/);
+  await expect(page.getByRole('row')).toHaveCount(2);
+  // Opened by its address: a click while the search still settles could be dropped.
+  await page.goto((await page.getByRole('row').nth(1).getByRole('link').getAttribute('href'))!);
   await expect(page.getByText('Solde de crédit : 0 FCFA')).toBeVisible();
   const creditForm = page.locator('form').filter({ hasText: 'Ajouter le crédit' });
   await creditForm.getByLabel('Montant (FCFA)').fill('100');
