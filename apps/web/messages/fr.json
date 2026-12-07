@@ -161,6 +161,23 @@
       "title": "Votre prochain document peut commencer aujourd'hui.",
       "text": "Un numéro de téléphone suffit pour créer votre compte.",
       "action": "Créer mon compte"
+    },
+    "demo": {
+      "label": "Animation : un fichier .tex est tapé dans l'éditeur, compilé, son PDF apparaît ; une erreur est corrigée, puis un encadrant laisse un commentaire de relecture.",
+      "fileName": "main.tex",
+      "compile": "Compiler",
+      "compiling": "Compilation…",
+      "compiled": "Compilation réussie",
+      "errorTitle": "Commande inconnue :",
+      "errorText": "\\secton n'existe pas. Vouliez-vous écrire \\section ?",
+      "lines": {
+        "title": "Mémoire de Master",
+        "intro": "Le bassin du Nakanbé alimente 3 barrages.",
+        "section": "Résultats",
+        "result": "Le débit moyen atteint 42 m³/s."
+      },
+      "reviewer": "Votre encadrant",
+      "comment": "Très bien. Ajoutez la source de ces mesures."
     }
   },
   "Plans": {

@@ -161,6 +161,23 @@
       "title": "Your next document can start today.",
       "text": "A phone number is all you need to create your account.",
       "action": "Create my account"
+    },
+    "demo": {
+      "label": "Animation: a .tex file is typed in the editor and compiled, its PDF appears; an error is fixed, then a supervisor leaves a review comment.",
+      "fileName": "main.tex",
+      "compile": "Compile",
+      "compiling": "Compiling…",
+      "compiled": "Compiled",
+      "errorTitle": "Unknown command:",
+      "errorText": "\\secton does not exist. Did you mean \\section?",
+      "lines": {
+        "title": "Master's thesis",
+        "intro": "The Nakanbé basin feeds 3 dams.",
+        "section": "Results",
+        "result": "The mean flow reaches 42 m³/s."
+      },
+      "reviewer": "Your supervisor",
+      "comment": "Very good. Add the source of these measurements."
     }
   },
   "Plans": {

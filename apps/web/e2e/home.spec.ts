@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { closeHelpers, deleteTestUsers, signUp, testPhone } from './auth-helpers';
+import { closeHelpers, deleteTestUsers, hydrated, signUp, testPhone } from './auth-helpers';
 
 test.describe('visitor whose browser language is not supported', () => {
   // The test browser defaults to en-US, which would open the English page.
@@ -91,7 +91,8 @@ test('signed in, the header of the public pages leads to the projects and signs 
       const hidden = { includeHidden: true };
       await expect(header.getByRole('link', { name: 'Se connecter', ...hidden })).toHaveCount(0);
       await expect(header.getByRole('link', { name: 'Créer un compte', ...hidden })).toHaveCount(0);
-      // Below 600 px, the actions are inside the menu.
+      // Below 600 px, the actions are inside the menu (opened once the beta banner is in place).
+      await hydrated(page);
       const menu = page.getByLabel('Ouvrir le menu');
       if (await menu.isVisible()) await menu.click();
       await expect(header.getByRole('link', { name: 'Mes projets' })).toBeVisible();
@@ -100,6 +101,7 @@ test('signed in, the header of the public pages leads to the projects and signs 
     await page.getByRole('banner').getByRole('link', { name: 'Mes projets' }).first().click();
     await expect(page).toHaveURL(/\/fr\/app/);
     await page.goto('/en');
+    await hydrated(page);
     const menu = page.getByLabel('Open the menu');
     if (await menu.isVisible()) await menu.click();
     await page.getByRole('banner').getByRole('button', { name: 'Log out' }).click();
@@ -111,4 +113,33 @@ test('signed in, the header of the public pages leads to the projects and signs 
     await deleteTestUsers([phone.e164]);
     await closeHelpers();
   }
+});
+
+test('the hero shows the product in a coded animation, still with "reduce motion", hidden on phones', async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  await page.goto('/fr');
+  const demo = page.getByRole('img', { name: /Animation : un fichier \.tex est tapé/ });
+  if (test.info().project.name === 'mobile') {
+    // Phones: the steps only, no animation running.
+    await expect(demo).toBeHidden();
+    return;
+  }
+  await expect(demo).toBeVisible();
+  // The text sits on its left from 960 px.
+  const title = await page.getByRole('heading', { level: 1 }).boundingBox();
+  const box = await demo.boundingBox();
+  if ((page.viewportSize()?.width ?? 0) >= 960) expect(box!.x).toBeGreaterThan(title!.x + 200);
+  // Typed, compiled with an error, fixed, compiled again, then a review comment.
+  await expect(demo.getByText('Commande inconnue :')).toBeVisible({ timeout: 20_000 });
+  await expect(demo.getByText('Compilation réussie')).toBeVisible({ timeout: 10_000 });
+  await expect(demo.getByText('Votre encadrant')).toBeVisible({ timeout: 10_000 });
+
+  // "Reduce motion": the last picture at once, nothing typed.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/en');
+  const still = page.getByRole('img', { name: /Animation: a \.tex file is typed/ });
+  await expect(still.getByText('Your supervisor')).toBeVisible();
+  await expect(still.getByText('\\section')).toBeVisible();
 });

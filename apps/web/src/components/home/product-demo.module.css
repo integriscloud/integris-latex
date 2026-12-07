@@ -1,0 +1,285 @@
+/* Animation of the home page: a window of the editor, drawn with tokens. Only opacity and
+   transform move, with the token durations and curve. */
+
+.demo {
+  width: 100%;
+  max-width: 560px;
+}
+
+.window {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--bordure);
+  border-radius: var(--r-xl);
+  background: var(--surface);
+  box-shadow: var(--ombre-2);
+  font: var(--t-legende);
+}
+
+.bar {
+  display: flex;
+  gap: var(--espace-3);
+  align-items: center;
+  padding: var(--espace-2) var(--espace-3);
+  border-bottom: 1px solid var(--bordure);
+  background: var(--surface-creuse);
+}
+
+.dots {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.dots i {
+  width: 10px;
+  height: 10px;
+  border-radius: var(--r-full);
+  background: var(--neutre-200);
+}
+
+.file {
+  flex: 1;
+  font-family: var(--font-code);
+  color: var(--texte-2);
+}
+
+.compile {
+  display: inline-flex;
+  gap: var(--espace-1);
+  align-items: center;
+  padding: var(--espace-1) var(--espace-3);
+  border-radius: var(--r-md);
+  background: var(--action);
+  color: var(--neutre-0);
+  font-weight: 600;
+}
+
+.compile[data-busy] {
+  background: var(--action-survol);
+}
+
+.spinner {
+  width: 12px;
+  height: 12px;
+  border: 2px solid color-mix(in srgb, var(--neutre-0) 40%, transparent);
+  border-top-color: var(--neutre-0);
+  border-radius: var(--r-full);
+  animation: spin 800ms linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.panes {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  min-height: 260px;
+}
+
+.code {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: var(--espace-3) var(--espace-2);
+  overflow: hidden;
+  border-right: 1px solid var(--bordure);
+  font: 400 11px/1.75 var(--font-code);
+  color: var(--texte);
+  white-space: pre;
+}
+
+.line {
+  display: block;
+  min-height: 1.75em;
+  padding-right: var(--espace-2);
+  border-radius: var(--r-sm);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.line[data-error] {
+  background: var(--erreur-fond);
+}
+
+.line[data-fixed] {
+  background: var(--succes-fond);
+}
+
+.number {
+  display: inline-block;
+  width: 2.2ch;
+  margin-right: var(--espace-2);
+  color: var(--neutre-400);
+  text-align: right;
+}
+
+.command {
+  color: var(--code-commande);
+}
+
+.argument {
+  color: var(--code-argument);
+}
+
+.caret {
+  display: inline-block;
+  width: 2px;
+  height: 1.2em;
+  margin-left: 1px;
+  vertical-align: text-bottom;
+  background: var(--action);
+  animation: blink 1s steps(1) infinite;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+.paper {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-2);
+  margin: var(--espace-3);
+  padding: var(--espace-4) var(--espace-3);
+  border: 1px solid var(--bordure);
+  border-radius: var(--r-sm);
+  background: var(--neutre-0);
+  box-shadow: var(--ombre-1);
+  font-family: var(--font-doc);
+  color: var(--neutre-900);
+  opacity: 0;
+  transform: translateY(8px);
+  transition:
+    opacity var(--duree-lente) var(--courbe),
+    transform var(--duree-lente) var(--courbe);
+}
+
+.paper[data-shown] {
+  opacity: 1;
+  transform: none;
+}
+
+.paper p {
+  margin: 0;
+}
+
+.pdfTitle {
+  font-size: 15px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.pdfText {
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.pdfText[data-mark] {
+  background: var(--or-50);
+  box-shadow: inset 0 -2px 0 var(--or-300);
+}
+
+.pdfSection {
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.pdfSection[data-fixed] {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.rule {
+  display: block;
+  height: 6px;
+  border-radius: var(--r-full);
+  background: var(--neutre-100);
+}
+
+.rule[data-short] {
+  width: 60%;
+}
+
+.status,
+.error,
+.comment {
+  position: absolute;
+  left: var(--espace-3);
+  right: var(--espace-3);
+  bottom: var(--espace-3);
+  display: flex;
+  gap: var(--espace-2);
+  align-items: flex-start;
+  padding: var(--espace-2) var(--espace-3);
+  border-radius: var(--r-lg);
+  font: var(--t-legende);
+  opacity: 0;
+  transform: translateY(8px);
+  transition:
+    opacity var(--duree-rapide) var(--courbe),
+    transform var(--duree-rapide) var(--courbe);
+}
+
+.status[data-shown],
+.error[data-shown],
+.comment[data-shown] {
+  opacity: 1;
+  transform: none;
+}
+
+.status {
+  right: auto;
+  background: var(--succes-fond);
+  color: var(--succes);
+}
+
+.error {
+  border: 1px solid color-mix(in srgb, var(--erreur) 30%, transparent);
+  background: var(--erreur-fond);
+  color: var(--erreur);
+}
+
+.comment {
+  left: auto;
+  max-width: 70%;
+  border: 1px solid var(--or-200);
+  background: var(--or-50);
+  color: var(--texte);
+  box-shadow: var(--ombre-1);
+}
+
+.comment strong {
+  display: block;
+  color: var(--accent-survol);
+}
+
+.avatar {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--r-full);
+  background: var(--accent);
+  color: var(--neutre-0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner,
+  .caret {
+    animation: none;
+  }
+
+  .paper,
+  .status,
+  .error,
+  .comment {
+    transition: none;
+  }
+}

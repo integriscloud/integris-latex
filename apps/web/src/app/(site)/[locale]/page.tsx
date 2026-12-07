@@ -33,6 +33,7 @@ import type { Locale } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { PublicFooter } from '../../../components/PublicFooter';
 import { PublicHeader } from '../../../components/PublicHeader';
+import { ProductDemo } from '../../../components/home/ProductDemo';
 import templateStyles from '../../../components/templates/templates.module.css';
 import {
   featuredTemplates,
@@ -90,6 +91,27 @@ export default async function HomePage({ params }: HomePageProps) {
             </>
           }
           note={t('hero.note')}
+          visual={
+            <ProductDemo
+              labels={{
+                label: t('demo.label'),
+                fileName: t('demo.fileName'),
+                compile: t('demo.compile'),
+                compiling: t('demo.compiling'),
+                compiled: t('demo.compiled'),
+                errorTitle: t('demo.errorTitle'),
+                errorText: t('demo.errorText'),
+                lines: {
+                  title: t('demo.lines.title'),
+                  intro: t('demo.lines.intro'),
+                  section: t('demo.lines.section'),
+                  result: t('demo.lines.result'),
+                },
+                reviewer: t('demo.reviewer'),
+                comment: t('demo.comment'),
+              }}
+            />
+          }
         >
           <JourneyTimeline
             label={t('journey.label')}

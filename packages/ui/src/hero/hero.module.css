@@ -111,8 +111,68 @@
   }
 }
 
+/* Text and visual side by side (from 960 px); the visual under the steps, hidden on phones. */
+.split {
+  display: grid;
+  grid-template-areas:
+    'text'
+    'extra'
+    'visual';
+  gap: var(--espace-10);
+}
+
+.splitText {
+  grid-area: text;
+}
+
+.splitExtra {
+  grid-area: extra;
+  min-width: 0;
+}
+
+.visual {
+  display: none;
+  grid-area: visual;
+  justify-content: center;
+  min-width: 0;
+  animation: rise calc(var(--duree-lente) * 2.5) var(--courbe) both;
+  animation-delay: calc(var(--duree-rapide) * 5);
+}
+
+@media (min-width: 600px) {
+  .visual {
+    display: flex;
+  }
+}
+
+@media (min-width: 960px) {
+  .split {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas:
+      'text visual'
+      'extra extra';
+    align-items: center;
+    column-gap: var(--espace-12);
+  }
+
+  .splitText {
+    align-items: flex-start;
+    text-align: left;
+  }
+
+  .splitText .actions {
+    justify-content: flex-start;
+  }
+
+  .splitText .title {
+    font-size: 3.5rem;
+    line-height: 1.08;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .text > * {
+  .text > *,
+  .visual {
     animation: none;
   }
 }
