@@ -1351,7 +1351,18 @@
     "includeSources": "Include the source files (read only)",
     "expiry": "Expiry date",
     "createLink": "Create the public link",
-    "readOnlyRoles": "This project is read-only (beyond the limits of the plan): it can only be shared for reading."
+    "readOnlyRoles": "This project is read-only (beyond the limits of the plan): it can only be shared for reading.",
+    "validity": "Invitation valid for",
+    "days": "{count, plural, one {# day} other {# days}}",
+    "inviteLinkHelp": "You can also pass the invitation on yourself: “Copy the invitation link” or “Share on WhatsApp” create it without sending it. The link only works for the person invited above, once.",
+    "copyInviteLink": "Copy the invitation link",
+    "shareWhatsApp": "Share on WhatsApp",
+    "inviteLinkCreated": "Invitation link created: pass it on to the person invited.",
+    "inviteLinkCopied": "Invitation link created and copied: paste it into your message.",
+    "inviteLinkLabel": "Invitation link",
+    "inviteLinkPhone": "This link only works for the person who signs in with the number {contact}, once, as {role}, until {date}. It is shown only once. You can revoke it at any time with “Cancel the invitation”, below.",
+    "inviteLinkEmail": "This link only works for the person who signs in with the address {contact}, once, as {role}, until {date}. It is shown only once. You can revoke it at any time with “Cancel the invitation”, below.",
+    "whatsAppText": "I am inviting you to collaborate on a document in Integris LaTeX. Open this link and sign in with the phone number or e-mail address I invited: {link}"
   },
   "Comments": {
     "you": "You",

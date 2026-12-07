@@ -172,6 +172,9 @@ export class SharingService {
       fail(HttpStatus.CONFLICT, 'cannot_invite_self');
     }
     await this.limitInvitations(owner.id);
+    // A link is given to the owner, who passes it on; it is bound to the same contact.
+    const byLink = body.delivery === 'link';
+    const days = body.days ?? INVITATION_TTL_DAYS;
     const token = randomBytes(32).toString('base64url');
     // Under the owner lock: two invitations sent together cannot both take the last place.
     const invitation = await this.projects.runLocked(project.ownerId, async () => {
@@ -196,14 +199,14 @@ export class SharingService {
       }
       if (countsAsCollaborator(body.role))
         await this.checkCollaborators(projectId, project.ownerId);
-      // The SMS budget is taken before anything is written.
-      if (contact.phone) {
+      // The SMS budget is taken before anything is written (a link sends no SMS).
+      if (contact.phone && !byLink) {
         await consumeSmsBudget(this.redis.client, this.config.env.SMS_DAILY_LIMIT, this.logger);
       }
       const sent = {
         invitedById: owner.id,
         role: body.role,
-        channel: contact.phone ? 'phone' : 'email',
+        channel: byLink ? 'link' : contact.phone ? 'phone' : 'email',
       };
       return db.$transaction(async (tx) => {
         const row = await tx.projectInvitation.create({
@@ -216,7 +219,7 @@ export class SharingService {
             message: body.message ?? null,
             locale: owner.locale,
             tokenHash: sha256(token),
-            expiresAt: new Date(Date.now() + INVITATION_TTL_DAYS * DAY_MS),
+            expiresAt: new Date(Date.now() + days * DAY_MS),
           },
         });
         await this.auditLog.write(
@@ -235,9 +238,22 @@ export class SharingService {
     });
 
     const link = `${this.config.env.PUBLIC_WEB_URL.replace(/\/+$/, '')}/${owner.locale}/invite#token=${token}`;
+    if (byLink) {
+      return {
+        ...(await this.sharing(owner.id, projectId, owner.locale)),
+        inviteLink: {
+          url: link,
+          invitationId: invitation.id,
+          channel: contact.phone ? 'phone' : 'email',
+          contact: contact.phone ?? contact.email!,
+          role: body.role,
+          expiresAt: invitation.expiresAt.toISOString(),
+        },
+      };
+    }
     try {
       if (contact.phone) {
-        await this.sms.send(contact.phone, invitationSms[owner.locale](link, INVITATION_TTL_DAYS));
+        await this.sms.send(contact.phone, invitationSms[owner.locale](link, days));
       } else {
         await this.mail.send(
           invitationMail[owner.locale]({
@@ -247,7 +263,7 @@ export class SharingService {
             role: body.role,
             message: body.message,
             link,
-            days: INVITATION_TTL_DAYS,
+            days,
           }),
         );
       }

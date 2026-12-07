@@ -3,6 +3,8 @@
 import {
   type AuthConfig,
   formatPhone,
+  INVITATION_DAYS,
+  INVITATION_TTL_DAYS,
   type ProjectSharing,
   SHARE_MESSAGE_MAX,
   SHAREABLE_ROLES,
@@ -19,13 +21,14 @@ import {
   Dialog,
   IconButton,
   PhoneField,
+  SelectField,
   Tabs,
   TextAreaField,
   TextField,
 } from '@integris/ui';
-import { Check, Copy, Mail, Smartphone, UserMinus } from 'lucide-react';
+import { Check, Copy, Mail, MessageCircle, Smartphone, UserMinus } from 'lucide-react';
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
-import { type FormEvent, useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { getPathname } from '../../i18n/navigation';
 import { apiRead, apiRequest, type ClientError } from '../../lib/api-client';
 import { useApiErrorMessage } from '../app/use-api-error';
@@ -73,6 +76,11 @@ export function ShareDialog({ projectId, projectName, open, onClose }: ShareDial
   const [busy, setBusy] = useState(false);
   const [inviteError, setInviteError] = useState<ClientError | null>(null);
   const [sent, setSent] = useState(false);
+  const [days, setDays] = useState<number>(INVITATION_TTL_DAYS);
+  // The link of the invitation just created to be passed on by the owner (shown once).
+  const [created, setCreated] = useState<NonNullable<ProjectSharing['inviteLink']> | null>(null);
+  const [linkCopied, setLinkCopied] = useState(false);
+  const form = useRef<HTMLFormElement>(null);
 
   const [actionError, setActionError] = useState<ClientError | null>(null);
   const [includeSources, setIncludeSources] = useState(false);
@@ -129,15 +137,27 @@ export function ShareDialog({ projectId, projectName, open, onClose }: ShareDial
     VIEWER: t('roles.VIEWER'),
   };
 
-  const invite = async (event: FormEvent) => {
-    event.preventDefault();
+  /**
+   * Sends the invitation (SMS or e-mail), or creates it as a link the owner passes on: copied, or
+   * shared on WhatsApp (docs/spec.md, "Partage par lien d'invitation").
+   */
+  const invite = async (delivery: 'send' | 'copy' | 'whatsapp') => {
+    if (form.current && !form.current.reportValidity()) return;
+    // Opened at once, in the click: a window opened after the answer would be blocked.
+    const whatsApp = delivery === 'whatsapp' ? window.open('', '_blank') : null;
     setBusy(true);
     setInviteError(null);
     setSent(false);
+    setCreated(null);
+    setLinkCopied(false);
+    const common = {
+      role: inviteRole,
+      message: message || undefined,
+      delivery: delivery === 'send' ? 'send' : 'link',
+      days,
+    };
     const body =
-      channel === 'phone'
-        ? { channel, phone, dialCode, role: inviteRole, message: message || undefined }
-        : { channel, email, role: inviteRole, message: message || undefined };
+      channel === 'phone' ? { channel, phone, dialCode, ...common } : { channel, email, ...common };
     const result = await apiRequest<ProjectSharing>(
       'POST',
       `projects/${projectId}/invitations`,
@@ -145,14 +165,36 @@ export function ShareDialog({ projectId, projectName, open, onClose }: ShareDial
     );
     setBusy(false);
     if (!result.ok) {
+      whatsApp?.close();
       setInviteError(result.error);
       return;
     }
     setSharing(result.data);
-    setSent(true);
     setPhone('');
     setEmail('');
     setMessage('');
+    const link = result.data.inviteLink;
+    if (!link) {
+      setSent(true);
+      return;
+    }
+    setCreated(link);
+    if (whatsApp) {
+      whatsApp.opener = null;
+      whatsApp.location.href = `https://wa.me/?text=${encodeURIComponent(t('whatsAppText', { link: link.url }))}`;
+    } else {
+      await copyInvitation(link.url);
+    }
+  };
+
+  const copyInvitation = async (url: string) => {
+    try {
+      await navigator.clipboard.writeText(url);
+      setLinkCopied(true);
+    } catch {
+      // Copied by hand from its field, selected for it.
+      setLinkCopied(false);
+    }
   };
 
   /** A change of the owner; the panel comes back from the API when it has one. */
@@ -218,7 +260,15 @@ export function ShareDialog({ projectId, projectName, open, onClose }: ShareDial
       )}
 
       {sharing && canShare && (
-        <form className={styles.section} onSubmit={invite} aria-labelledby="share-invite-title">
+        <form
+          ref={form}
+          className={styles.section}
+          onSubmit={(event) => {
+            event.preventDefault();
+            void invite('send');
+          }}
+          aria-labelledby="share-invite-title"
+        >
           <h3 id="share-invite-title" className={styles.heading}>
             {t('inviteTitle')}
           </h3>
@@ -281,6 +331,15 @@ export function ShareDialog({ projectId, projectName, open, onClose }: ShareDial
             maxLength={SHARE_MESSAGE_MAX}
             onChange={(event) => setMessage(event.target.value)}
           />
+          <SelectField
+            label={t('validity')}
+            value={String(days)}
+            onChange={(event) => setDays(Number(event.target.value))}
+            options={INVITATION_DAYS.map((value) => ({
+              value: String(value),
+              label: t('days', { count: value }),
+            }))}
+          />
           {collaborators && (
             <p className={styles.muted}>
               {collaborators.max === null
@@ -307,9 +366,61 @@ export function ShareDialog({ projectId, projectName, open, onClose }: ShareDial
               <p>{t('sent')}</p>
             </Alert>
           )}
-          <Button type="submit" busy={busy}>
-            {channel === 'phone' ? t('sendSms') : t('sendEmail')}
-          </Button>
+          {created && (
+            <div className={styles.link} role="status">
+              <p className={styles.inviteTitle}>
+                {linkCopied ? t('inviteLinkCopied') : t('inviteLinkCreated')}
+              </p>
+              <TextField
+                label={t('inviteLinkLabel')}
+                value={created.url}
+                readOnly
+                className={styles.url}
+                onFocus={(event) => event.target.select()}
+              />
+              <p className={styles.muted}>
+                {t(created.channel === 'phone' ? 'inviteLinkPhone' : 'inviteLinkEmail', {
+                  contact:
+                    created.channel === 'phone' ? formatPhone(created.contact) : created.contact,
+                  role: roleNames[created.role],
+                  date: format.dateTime(new Date(created.expiresAt), {
+                    day: 'numeric',
+                    month: 'long',
+                    year: 'numeric',
+                  }),
+                })}
+              </p>
+              <div className={styles.row}>
+                <Button variant="secondary" onClick={() => void copyInvitation(created.url)}>
+                  <Copy size={18} strokeWidth={1.75} aria-hidden="true" />
+                  {t('copyInviteLink')}
+                </Button>
+                <ButtonLink
+                  variant="secondary"
+                  href={`https://wa.me/?text=${encodeURIComponent(t('whatsAppText', { link: created.url }))}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <MessageCircle size={18} strokeWidth={1.75} aria-hidden="true" />
+                  {t('shareWhatsApp')}
+                </ButtonLink>
+              </div>
+            </div>
+          )}
+          <p className={styles.muted}>{t('inviteLinkHelp')}</p>
+          <div className={styles.row}>
+            <Button type="submit" busy={busy}>
+              {channel === 'phone' ? t('sendSms') : t('sendEmail')}
+            </Button>
+            <Button variant="secondary" disabled={busy} onClick={() => void invite('copy')}>
+              <Copy size={18} strokeWidth={1.75} aria-hidden="true" />
+              {t('copyInviteLink')}
+            </Button>
+            <Button variant="secondary" disabled={busy} onClick={() => void invite('whatsapp')}>
+              <MessageCircle size={18} strokeWidth={1.75} aria-hidden="true" />
+              {t('shareWhatsApp')}
+            </Button>
+          </div>
         </form>
       )}
 

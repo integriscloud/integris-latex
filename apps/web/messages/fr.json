@@ -1351,7 +1351,18 @@
     "includeSources": "Inclure les fichiers source (lecture seule)",
     "expiry": "Date d'expiration",
     "createLink": "Créer le lien public",
-    "readOnlyRoles": "Ce projet est en lecture seule (au-delà des limites de l'offre) : il ne se partage qu'en lecture."
+    "readOnlyRoles": "Ce projet est en lecture seule (au-delà des limites de l'offre) : il ne se partage qu'en lecture.",
+    "validity": "Validité de l'invitation",
+    "days": "{count, plural, one {# jour} other {# jours}}",
+    "inviteLinkHelp": "Vous pouvez aussi transmettre l'invitation vous-même : « Copier le lien d'invitation » ou « Partager sur WhatsApp » la créent sans l'envoyer. Le lien ne marche que pour la personne invitée ci-dessus, une seule fois.",
+    "copyInviteLink": "Copier le lien d'invitation",
+    "shareWhatsApp": "Partager sur WhatsApp",
+    "inviteLinkCreated": "Lien d'invitation créé : transmettez-le à la personne invitée.",
+    "inviteLinkCopied": "Lien d'invitation créé et copié : collez-le dans votre message.",
+    "inviteLinkLabel": "Lien d'invitation",
+    "inviteLinkPhone": "Ce lien ne fonctionne que pour la personne qui se connecte avec le numéro {contact}, une seule fois, comme {role}, jusqu'au {date}. Il n'est montré qu'une fois. Vous pouvez le révoquer à tout moment avec « Annuler l'invitation », plus bas.",
+    "inviteLinkEmail": "Ce lien ne fonctionne que pour la personne qui se connecte avec l'adresse {contact}, une seule fois, comme {role}, jusqu'au {date}. Il n'est montré qu'une fois. Vous pouvez le révoquer à tout moment avec « Annuler l'invitation », plus bas.",
+    "whatsAppText": "Je vous invite à collaborer sur un document dans Integris LaTeX. Ouvrez ce lien et connectez-vous avec le numéro ou l'adresse e-mail auquel je vous ai invité(e) : {link}"
   },
   "Comments": {
     "you": "Vous",

@@ -28,8 +28,15 @@ export type SharingErrorCode = (typeof SHARING_ERROR_CODES)[number];
 export const SHAREABLE_ROLES = ['EDITOR', 'SUPERVISOR', 'REVIEWER', 'VIEWER'] as const;
 export type ShareableRole = (typeof SHAREABLE_ROLES)[number];
 
-/** An invitation can be accepted for this long. */
+/** An invitation can be accepted for this long, unless the owner chooses another duration. */
 export const INVITATION_TTL_DAYS = 14;
+/** Durations offered for an invitation, in days (docs/spec.md, "Partage par lien d'invitation"). */
+export const INVITATION_DAYS = [1, 7, 14, 30] as const;
+/**
+ * How an invitation reaches the invitee: sent by the platform (SMS or e-mail), or a link given to
+ * the owner, who passes it on (copied, or shared on WhatsApp).
+ */
+export const INVITATION_DELIVERIES = ['send', 'link'] as const;
 
 /** Optional message of an invitation: in the e-mail and on the invitation page, never in the SMS. */
 export const SHARE_MESSAGE_MAX = 280;
@@ -46,6 +53,12 @@ export const countsAsCollaborator = (role: ProjectRoleValue) =>
 export const SHARE_TOKEN = /^[A-Za-z0-9_-]{43}$/;
 
 const role = z.enum(SHAREABLE_ROLES);
+const delivery = z.enum(INVITATION_DELIVERIES).default('send');
+const days = z
+  .number()
+  .int()
+  .refine((value) => (INVITATION_DAYS as readonly number[]).includes(value))
+  .default(INVITATION_TTL_DAYS);
 const message = z
   .string()
   .trim()
@@ -61,12 +74,16 @@ export const inviteSchema = z.discriminatedUnion('channel', [
     dialCode: z.string().regex(/^\d{1,4}$/),
     role,
     message,
+    delivery,
+    days,
   }),
   z.object({
     channel: z.literal('email'),
     email: z.string().trim().toLowerCase().pipe(z.email().max(254)),
     role,
     message,
+    delivery,
+    days,
   }),
 ]);
 export type InviteRequest = z.input<typeof inviteSchema>;
@@ -118,6 +135,21 @@ export const projectSharingSchema = z.object({
   canShare: z.boolean(),
   /** Read-only beyond the plan's limits: shared for reading only (no Editor role). */
   readOnly: z.boolean(),
+  /**
+   * The link of the invitation just created with `delivery: 'link'`: shown once to the owner,
+   * who passes it on (only its hash is kept).
+   */
+  inviteLink: z
+    .object({
+      url: z.string(),
+      invitationId: z.string(),
+      channel: z.enum(['phone', 'email']),
+      contact: z.string(),
+      role,
+      expiresAt: date,
+    })
+    .nullable()
+    .optional(),
 });
 export type ProjectSharing = z.infer<typeof projectSharingSchema>;
 

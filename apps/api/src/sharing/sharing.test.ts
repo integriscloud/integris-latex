@@ -348,6 +348,56 @@ describe('sharing, public links and comments API', () => {
         .expect(404);
     });
 
+    it('gives a link to pass on instead of sending it: same contact, once, for the duration chosen', async () => {
+      const response = await as(owner)
+        .post(`projects/${projectId}/invitations`, {
+          channel: 'phone',
+          phone: '70 00 00 02',
+          dialCode: '226',
+          role: 'REVIEWER',
+          delivery: 'link',
+          days: 7,
+        })
+        .expect(201);
+      const { inviteLink } = response.body;
+      // No SMS: the owner passes the link on (copied, or shared on WhatsApp).
+      expect(await redis.client.get(devSmsKey('+22670000002'))).toBeNull();
+      expect(inviteLink).toMatchObject({
+        channel: 'phone',
+        contact: '+22670000002',
+        role: 'REVIEWER',
+      });
+      expect(inviteLink.url).toMatch(/\/fr\/invite#token=[\w-]{43}$/);
+      const days = (new Date(inviteLink.expiresAt).getTime() - Date.now()) / 86_400_000;
+      expect(Math.round(days)).toBe(7);
+      expect(response.body.invitations).toHaveLength(1);
+      expect(audits('PROJECT_INVITATION_SENT')).toMatchObject([{ metadata: { channel: 'link' } }]);
+      // The link is shown once: the panel read again does not carry it.
+      expect(
+        (await as(owner).get(`projects/${projectId}/sharing`).expect(200)).body.inviteLink,
+      ).toBeUndefined();
+
+      const token = /#token=([\w-]{43})/.exec(inviteLink.url)![1]!;
+      await as(person('Autre', '+22670000031'))
+        .post('invitations/accept', { token })
+        .expect(403, { code: 'invitation_other_account' });
+      await as(invitee).post('invitations/accept', { token }).expect(200, { projectId });
+      await as(invitee).post('invitations/accept', { token }).expect(410);
+    });
+
+    it('refuses a duration that is not offered', async () => {
+      await as(owner)
+        .post(`projects/${projectId}/invitations`, {
+          channel: 'phone',
+          phone: '70 00 00 02',
+          dialCode: '226',
+          role: 'REVIEWER',
+          delivery: 'link',
+          days: 3,
+        })
+        .expect(400);
+    });
+
     it('needs the verified invited e-mail address on the accepting account', async () => {
       await as(owner)
         .post(`projects/${projectId}/invitations`, {

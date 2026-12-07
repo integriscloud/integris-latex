@@ -131,3 +131,11 @@
   font: var(--t-texte-sm);
   color: var(--texte-3);
 }
+
+/* Invitation link just created, to be passed on by the owner. */
+.inviteTitle {
+  margin: 0;
+  font: var(--t-texte-sm);
+  font-weight: 600;
+  color: var(--texte);
+}

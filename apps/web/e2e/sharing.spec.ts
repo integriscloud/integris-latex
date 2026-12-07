@@ -224,3 +224,65 @@ test('on a phone, a long press on a line comments it', async ({ page }) => {
   await expect(page.getByText('Ajoutez la date.')).toBeVisible();
   await eraseAllProjects(page);
 });
+
+test('an invitation link to copy or share on WhatsApp, bound to the person invited', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  test.skip(test.info().project.name !== 'desktop', 'Several accounts side by side: desktop only');
+  test.setTimeout(180_000);
+  const ownerPhone = testPhone('desktop', 36);
+  const reviewerPhone = testPhone('desktop', 37);
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await signInKept(page, ownerPhone);
+  await eraseAllProjects(page);
+  await forgetInvitations([reviewerPhone.e164]);
+  await forgetMessages(reviewerPhone.e164);
+  const response = await page.request.post('/api/projects', {
+    headers: { origin: new URL(page.url()).origin, 'content-type': 'application/json' },
+    data: { name: 'Mémoire par lien' },
+  });
+  const { id } = (await response.json()) as { id: string };
+
+  await page.goto('/fr/app');
+  await hydrated(page);
+  await page.getByRole('button', { name: 'Actions de « Mémoire par lien »' }).click();
+  await page.getByRole('menuitem', { name: 'Partager' }).click();
+  await dialog(page).getByLabel('Numéro de téléphone').fill(reviewerPhone.local);
+  await dialog(page)
+    .getByRole('radio', { name: /Relecteur/ })
+    .check();
+  await dialog(page).getByLabel("Validité de l'invitation").selectOption('7');
+  await dialog(page).getByRole('button', { name: "Copier le lien d'invitation" }).click();
+
+  // The link, copied, with who it opens the project to; no SMS is sent.
+  await expect(dialog(page).getByText(/Lien d'invitation créé et copié/)).toBeVisible();
+  const field = dialog(page).getByLabel("Lien d'invitation");
+  await expect(field).toHaveValue(/\/fr\/invite#token=[\w-]{43}$/);
+  const link = await field.inputValue();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(link);
+  await expect(
+    dialog(page).getByText(/ne fonctionne que pour la personne qui se connecte avec le numéro/),
+  ).toBeVisible();
+  await expect(dialog(page).getByText(/comme Relecteur/)).toBeVisible();
+  // WhatsApp: a generic text and the link, no name and no number.
+  const whatsApp = dialog(page).getByRole('link', { name: 'Partager sur WhatsApp' });
+  const href = (await whatsApp.getAttribute('href'))!;
+  expect(href.startsWith('https://wa.me/?text=')).toBe(true);
+  const text = decodeURIComponent(href.slice('https://wa.me/?text='.length));
+  expect(text).toContain(link);
+  expect(text).not.toMatch(/Mémoire par lien|Awa|Kaboré|\d{8}/);
+  expect(await lastSmsLink(reviewerPhone.e164).catch(() => null)).toBeNull();
+
+  // The person invited accepts it once, signed in with the number invited.
+  const reviewer = await newPage(browser, baseURL);
+  await signInKept(reviewer, reviewerPhone);
+  const url = new URL(link);
+  await reviewer.goto(`${url.pathname}${url.hash}`);
+  await reviewer.getByRole('button', { name: 'Accepter et ouvrir le projet' }).click();
+  await expect(reviewer).toHaveURL(new RegExp(`/fr/app/projects/${id}/edit$`));
+  await reviewer.goto(`${url.pathname}${url.hash}`);
+  await expect(reviewer.getByText(/déjà été acceptée|n'est plus valable/)).toBeVisible();
+  await eraseAllProjects(page);
+});

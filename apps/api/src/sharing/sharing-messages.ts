@@ -14,9 +14,9 @@ const ROLE_NAMES: Record<Locale, Record<ShareableRole, string>> = {
  */
 export const invitationSms: Record<Locale, (link: string, days: number) => string> = {
   fr: (link, days) =>
-    `Integris LaTeX : vous êtes invité(e) à collaborer sur un projet. Pour voir l'invitation (valable ${days} jours) : ${link}`,
+    `Integris LaTeX : vous êtes invité(e) à collaborer sur un projet. Pour voir l'invitation (valable ${days} jour${days > 1 ? 's' : ''}) : ${link}`,
   en: (link, days) =>
-    `Integris LaTeX: you are invited to collaborate on a project. To see the invitation (valid for ${days} days): ${link}`,
+    `Integris LaTeX: you are invited to collaborate on a project. To see the invitation (valid for ${days} day${days > 1 ? 's' : ''}): ${link}`,
 };
 
 export interface InvitationMailInput {
@@ -43,7 +43,7 @@ export const invitationMail: Record<Locale, (input: InvitationMailInput) => Mail
       `${inviterName} vous invite à collaborer sur le projet « ${projectName} » dans Integris LaTeX, avec le rôle ${ROLE_NAMES.fr[role]}.`,
       ...(message ? ['', `Son message : « ${message} »`] : []),
       '',
-      `Pour accepter ou refuser, ouvrez ce lien (valable ${days} jours) :`,
+      `Pour accepter ou refuser, ouvrez ce lien (valable ${days} jour${days > 1 ? 's' : ''}) :`,
       link,
       '',
       "Si vous ne connaissez pas cette personne, ignorez ce message : rien ne change tant que vous n'acceptez pas.",
@@ -58,7 +58,7 @@ export const invitationMail: Record<Locale, (input: InvitationMailInput) => Mail
       `${inviterName} invites you to collaborate on the project "${projectName}" in Integris LaTeX, as ${ROLE_NAMES.en[role]}.`,
       ...(message ? ['', `Their message: "${message}"`] : []),
       '',
-      `To accept or decline, open this link (valid for ${days} days):`,
+      `To accept or decline, open this link (valid for ${days} day${days > 1 ? 's' : ''}):`,
       link,
       '',
       'If you do not know this person, ignore this message: nothing changes unless you accept.',
