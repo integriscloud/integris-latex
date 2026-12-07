@@ -124,7 +124,14 @@ test('compiles in the sandbox, shows the PDF, the translated errors and SyncTeX'
     data: { mainFilePath: 'erreur.tex' },
   });
   expect(patch.ok()).toBe(true);
-  await page.goto(`/fr/app/projects/${id}/edit`);
+  // The main file, opened by its address (the tabs of the last visit come back otherwise).
+  const files = (
+    (await (await page.request.get(`/api/projects/${id}`)).json()) as {
+      files: { id: string; path: string }[];
+    }
+  ).files;
+  const broken = files.find((file) => file.path === 'erreur.tex')!;
+  await page.goto(`/fr/app/projects/${id}/edit?file=${broken.id}`);
   await expect(page.getByRole('textbox', { name: 'Code de erreur.tex' })).toBeVisible();
   await compileButton(page).click();
   await showPane(page, 'PDF');
@@ -262,7 +269,14 @@ test('the panel of the last compilation follows each compilation and can be clos
     headers: writeHeaders(page),
     data: { mainFilePath: 'erreur.tex' },
   });
-  await page.goto(`/fr/app/projects/${id}/edit`);
+  // The main file, opened by its address (the tabs of the last visit come back otherwise).
+  const files = (
+    (await (await page.request.get(`/api/projects/${id}`)).json()) as {
+      files: { id: string; path: string }[];
+    }
+  ).files;
+  const broken = files.find((file) => file.path === 'erreur.tex')!;
+  await page.goto(`/fr/app/projects/${id}/edit?file=${broken.id}`);
   await expect(page.getByRole('textbox', { name: 'Code de erreur.tex' })).toBeVisible();
   await showPane(page, 'PDF');
   await compileButton(page).click();

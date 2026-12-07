@@ -172,9 +172,7 @@ export class CollabDocsService {
       this.logger.warn({ err: error, fileId: request.fileId }, 'Document not stored');
       return { code: 'unavailable', text: null, key: request.baseKey };
     } finally {
-      await this.projects
-        .touch(request.projectId, request.editorId ?? null)
-        .catch(() => undefined);
+      await this.projects.touch(request.projectId, request.editorId ?? null).catch(() => undefined);
       await this.events.changed(request.projectId);
     }
   }

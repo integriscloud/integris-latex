@@ -1,12 +1,17 @@
 import { EditorView } from '@codemirror/view';
 
-/** Editor look from the design tokens: JetBrains Mono 14/1.7, tabular line numbers. */
+/**
+ * Editor look from the design tokens: JetBrains Mono at the size chosen (14 px by default), line
+ * height 1.7, tabular line numbers. The colors come from the `--cm-*` properties of the theme
+ * chosen (editor.module.css: light, dark, contrasted).
+ */
 export const editorTheme = EditorView.theme({
   '&': {
     height: '100%',
-    backgroundColor: 'var(--surface)',
-    color: 'var(--texte)',
+    backgroundColor: 'var(--cm-fond)',
+    color: 'var(--cm-texte)',
     font: 'var(--t-code)',
+    fontSize: 'var(--cm-taille)',
   },
   '&.cm-focused': { outline: 'none' },
   '.cm-scroller': {
@@ -17,18 +22,16 @@ export const editorTheme = EditorView.theme({
   '.cm-content': { padding: 'var(--espace-2) 0', caretColor: 'var(--action)' },
   '.cm-line': { padding: '0 var(--espace-4) 0 var(--espace-2)' },
   '.cm-gutters': {
-    backgroundColor: 'var(--surface)',
-    color: 'var(--neutre-400)',
+    backgroundColor: 'var(--cm-fond)',
+    color: 'var(--cm-marge)',
     border: 'none',
     fontVariantNumeric: 'tabular-nums',
   },
-  '.cm-activeLineGutter': { backgroundColor: 'var(--surface-creuse)', color: 'var(--texte-2)' },
-  '.cm-activeLine': {
-    backgroundColor: 'color-mix(in srgb, var(--surface-creuse) 60%, transparent)',
-  },
+  '.cm-activeLineGutter': { backgroundColor: 'var(--cm-ligne-active)', color: 'var(--cm-texte)' },
+  '.cm-activeLine': { backgroundColor: 'var(--cm-ligne-active)' },
   '.cm-cursor, .cm-dropCursor': { borderLeftColor: 'var(--action)', borderLeftWidth: '2px' },
   '&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection':
-    { backgroundColor: 'var(--toge-100)' },
+    { backgroundColor: 'var(--cm-selection)' },
   '.cm-selectionMatch': { backgroundColor: 'var(--or-50)' },
   // "+" in the margin of the line under the pointer: comment the whole line.
   '.cm-commentGutter': { width: '24px' },

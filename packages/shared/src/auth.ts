@@ -206,10 +206,27 @@ export const spaceSchema = z.object({
 });
 export type Space = z.infer<typeof spaceSchema>;
 
+/** Themes of the editor's code: light, dark, and a contrasted one (black on white). */
+export const EDITOR_THEMES = ['light', 'dark', 'contrast'] as const;
+export type EditorTheme = (typeof EDITOR_THEMES)[number];
+/** Themes of the PDF viewer: as printed, or dark (colors inverted, for the eyes at night). */
+export const PDF_THEMES = ['light', 'dark'] as const;
+export type PdfTheme = (typeof PDF_THEMES)[number];
+/** Font sizes of the editor's code, in CSS pixels. */
+export const EDITOR_FONT_SIZES = [12, 13, 14, 16, 18, 20, 22] as const;
+
 /** Settings of a user, kept on the account (every device). */
 export const userPreferencesSchema = z.object({
   /** Browser spell checker in the editor's code; comments and form fields always keep it. */
   editorSpellcheck: z.boolean(),
+  editorTheme: z.enum(EDITOR_THEMES),
+  editorFontSize: z
+    .number()
+    .int()
+    .refine((size) => (EDITOR_FONT_SIZES as readonly number[]).includes(size)),
+  /** Long lines wrapped at the width of the pane (on), or scrolled sideways (off). */
+  editorWrap: z.boolean(),
+  pdfTheme: z.enum(PDF_THEMES),
 });
 export type UserPreferences = z.infer<typeof userPreferencesSchema>;
 

@@ -249,6 +249,12 @@ model User {
   locale              Locale                 @default(fr)
   // Browser spell checker in the editor's code (off by default; comments and fields keep it).
   editorSpellcheck    Boolean                @default(false)
+  // Display of the editor, kept on the account (every device): theme of the code (light, dark,
+  // contrast), font size in px, line wrapping, theme of the PDF viewer (light, dark).
+  editorTheme         String                 @default("light")
+  editorFontSize      Int                    @default(14)
+  editorWrap          Boolean                @default(true)
+  pdfTheme            String                 @default("light")
   lastSpace           String? // last chosen space: "personal" or an organization id
   // The STANDARD trial is given once per account (step 11 decision)
   trialUsedAt         DateTime?

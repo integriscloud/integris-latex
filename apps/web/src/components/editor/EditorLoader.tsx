@@ -1,6 +1,6 @@
 'use client';
 
-import type { ProjectDetail } from '@integris/shared';
+import type { ProjectDetail, UserPreferences } from '@integris/shared';
 import { useTranslations } from 'next-intl';
 import dynamic from 'next/dynamic';
 import styles from './editor.module.css';
@@ -26,7 +26,7 @@ const ProjectEditor = dynamic(
 export function EditorLoader(props: {
   initial: ProjectDetail;
   initialFileId: string | null;
-  initialSpellcheck: boolean;
+  initialPreferences: UserPreferences;
 }) {
   return <ProjectEditor {...props} />;
 }

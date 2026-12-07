@@ -3,11 +3,16 @@
 import {
   COMMENT_LIMITS,
   type CommentInfo,
+  EDITOR_FONT_SIZES,
+  EDITOR_THEMES,
+  type EditorTheme,
   EXAM_PART_FILES,
   EXAM_PARTS,
   type ExamPart,
   MAX_PROJECT_FILE_BYTES,
   parentFolder,
+  PDF_THEMES,
+  type PdfTheme,
   type ProjectDetail,
   usageLevel,
   type UserPreferences,
@@ -30,6 +35,7 @@ import {
   type PresencePerson,
   SaveStatus,
   type SaveStatusValue,
+  SelectField,
   Tabs,
   type TreeFile,
 } from '@integris/ui';
@@ -83,6 +89,8 @@ import { ShareDialog } from '../sharing/ShareDialog';
 import { CodeEditor, type CodeEditorHandle } from './CodeEditor';
 import { type CommentDraft, CommentsPanel } from './CommentsPanel';
 import { CompileResult } from './CompileResult';
+import { EditorTabs } from './EditorTabs';
+import { FilePreview } from './FilePreview';
 import styles from './editor.module.css';
 import { HistoryPanel } from './HistoryPanel';
 import { OutlinePanel } from './OutlinePanel';
@@ -101,11 +109,42 @@ function firstFile(project: ProjectDetail, asked: string | null): string | null 
   const text = project.files.filter((file) => file.kind === 'TEXT');
   return (
     (
-      text.find((file) => file.id === asked) ??
+      project.files.find((file) => file.id === asked) ??
       text.find((file) => file.path === project.mainFilePath) ??
       text[0]
     )?.id ?? null
   );
+}
+
+/** Open tabs of a project, kept in this browser (docs/spec.md, "Éditeur : onglets"). */
+const tabsKey = (projectId: string) => `integris.editor.tabs.${projectId}`;
+
+interface StoredTabs {
+  open: string[];
+  active: string | null;
+}
+
+/** The tabs found again when the project opens: those kept, then the file shown first. */
+function initialTabs(project: ProjectDetail, asked: string | null): StoredTabs {
+  const exists = new Set(project.files.map((file) => file.id));
+  let kept: StoredTabs = { open: [], active: null };
+  try {
+    const raw = window.localStorage.getItem(tabsKey(project.id));
+    const parsed = raw ? (JSON.parse(raw) as Partial<StoredTabs>) : null;
+    if (parsed && Array.isArray(parsed.open)) {
+      kept = {
+        open: parsed.open.filter((id): id is string => typeof id === 'string' && exists.has(id)),
+        active:
+          typeof parsed.active === 'string' && exists.has(parsed.active) ? parsed.active : null,
+      };
+    }
+  } catch {
+    // Nothing kept: the main file only.
+  }
+  const askedFile = asked && exists.has(asked) ? asked : null;
+  const active = askedFile ?? kept.active ?? firstFile(project, null);
+  const open = active && !kept.open.includes(active) ? [...kept.open, active] : kept.open;
+  return { open, active };
 }
 
 const MOBILE_NOTICE_KEY = 'integris.editor.mobileNoticeClosed';
@@ -139,12 +178,12 @@ const writeFlag = (key: string, value: boolean) => {
 export function ProjectEditor({
   initial,
   initialFileId,
-  initialSpellcheck,
+  initialPreferences,
 }: {
   initial: ProjectDetail;
   initialFileId: string | null;
-  /** Spell checker in the code, a setting of the user's account. */
-  initialSpellcheck: boolean;
+  /** Spell checker and display of the code, settings of the user's account. */
+  initialPreferences: UserPreferences;
 }) {
   const t = useTranslations('Editor');
   const tOps = useTranslations('FileOps');
@@ -159,7 +198,10 @@ export function ProjectEditor({
   // The editor renders in the browser only: the socket address is known at once.
   const [collab] = useState(() => new ProjectCollab(initial.id, collabUrl(window.location)));
   const live = useSyncExternalStore(collab.subscribe, collab.getSnapshot, collab.getSnapshot);
-  const [activeId, setActiveId] = useState<string | null>(() => firstFile(initial, initialFileId));
+  // The editor renders in the browser only: the tabs kept in this browser are read at once.
+  const [startTabs] = useState(() => initialTabs(initial, initialFileId));
+  const [activeId, setActiveId] = useState<string | null>(startTabs.active);
+  const [tabs, setTabs] = useState<string[]>(startTabs.open);
   const [view, setView] = useState<EditorPane>('code');
   const [leftTab, setLeftTab] = useState('files');
   const [sideTab, setSideTab] = useState('comments');
@@ -170,7 +212,8 @@ export function ProjectEditor({
   const [mobileNotice, setMobileNotice] = useState(
     () => window.matchMedia('(max-width: 599.98px)').matches && !readFlag(MOBILE_NOTICE_KEY),
   );
-  const [spellcheck, setSpellcheck] = useState(initialSpellcheck);
+  const [preferences, setPreferences] = useState(initialPreferences);
+  const spellcheck = preferences.editorSpellcheck;
   const [settingsFailed, setSettingsFailed] = useState(false);
   const [outline, setOutline] = useState<OutlineEntry[]>([]);
   const pendingGoTo = useRef<{ line: number; column: number } | null>(null);
@@ -198,7 +241,9 @@ export function ProjectEditor({
   const activeState = activeId ? live.files.get(activeId) : undefined;
   const activeSession = activeState?.synced ? collab.session(activeId!) : undefined;
   const activeKind = active ? textKindOf(active.path) : 'plain';
-  const loading = activeId !== null && !activeSession && !activeState?.closed;
+  // A file that is not text shows its preview in its tab.
+  const previewed = active && active.kind !== 'TEXT' ? active : undefined;
+  const loading = activeId !== null && !previewed && !activeSession && !activeState?.closed;
 
   // An exam paper (step 13): subject, answer key and marking scheme; sent to the secretariat,
   // never shared, submitted or downloaded by its co-editors.
@@ -246,8 +291,9 @@ export function ProjectEditor({
   const openFile = useCallback(
     (id: string, at?: { line: number; column?: number }) => {
       const file = filesById.get(id);
-      if (!file || file.kind !== 'TEXT') return;
+      if (!file) return;
       setActiveId(id);
+      setTabs((open) => (open.includes(id) ? open : [...open, id]));
       setView('code');
       pendingGoTo.current = at ? { line: at.line, column: at.column ?? 1 } : null;
       window.history.replaceState(window.history.state, '', fileHref(id));
@@ -255,6 +301,40 @@ export function ProjectEditor({
       if (text !== undefined) refreshOutline(file.path, text, 0);
     },
     [filesById, fileHref, index, refreshOutline],
+  );
+
+  // Tabs of files gone (deleted, moved out by someone else) close; the shown file has its tab.
+  const openTabs = useMemo(() => {
+    const kept = tabs.filter((id) => filesById.has(id));
+    return activeId && !kept.includes(activeId) ? [...kept, activeId] : kept;
+  }, [tabs, filesById, activeId]);
+  // Kept per project in this browser.
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        tabsKey(project.id),
+        JSON.stringify({ open: openTabs, active: activeId } satisfies StoredTabs),
+      );
+    } catch {
+      // Not kept: the main file opens next time.
+    }
+  }, [project.id, openTabs, activeId]);
+
+  /** Closes a tab; the active one gives way to its neighbour (or to nothing). */
+  const closeTab = useCallback(
+    (id: string) => {
+      const index = openTabs.indexOf(id);
+      const rest = openTabs.filter((tab) => tab !== id);
+      setTabs(rest);
+      if (id !== activeId) return;
+      const next = rest[Math.min(Math.max(index - 1, 0), rest.length - 1)] ?? null;
+      if (next) openFile(next);
+      else {
+        setActiveId(null);
+        window.history.replaceState(window.history.state, '', editorHref);
+      }
+    },
+    [openTabs, activeId, openFile, editorHref],
   );
 
   // Go to a line asked by the outline or the search, once the file is shown.
@@ -692,19 +772,22 @@ export function ProjectEditor({
   };
 
   /** Kept on the account: the same choice on every device. Undone when it cannot be saved. */
-  const changeSpellcheck = async (on: boolean) => {
-    setSpellcheck(on);
+  /**
+   * Changes settings of the account (every device): shown at once, undone if not saved. Only the
+   * settings changed are taken from the answer, so answers of quick changes never undo each other.
+   */
+  const changePreferences = async (changes: Partial<UserPreferences>) => {
+    const keys = Object.keys(changes) as (keyof UserPreferences)[];
+    const before = Object.fromEntries(keys.map((key) => [key, preferences[key]]));
+    setPreferences((current) => ({ ...current, ...changes }));
     setSettingsFailed(false);
-    const result = await apiRequest<UserPreferences>('PATCH', 'auth/preferences', {
-      editorSpellcheck: on,
-    });
-    if (result.ok) {
-      setSpellcheck(result.data.editorSpellcheck);
-    } else {
-      setSpellcheck(!on);
+    const result = await apiRequest<UserPreferences>('PATCH', 'auth/preferences', changes);
+    if (!result.ok) {
+      setPreferences((current) => ({ ...current, ...before }));
       setSettingsFailed(true);
     }
   };
+  const changeSpellcheck = (on: boolean) => changePreferences({ editorSpellcheck: on });
 
   const changeEngine = async (engine: ProjectDetail['engine']) => {
     const result = await apiRequest<ProjectDetail>('PATCH', `projects/${project.id}`, { engine });
@@ -925,8 +1008,8 @@ export function ProjectEditor({
     </>
   );
 
-  const textFileHref = (file: TreeFile) =>
-    filesById.get(file.id)?.kind === 'TEXT' ? fileHref(file.id) : undefined;
+  // Every file opens in a tab: text in the code, the others as a preview.
+  const textFileHref = (file: TreeFile) => (filesById.has(file.id) ? fileHref(file.id) : undefined);
 
   const filesPane = (
     <>
@@ -1016,6 +1099,22 @@ export function ProjectEditor({
 
   const codePane = (
     <>
+      <EditorTabs
+        tabs={openTabs.flatMap((id) => {
+          const file = filesById.get(id);
+          return file
+            ? [{ id, path: file.path, kind: file.kind === 'TEXT' ? 'text' : 'preview' } as const]
+            : [];
+        })}
+        activeId={activeId}
+        panelId="editor-code-panel"
+        label={t('openFiles')}
+        closeLabel={(name) => t('closeTab', { name })}
+        mainPath={project.mainFilePath}
+        mainLabel={t('main')}
+        onSelect={(id) => openFile(id)}
+        onClose={closeTab}
+      />
       <div className={styles.paneHead}>
         <p className={styles.path} title={active?.path}>
           {active?.path ?? t('noFile')}
@@ -1038,8 +1137,15 @@ export function ProjectEditor({
           />
         )}
       </div>
-      <div className={styles.codeBody}>
-        {activeState?.closed && !activeSession ? (
+      <div
+        className={styles.codeBody}
+        id="editor-code-panel"
+        role={openTabs.length ? 'tabpanel' : undefined}
+        aria-labelledby={activeId && openTabs.length ? `editor-tab-${activeId}` : undefined}
+      >
+        {previewed ? (
+          <FilePreview key={previewed.id} projectId={project.id} file={previewed} />
+        ) : activeState?.closed && !activeSession ? (
           <div className={styles.padded}>
             <Alert tone="error">
               {activeState.closed === 'deleted' ? t('fileDeleted') : t('accessLost')}
@@ -1061,6 +1167,9 @@ export function ProjectEditor({
             readOnly={Boolean(readOnlyReason) || !activeState?.writable}
             selectable={project.rights.comment}
             spellcheck={spellcheck}
+            theme={preferences.editorTheme}
+            fontSize={preferences.editorFontSize}
+            wrap={preferences.editorWrap}
             lang={locale}
             label={t('codeLabel', { path: active.path })}
             phrases={phrases}
@@ -1112,6 +1221,7 @@ export function ProjectEditor({
             highlight={highlight}
             onInverse={compiler.synctex ? showInCode : undefined}
             onUnavailable={compiler.refresh}
+            dark={preferences.pdfTheme === 'dark'}
             labels={{
               toolbar: t('pdfViewer.toolbar'),
               previous: t('pdfViewer.previous'),
@@ -1329,6 +1439,53 @@ export function ProjectEditor({
                 {t('spellcheck')}
               </label>
               <p className={styles.menuHelp}>{t('spellcheckHelp')}</p>
+              <fieldset className={styles.display}>
+                <legend>{t('display.title')}</legend>
+                <SelectField
+                  label={t('display.theme')}
+                  value={preferences.editorTheme}
+                  onChange={(event) =>
+                    void changePreferences({ editorTheme: event.target.value as EditorTheme })
+                  }
+                  options={EDITOR_THEMES.map((theme) => ({
+                    value: theme,
+                    label: t(`display.themes.${theme}`),
+                  }))}
+                />
+                <SelectField
+                  label={t('display.fontSize')}
+                  value={String(preferences.editorFontSize)}
+                  onChange={(event) =>
+                    void changePreferences({ editorFontSize: Number(event.target.value) })
+                  }
+                  options={EDITOR_FONT_SIZES.map((size) => ({
+                    value: String(size),
+                    label: t('display.pixels', { size }),
+                  }))}
+                />
+                <label className={styles.choice}>
+                  <input
+                    type="checkbox"
+                    checked={preferences.editorWrap}
+                    onChange={(event) =>
+                      void changePreferences({ editorWrap: event.target.checked })
+                    }
+                  />
+                  {t('display.wrap')}
+                </label>
+                <SelectField
+                  label={t('display.pdfTheme')}
+                  value={preferences.pdfTheme}
+                  onChange={(event) =>
+                    void changePreferences({ pdfTheme: event.target.value as PdfTheme })
+                  }
+                  options={PDF_THEMES.map((theme) => ({
+                    value: theme,
+                    label: t(`display.pdfThemes.${theme}`),
+                  }))}
+                />
+                <p className={styles.menuHelp}>{t('display.help')}</p>
+              </fieldset>
               {settingsFailed && (
                 <p className={styles.menuHelp} role="alert">
                   {t('settingsFailed')}

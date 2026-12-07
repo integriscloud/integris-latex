@@ -348,6 +348,10 @@ export function useFileTreeActions({
     const kind = action.kind === 'new-file' ? 'file' : 'folder';
     const check = checkEntryName(name, kind, folder, existing);
     if (!check.ok) return nameError(check.problem, folder);
+    // "New file" makes the text files one writes: .tex and .bib; the others are uploaded.
+    if (kind === 'file' && !NEW_FILE_EXTENSIONS.includes(extensionOf(check.path) ?? '')) {
+      return t('newFileTextOnly');
+    }
     const result =
       kind === 'file'
         ? await apiRequest<ProjectDetail>('POST', `${base}/files`, { path: check.path })
@@ -482,6 +486,9 @@ export function useFileTreeActions({
   };
 }
 
+/** Extensions offered by "New file" (docs/spec.md, "Éditeur : onglets et affichage"). */
+const NEW_FILE_EXTENSIONS = ['.tex', '.bib'];
+
 /**
  * New file, new folder (a name and the folder to create it in) or rename (a name, same folder).
  * The rule of the name is shown under the field; refusals say their precise reason.
@@ -536,7 +543,7 @@ function NameDialog({
     ? t('folderNameHelp')
     : action?.kind === 'rename'
       ? t('renameFileHelp', { extension: extensionOf(action.entry.path) ?? '.tex' })
-      : t('fileNameHelp', { extensions: ALLOWED_PROJECT_EXTENSIONS.join(' ') });
+      : t('fileNameHelp');
 
   return (
     <Dialog

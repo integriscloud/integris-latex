@@ -210,6 +210,26 @@ describe('projects API', () => {
       ]);
     });
 
+    it('gives a short signed link to preview an image, nothing for the other files', async () => {
+      const id = await create(owner);
+      await as(owner).upload(id, 'logo.png', PNG).expect(200);
+      const files = (await as(owner).get(`projects/${id}`).expect(200)).body.files as {
+        id: string;
+        path: string;
+      }[];
+      const logo = files.find((file) => file.path === 'logo.png')!;
+      const main = files.find((file) => file.path === 'main.tex')!;
+      const preview = (await as(owner).get(`projects/${id}/files/${logo.id}/preview`).expect(200))
+        .body;
+      expect(preview.kind).toBe('image');
+      expect(preview.url).toMatch(/\/preview\/[\w-]+\.[\w-]+\/file\.png$/);
+      await as(owner)
+        .get(`projects/${id}/files/${main.id}/preview`)
+        .expect(200, { kind: 'none', url: null });
+      // Not for someone without a role on the project.
+      await as(other).get(`projects/${id}/files/${logo.id}/preview`).expect(404);
+    });
+
     it('refuses a file over 10 MB before reading it', async () => {
       const id = await create(owner);
       const big = new Uint8Array(10 * 1024 * 1024 + 1).fill(0x61);

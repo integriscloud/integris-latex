@@ -590,3 +590,213 @@ button.versionFile {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
+
+/* ───────────── Tabs of the open files, previews of images and PDFs ───────────── */
+
+.fileTabs {
+  display: flex;
+  flex: none;
+  min-width: 0;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--bordure);
+  background: var(--surface-creuse);
+  scrollbar-width: thin;
+}
+
+.fileTab {
+  display: flex;
+  flex: none;
+  align-items: center;
+  max-width: 240px;
+  border-right: 1px solid var(--bordure);
+  color: var(--texte-2);
+}
+
+.fileTab[data-active] {
+  background: var(--surface);
+  color: var(--texte);
+  box-shadow: inset 0 -2px 0 var(--action);
+}
+
+.fileTabButton {
+  display: flex;
+  gap: var(--espace-1);
+  align-items: center;
+  min-width: 0;
+  min-height: var(--cible-tactile);
+  padding: 0 var(--espace-1) 0 var(--espace-3);
+  border: 0;
+  background: transparent;
+  font: var(--t-texte-sm);
+  color: inherit;
+  cursor: pointer;
+}
+
+.fileTabName {
+  overflow: hidden;
+  font-family: var(--font-code);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fileTabClose {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  min-height: var(--cible-tactile);
+  margin-right: var(--espace-1);
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--texte-3);
+  cursor: pointer;
+}
+
+.fileTabClose:hover {
+  color: var(--texte);
+  background: var(--surface-creuse);
+}
+
+.fileTabButton:focus-visible,
+.fileTabClose:focus-visible {
+  outline: 2px solid var(--action);
+  outline-offset: -2px;
+}
+
+.preview {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.previewFacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-1) var(--espace-6);
+  margin: 0;
+  padding: var(--espace-2) var(--espace-4);
+  border-bottom: 1px solid var(--bordure);
+  font: var(--t-texte-sm);
+}
+
+.previewFacts div {
+  display: flex;
+  gap: var(--espace-2);
+  min-width: 0;
+}
+
+.previewFacts dt {
+  color: var(--texte-3);
+}
+
+.previewFacts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: var(--texte);
+}
+
+.previewBody {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: auto;
+}
+
+.previewImage {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: var(--espace-4);
+  background: var(--surface-creuse);
+}
+
+.previewImage img {
+  max-width: 100%;
+  height: auto;
+  border: 1px solid var(--bordure);
+  background: var(--neutre-0);
+}
+
+/* ───────────── Display of the code: themes and font size (account settings) ───────────── */
+
+/* Light (default): the colors of the design system, each at least 4.5:1 on the surface. */
+.code {
+  --cm-fond: var(--surface);
+  --cm-texte: var(--texte);
+  --cm-marge: var(--neutre-500);
+  --cm-ligne-active: color-mix(in srgb, var(--surface-creuse) 60%, transparent);
+  --cm-selection: var(--toge-100);
+  --cm-commande: var(--code-commande);
+  --cm-argument: var(--code-argument);
+  --cm-math: var(--code-math);
+  --cm-commentaire: var(--code-commentaire);
+  --cm-accolade: var(--texte-3);
+  --cm-taille: 14px;
+}
+
+/* Dark: light colors on a dark slate, for the eyes at night. */
+.code[data-editor-theme='dark'] {
+  --cm-fond: #1b1d22;
+  --cm-texte: #e6e6e6;
+  --cm-marge: #8a8f98;
+  --cm-ligne-active: #23262d;
+  --cm-selection: #2f4a6b;
+  --cm-commande: #7cb3ff;
+  --cm-argument: #e5c07b;
+  --cm-math: #d7a6f5;
+  --cm-commentaire: #7fc88a;
+  --cm-accolade: #b5bac2;
+}
+
+/* Contrasted: black text on white, the darkest colors (7:1 and more). */
+.code[data-editor-theme='contrast'] {
+  --cm-fond: #ffffff;
+  --cm-texte: #000000;
+  --cm-marge: #3d3d3d;
+  --cm-ligne-active: #f0f0f0;
+  --cm-selection: #b3d1ff;
+  --cm-commande: #003db8;
+  --cm-argument: #6b3a00;
+  --cm-math: #6a007f;
+  --cm-commentaire: #005c1f;
+  --cm-accolade: #000000;
+}
+
+.code[data-font-size='12'] {
+  --cm-taille: 12px;
+}
+.code[data-font-size='13'] {
+  --cm-taille: 13px;
+}
+.code[data-font-size='16'] {
+  --cm-taille: 16px;
+}
+.code[data-font-size='18'] {
+  --cm-taille: 18px;
+}
+.code[data-font-size='20'] {
+  --cm-taille: 20px;
+}
+.code[data-font-size='22'] {
+  --cm-taille: 22px;
+}
+
+/* Display settings in the editor menu. */
+.display {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-2);
+  margin: 0;
+  padding: var(--espace-2) 0 0;
+  border: 0;
+  border-top: 1px solid var(--bordure);
+}
+
+.display legend {
+  padding: 0;
+  font: var(--t-texte-sm);
+  font-weight: 600;
+  color: var(--texte);
+}

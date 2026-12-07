@@ -1,4 +1,10 @@
-import { COMPILE_OUTPUT_BUCKET, PORTS, TEMPLATE_PREVIEW_PREFIX } from '@integris/shared';
+import {
+  COMPILE_OUTPUT_BUCKET,
+  FILE_PREVIEW_TYPES,
+  PORTS,
+  PROJECTS_BUCKET,
+  TEMPLATE_PREVIEW_PREFIX,
+} from '@integris/shared';
 import { Injectable, Logger, type OnModuleDestroy } from '@nestjs/common';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { pipeline } from 'node:stream';
@@ -9,6 +15,7 @@ import {
   examLinkKey,
   fileLinkKey,
   previewLinkKey,
+  projectFileLinkKey,
   verifyExamLink,
   verifyFileLink,
 } from './file-links.js';
@@ -20,6 +27,13 @@ const EXAM_PATH = /^\/exam\/([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)\/([A-Za-z0-9_-]+\.p
 
 /** "/preview/<token>/preview.jpg": first page of a template in the gallery. */
 const PREVIEW_PATH = /^\/preview\/([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)\/preview\.jpg$/;
+
+/**
+ * "/preview/<token>/file.<png|jpg|jpeg|pdf>": an image or a PDF of a project, shown in the editor
+ * (under the previews path, which the files domain already serves).
+ */
+const PROJECT_FILE_PATH =
+  /^\/preview\/([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)\/file(\.(?:png|jpg|jpeg|pdf))$/;
 
 /**
  * What the exam papers module serves on the files domain (registered at start, so this module
@@ -63,6 +77,7 @@ export class FilesServer implements OnModuleDestroy {
   private readonly key: Buffer;
   private readonly examKey: Buffer;
   private readonly previewKey: Buffer;
+  private readonly projectFileKey: Buffer;
   private exam: ExamFileProvider | null = null;
   private server: Server | null = null;
 
@@ -73,6 +88,7 @@ export class FilesServer implements OnModuleDestroy {
     this.key = fileLinkKey(config.env.AUTH_SECRET);
     this.examKey = examLinkKey(config.env.AUTH_SECRET);
     this.previewKey = previewLinkKey(config.env.AUTH_SECRET);
+    this.projectFileKey = projectFileLinkKey(config.env.AUTH_SECRET);
   }
 
   registerExam(provider: ExamFileProvider): void {
@@ -124,6 +140,11 @@ export class FilesServer implements OnModuleDestroy {
       await this.serveExam(request, response, method, exam[1]!, exam[2]!);
       return;
     }
+    const projectFile = path.match(PROJECT_FILE_PATH);
+    if (projectFile) {
+      await this.serveProjectFile(request, response, method, projectFile[1]!, projectFile[2]!);
+      return;
+    }
     const preview = path.match(PREVIEW_PATH);
     if (preview) {
       await this.servePreview(request, response, method, preview[1]!);
@@ -157,6 +178,45 @@ export class FilesServer implements OnModuleDestroy {
     }
     // pipeline closes the storage stream when the client goes away: an aborted download never
     // keeps a connection of the shared storage client.
+    pipeline(object.body, response, () => undefined);
+  }
+
+  /**
+   * An image or a PDF of a project, previewed in the editor: the signed key of a project object
+   * and the type of its extension (raster images and PDFs only, shown inline; never an SVG).
+   */
+  private async serveProjectFile(
+    request: IncomingMessage,
+    response: ServerResponse,
+    method: string,
+    token: string,
+    extension: string,
+  ): Promise<void> {
+    const link = verifyFileLink(this.projectFileKey, token);
+    const type = FILE_PREVIEW_TYPES[extension];
+    if (!link || !type || link.key.includes('..')) {
+      this.answer(response, 404, this.cors(request));
+      return;
+    }
+    const object = await this.storage.open(PROJECTS_BUCKET, link.key);
+    if (!object) {
+      this.answer(response, 404, this.cors(request));
+      return;
+    }
+    const maxAge = Math.max(0, link.expires - Math.floor(Date.now() / 1000));
+    response.writeHead(200, {
+      ...BASE_HEADERS,
+      ...this.cors(request),
+      'Content-Type': type.contentType,
+      'Content-Length': String(object.size),
+      'Content-Disposition': `inline; filename="file${extension}"`,
+      'Cache-Control': `private, max-age=${maxAge}`,
+    });
+    if (method === 'HEAD') {
+      object.body.destroy();
+      response.end();
+      return;
+    }
     pipeline(object.body, response, () => undefined);
   }
 

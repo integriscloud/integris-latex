@@ -16,6 +16,7 @@ import {
   type ProjectLimits,
   type ProjectList,
   projectNameQuerySchema,
+  type FilePreview,
   type ProjectSummary,
   type TemplateSummary,
   updateProjectSchema,
@@ -267,6 +268,16 @@ export class ProjectsController {
     const bytes = await this.files.readText(auth.user.id, id, fileId);
     response.set(TEXT_HEADERS);
     return new StreamableFile(bytes, { type: 'text/plain; charset=utf-8' });
+  }
+
+  /** Signed link of the files domain to preview an image or a PDF of the project (editor). */
+  @Get(':id/files/:fileId/preview')
+  previewFile(
+    @Auth() auth: AuthContext,
+    @Param('id') id: string,
+    @Param('fileId') fileId: string,
+  ): Promise<FilePreview> {
+    return this.files.previewLink(auth.user.id, id, fileId);
   }
 
   @Patch(':id/files/:fileId')

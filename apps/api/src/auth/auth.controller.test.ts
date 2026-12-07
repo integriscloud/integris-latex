@@ -712,6 +712,13 @@ describe('auth API', () => {
   });
 
   describe('preferences', () => {
+    const DEFAULTS = {
+      editorSpellcheck: false,
+      editorTheme: 'light',
+      editorFontSize: 14,
+      editorWrap: true,
+      pdfTheme: 'light',
+    };
     const patch = (body: object, cookie?: string) => {
       const req = request(ctx.app.getHttpServer())
         .patch('/api/auth/preferences')
@@ -724,11 +731,32 @@ describe('auth API', () => {
     it('keeps the spell checker of the editor off until the user turns it on', async () => {
       const cookie = await signup();
       const before = await get('me', cookie).expect(200);
-      expect(before.body.user.preferences).toEqual({ editorSpellcheck: false });
+      expect(before.body.user.preferences).toEqual(DEFAULTS);
 
-      await patch({ editorSpellcheck: true }, cookie).expect(200, { editorSpellcheck: true });
+      await patch({ editorSpellcheck: true }, cookie).expect(200, {
+        ...DEFAULTS,
+        editorSpellcheck: true,
+      });
       const after = await get('me', cookie).expect(200);
-      expect(after.body.user.preferences).toEqual({ editorSpellcheck: true });
+      expect(after.body.user.preferences).toEqual({ ...DEFAULTS, editorSpellcheck: true });
+    });
+
+    it('keeps the display of the editor on the account: theme, font size, wrapping, PDF', async () => {
+      const cookie = await signup();
+      const display = {
+        editorTheme: 'dark',
+        editorFontSize: 18,
+        editorWrap: false,
+        pdfTheme: 'dark',
+      };
+      await patch(display, cookie).expect(200, { ...DEFAULTS, ...display });
+      expect((await get('me', cookie).expect(200)).body.user.preferences).toEqual({
+        ...DEFAULTS,
+        ...display,
+      });
+      await patch({ editorTheme: 'pink' }, cookie).expect(400);
+      await patch({ editorFontSize: 15 }, cookie).expect(400);
+      await patch({ pdfTheme: 'sepia' }, cookie).expect(400);
     });
 
     it('requires a session and refuses unknown or invalid settings', async () => {

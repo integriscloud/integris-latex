@@ -278,7 +278,8 @@ export function CvWizard(props: CvWizardProps) {
   };
 
   // ---- Creating the project, or saving the form of a project.
-  const create = async (openEditor: boolean) => {
+  // "Edit the LaTeX" and "Create my CV" both create the project and open its editor.
+  const create = async () => {
     if (props.mode !== 'template') return;
     setBusy(true);
     setError(null);
@@ -563,7 +564,7 @@ export function CvWizard(props: CvWizardProps) {
                   {t('latex.back')}
                 </ButtonLink>
               ) : (
-                <Button type="button" variant="ghost" busy={busy} onClick={() => void create(true)}>
+                <Button type="button" variant="ghost" busy={busy} onClick={() => void create()}>
                   <Code size={18} strokeWidth={1.75} aria-hidden="true" />
                   {t('latex.edit')}
                 </Button>
@@ -624,7 +625,7 @@ export function CvWizard(props: CvWizardProps) {
               )}
               {last ? (
                 fromTemplate ? (
-                  <Button type="button" busy={busy} onClick={() => void create(false)}>
+                  <Button type="button" busy={busy} onClick={() => void create()}>
                     {busy ? t('review.creating') : t('review.create')}
                   </Button>
                 ) : (

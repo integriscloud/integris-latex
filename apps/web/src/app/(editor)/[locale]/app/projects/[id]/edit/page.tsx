@@ -37,7 +37,7 @@ export default async function EditorPage({ params, searchParams }: PageProps) {
     <EditorLoader
       initial={project}
       initialFileId={typeof file === 'string' ? file : null}
-      initialSpellcheck={me.user.preferences.editorSpellcheck}
+      initialPreferences={me.user.preferences}
     />
   );
 }

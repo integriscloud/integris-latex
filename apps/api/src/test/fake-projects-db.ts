@@ -177,6 +177,10 @@ export class FakeProjectsDb {
       displayName,
       locale: 'fr',
       editorSpellcheck: false,
+      editorTheme: 'light',
+      editorFontSize: 14,
+      editorWrap: true,
+      pdfTheme: 'light',
       lastSpace: null,
       trialUsedAt: null,
       businessTrialUsedAt: null,
@@ -300,8 +304,7 @@ export class FakeProjectsDb {
         : {}),
       ...(include.lastActivityBy
         ? {
-            lastActivityBy:
-              this.users.find((u) => u.id === project.lastActivityById) ?? null,
+            lastActivityBy: this.users.find((u) => u.id === project.lastActivityById) ?? null,
           }
         : {}),
     };

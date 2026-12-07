@@ -5,7 +5,12 @@ import type { AddressInfo } from 'node:net';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { FilesServer } from '../files/files-server.js';
-import { fileLinkKey, signFileLink, verifyFileLink } from '../files/file-links.js';
+import {
+  fileLinkKey,
+  projectFileLinkKey,
+  signFileLink,
+  verifyFileLink,
+} from '../files/file-links.js';
 import { ORIGIN } from '../test/auth-app.js';
 import { type CompileTestApp, createCompileTestApp } from '../test/compile-app.js';
 import { TEST_USER_HEADER } from '../test/projects-app.js';
@@ -399,13 +404,18 @@ describe('files domain', () => {
   const key = fileLinkKey(AUTH_SECRET);
   let server: Server;
   let base = '';
-  const objects = new Map<string, Buffer>([['p1/c1/output.pdf', Buffer.from('%PDF-1.5 test')]]);
+  const objects = new Map<string, Buffer>([
+    ['p1/c1/output.pdf', Buffer.from('%PDF-1.5 test')],
+    ['projects/p1/f1', Buffer.from('PNG bytes')],
+  ]);
+  const buckets: string[] = [];
 
   beforeAll(async () => {
     const files = new FilesServer(
       { env: { AUTH_SECRET, WEB_ORIGINS: [ORIGIN] } } as never,
       {
-        open: async (_bucket: string, objectKey: string) => {
+        open: async (bucket: string, objectKey: string) => {
+          buckets.push(bucket);
           const body = objects.get(objectKey);
           const { Readable } = await import('node:stream');
           return body
@@ -472,5 +482,30 @@ describe('files domain', () => {
       expect(response.headers['content-security-policy']).toContain('sandbox');
     }
     await request(base).post(`/pdf/${token()}/a.pdf`).expect(405);
+  });
+  it('serves an image of a project for the editor preview, by a link of its own key', async () => {
+    const link = (extension: string, signer = projectFileLinkKey(AUTH_SECRET)) =>
+      `/preview/${signFileLink(signer, {
+        key: 'projects/p1/f1',
+        expires: Math.floor(Date.now() / 1000) + 900,
+        download: false,
+      })}/file${extension}`;
+    buckets.length = 0;
+    const image = await request(base).get(link('.png')).set('Origin', ORIGIN).expect(200);
+    expect(buckets).toEqual(['projects']);
+    expect(image.headers).toMatchObject({
+      'content-type': 'image/png',
+      'content-disposition': 'inline; filename="file.png"',
+      'content-security-policy':
+        "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox",
+      'x-content-type-options': 'nosniff',
+    });
+    expect((await request(base).get(link('.jpeg')).expect(200)).headers['content-type']).toBe(
+      'image/jpeg',
+    );
+    // Never an SVG or another type; never a link signed for compiled PDFs or previews.
+    for (const path of [link('.svg'), link('.eps'), link('.png', key), `${link('.png')}x`]) {
+      expect((await request(base).get(path)).status, path).toBe(404);
+    }
   });
 });

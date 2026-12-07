@@ -648,7 +648,7 @@
     "newFileTitle": "New file",
     "name": "Name",
     "inFolder": "In folder",
-    "fileNameHelp": "Without an extension, .tex is added. Accepted extensions: {extensions}.",
+    "fileNameHelp": "A .tex file (the default, without extension) or a .bib file. Images, PDFs and .eps files are added with “Upload files”.",
     "renameFileHelp": "Without an extension, the current one ({extension}) is kept.",
     "folderNameHelp": "No / and no characters such as % # \\ : * ? \" < > |.",
     "newFileHere": "New file here",
@@ -678,7 +678,8 @@
     "replace": "Replace",
     "created": "{name} was created in {folder}.",
     "currentFolderIs": "Current folder: {folder}",
-    "upload": "Upload files"
+    "upload": "Upload files",
+    "newFileTextOnly": "“New file” creates a .tex or .bib file. For an image, a PDF or an .eps file, use “Upload files”."
   },
   "NameErrors": {
     "name_empty": "Type a name.",
@@ -950,7 +951,40 @@
     "compileFirstRun": "First compilation of your document: it may take about fifteen seconds",
     "backExam": "Back to the exam paper",
     "makeWritable": "Make this project writable",
-    "readOnlyOverLimit": "This project is read-only: it exceeds the number of projects of your plan. Nothing is deleted; you can read it, download it, share it for reading and have its submissions validated."
+    "readOnlyOverLimit": "This project is read-only: it exceeds the number of projects of your plan. Nothing is deleted; you can read it, download it, share it for reading and have its submissions validated.",
+    "openFiles": "Open files",
+    "closeTab": "Close {name}",
+    "preview": {
+      "name": "File",
+      "dimensions": "Dimensions",
+      "size": "Size",
+      "pixels": "{width} × {height} pixels",
+      "pages": "{count, plural, one {# page} other {# pages}}, {width} × {height} mm",
+      "loading": "Loading the preview…",
+      "failed": "The preview could not be loaded.",
+      "retry": "Try again",
+      "imageAlt": "Preview of {name}",
+      "none": "No preview for this format",
+      "noneHint": "This file is not shown in the browser. It appears in the PDF once the project is compiled."
+    },
+    "display": {
+      "title": "Display",
+      "theme": "Editor theme",
+      "themes": {
+        "light": "Light",
+        "dark": "Dark",
+        "contrast": "High contrast (black on white)"
+      },
+      "fontSize": "Text size",
+      "pixels": "{size} px",
+      "wrap": "Wrap long lines",
+      "pdfTheme": "PDF theme",
+      "pdfThemes": {
+        "light": "Normal",
+        "dark": "Dark (on screen only)"
+      },
+      "help": "Saved on your account: found again on all your devices."
+    }
   },
   "History": {
     "title": "Version history",

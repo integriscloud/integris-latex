@@ -648,7 +648,7 @@
     "newFileTitle": "Nouveau fichier",
     "name": "Nom",
     "inFolder": "Dans le dossier",
-    "fileNameHelp": "Sans extension, .tex est ajouté. Extensions acceptées : {extensions}.",
+    "fileNameHelp": "Un fichier .tex (par défaut, sans extension) ou .bib. Les images, PDF et .eps s'ajoutent avec « Importer des fichiers ».",
     "renameFileHelp": "Sans extension, l'extension actuelle ({extension}) est gardée.",
     "folderNameHelp": "Pas de / ni de caractères comme % # \\ : * ? \" < > |.",
     "newFileHere": "Nouveau fichier ici",
@@ -678,7 +678,8 @@
     "replace": "Remplacer",
     "created": "{name} a été créé dans {folder}.",
     "currentFolderIs": "Dossier courant : {folder}",
-    "upload": "Importer des fichiers"
+    "upload": "Importer des fichiers",
+    "newFileTextOnly": "« Nouveau fichier » crée un fichier .tex ou .bib. Pour une image, un PDF ou un .eps, utilisez « Importer des fichiers »."
   },
   "NameErrors": {
     "name_empty": "Saisissez un nom.",
@@ -950,7 +951,40 @@
     "compileFirstRun": "Première compilation de votre document, cela peut prendre une quinzaine de secondes",
     "backExam": "Retour au devoir",
     "makeWritable": "Rendre ce projet modifiable",
-    "readOnlyOverLimit": "Ce projet est en lecture seule : il dépasse le nombre de projets de votre offre. Rien n'est supprimé ; vous pouvez le lire, le télécharger, le partager en lecture et faire valider ses soumissions."
+    "readOnlyOverLimit": "Ce projet est en lecture seule : il dépasse le nombre de projets de votre offre. Rien n'est supprimé ; vous pouvez le lire, le télécharger, le partager en lecture et faire valider ses soumissions.",
+    "openFiles": "Fichiers ouverts",
+    "closeTab": "Fermer {name}",
+    "preview": {
+      "name": "Fichier",
+      "dimensions": "Dimensions",
+      "size": "Poids",
+      "pixels": "{width} × {height} pixels",
+      "pages": "{count, plural, one {# page} other {# pages}}, {width} × {height} mm",
+      "loading": "Chargement de l'aperçu…",
+      "failed": "L'aperçu n'a pas pu être chargé.",
+      "retry": "Réessayer",
+      "imageAlt": "Aperçu de {name}",
+      "none": "Aperçu indisponible pour ce format",
+      "noneHint": "Ce fichier n'est pas affiché dans le navigateur. Il apparaît dans le PDF une fois le projet compilé."
+    },
+    "display": {
+      "title": "Affichage",
+      "theme": "Thème de l'éditeur",
+      "themes": {
+        "light": "Clair",
+        "dark": "Sombre",
+        "contrast": "Contrasté (noir sur blanc)"
+      },
+      "fontSize": "Taille du texte",
+      "pixels": "{size} px",
+      "wrap": "Retour à la ligne automatique",
+      "pdfTheme": "Thème du PDF",
+      "pdfThemes": {
+        "light": "Normal",
+        "dark": "Sombre (à l’écran seulement)"
+      },
+      "help": "Enregistré sur votre compte : retrouvé sur tous vos appareils."
+    }
   },
   "History": {
     "title": "Historique des versions",

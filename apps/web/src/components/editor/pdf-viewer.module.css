@@ -128,3 +128,12 @@
   font-family: var(--font-code);
   overflow-wrap: anywhere;
 }
+
+/* Dark pages on screen (account setting): colors inverted, images kept close to their hues. */
+.pages[data-dark] {
+  background: var(--neutre-800);
+}
+
+.pages[data-dark] .canvas {
+  filter: invert(0.88) hue-rotate(180deg);
+}

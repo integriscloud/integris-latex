@@ -417,3 +417,23 @@ export const archiveGrantSchema = z.object({
 export type ArchiveGrant = z.infer<typeof archiveGrantSchema>;
 export const archiveQuerySchema = z.object({ t: z.string().min(1).max(128) });
 
+/**
+ * Preview of a file of the project that is not edited as text (editor tabs): a short signed link
+ * of the files domain for a raster image or a PDF; `none` for the others (.eps…), never rendered.
+ */
+export const FILE_PREVIEW_KINDS = ['image', 'pdf', 'none'] as const;
+export const filePreviewSchema = z.object({
+  kind: z.enum(FILE_PREVIEW_KINDS),
+  url: z.string().nullable(),
+});
+export type FilePreview = z.infer<typeof filePreviewSchema>;
+
+/** Extension of a previewable file → its kind and the type the files domain answers with. */
+export const FILE_PREVIEW_TYPES: Readonly<
+  Record<string, { kind: 'image' | 'pdf'; contentType: string }>
+> = {
+  '.png': { kind: 'image', contentType: 'image/png' },
+  '.jpg': { kind: 'image', contentType: 'image/jpeg' },
+  '.jpeg': { kind: 'image', contentType: 'image/jpeg' },
+  '.pdf': { kind: 'pdf', contentType: 'application/pdf' },
+};

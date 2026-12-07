@@ -14,6 +14,11 @@ import {
   type SignupRequest,
   type SignupResponse,
   type UserPreferences,
+  EDITOR_FONT_SIZES,
+  EDITOR_THEMES,
+  type EditorTheme,
+  PDF_THEMES,
+  type PdfTheme,
 } from '@integris/shared';
 import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
 import type { Response } from 'express';
@@ -50,6 +55,29 @@ const isUniqueViolation = (error: unknown) =>
   typeof error === 'object' && error !== null && (error as { code?: unknown }).code === 'P2002';
 
 /** Sign-up, sign-in (SMS code or e-mail and password), sessions, spaces and account security. */
+/** Settings of a user as the web app reads them (unknown stored values fall back to defaults). */
+function preferencesOf(user: {
+  editorSpellcheck: boolean;
+  editorTheme: string;
+  editorFontSize: number;
+  editorWrap: boolean;
+  pdfTheme: string;
+}): UserPreferences {
+  return {
+    editorSpellcheck: user.editorSpellcheck,
+    editorTheme: (EDITOR_THEMES as readonly string[]).includes(user.editorTheme)
+      ? (user.editorTheme as EditorTheme)
+      : 'light',
+    editorFontSize: (EDITOR_FONT_SIZES as readonly number[]).includes(user.editorFontSize)
+      ? user.editorFontSize
+      : 14,
+    editorWrap: user.editorWrap,
+    pdfTheme: (PDF_THEMES as readonly string[]).includes(user.pdfTheme)
+      ? (user.pdfTheme as PdfTheme)
+      : 'light',
+  };
+}
+
 @Injectable()
 export class AuthService {
   private readonly logger = new Logger('Auth');
@@ -303,7 +331,7 @@ export class AuthService {
         pendingEmail,
         hasPassword: user.passwordHash !== null,
         locale: user.locale,
-        preferences: { editorSpellcheck: user.editorSpellcheck },
+        preferences: preferencesOf(user),
         superAdmin: user.isSuperAdmin,
       },
       spaces,
@@ -321,7 +349,7 @@ export class AuthService {
       where: { id: user.id },
       data: changes,
     });
-    return { editorSpellcheck: updated.editorSpellcheck };
+    return preferencesOf(updated);
   }
 
   /** Switches space without signing in again; refuses a space the user does not belong to. */

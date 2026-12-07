@@ -49,13 +49,17 @@ export async function languageFor(kind: TextKind): Promise<Extension> {
   return [];
 }
 
-/** Syntax colours of the design system ("Coloration LaTeX" tokens). */
+/**
+ * Syntax colours of the theme chosen (`--cm-*`, editor.module.css; the light theme reads the
+ * "Coloration LaTeX" tokens): commands in blue, comments in dark green, arguments in brown,
+ * formulas in purple, each at least 4.5:1 on the background (lib/editor/contrast.test.ts).
+ */
 export const codeHighlight = HighlightStyle.define([
-  { tag: [tags.tagName, tags.keyword, tags.heading], color: 'var(--code-commande)' },
-  { tag: [tags.atom, tags.propertyName, tags.link, tags.url], color: 'var(--code-argument)' },
-  { tag: [tags.special(tags.variableName), tags.number], color: 'var(--code-math)' },
-  { tag: tags.comment, color: 'var(--code-commentaire)', fontStyle: 'italic' },
+  { tag: [tags.tagName, tags.keyword, tags.heading], color: 'var(--cm-commande)' },
+  { tag: [tags.atom, tags.propertyName, tags.link, tags.url], color: 'var(--cm-argument)' },
+  { tag: [tags.special(tags.variableName), tags.number], color: 'var(--cm-math)' },
+  { tag: tags.comment, color: 'var(--cm-commentaire)', fontStyle: 'italic' },
   { tag: tags.strong, fontWeight: '700' },
   { tag: tags.emphasis, fontStyle: 'italic' },
-  { tag: tags.bracket, color: 'var(--texte-3)' },
+  { tag: tags.bracket, color: 'var(--cm-accolade)' },
 ]);

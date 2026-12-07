@@ -45,11 +45,12 @@
   --presence-1: #2E7553; --presence-2: #94701F; --presence-3: #2B5592;
   --presence-4: #8E3BA8; --presence-5: #0E7C86; --presence-6: #8A5A00;
 
-  /* Coloration LaTeX */
-  --code-commande: var(--toge-600);
-  --code-argument: var(--or-600);
-  --code-math: #3A741B;
-  --code-commentaire: var(--neutre-500);
+  /* Coloration LaTeX (7 décembre 2026 : commandes en bleu, commentaires en vert foncé ;
+     4,5:1 au moins sur --surface et --surface-creuse) */
+  --code-commande: #1D4ED8;
+  --code-argument: #8A4B0F;
+  --code-math: #7B2D96;
+  --code-commentaire: #2E6B30;
 
   /* Typographie */
   --font-ui: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;

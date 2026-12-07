@@ -56,6 +56,14 @@ export function previewLinkKey(authSecret: string): Buffer {
 }
 
 /**
+ * Signing key of the links to the files of a project (image and PDF previews of the editor): its
+ * own key, so such a link never opens a compiled PDF or a template preview, nor the other way round.
+ */
+export function projectFileLinkKey(authSecret: string): Buffer {
+  return createHmac('sha256', authSecret).update('integris:project-file:v1').digest();
+}
+
+/**
  * Expiry of a preview link: the end of the next UTC day. The same image keeps the same link for a
  * day, so browsers reuse their cached copy (slow connections), and a link lives 24 to 48 hours.
  */

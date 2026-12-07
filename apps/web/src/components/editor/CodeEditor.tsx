@@ -34,6 +34,7 @@ import { type Ref, useEffect, useImperativeHandle, useLayoutEffect, useRef } fro
 import { yCollab, yUndoManagerKeymap } from 'y-codemirror.next';
 import type { Awareness } from 'y-protocols/awareness';
 import type * as Y from 'yjs';
+import type { EditorTheme } from '@integris/shared';
 import { editorShortcuts } from '../../lib/editor/commands';
 import {
   type CompletionLabels,
@@ -78,6 +79,10 @@ export interface CodeEditorProps {
   selectable?: boolean;
   /** Browser spell checker in the code (editor settings, kept on the account). */
   spellcheck: boolean;
+  /** Display settings of the account (docs/spec.md, "Éditeur : onglets et affichage"). */
+  theme: EditorTheme;
+  fontSize: number;
+  wrap: boolean;
   /** Language of the interface: spell checking of the browser. */
   lang: string;
   label: string;
@@ -121,6 +126,7 @@ const spellcheckAttribute = (on: boolean) =>
  */
 export function CodeEditor(props: CodeEditorProps) {
   const { ref, fileId, path, shared, readOnly, spellcheck, marks, selectable = false } = props;
+  const { theme, fontSize, wrap } = props;
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
   const selections = useRef(new Map<string, EditorSelection>());
@@ -129,6 +135,7 @@ export function CodeEditor(props: CodeEditorProps) {
   const readOnlyCompartment = useRef(new Compartment());
   const languageCompartment = useRef(new Compartment());
   const spellcheckCompartment = useRef(new Compartment());
+  const wrapCompartment = useRef(new Compartment());
   const lineCommentCompartment = useRef(new Compartment());
   const canCommentLines = Boolean(props.onCommentLine);
   const lineCommentExtension = (on: boolean) =>
@@ -161,7 +168,7 @@ export function CodeEditor(props: CodeEditorProps) {
       highlightSelectionMatches(),
       search({ top: true }),
       syntaxHighlighting(codeHighlight),
-      EditorView.lineWrapping,
+      wrapCompartment.current.of(latest.current.wrap ? EditorView.lineWrapping : []),
       editorTheme,
       EditorState.phrases.of(latest.current.phrases),
       // The browser's spell checker underlines every LaTeX command: off unless the user wants it.
@@ -266,6 +273,13 @@ export function CodeEditor(props: CodeEditorProps) {
     view.current?.dispatch({ effects: setCommentMarks.of(marks ?? []) });
   }, [marks, fileId]);
 
+  // Long lines wrapped or scrolled sideways (account setting).
+  useEffect(() => {
+    view.current?.dispatch({
+      effects: wrapCompartment.current.reconfigure(wrap ? EditorView.lineWrapping : []),
+    });
+  }, [wrap, fileId]);
+
   // The setting is changed from the editor menu; each file keeps its own state.
   useEffect(() => {
     view.current?.dispatch({
@@ -318,5 +332,7 @@ export function CodeEditor(props: CodeEditorProps) {
     [],
   );
 
-  return <div ref={host} className={styles.code} />;
+  return (
+    <div ref={host} className={styles.code} data-editor-theme={theme} data-font-size={fontSize} />
+  );
 }

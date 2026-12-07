@@ -1,6 +1,9 @@
 import type { Prisma, ProjectFile } from '@integris/db';
 import {
   allowedExtensionOf,
+  extensionOf,
+  FILE_PREVIEW_TYPES,
+  type FilePreview,
   isExamPartFile,
   isTextExtension,
   MAX_PROJECT_FILE_BYTES,
@@ -8,12 +11,14 @@ import {
   normalizeProjectPath,
   parentFolder,
   pathConflicts,
+  PDF_LINK_SECONDS,
   type ProjectDetail,
   PROJECTS_BUCKET,
 } from '@integris/shared';
 import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { ApiError } from '../common/api-error.js';
 import { ApiConfig } from '../config/api-config.js';
+import { projectFileLinkKey, signFileLink } from '../files/file-links.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { StorageService } from '../storage/storage.service.js';
 import { checkContent } from './file-content.js';
@@ -289,6 +294,29 @@ export class FilesService {
   async readText(userId: string, projectId: string, fileId: string): Promise<Uint8Array> {
     await this.projects.access(userId, projectId);
     return this.storedText(projectId, fileId);
+  }
+
+  /**
+   * Preview of a file in the editor (tabs): a 15-minute signed link of the files domain for a
+   * raster image or a PDF of the project, for anyone who reads the project. Other files get
+   * `none` (an .eps or a .svg is never rendered).
+   */
+  async previewLink(userId: string, projectId: string, fileId: string): Promise<FilePreview> {
+    await this.projects.access(userId, projectId);
+    const file = await this.prisma.client.projectFile.findFirst({
+      where: { id: fileId, projectId },
+    });
+    if (!file) return fail(HttpStatus.NOT_FOUND, 'not_found');
+    const extension = extensionOf(file.path) ?? '';
+    const type = FILE_PREVIEW_TYPES[extension];
+    if (!type || file.kind !== 'BINARY' || !file.storageKey) return { kind: 'none', url: null };
+    const token = signFileLink(projectFileLinkKey(this.config.env.AUTH_SECRET), {
+      key: file.storageKey,
+      expires: Math.floor(Date.now() / 1000) + PDF_LINK_SECONDS,
+      download: false,
+    });
+    const base = this.config.env.FILES_PUBLIC_URL.replace(/\/+$/, '');
+    return { kind: type.kind, url: `${base}/preview/${token}/file${extension}` };
   }
 
   /** Stored content of a text file, without any access check (callers check first). */

@@ -83,6 +83,10 @@ export interface PdfViewerProps {
    * on its way. Resolves once the newest PDF is known; the viewer then loads it.
    */
   onUnavailable?: () => Promise<unknown>;
+  /** Dark pages on screen (colors inverted), a setting of the account; never the PDF itself. */
+  dark?: boolean;
+  /** The document is shown: its number of pages and the size of its first page, in points. */
+  onLoaded?: (pages: number, first: { width: number; height: number }) => void;
 }
 
 interface PageSize {
@@ -105,6 +109,8 @@ export function PdfViewer({
   highlight,
   onInverse,
   onUnavailable,
+  dark = false,
+  onLoaded,
 }: PdfViewerProps) {
   const scroller = useRef<HTMLDivElement>(null);
   const column = useRef<HTMLDivElement>(null);
@@ -114,6 +120,7 @@ export function PdfViewer({
   const tasks = useRef(new Map<number, RenderTask>());
   const latestUrl = useRef(url);
   const latestUnavailable = useRef(onUnavailable);
+  const latestLoaded = useRef(onLoaded);
   /** The document already asked again once after a 404 (never a loop of requests). */
   const recovered = useRef<string | null>(null);
   const [doc, setDoc] = useState<PDFDocumentProxy | null>(null);
@@ -128,7 +135,8 @@ export function PdfViewer({
   useLayoutEffect(() => {
     latestUrl.current = url;
     latestUnavailable.current = onUnavailable;
-  }, [url, onUnavailable]);
+    latestLoaded.current = onLoaded;
+  }, [url, onUnavailable, onLoaded]);
 
   // A new document (new compilation): load it, keeping the reading position.
   useEffect(() => {
@@ -159,6 +167,7 @@ export function PdfViewer({
         rendered.current.clear();
         setFailure(null);
         setSizes(pageSizes);
+        if (pageSizes[0]) latestLoaded.current?.(pageSizes.length, pageSizes[0]);
         // The previous document is destroyed by the effect below.
         setDoc(loaded);
         requestAnimationFrame(() => {
@@ -349,7 +358,7 @@ export function PdfViewer({
           </a>
         )}
       </div>
-      <div ref={scroller} className={styles.pages}>
+      <div ref={scroller} className={styles.pages} data-dark={dark || undefined}>
         {failure !== null ? (
           <div className={styles.message}>
             <Alert tone="error">
