@@ -582,7 +582,7 @@ Quinze étapes, plus le lot Perfectionnement V1 (P1 à P10) entre les étapes 14
 3. **Lot 3** : travail hors ligne conservé dans le navigateur (prioritaire : les coupures de connexion sont fréquentes) ; puis toutes les erreurs de compilation, marquées dans la marge.
 4. **Lot 4** : nouvelles extensions (`.bst`, `.bbx`, `.cbx`, `.clo`, `.def`, `.csv`) ; puis notifications de collaboration ; puis PDF utilisable (texte sélectionnable et cherchable, liens).
 
-**Retours des premiers testeurs** (décision du 7 décembre 2026), traités en autonomie, un commit local par point, testés par l'administrateur à la fin :
+**Retours des premiers testeurs** (décision du 7 décembre 2026), traités en autonomie, un commit local par point, testés par l'administrateur à la fin (état au 7 décembre 2026 : points 0 à 7 faits, en attente du test de l'administrateur ; décisions prises sans règle listées dans « Décisions à confirmer ») :
 
 0. Fin de l'offre de bienvenue (lot 1).
 1. Bugs : lecteur PDF (« PDFWorker.create - the worker is being destroyed ») ; panneau « Erreur LaTeX » qui reste affiché et ne se ferme pas ; modèle CV (« Two \documentclass » dans `cv-exemples.tex`) ; page publique des modèles vide en production ; en-tête du site public qui ignore la connexion.
@@ -591,7 +591,7 @@ Quinze étapes, plus le lot Perfectionnement V1 (P1 à P10) entre les étapes 14
 4. Partage : lien d'invitation à copier et partage WhatsApp (voir *Partage par lien d'invitation*).
 5. Rejoindre un établissement : vérifier le code avant d'envoyer la demande (voir *Rejoindre un établissement*).
 6. Page d'accueil : texte à gauche, animation du produit à droite (voir *Page d'accueil animée*).
-7. Feuille de route des modèles : familles attestations, certificats et livres (spec seulement).
+7. Feuille de route des modèles : familles 8 (attestations), 9 (certificats) et 10 (livres), ajoutées au tableau des familles et à l'étape P8 bis du plan, sans contenu tant que leurs catalogues ne sont pas validés (spec seulement).
 
 *Bugs du point 1, causes et corrections* :
 - *Lecteur PDF* : chaque document chargé possédait le worker de pdf.js et le détruisait avec lui ; un PDF demandé pendant cette destruction (nouvelle compilation, nouveau rendu) échouait. Un seul worker est désormais créé pour la page et passé à chaque chargement, sans jamais être détruit. Sur une connexion lente, le PDF précédent pouvait aussi être supprimé du serveur (seuls les derniers résultats sont gardés) avant d'arriver : le lecteur redemande alors l'état de la compilation et charge le PDF le plus récent au lieu d'afficher une erreur.
