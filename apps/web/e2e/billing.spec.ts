@@ -46,6 +46,7 @@ test('Standard yearly paid on the simulated LigdiCash: active plan and invoice b
 
   await page.goto('/fr/app/billing');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Abonnement');
+  await hydrated(page);
   await page.getByRole('link', { name: 'Choisir une offre' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Choisir et payer une offre');
   // Yearly is chosen first; the price comes from the Plan table through the API.
