@@ -1,11 +1,11 @@
 'use client';
 
-import type { AdminOrgDetail } from '@integris/shared';
+import { type AdminOrgDetail, ORG_CITY_MAX } from '@integris/shared';
 import { Alert, Badge, Button, Panel, TextAreaField, TextField } from '@integris/ui';
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import { type FormEvent, useState } from 'react';
 import { getPathname } from '../../i18n/navigation';
-import { apiPost, type ClientError } from '../../lib/api-client';
+import { apiPost, apiRequest, type ClientError } from '../../lib/api-client';
 import { useAdminAction } from './admin-actions';
 import styles from './admin.module.css';
 import { useAdminErrorMessage } from './use-admin-error';
@@ -23,6 +23,10 @@ export function OrganizationDetailView({ initial }: { initial: AdminOrgDetail })
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ClientError | null>(null);
   const [extended, setExtended] = useState(false);
+  const [city, setCity] = useState(initial.organization.city ?? '');
+  const [cityBusy, setCityBusy] = useState(false);
+  const [cityError, setCityError] = useState<ClientError | null>(null);
+  const [citySaved, setCitySaved] = useState(false);
   const { organization, trial } = detail;
   const subscription = organization.subscription;
   const date = (value: string) => format.dateTime(new Date(value), { dateStyle: 'long' });
@@ -46,6 +50,21 @@ export function OrganizationDetailView({ initial }: { initial: AdminOrgDetail })
     setExtended(true);
   };
 
+  const saveCity = async (event: FormEvent) => {
+    event.preventDefault();
+    setCityBusy(true);
+    setCityError(null);
+    setCitySaved(false);
+    const result = await run(() =>
+      apiRequest<AdminOrgDetail>('PATCH', `admin/organizations/${organization.id}/city`, { city }),
+    );
+    setCityBusy(false);
+    if (!result.ok) return setCityError(result.error);
+    setDetail(result.data);
+    setCity(result.data.organization.city ?? '');
+    setCitySaved(true);
+  };
+
   return (
     <div className={styles.stack}>
       <Panel title={t('subscriptionTitle')}>
@@ -59,6 +78,8 @@ export function OrganizationDetailView({ initial }: { initial: AdminOrgDetail })
           <dd>{organization.ownerName ?? '—'}</dd>
           <dt>{t('ifu')}</dt>
           <dd>{organization.ifu ?? '—'}</dd>
+          <dt>{t('city')}</dt>
+          <dd>{organization.city ?? '—'}</dd>
           {subscription && (
             <>
               <dt>{t('plan')}</dt>
@@ -136,6 +157,40 @@ export function OrganizationDetailView({ initial }: { initial: AdminOrgDetail })
             ) : (
               <p className={styles.muted}>{t('noExtension')}</p>
             )}
+          </form>
+        </Panel>
+      )}
+
+      {organization.type === 'BUSINESS' && (
+        <Panel title={t('cityTitle')}>
+          <form className={styles.form} onSubmit={saveCity}>
+            <div className={styles.fields}>
+              <TextField
+                label={t('city')}
+                help={t('cityHelp')}
+                value={city}
+                maxLength={ORG_CITY_MAX}
+                onChange={(event) => {
+                  setCity(event.target.value);
+                  setCitySaved(false);
+                }}
+              />
+            </div>
+            {cityError && (
+              <Alert tone="error">
+                <p>{errorMessage(cityError)}</p>
+              </Alert>
+            )}
+            {citySaved && (
+              <Alert tone="success">
+                <p>{t('citySaved')}</p>
+              </Alert>
+            )}
+            <div className={styles.actions}>
+              <Button type="submit" busy={cityBusy}>
+                {t('citySave')}
+              </Button>
+            </div>
           </form>
         </Panel>
       )}

@@ -15,6 +15,7 @@ import {
   createBetaInvitationSchema,
   createPromoSchema,
   extendBusinessTrialSchema,
+  orgCitySchema,
   type PlanRevisionView,
   reauthRequestSchema,
   reauthVerifySchema,
@@ -218,6 +219,18 @@ export class AdminController {
     @Req() request: Request,
   ): Promise<AdminOrgDetail> {
     return this.accounts.startBusinessTrial(actorOf(auth, request), body);
+  }
+
+  @Patch('organizations/:id/city')
+  @Sensitive()
+  @ApiZodBody(orgCitySchema)
+  updateOrganizationCity(
+    @Auth() auth: AuthContext,
+    @Param('id') id: string,
+    @ZodBody(orgCitySchema) body: z.output<typeof orgCitySchema>,
+    @Req() request: Request,
+  ): Promise<AdminOrgDetail> {
+    return this.accounts.updateOrganizationCity(actorOf(auth, request), idOf(id), body.city);
   }
 
   @Post('organizations/:id/trial-extension')

@@ -34,6 +34,7 @@ export const ADMIN_ERROR_CODES = [
   'business_trial_used',
   'business_trial_not_found',
   'business_trial_limit',
+  'business_only',
   'trial_seats_invalid',
   // Closed beta (step 15).
   'beta_invitation_not_found',
@@ -292,7 +293,10 @@ export const adminOrgListSchema = z.object({
 });
 
 export const adminOrgDetailSchema = z.object({
-  organization: adminOrgRowSchema.extend({ ifu: z.string().nullable() }),
+  organization: adminOrgRowSchema.extend({
+    ifu: z.string().nullable(),
+    city: z.string().nullable(),
+  }),
   seats: z.object({ total: z.number().int(), used: z.number().int() }),
   members: z.array(
     z.object({

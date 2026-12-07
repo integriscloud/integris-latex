@@ -3,6 +3,8 @@ import {
   cleanFieldValue,
   escapeLatex,
   fillTemplateFields,
+  galleryTabs,
+  galleryTypes,
   isTemplateCategory,
   parseTemplateFields,
   TEMPLATE_COUNTRIES,
@@ -171,5 +173,40 @@ describe('gallery', () => {
       'SN',
     ]);
     expect(TEMPLATE_COUNTRIES.every((country) => country.motto.length > 0)).toBe(true);
+  });
+});
+
+// No empty category in the gallery (docs/spec.md, "Galerie de modèles"): a tab, a type of the
+// filter or a family appears with its first template only.
+describe('gallery tabs and types', () => {
+  const template = (
+    category: string,
+    scope: 'PUBLIC' | 'ORGANIZATION' = 'PUBLIC',
+  ): { category: string; group: ReturnType<typeof templateGroupOf>; scope: typeof scope } => ({
+    category,
+    group: scope === 'PUBLIC' ? templateGroupOf(category) : null,
+    scope,
+  });
+
+  it('shows "all" only when there is no template', () => {
+    expect(galleryTabs([])).toEqual(['all']);
+    expect(galleryTypes([])).toEqual([]);
+  });
+
+  it('shows the groups and types that hold a template, in their order', () => {
+    const templates = [template('cv'), template('memoire-master'), template('article')];
+    expect(galleryTabs(templates)).toEqual(['all', 'studies', 'research', 'personal']);
+    expect(galleryTypes(templates)).toEqual(['memoire-master', 'article', 'cv']);
+  });
+
+  it('shows the official tab with an official template, never its type', () => {
+    const templates = [template('official', 'ORGANIZATION'), template('livre')];
+    expect(galleryTabs(templates)).toEqual(['all', 'personal', 'official']);
+    expect(galleryTypes(templates)).toEqual(['livre']);
+  });
+
+  it('keeps "other" templates under "all" only', () => {
+    expect(galleryTabs([template('autre')])).toEqual(['all']);
+    expect(galleryTypes([template('autre')])).toEqual(['autre']);
   });
 });

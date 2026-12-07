@@ -1952,7 +1952,11 @@
     "settings": {
       "title": "Settings",
       "membersChooseGroup": "Members choose their own class or program",
-      "membersChooseGroupHelp": "Otherwise, only the owner and the admins place them in a class or program."
+      "membersChooseGroupHelp": "Otherwise, only the owner and the admins place them in a class or program.",
+      "city": "City",
+      "cityHelp": "Shown with the name of the institution when a teacher checks the code.",
+      "citySave": "Save the city",
+      "citySaved": "City saved."
     },
     "myGroup": {
       "title": "My class or program",
@@ -2796,7 +2800,12 @@
       "membersHelp": "Members and their profile; their projects are never shown here.",
       "member": "Member",
       "role": "Role or profile",
-      "status": "Status"
+      "status": "Status",
+      "city": "City",
+      "cityTitle": "City of the institution",
+      "cityHelp": "Shown with the name when a teacher checks the code of the institution. Leave empty to show none.",
+      "citySave": "Save the city",
+      "citySaved": "City saved."
     },
     "payments": {
       "title": "Payments",
@@ -2915,6 +2924,7 @@
     "plan_terms_invalid": "These values break the grid: Free at 0 FCFA, paid plans above 0 FCFA, one seat for Free and Standard, minimum seats below the maximum, trial for Standard only, administrators for Business only, whole numbers.",
     "user_not_found": "This account does not exist.",
     "organization_not_found": "This organization does not exist.",
+    "business_only": "Business plan only.",
     "credit_insufficient": "The refund is larger than the credit balance.",
     "promo_not_found": "This promo code does not exist.",
     "promo_code_taken": "This code already exists.",

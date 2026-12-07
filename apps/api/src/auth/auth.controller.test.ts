@@ -420,6 +420,7 @@ describe('auth API', () => {
           type: 'BUSINESS',
           name: `Org ${orgId}`,
           ifu: null,
+          city: null,
           joinCode: null,
           membersChooseGroup: false,
           pilotTrialStartedAt: null,

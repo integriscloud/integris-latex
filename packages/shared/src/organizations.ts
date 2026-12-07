@@ -136,7 +136,10 @@ export const joinOrganizationSchema = z.object({
 });
 
 /** The institution of a join code, shown before the request is sent. */
-export const joinCheckSchema = z.object({ organizationName: z.string() });
+export const joinCheckSchema = z.object({
+  organizationName: z.string(),
+  city: z.string().nullable(),
+});
 export type JoinCheck = z.infer<typeof joinCheckSchema>;
 
 export const approveJoinSchema = z.object({ groupId: id.nullable().optional() });
@@ -146,6 +149,21 @@ export const chooseGroupSchema = z.object({ groupId: id.nullable() });
 
 /** Settings of a BUSINESS changed by its owner or admins. */
 export const orgSettingsSchema = z.object({ membersChooseGroup: z.boolean() });
+
+/** Longest city of an institution. */
+export const ORG_CITY_MAX = 80;
+
+/** City of a BUSINESS, set by its owner or from the back-office; empty = none. */
+export const orgCitySchema = z.object({
+  city: z
+    .string()
+    .trim()
+    .max(ORG_CITY_MAX)
+    // One line of text: no control character.
+    // eslint-disable-next-line no-control-regex
+    .regex(/^[^\x00-\x1f\x7f]*$/)
+    .transform((value) => value || null),
+});
 
 export const groupSchemaIn = z.object({
   name: z.string().trim().min(1).max(GROUP_NAME_MAX),
@@ -255,6 +273,8 @@ export const organizationViewSchema = z.object({
   }),
   /** BUSINESS: members may choose their own group. */
   membersChooseGroup: z.boolean(),
+  /** BUSINESS: city, shown with the name when a teacher checks the join code. */
+  city: z.string().nullable(),
   /** Groups, given to managers and, when members choose theirs, to every member. */
   groups: z.array(orgGroupSchema).nullable(),
   subscription: z.object({

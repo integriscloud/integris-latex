@@ -294,7 +294,7 @@ export class AdminAccountsService {
     const trialOpen =
       started && subscription?.status === 'TRIALING' && subscription.currentPeriodEnd > now;
     return {
-      organization: { ...row!, ifu: organization.ifu },
+      organization: { ...row!, ifu: organization.ifu, city: organization.city },
       seats: { total: subscription?.seatCount ?? 0, used },
       members: members.map((member) => ({
         userId: member.userId,
@@ -645,5 +645,25 @@ export class AdminAccountsService {
         },
       );
     });
+  }
+
+  /** City of a BUSINESS, shown with its name when a teacher checks the join code. */
+  async updateOrganizationCity(
+    actor: AdminActor,
+    organizationId: string,
+    city: string | null,
+  ): Promise<AdminOrgDetail> {
+    await this.prisma.client.$transaction(async (tx) => {
+      const organization = await tx.organization.findUnique({ where: { id: organizationId } });
+      if (!organization) return fail(HttpStatus.NOT_FOUND, 'organization_not_found');
+      if (organization.type !== 'BUSINESS') fail(HttpStatus.CONFLICT, 'business_only');
+      if (organization.city === city) return;
+      await tx.organization.update({ where: { id: organizationId }, data: { city } });
+      await this.audit(tx, actor, 'ADMIN_ORG_CITY_CHANGED', 'Organization', organizationId, {
+        from: organization.city,
+        to: city,
+      });
+    });
+    return this.organization(organizationId);
   }
 }

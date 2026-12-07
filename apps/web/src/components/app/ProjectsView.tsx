@@ -160,14 +160,14 @@ export function ProjectsView({ list, now }: { list: ProjectList; now: string }) 
           },
         ]
       : []),
-    {
-      id: 'share',
-      label: t('share'),
-      icon: Share2,
-      onSelect: () => setAction({ kind: 'share', project }),
-    },
     ...(project.role === 'OWNER'
       ? [
+          {
+            id: 'share',
+            label: t('share'),
+            icon: Share2,
+            onSelect: () => setAction({ kind: 'share', project }),
+          },
           {
             id: 'rename',
             label: t('rename'),
@@ -340,6 +340,7 @@ export function ProjectsView({ list, now }: { list: ProjectList; now: string }) 
                 new Date(now),
                 tCommon('justNow'),
               );
+              const items = menuItems(project);
               return (
                 <tr key={project.id} data-selected={selected.has(project.id) || undefined}>
                   <td className={styles.checkCell}>
@@ -375,12 +376,15 @@ export function ProjectsView({ list, now }: { list: ProjectList; now: string }) 
                       : t('modified', { when })}
                   </td>
                   <td className={styles.actionsCell}>
-                    <RowMenu
-                      label={t('actionsOf', { name: project.name })}
-                      items={menuItems(project)}
-                      open={menu === project.id}
-                      onOpenChange={(open) => setMenu(open ? project.id : null)}
-                    />
+                    {/* A reviewer or a reader has no action here: no empty menu. */}
+                    {items.length > 0 && (
+                      <RowMenu
+                        label={t('actionsOf', { name: project.name })}
+                        items={items}
+                        open={menu === project.id}
+                        onOpenChange={(open) => setMenu(open ? project.id : null)}
+                      />
+                    )}
                   </td>
                 </tr>
               );

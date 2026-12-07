@@ -160,6 +160,7 @@ export class OrganizationsService {
         teacherRequested: membership.teacherRequestedAt !== null,
       },
       membersChooseGroup: business && organization.membersChooseGroup,
+      city: business ? organization.city : null,
       groups:
         business && (context.manages || organization.membersChooseGroup)
           ? await this.groups(organizationId)
@@ -851,7 +852,7 @@ export class OrganizationsService {
   /** "Vérifier": the name of the institution of a code, before the request is sent. */
   async checkJoinCode(user: User, code: string, ip: string | null): Promise<JoinCheck> {
     const organization = await this.byJoinCode(user, code, ip);
-    return { organizationName: organization.name };
+    return { organizationName: organization.name, city: organization.city };
   }
 
   /** A signed-in teacher sends the join code of a BUSINESS: the request waits for an admin. */
@@ -1108,6 +1109,27 @@ export class OrganizationsService {
         });
         await this.orgs.audit(tx, actor, 'ORG_SETTINGS_CHANGED', 'Organization', organizationId, {
           membersChooseGroup: body.membersChooseGroup,
+        });
+      });
+    }
+    return this.view(actor.userId, organizationId);
+  }
+
+  /** City of a BUSINESS, shown with its name at "Vérifier" (owner only). */
+  async updateCity(
+    actor: Actor,
+    organizationId: string,
+    city: string | null,
+  ): Promise<OrganizationView> {
+    const context = await this.orgs.owner(actor.userId, organizationId);
+    this.orgs.requireBusiness(context);
+    const from = context.organization.city;
+    if (from !== city) {
+      await this.prisma.client.$transaction(async (tx) => {
+        await tx.organization.update({ where: { id: organizationId }, data: { city } });
+        await this.orgs.audit(tx, actor, 'ORG_CITY_CHANGED', 'Organization', organizationId, {
+          from,
+          to: city,
         });
       });
     }

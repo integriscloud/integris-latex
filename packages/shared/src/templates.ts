@@ -611,4 +611,32 @@ export const templateSummarySchema = z.object({
 });
 export type TemplateSummary = z.infer<typeof templateSummarySchema>;
 
+/** A tab of the gallery: every template, a group, or the official templates of the institution. */
+export type GalleryTab = 'all' | TemplateGroup | 'official';
+
+/**
+ * Tabs of the gallery that hold at least one template, in their order: no empty category is
+ * shown, a family appears with its first template (docs/spec.md, "Galerie de modèles").
+ */
+export function galleryTabs(
+  templates: readonly Pick<TemplateSummary, 'group' | 'scope'>[],
+): GalleryTab[] {
+  return [
+    'all',
+    ...TEMPLATE_GROUPS.filter((group) => templates.some((template) => template.group === group)),
+    ...(templates.some((template) => template.scope === 'ORGANIZATION')
+      ? (['official'] as const)
+      : []),
+  ];
+}
+
+/** Document types of the public templates shown, in the order of TEMPLATE_CATEGORIES. */
+export function galleryTypes(
+  templates: readonly Pick<TemplateSummary, 'category' | 'scope'>[],
+): TemplateCategory[] {
+  return TEMPLATE_CATEGORIES.filter((category) =>
+    templates.some((template) => template.scope === 'PUBLIC' && template.category === category),
+  );
+}
+
 export const templateListSchema = z.array(templateSummarySchema);

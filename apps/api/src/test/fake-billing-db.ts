@@ -273,6 +273,7 @@ const DEFAULTS: Record<string, () => Row> = {
   creditEntry: () => ({ paymentId: null, createdById: null, note: null, reference: null }),
   organization: () => ({
     ifu: null,
+    city: null,
     joinCode: null,
     membersChooseGroup: false,
     pilotTrialStartedAt: null,

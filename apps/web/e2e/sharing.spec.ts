@@ -105,6 +105,14 @@ test('share by phone with a role, accept, comment with a proposal, apply it; pub
   await reviewer.getByRole('button', { name: 'Accepter et ouvrir le projet' }).click();
   await expect(reviewer).toHaveURL(new RegExp(`/fr/app/projects/${id}/edit$`));
   await expect(reviewer.getByRole('heading', { level: 1 })).toHaveText('Mémoire partagé');
+  // In their list, the project is shared with them: only its owner shares it (no "…" for a
+  // reviewer, who has no action there).
+  await reviewer.goto('/fr/app');
+  await hydrated(reviewer);
+  await expect(reviewer.getByRole('link', { name: 'Mémoire partagé' })).toBeVisible();
+  await expect(
+    reviewer.getByRole('button', { name: 'Actions de « Mémoire partagé »' }),
+  ).toHaveCount(0);
 
   // ── Both open the editor; the reviewer comments a selection with a proposal.
   await page.goto(`/fr/app/projects/${id}/edit`);

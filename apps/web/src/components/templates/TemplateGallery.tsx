@@ -1,13 +1,13 @@
 'use client';
 
 import {
+  galleryTabs,
+  galleryTypes,
   TEMPLATE_CATEGORIES,
-  TEMPLATE_GROUPS,
   TEMPLATE_LANGUAGES,
   TEMPLATE_STYLES,
   isTemplateCategory,
   isTemplateStyle,
-  type TemplateGroup,
   type TemplateSummary,
 } from '@integris/shared';
 import {
@@ -48,12 +48,8 @@ export function TemplateGallery({
 }: TemplateGalleryProps) {
   const t = useTranslations('Templates');
   const locale = useLocale();
-  const hasOfficial = templates.some((template) => template.scope === 'ORGANIZATION');
-  const groups: ('all' | TemplateGroup | 'official')[] = [
-    'all',
-    ...TEMPLATE_GROUPS.filter((group) => templates.some((template) => template.group === group)),
-    ...(hasOfficial ? ['official' as const] : []),
-  ];
+  // Only the tabs and types that hold a template: no empty category.
+  const groups = galleryTabs(templates);
   const [group, setGroup] = useState<(typeof groups)[number]>(
     groups.find((item) => item === initialGroup) ?? 'all',
   );
@@ -110,10 +106,7 @@ export function TemplateGallery({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [templates, group, language, query, type, style]);
 
-  // Document types present in the gallery, in the order of TEMPLATE_CATEGORIES.
-  const types = TEMPLATE_CATEGORIES.filter((category) =>
-    templates.some((template) => template.scope === 'PUBLIC' && template.category === category),
-  );
+  const types = galleryTypes(templates);
   // Without a type or a search, one section per type (official templates in their own).
   const grouped = !type && !query.trim();
   const sections = grouped

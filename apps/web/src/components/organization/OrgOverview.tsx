@@ -1,10 +1,19 @@
 'use client';
 
-import type { OrganizationView } from '@integris/shared';
-import { Alert, Button, ButtonLink, Checkbox, Dialog, Panel, SelectField } from '@integris/ui';
+import { ORG_CITY_MAX, type OrganizationView } from '@integris/shared';
+import {
+  Alert,
+  Button,
+  ButtonLink,
+  Checkbox,
+  Dialog,
+  Panel,
+  SelectField,
+  TextField,
+} from '@integris/ui';
 import { RefreshCw } from 'lucide-react';
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { type FormEvent, useState } from 'react';
 import { getPathname } from '../../i18n/navigation';
 import { apiPost, apiRequest, type ClientError } from '../../lib/api-client';
 import styles from './org.module.css';
@@ -25,6 +34,8 @@ export function OrgOverview({ initial }: { initial: OrganizationView }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ClientError | null>(null);
   const [leaving, setLeaving] = useState(false);
+  const [city, setCity] = useState(initial.city ?? '');
+  const [citySaved, setCitySaved] = useState(false);
   const href = (path: string) => getPathname({ href: path, locale });
   const date = (iso: string) =>
     format.dateTime(new Date(iso), { day: 'numeric', month: 'long', year: 'numeric' });
@@ -49,6 +60,13 @@ export function OrgOverview({ initial }: { initial: OrganizationView }) {
     setBusy(false);
     if (result.ok) setView(result.data);
     else setError(result.error);
+  };
+
+  const saveCity = async (event: FormEvent) => {
+    event.preventDefault();
+    setCitySaved(false);
+    await update('city', { city });
+    setCitySaved(true);
   };
 
   const leave = async () => {
@@ -203,6 +221,31 @@ export function OrgOverview({ initial }: { initial: OrganizationView }) {
             {t('settings.membersChooseGroup')}
           </Checkbox>
           <p className={styles.muted}>{t('settings.membersChooseGroupHelp')}</p>
+          {view.me.role === 'OWNER' && (
+            <form className={styles.form} onSubmit={saveCity}>
+              <div className={styles.inline}>
+                <TextField
+                  label={t('settings.city')}
+                  help={t('settings.cityHelp')}
+                  value={city}
+                  maxLength={ORG_CITY_MAX}
+                  autoComplete="address-level2"
+                  onChange={(event) => {
+                    setCity(event.target.value);
+                    setCitySaved(false);
+                  }}
+                />
+                <Button type="submit" variant="secondary" busy={busy}>
+                  {t('settings.citySave')}
+                </Button>
+              </div>
+              {citySaved && !error && (
+                <p className={styles.muted} role="status">
+                  {t('settings.citySaved')}
+                </p>
+              )}
+            </form>
+          )}
         </Panel>
       )}
       {view.membersChooseGroup && view.groups && (

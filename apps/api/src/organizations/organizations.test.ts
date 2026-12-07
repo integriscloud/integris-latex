@@ -595,7 +595,7 @@ describe('join requests', () => {
     expect(
       (await as(teacher).post('/organizations/join/check', { code: view.joinCode }).expect(200))
         .body,
-    ).toEqual({ organizationName: 'Univ Test' });
+    ).toEqual({ organizationName: 'Univ Test', city: null });
     expect(t.db.rows('membership', { userId: teacher.id })).toHaveLength(0);
     const joined = await as(teacher)
       .post('/organizations/join', { code: view.joinCode.toLowerCase() })
@@ -624,6 +624,42 @@ describe('join requests', () => {
     });
     expect(await seats()).toMatchObject({ held: 2 });
     expect(audit('ORG_JOIN_APPROVED')).toHaveLength(1);
+  });
+
+  it('shows the city set by the owner only, trimmed, with an audit entry', async () => {
+    const [admin, member] = [person(), person()];
+    for (const who of [admin, member]) await join(who);
+    await as(owner).patch(`/organizations/${orgId}/members/${admin.id}`, { admin: true });
+    for (const who of [admin, member]) {
+      const refused = await as(who).patch(`/organizations/${orgId}/city`, { city: 'Koudougou' });
+      expect(refused.status).toBe(403);
+      expect(refused.body.code).toBe('org_forbidden');
+    }
+    for (const city of ['K'.repeat(81), 'Bobo\nDioulasso']) {
+      await as(owner).patch(`/organizations/${orgId}/city`, { city }).expect(400);
+    }
+    const view = await as(owner)
+      .patch(`/organizations/${orgId}/city`, { city: '  Bobo-Dioulasso ' })
+      .expect(200);
+    expect(view.body.city).toBe('Bobo-Dioulasso');
+    expect(audit('ORG_CITY_CHANGED')).toHaveLength(1);
+    expect(audit('ORG_CITY_CHANGED')[0]!.metadata).toEqual({ from: null, to: 'Bobo-Dioulasso' });
+    // The same value again changes nothing.
+    await as(owner).patch(`/organizations/${orgId}/city`, { city: 'Bobo-Dioulasso' }).expect(200);
+    expect(audit('ORG_CITY_CHANGED')).toHaveLength(1);
+
+    const teacher = person('Enseignant');
+    expect(
+      (
+        await as(teacher)
+          .post('/organizations/join/check', { code: view.body.joinCode })
+          .expect(200)
+      ).body,
+    ).toEqual({ organizationName: 'Univ Test', city: 'Bobo-Dioulasso' });
+
+    // Empty: no city any more.
+    await as(owner).patch(`/organizations/${orgId}/city`, { city: ' ' }).expect(200);
+    expect(t.db.rows('organization', { id: orgId })[0]!.city).toBeNull();
   });
 
   it('limits the checks of an account per hour, valid codes included', async () => {

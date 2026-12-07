@@ -580,6 +580,8 @@ model Organization {
   type                OrgType
   name                String
   ifu                 String?
+  // BUSINESS: free-text city, shown with the name when a teacher checks a join code.
+  city                String?
   // BUSINESS: code a teacher types to ask to join (confirmed by an admin); null = none yet.
   joinCode            String?   @unique
   // BUSINESS: members may choose their own group ("Classes et filières"), set by the admins.

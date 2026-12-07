@@ -11,7 +11,7 @@ import { useOrgErrorMessage } from './use-org-error';
 
 /**
  * "Rejoindre un établissement": a teacher types the code given by their institution, checks it
- * ("Vérifier" shows the name of the institution), and only then sends the request, which waits
+ * ("Vérifier" shows the name and city of the institution), and only then sends the request, which waits
  * for an admin, who confirms it (a seat is then taken) or refuses it.
  */
 export function JoinWithCode({ requests }: { requests: MyJoinRequest[] }) {
@@ -73,9 +73,12 @@ export function JoinWithCode({ requests }: { requests: MyJoinRequest[] }) {
           <p className={styles.muted}>{t('checkedIntro')}</p>
           <div className={styles.found}>
             <Building2 size={24} strokeWidth={1.75} aria-hidden="true" />
-            <p id="join-checked" className={styles.name}>
-              {checked.organizationName}
-            </p>
+            <div>
+              <p id="join-checked" className={styles.name}>
+                {checked.organizationName}
+              </p>
+              {checked.city && <p className={styles.muted}>{checked.city}</p>}
+            </div>
           </div>
           <p className={styles.muted}>{t('checkedHelp')}</p>
           <div className={styles.inline}>

@@ -356,6 +356,30 @@ describe('BUSINESS pilot trials', () => {
     expect(new Date(quote.periodStart)).toEqual(trial.currentPeriodEnd);
   });
 
+  it('sets the city of a BUSINESS after an SMS code, with an audit entry', async () => {
+    const started = (
+      await as(admin, true)
+        .post('/admin/business-trials', { ownerId: user.id, organizationName: 'Université pilote' })
+        .expect(201)
+    ).body;
+    const path = `/admin/organizations/${started.organization.id}/city`;
+    expect(started.organization.city).toBeNull();
+    expect((await as(admin).patch(path, { city: 'Ouagadougou' })).body.code).toBe(
+      'admin_reauth_required',
+    );
+    // Hidden from anyone else, as the whole back-office.
+    expect((await as(user, true).patch(path, { city: 'Ouagadougou' })).status).toBe(404);
+    const detail = (await as(admin, true).patch(path, { city: ' Ouagadougou ' }).expect(200)).body;
+    expect(detail.organization.city).toBe('Ouagadougou');
+    const entry = t.db.rows('auditLog', { action: 'ADMIN_ORG_CITY_CHANGED' });
+    expect(entry).toHaveLength(1);
+    expect(entry[0]).toMatchObject({ actorId: admin.id, targetId: started.organization.id });
+    expect(entry[0]!.metadata).toEqual({ from: null, to: 'Ouagadougou' });
+    expect(
+      (await as(admin, true).patch('/admin/organizations/nope/city', { city: 'Bobo' })).body.code,
+    ).toBe('organization_not_found');
+  });
+
   it('reminds the owner and the admins 7 and 3 days before the end', async () => {
     const started = (
       await as(admin, true)

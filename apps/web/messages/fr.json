@@ -1952,7 +1952,11 @@
     "settings": {
       "title": "Réglages",
       "membersChooseGroup": "Les membres choisissent eux-mêmes leur classe ou filière",
-      "membersChooseGroupHelp": "Sinon, seuls le titulaire et les administrateurs les placent dans une classe ou filière."
+      "membersChooseGroupHelp": "Sinon, seuls le titulaire et les administrateurs les placent dans une classe ou filière.",
+      "city": "Ville",
+      "cityHelp": "Affichée avec le nom de l'établissement quand un enseignant vérifie le code.",
+      "citySave": "Enregistrer la ville",
+      "citySaved": "Ville enregistrée."
     },
     "myGroup": {
       "title": "Ma classe ou filière",
@@ -2796,7 +2800,12 @@
       "membersHelp": "Les membres et leur profil ; leurs projets ne sont jamais visibles ici.",
       "member": "Membre",
       "role": "Rôle ou profil",
-      "status": "Statut"
+      "status": "Statut",
+      "city": "Ville",
+      "cityTitle": "Ville de l'établissement",
+      "cityHelp": "Affichée avec le nom quand un enseignant vérifie le code de l'établissement. Laisser vide pour n'en afficher aucune.",
+      "citySave": "Enregistrer la ville",
+      "citySaved": "Ville enregistrée."
     },
     "payments": {
       "title": "Paiements",
@@ -2915,6 +2924,7 @@
     "plan_terms_invalid": "Ces valeurs ne respectent pas la grille : Gratuit à 0 FCFA, plans payants à plus de 0 FCFA, un siège pour Gratuit et Standard, minimum de sièges sous le maximum, essai réservé au Standard, administrateurs réservés au Business, nombres entiers.",
     "user_not_found": "Ce compte n'existe pas.",
     "organization_not_found": "Cette organisation n'existe pas.",
+    "business_only": "Réservé à l'offre Business.",
     "credit_insufficient": "Le remboursement dépasse le solde de crédit.",
     "promo_not_found": "Ce code promo n'existe pas.",
     "promo_code_taken": "Ce code existe déjà.",

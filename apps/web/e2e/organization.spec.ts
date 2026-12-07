@@ -98,6 +98,13 @@ test('a BUSINESS of 10 seats works end to end', async ({ page, browser, baseURL 
   const joinCode = (await page
     .getByText(/^[2-9A-HJKMNP-TV-Z]{4}-[2-9A-HJKMNP-TV-Z]{4}-[2-9A-HJKMNP-TV-Z]{4}$/)
     .textContent())!;
+  // Its city, shown to the teachers who check the code (owner only).
+  await hydrated(page);
+  await page.getByLabel('Ville').fill('  Bobo-Dioulasso ');
+  await page.getByRole('button', { name: 'Enregistrer la ville' }).click();
+  await expect(page.getByText('Ville enregistrée.')).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel('Ville')).toHaveValue('Bobo-Dioulasso');
 
   // Invitation by SMS: a seat is reserved.
   await page.goto('/fr/app/org/members');
@@ -144,6 +151,7 @@ test('a BUSINESS of 10 seats works end to end', async ({ page, browser, baseURL 
   await pendingPage.getByRole('button', { name: 'Vérifier' }).click();
   await expect(pendingPage.getByText('Ce code est celui de :')).toBeVisible();
   await expect(pendingPage.getByText(organizationName, { exact: true })).toBeVisible();
+  await expect(pendingPage.getByText('Bobo-Dioulasso', { exact: true })).toBeVisible();
   await pendingPage.getByRole('button', { name: 'Envoyer la demande' }).click();
   await expect(pendingPage.getByText('Demande envoyée', { exact: false })).toBeVisible();
 

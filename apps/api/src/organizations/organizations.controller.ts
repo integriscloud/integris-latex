@@ -15,6 +15,7 @@ import {
   type OrgGroup,
   orgInviteSchema,
   type OrgInvitationView,
+  orgCitySchema,
   orgSettingsSchema,
   reassignSupervisionSchema,
   requestSupervisorSchema,
@@ -126,6 +127,18 @@ export class OrganizationsController {
     @Req() request: Request,
   ): Promise<OrganizationView> {
     return this.organizations.updateSettings(actorOf(auth, request), id, body);
+  }
+
+  /** City of a BUSINESS (owner), shown with its name when a teacher checks the join code. */
+  @Patch(':id/city')
+  @ApiZodBody(orgCitySchema)
+  updateCity(
+    @Auth() auth: AuthContext,
+    @Param('id') id: string,
+    @ZodBody(orgCitySchema) body: z.output<typeof orgCitySchema>,
+    @Req() request: Request,
+  ): Promise<OrganizationView> {
+    return this.organizations.updateCity(actorOf(auth, request), id, body.city);
   }
 
   /** A member chooses their own group, when the organization allows it. */
