@@ -578,11 +578,25 @@ describe('member rights (step 12 decision)', () => {
 describe('join requests', () => {
   it('keeps a self-declared teacher pending until an admin confirms, then takes a seat', async () => {
     const view = (await as(owner).get(`/organizations/${orgId}`).expect(200)).body;
-    expect(view.joinCode).toMatch(/^[0-9A-Z]{5}-[0-9A-Z]{5}$/);
-    const teacher = person('Enseignant');
-    expect((await as(teacher).post('/organizations/join', { code: 'ZZZZZ-ZZZZZ' })).body.code).toBe(
-      'join_code_invalid',
+    // 12 characters without ambiguous ones, in 3 groups of 4.
+    expect(view.joinCode).toMatch(
+      /^[2-9A-HJKMNP-TV-Z]{4}-[2-9A-HJKMNP-TV-Z]{4}-[2-9A-HJKMNP-TV-Z]{4}$/,
     );
+    const teacher = person('Enseignant');
+    // An unknown, malformed or former code gets the same answer.
+    for (const code of ['ZZZZ-ZZZZ-ZZZZ', 'ABCDE-FGHJK', 'nope']) {
+      for (const path of ['/organizations/join/check', '/organizations/join']) {
+        const refused = await as(teacher).post(path, { code });
+        expect(refused.status).toBe(404);
+        expect(refused.body.code).toBe('join_code_invalid');
+      }
+    }
+    // "Vérifier" shows the institution before anything is sent.
+    expect(
+      (await as(teacher).post('/organizations/join/check', { code: view.joinCode }).expect(200))
+        .body,
+    ).toEqual({ organizationName: 'Univ Test' });
+    expect(t.db.rows('membership', { userId: teacher.id })).toHaveLength(0);
     const joined = await as(teacher)
       .post('/organizations/join', { code: view.joinCode.toLowerCase() })
       .expect(200);
@@ -610,6 +624,17 @@ describe('join requests', () => {
     });
     expect(await seats()).toMatchObject({ held: 2 });
     expect(audit('ORG_JOIN_APPROVED')).toHaveLength(1);
+  });
+
+  it('limits the checks of an account per hour, valid codes included', async () => {
+    const code = (await as(owner).get(`/organizations/${orgId}`)).body.joinCode;
+    const teacher = person('Enseignant pressé');
+    for (let i = 0; i < 10; i++) {
+      await as(teacher).post('/organizations/join/check', { code: 'ZZZZ-ZZZZ-ZZZZ' }).expect(404);
+    }
+    const limited = await as(teacher).post('/organizations/join/check', { code });
+    expect(limited.status).toBe(429);
+    expect((await as(teacher).post('/organizations/join', { code })).status).toBe(429);
   });
 
   it('refuses the confirmation without a free seat, and a refusal deletes the request', async () => {

@@ -2151,7 +2151,12 @@
     "send": "Envoyer la demande",
     "sent": "Demande envoyée à « {organization} ». Vous serez rattaché(e) dès qu'un administrateur l'aura confirmée.",
     "pendingTitle": "Demandes en attente de confirmation",
-    "pendingSince": "envoyée le {date}"
+    "pendingSince": "envoyée le {date}",
+    "check": "Vérifier",
+    "change": "Changer de code",
+    "codeHelp": "12 caractères, par exemple ABCD-EFGH-JKMN (majuscules ou minuscules).",
+    "checkedIntro": "Ce code est celui de :",
+    "checkedHelp": "Si c'est bien votre établissement, envoyez la demande : un administrateur la confirmera. Sinon, changez de code."
   },
   "OrgInvitation": {
     "metaTitle": "Invitation",
@@ -2193,7 +2198,7 @@
     "cannot_remove_owner": "Le titulaire ne peut pas être retiré ni changer de rôle.",
     "owner_cannot_leave": "Le titulaire ne peut pas quitter son organisation.",
     "member_not_found": "Ce membre ou cette demande n'existe plus.",
-    "join_code_invalid": "Code d'établissement inconnu. Vérifiez-le auprès de votre administration.",
+    "join_code_invalid": "Ce code ne correspond à aucun établissement. Vérifiez-le auprès de votre administration.",
     "join_pending": "Une demande de rattachement est déjà en attente pour ce compte.",
     "group_not_found": "Cette classe ou filière n'existe plus.",
     "group_name_taken": "Une classe ou filière porte déjà ce nom à cet endroit.",

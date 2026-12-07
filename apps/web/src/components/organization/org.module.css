@@ -210,3 +210,20 @@
   font: var(--t-texte-sm);
   color: var(--erreur);
 }
+
+/* The institution of a join code, checked before the request is sent. */
+.found {
+  display: flex;
+  gap: var(--espace-3);
+  align-items: center;
+  padding: var(--espace-3) var(--espace-4);
+  border: 1px solid var(--bordure);
+  border-radius: var(--r-lg);
+  background: var(--action-doux);
+  color: var(--action);
+}
+
+.found p {
+  margin: 0;
+  color: var(--texte);
+}

@@ -6,6 +6,7 @@ import {
   groupSchemaIn,
   type ImportReport,
   joinOrganizationSchema,
+  type JoinCheck,
   type JoinResult,
   type MembersPage,
   type MyJoinRequest,
@@ -70,6 +71,18 @@ export class OrganizationsController {
     private readonly imports: OrgImportService,
     private readonly supervision: SupervisionService,
   ) {}
+
+  /** "Vérifier": the institution of a join code, shown before the request is sent. */
+  @Post('join/check')
+  @HttpCode(200)
+  @ApiZodBody(joinOrganizationSchema)
+  checkJoinCode(
+    @Auth() auth: AuthContext,
+    @ZodBody(joinOrganizationSchema) body: z.output<typeof joinOrganizationSchema>,
+    @Req() request: Request,
+  ): Promise<JoinCheck> {
+    return this.organizations.checkJoinCode(auth.user, body.code, ipOf(request));
+  }
 
   /** A teacher asks to join a BUSINESS with its code (waits for an admin). */
   @Post('join')

@@ -2,6 +2,10 @@ import type { Invitation, User } from '@integris/db';
 import {
   type ChosenKind,
   formatJoinCode,
+  JOIN_CODE,
+  JOIN_CODE_ALPHABET,
+  JOIN_CODE_LENGTH,
+  type JoinCheck,
   type JoinResult,
   maskContact,
   type MemberKindValue,
@@ -53,7 +57,6 @@ const orgSmsPerDay = (seats: number) => Math.max(20, seats * 2);
 const INVITATION_SMS_SHARE = 0.7;
 /** Revoked invitations per organization and hour (a revoked one gives its seat back at once). */
 const REVOCATIONS_PER_HOUR = 60;
-const CROCKFORD = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 
 type Invite = z.output<typeof orgInviteSchema>;
 type MemberUpdate = z.output<typeof updateMemberSchema>;
@@ -69,8 +72,12 @@ export interface Actor extends OrgActor {
   userId: string;
 }
 
+/** A new join code: 12 characters drawn at random among 30 unambiguous ones (about 59 bits). */
 export function newJoinCode(): string {
-  return Array.from({ length: 10 }, () => CROCKFORD[randomInt(CROCKFORD.length)]).join('');
+  return Array.from(
+    { length: JOIN_CODE_LENGTH },
+    () => JOIN_CODE_ALPHABET[randomInt(JOIN_CODE_ALPHABET.length)],
+  ).join('');
 }
 
 /**
@@ -819,8 +826,12 @@ export class OrganizationsService {
 
   // ───────────── Join requests (teachers of a BUSINESS) ─────────────
 
-  /** A signed-in teacher types the join code of a BUSINESS: the request waits for an admin. */
-  async join(user: User, code: string, ip: string | null): Promise<JoinResult> {
+  /**
+   * The BUSINESS of a join code, for a check or a request. Every attempt counts (per account and
+   * per address); a malformed, unknown or regenerated code, or a code of another kind of
+   * organization, gets the same answer.
+   */
+  private async byJoinCode(user: User, code: string, ip: string | null) {
     await consumeLimit(this.redis.client, `rl:org-join:${user.id}`, JOIN_ATTEMPTS_PER_HOUR, 3600);
     await consumeLimit(
       this.redis.client,
@@ -828,11 +839,25 @@ export class OrganizationsService {
       JOIN_ATTEMPTS_PER_HOUR_PER_IP,
       3600,
     );
-    const db = this.prisma.client;
-    const organization = await db.organization.findFirst({
-      where: { joinCode: code, type: 'BUSINESS' },
-    });
+    const organization = JOIN_CODE.test(code)
+      ? await this.prisma.client.organization.findFirst({
+          where: { joinCode: code, type: 'BUSINESS' },
+        })
+      : null;
     if (!organization) return fail(HttpStatus.NOT_FOUND, 'join_code_invalid');
+    return organization;
+  }
+
+  /** "Vérifier": the name of the institution of a code, before the request is sent. */
+  async checkJoinCode(user: User, code: string, ip: string | null): Promise<JoinCheck> {
+    const organization = await this.byJoinCode(user, code, ip);
+    return { organizationName: organization.name };
+  }
+
+  /** A signed-in teacher sends the join code of a BUSINESS: the request waits for an admin. */
+  async join(user: User, code: string, ip: string | null): Promise<JoinResult> {
+    const db = this.prisma.client;
+    const organization = await this.byJoinCode(user, code, ip);
     const existing = await db.membership.findFirst({
       where: { organizationId: organization.id, userId: user.id },
     });

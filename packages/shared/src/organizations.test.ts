@@ -3,6 +3,8 @@ import {
   compareDashboardRows,
   type DashboardRow,
   formatJoinCode,
+  JOIN_CODE,
+  JOIN_CODE_ALPHABET,
   joinOrganizationSchema,
   kindOfCsv,
   normalizeJoinCode,
@@ -44,12 +46,19 @@ describe('member CSV', () => {
 });
 
 describe('join code', () => {
-  it('ignores case, spaces and dashes and reads O, I, L as digits', () => {
-    expect(normalizeJoinCode('abcde-fghjk')).toBe('ABCDEFGHJK');
-    expect(normalizeJoinCode('o1l2i 3456 7')).toBe('0112134567');
-    expect(formatJoinCode('ABCDEFGHJK')).toBe('ABCDE-FGHJK');
-    expect(joinOrganizationSchema.safeParse({ code: 'abcde-fghjk' }).success).toBe(true);
-    expect(joinOrganizationSchema.safeParse({ code: 'ABCDE-FGHJU' }).success).toBe(false);
+  it('has 12 characters without ambiguous ones, read whatever the case, spaces and dashes', () => {
+    expect(JOIN_CODE_ALPHABET).toHaveLength(30);
+    expect(JOIN_CODE_ALPHABET).not.toMatch(/[01OILU]/);
+    expect(normalizeJoinCode('abcd-efgh jkmn')).toBe('ABCDEFGHJKMN');
+    expect(formatJoinCode('ABCDEFGHJKMN')).toBe('ABCD-EFGH-JKMN');
+    expect(JOIN_CODE.test('ABCDEFGHJKMN')).toBe(true);
+    // Too short (a former code of 10), or an ambiguous character.
+    expect(JOIN_CODE.test('ABCDEFGHJK')).toBe(false);
+    expect(JOIN_CODE.test('ABCDEFGHJKM0')).toBe(false);
+    expect(JOIN_CODE.test('ABCDEFGHJKMO')).toBe(false);
+    // Any text is read: a malformed code gets the answer of an unknown one, from the API.
+    expect(joinOrganizationSchema.parse({ code: 'abc' })).toEqual({ code: 'ABC' });
+    expect(joinOrganizationSchema.safeParse({ code: 'x'.repeat(33) }).success).toBe(false);
   });
 });
 

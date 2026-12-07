@@ -1,6 +1,6 @@
 'use client';
 
-import { formatJoinCode, type OrganizationView } from '@integris/shared';
+import type { OrganizationView } from '@integris/shared';
 import { Alert, Button, ButtonLink, Checkbox, Dialog, Panel, SelectField } from '@integris/ui';
 import { RefreshCw } from 'lucide-react';
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
@@ -172,7 +172,7 @@ export function OrgOverview({ initial }: { initial: OrganizationView }) {
             </Button>
           }
         >
-          <p className={styles.code}>{formatJoinCode(view.joinCode.replace('-', ''))}</p>
+          <p className={styles.code}>{view.joinCode}</p>
           <p className={styles.muted}>{t('joinCode.help')}</p>
         </Panel>
       )}

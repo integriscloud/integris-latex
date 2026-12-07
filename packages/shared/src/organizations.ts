@@ -53,16 +53,22 @@ export const CSV_IMPORT_MAX_ROWS = 2000;
 /** Name of a group ("Classes et filières"). */
 export const GROUP_NAME_MAX = 120;
 
-/** Join code of a BUSINESS: 10 characters of Crockford's base32 (no I, L, O, U), shown in 2 halves. */
-export const JOIN_CODE = /^[0-9A-HJKMNP-TV-Z]{10}$/;
+/**
+ * Characters of the join codes: digits and capital letters without the ambiguous ones (no 0, 1,
+ * O, I, L, nor U), 30 in all (docs/spec.md, "Rejoindre un établissement").
+ */
+export const JOIN_CODE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTVWXYZ';
+export const JOIN_CODE_LENGTH = 12;
+/** Join code of a BUSINESS: 12 characters of the alphabet above, shown in 3 groups of 4. */
+export const JOIN_CODE = /^[2-9A-HJKMNP-TV-Z]{12}$/;
 
-/** Reads a typed join code: case, spaces and dashes do not matter; O, I and L read as 0, 1, 1. */
+/** Reads a typed join code: case, spaces and dashes do not matter. */
 export function normalizeJoinCode(input: string): string {
-  return input.toUpperCase().replace(/[\s-]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1');
+  return input.toUpperCase().replace(/[\s-]/g, '');
 }
 
 export function formatJoinCode(code: string): string {
-  return `${code.slice(0, 5)}-${code.slice(5)}`;
+  return code.match(/.{1,4}/g)?.join('-') ?? code;
 }
 
 /** Member kinds of the CSV import (docs/spec.md, "Import CSV": etudiant or enseignant). */
@@ -121,9 +127,17 @@ export const updateMemberSchema = z
   .strict()
   .refine((value) => Object.keys(value).length > 0, { message: 'empty' });
 
+/**
+ * A join code typed by a teacher, checked ("Vérifier") or sent. Any text up to 32 characters: a
+ * malformed code gets the same answer as an unknown one.
+ */
 export const joinOrganizationSchema = z.object({
-  code: z.string().max(32).transform(normalizeJoinCode).pipe(z.string().regex(JOIN_CODE)),
+  code: z.string().max(32).transform(normalizeJoinCode),
 });
+
+/** The institution of a join code, shown before the request is sent. */
+export const joinCheckSchema = z.object({ organizationName: z.string() });
+export type JoinCheck = z.infer<typeof joinCheckSchema>;
 
 export const approveJoinSchema = z.object({ groupId: id.nullable().optional() });
 

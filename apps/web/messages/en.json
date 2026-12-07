@@ -2151,7 +2151,12 @@
     "send": "Send the request",
     "sent": "Request sent to \"{organization}\". You will be linked as soon as an admin confirms it.",
     "pendingTitle": "Requests waiting for confirmation",
-    "pendingSince": "sent on {date}"
+    "pendingSince": "sent on {date}",
+    "check": "Check",
+    "change": "Change the code",
+    "codeHelp": "12 characters, for example ABCD-EFGH-JKMN (upper or lower case).",
+    "checkedIntro": "This code belongs to:",
+    "checkedHelp": "If this is your institution, send the request: an admin will confirm it. Otherwise, change the code."
   },
   "OrgInvitation": {
     "metaTitle": "Invitation",
@@ -2193,7 +2198,7 @@
     "cannot_remove_owner": "The owner cannot be removed nor change role.",
     "owner_cannot_leave": "The owner cannot leave their organization.",
     "member_not_found": "This member or request no longer exists.",
-    "join_code_invalid": "Unknown institution code. Check it with your administration.",
+    "join_code_invalid": "This code matches no institution. Check it with your administration.",
     "join_pending": "A join request is already pending for this account.",
     "group_not_found": "This class or program no longer exists.",
     "group_name_taken": "A class or program already has this name here.",

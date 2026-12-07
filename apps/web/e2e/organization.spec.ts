@@ -94,7 +94,10 @@ test('a BUSINESS of 10 seats works end to end', async ({ page, browser, baseURL 
   await page.goto('/fr/app/org');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(organizationName);
   await expect(page.getByText('1 sur 10')).toBeVisible();
-  const joinCode = (await page.getByText(/^[0-9A-Z]{5}-[0-9A-Z]{5}$/).textContent())!;
+  // 12 characters without ambiguous ones, in 3 groups of 4.
+  const joinCode = (await page
+    .getByText(/^[2-9A-HJKMNP-TV-Z]{4}-[2-9A-HJKMNP-TV-Z]{4}-[2-9A-HJKMNP-TV-Z]{4}$/)
+    .textContent())!;
 
   // Invitation by SMS: a seat is reserved.
   await page.goto('/fr/app/org/members');
@@ -130,7 +133,17 @@ test('a BUSINESS of 10 seats works end to end', async ({ page, browser, baseURL 
 
   // A teacher declares themself with the institution code: pending until an admin confirms.
   await pendingPage.goto('/fr/app/join-organization');
+  // A wrong code is refused before anything is sent; the right one shows the institution first.
+  await pendingPage.getByLabel("Code d'établissement").fill('ZZZZ-ZZZZ-ZZZZ');
+  await pendingPage.getByRole('button', { name: 'Vérifier' }).click();
+  await expect(
+    pendingPage.getByText('Ce code ne correspond à aucun établissement.', { exact: false }),
+  ).toBeVisible();
+  await expect(pendingPage.getByRole('button', { name: 'Envoyer la demande' })).toHaveCount(0);
   await pendingPage.getByLabel("Code d'établissement").fill(joinCode.toLowerCase());
+  await pendingPage.getByRole('button', { name: 'Vérifier' }).click();
+  await expect(pendingPage.getByText('Ce code est celui de :')).toBeVisible();
+  await expect(pendingPage.getByText(organizationName, { exact: true })).toBeVisible();
   await pendingPage.getByRole('button', { name: 'Envoyer la demande' }).click();
   await expect(pendingPage.getByText('Demande envoyée', { exact: false })).toBeVisible();
 
