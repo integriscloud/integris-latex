@@ -48,6 +48,8 @@ import {
   Settings,
   Share2,
   SquarePen,
+  Star,
+  Upload,
   X,
 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
@@ -76,6 +78,7 @@ import { forwardSearch, inverseSearch, type PdfArea } from '../../lib/pdf/syncte
 import { useProjectDownload } from '../app/file-ops';
 import { useFileTreeActions } from '../app/file-tree-actions';
 import { useApiErrorMessage } from '../app/use-api-error';
+import { MakeWritableDialog } from '../app/MakeWritableDialog';
 import { ShareDialog } from '../sharing/ShareDialog';
 import { CodeEditor, type CodeEditorHandle } from './CodeEditor';
 import { type CommentDraft, CommentsPanel } from './CommentsPanel';
@@ -162,6 +165,8 @@ export function ProjectEditor({
   const [sideTab, setSideTab] = useState('comments');
   // The editor renders in the browser only: preferences are read at once.
   const [sideOpen, setSideOpen] = useState(() => readFlag(SIDE_KEY));
+  // A read-only project over the plan's limits: its owner may swap it with a writable one.
+  const [writableOpen, setWritableOpen] = useState(false);
   const [mobileNotice, setMobileNotice] = useState(
     () => window.matchMedia('(max-width: 599.98px)').matches && !readFlag(MOBILE_NOTICE_KEY),
   );
@@ -198,10 +203,8 @@ export function ProjectEditor({
   // An exam paper (step 13): subject, answer key and marking scheme; sent to the secretariat,
   // never shared, submitted or downloaded by its co-editors.
   const exam = project.kind === 'ASSIGNMENT';
-  const projectHref = getPathname({
-    href: exam ? `/app/exams/${project.id}` : `/app/projects/${project.id}`,
-    locale,
-  });
+  // Back to the projects list (an exam paper: to its page).
+  const projectHref = getPathname({ href: exam ? `/app/exams/${project.id}` : '/app', locale });
   const editorHref = getPathname({ href: `/app/projects/${project.id}/edit`, locale });
   const submissionHref = useCallback(
     (id: string) => getPathname({ href: `/app/projects/${project.id}/submissions/${id}`, locale }),
@@ -621,6 +624,21 @@ export function ProjectEditor({
     onCreated: (file) => {
       if (file.kind === 'TEXT') created.current = file.id;
     },
+    // The file compiled: a .tex file of the project, starred in the tree.
+    extraFileItems: (file) =>
+      canEdit && !file.main && file.path.toLowerCase().endsWith('.tex')
+        ? [
+            {
+              id: 'main',
+              label: tOps('setMain'),
+              icon: Star,
+              onSelect: () =>
+                void apiRequest<ProjectDetail>('PATCH', `projects/${project.id}`, {
+                  mainFilePath: file.path,
+                }).then(apply),
+            },
+          ]
+        : [],
   });
 
   useEffect(() => {
@@ -823,7 +841,9 @@ export function ProjectEditor({
       ? t('readOnlyCommenter')
       : t('readOnlyRole')
     : project.readOnly
-      ? t('readOnlyProject')
+      ? project.rights.manage
+        ? t('readOnlyOverLimit')
+        : t('readOnlyProject')
       : active?.locked
         ? t('readOnlyLocked')
         : activeState?.closed === 'revoked'
@@ -946,9 +966,12 @@ export function ProjectEditor({
                   </Button>
                 </>
               )}
-              <a className={styles.manage} href={projectHref}>
-                {t('manageFiles')}
-              </a>
+              {canEdit && (
+                <Button variant="secondary" onClick={files.upload} disabled={files.uploading}>
+                  <Upload size={20} strokeWidth={1.75} aria-hidden="true" />
+                  {tOps('upload')}
+                </Button>
+              )}
             </div>
             {files.status}
             <FileTree
@@ -1188,7 +1211,12 @@ export function ProjectEditor({
     <>
       <EditorLayout
         back={
-          <a className={styles.back} href={projectHref} aria-label={t('back')} title={t('back')}>
+          <a
+            className={styles.back}
+            href={projectHref}
+            aria-label={exam ? t('backExam') : t('back')}
+            title={exam ? t('backExam') : t('back')}
+          >
             <ArrowLeft size={20} strokeWidth={1.75} aria-hidden="true" />
           </a>
         }
@@ -1331,6 +1359,13 @@ export function ProjectEditor({
               {compileNotice}
               {quotaNotice}
               {readOnlyReason && activeSession && <Alert tone="info">{readOnlyReason}</Alert>}
+              {project.readOnly && project.rights.manage && (
+                <div>
+                  <Button variant="secondary" onClick={() => setWritableOpen(true)}>
+                    {t('makeWritable')}
+                  </Button>
+                </div>
+              )}
             </div>
           )
         }
@@ -1353,6 +1388,12 @@ export function ProjectEditor({
           resizePdf: t('resizePdf'),
           resizeSide: t('resizeSide'),
         }}
+      />
+      <MakeWritableDialog
+        open={writableOpen}
+        project={project}
+        onClose={() => setWritableOpen(false)}
+        onDone={() => window.location.reload()}
       />
       <ShareDialog
         projectId={project.id}

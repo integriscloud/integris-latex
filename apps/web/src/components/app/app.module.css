@@ -206,3 +206,225 @@
   gap: var(--espace-3);
   justify-content: center;
 }
+
+/* ───────────── "Mes projets": list of projects (table, stacked cards on phones) ───────────── */
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.listTools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-3);
+  align-items: flex-end;
+  justify-content: space-between;
+}
+
+.selectAll,
+.rowCheck {
+  display: inline-flex;
+  gap: var(--espace-2);
+  align-items: center;
+  min-width: var(--cible-tactile);
+  min-height: var(--cible-tactile);
+  font: var(--t-texte-sm);
+  color: var(--texte-2);
+  cursor: pointer;
+}
+
+.selectAll input,
+.rowCheck input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--action);
+}
+
+.rowCheck {
+  justify-content: center;
+}
+
+.sortSelect {
+  display: none;
+  min-width: 200px;
+}
+
+.selectionBar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-2);
+  align-items: center;
+  padding: var(--espace-2) var(--espace-3);
+  border-radius: var(--r-lg);
+  background: var(--action-doux);
+}
+
+.selectionCount {
+  margin-right: auto;
+  font: var(--t-texte-sm);
+  font-weight: 600;
+  color: var(--texte);
+}
+
+.projectTable {
+  width: 100%;
+  border-collapse: collapse;
+  font: var(--t-texte-sm);
+}
+
+.projectTable thead th {
+  padding: 0 var(--espace-2) var(--espace-1);
+  border-bottom: 1px solid var(--bordure-forte);
+  font: var(--t-legende);
+  color: var(--texte-3);
+  text-align: left;
+}
+
+.projectTable tbody tr {
+  border-bottom: 1px solid var(--bordure);
+}
+
+.projectTable tbody tr[data-selected] {
+  background: var(--action-doux);
+}
+
+.projectTable td,
+.projectTable tbody th {
+  padding: var(--espace-2);
+  font-weight: normal;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.sortButton {
+  display: inline-flex;
+  gap: var(--espace-1);
+  align-items: center;
+  min-height: var(--cible-tactile);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.sortButton:hover {
+  color: var(--texte);
+}
+
+.sortButton:focus-visible {
+  outline: 2px solid var(--action);
+  outline-offset: 2px;
+}
+
+.checkCell {
+  width: var(--cible-tactile);
+}
+
+.actionsCell {
+  width: var(--cible-tactile);
+  text-align: right;
+}
+
+.nameLine {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-2);
+  align-items: center;
+}
+
+.projectLink {
+  font: var(--t-texte);
+  font-weight: 600;
+  color: var(--texte);
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+
+.projectLink:hover {
+  color: var(--action);
+  text-decoration: underline;
+}
+
+.projectLink:focus-visible {
+  outline: 2px solid var(--action);
+  outline-offset: 2px;
+  border-radius: var(--r-sm);
+}
+
+.ownerCell,
+.modifiedCell {
+  color: var(--texte-2);
+}
+
+.cellLabel {
+  display: none;
+}
+
+/* Phones: one card per project, the sort order in a list above them. */
+@media (max-width: 599px) {
+  .sortSelect {
+    display: block;
+    flex: 1 1 200px;
+  }
+
+  .projectTable thead {
+    display: none;
+  }
+
+  .projectTable,
+  .projectTable tbody {
+    display: block;
+  }
+
+  .projectTable tbody tr {
+    display: grid;
+    grid-template-columns: var(--cible-tactile) 1fr var(--cible-tactile);
+    grid-template-areas:
+      'check name actions'
+      'check owner actions'
+      'check modified actions';
+    margin-bottom: var(--espace-2);
+    padding: var(--espace-2) 0;
+    border: 1px solid var(--bordure);
+    border-radius: var(--r-lg);
+  }
+
+  .projectTable td,
+  .projectTable tbody th {
+    padding: 0 var(--espace-1);
+  }
+
+  .projectTable .checkCell {
+    grid-area: check;
+    align-self: start;
+  }
+
+  .projectTable .nameCell {
+    grid-area: name;
+  }
+
+  .projectTable .ownerCell {
+    grid-area: owner;
+  }
+
+  .projectTable .modifiedCell {
+    grid-area: modified;
+  }
+
+  .projectTable .actionsCell {
+    grid-area: actions;
+    align-self: start;
+  }
+
+  .cellLabel {
+    display: inline;
+  }
+}

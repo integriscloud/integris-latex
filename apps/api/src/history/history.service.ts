@@ -505,7 +505,11 @@ export class HistoryService {
         const main = !path && taken.includes(manifest.mainFilePath) ? manifest.mainFilePath : null;
         await tx.project.update({
           where: { id: projectId },
-          data: { lastActivityAt: new Date(), ...(main ? { mainFilePath: main } : {}) },
+          data: {
+            lastActivityAt: new Date(),
+            lastActivityById: userId,
+            ...(main ? { mainFilePath: main } : {}),
+          },
         });
       });
       obsolete.push(...removals.flatMap((file) => (file.storageKey ? [file.storageKey] : [])));

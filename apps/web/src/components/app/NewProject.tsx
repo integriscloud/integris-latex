@@ -35,7 +35,7 @@ export function NewProject({ tab: initialTab, limits }: NewProjectProps) {
   const [error, setError] = useState<string | null>(null);
   const [report, setReport] = useState<ImportResult | null>(null);
 
-  const open = (id: string) => router.push(`/app/projects/${id}`);
+  const open = (id: string) => router.push(`/app/projects/${id}/edit`);
 
   const chooseArchive = (files: File[]) => {
     const file = files[0]!;
@@ -110,7 +110,9 @@ export function NewProject({ tab: initialTab, limits }: NewProjectProps) {
           </ul>
         </Alert>
         <div className={styles.row}>
-          <ButtonLink href={getPathname({ href: `/app/projects/${report.project.id}`, locale })}>
+          <ButtonLink
+            href={getPathname({ href: `/app/projects/${report.project.id}/edit`, locale })}
+          >
             {t('openProject')}
           </ButtonLink>
         </div>

@@ -4,12 +4,13 @@ import {
   eraseAllProjects,
   forgetInvitations,
   forgetMessages,
+  hydrated,
   lastSmsLink,
   signInKept,
   testPhone,
 } from './auth-helpers';
 
-// Sharing from the project page, invitation accepted by SMS link, anchored comments with a
+// Sharing from the projects list, invitation accepted by SMS link, anchored comments with a
 // replacement proposal applied in one click, public links. Kept accounts (audit entries).
 
 async function newPage(browser: Browser, baseURL: string | undefined) {
@@ -60,9 +61,11 @@ test('share by phone with a role, accept, comment with a proposal, apply it; pub
   });
   const { id } = (await response.json()) as { id: string };
 
-  // ── The owner shares from the project page (Gratuit: one collaborator, supervisors free).
-  await page.goto(`/fr/app/projects/${id}`);
-  await page.getByRole('button', { name: 'Partager' }).click();
+  // ── The owner shares from the projects list (Gratuit: one collaborator, supervisors free).
+  await page.goto('/fr/app');
+  await hydrated(page);
+  await page.getByRole('button', { name: 'Actions de « Mémoire partagé »' }).click();
+  await page.getByRole('menuitem', { name: 'Partager' }).click();
   await expect(
     dialog(page).getByRole('heading', { name: 'Partager « Mémoire partagé »' }),
   ).toBeVisible();
@@ -100,8 +103,8 @@ test('share by phone with a role, accept, comment with a proposal, apply it; pub
   ).toBeVisible();
   await expect(reviewer.getByText('Bonjour, voici le chapitre 2.')).toBeVisible();
   await reviewer.getByRole('button', { name: 'Accepter et ouvrir le projet' }).click();
-  await expect(reviewer).toHaveURL(new RegExp(`/fr/app/projects/${id}$`));
-  await expect(reviewer.getByText('Relecteur', { exact: true }).first()).toBeVisible();
+  await expect(reviewer).toHaveURL(new RegExp(`/fr/app/projects/${id}/edit$`));
+  await expect(reviewer.getByRole('heading', { level: 1 })).toHaveText('Mémoire partagé');
 
   // ── Both open the editor; the reviewer comments a selection with a proposal.
   await page.goto(`/fr/app/projects/${id}/edit`);

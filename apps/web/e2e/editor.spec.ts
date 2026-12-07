@@ -71,14 +71,14 @@ async function typeAtEnd(page: Page, path: string, text: string) {
 
 const saved = (page: Page) => expect(page.getByText('Enregistré', { exact: true })).toBeVisible();
 
-test('opens a file from the project page, edits it and saves it to storage', async ({ page }) => {
+test('opens a project from the list, edits it and saves it to storage', async ({ page }) => {
   test.setTimeout(120_000);
   await newAccount(page, 1);
   const id = await createProject(page);
 
-  // "Ouvrir" on the project page opens the main file.
-  await page.goto(`/fr/app/projects/${id}`);
-  await page.getByRole('link', { name: 'Ouvrir', exact: true }).click();
+  // The title in "Mes projets" opens the main file in the editor.
+  await page.goto('/fr/app');
+  await page.getByRole('link', { name: 'Mémoire éditeur', exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/fr/app/projects/${id}/edit`));
   await expect(code(page, 'main.tex')).toContainText('\\begin{document}');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mémoire éditeur');
@@ -307,8 +307,7 @@ test('completes citations and labels of a project made from the "Toge" template'
     data: Buffer.from('\\chapter{Revue}\\label{chap:revue}\n'),
   });
 
-  await page.goto(`/fr/app/projects/${id}`);
-  await page.getByRole('link', { name: 'Ouvrir', exact: true }).click();
+  await page.goto(`/fr/app/projects/${id}/edit`);
   // The first lines: on a phone, the editor only draws what is on screen.
   await expect(code(page, 'main.tex')).toContainText('Modèle « Toge »');
   const notice = page.getByRole('button', { name: 'Fermer ce message' });
@@ -350,9 +349,9 @@ test('files, code and PDF share the width and keep the size chosen', async ({ pa
   // Nothing of the files column is cut on its left edge.
   const files = page.locator('#editor-pane-files');
   const left = (await files.boundingBox())!.x;
-  await page.getByRole('link', { name: 'Gérer les fichiers' }).focus();
+  await page.getByRole('button', { name: 'Importer des fichiers' }).focus();
   expect(
-    (await page.getByRole('link', { name: 'Gérer les fichiers' }).boundingBox())!.x,
+    (await page.getByRole('button', { name: 'Importer des fichiers' }).boundingBox())!.x,
   ).toBeGreaterThan(left);
   expect((await page.getByRole('tab', { name: 'Fichiers' }).boundingBox())!.x).toBeGreaterThan(
     left,

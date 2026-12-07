@@ -156,7 +156,7 @@ export class FilesService {
         throw uniqueConflict(error);
       }
     });
-    await this.projects.touch(projectId);
+    await this.projects.touch(projectId, userId);
     await this.events.changed(projectId);
     await this.filesChanged(projectId);
     return this.projects.detail(userId, projectId);
@@ -191,7 +191,7 @@ export class FilesService {
         throw uniqueConflict(error);
       }
     });
-    await this.projects.touch(projectId);
+    await this.projects.touch(projectId, userId);
     await this.events.changed(projectId);
     await this.filesChanged(projectId);
     return this.projects.detail(userId, projectId);
@@ -250,7 +250,7 @@ export class FilesService {
         return previous;
       })
       .then((previous) => (previous ? undefined : this.filesChanged(projectId)));
-    await this.projects.touch(projectId);
+    await this.projects.touch(projectId, userId);
     await this.events.changed(projectId);
     return this.projects.detail(userId, projectId);
   }
@@ -365,6 +365,7 @@ export class FilesService {
           where: { id: projectId },
           data: {
             lastActivityAt: new Date(),
+            lastActivityById: userId,
             ...(project.mainFilePath === file.path ? { mainFilePath: path } : {}),
           },
         });
@@ -447,7 +448,11 @@ export class FilesService {
         if (leftEmpty) await this.keepParents(tx, projectId, [from]);
         await tx.project.update({
           where: { id: projectId },
-          data: { lastActivityAt: new Date(), ...(main ? { mainFilePath: main.path } : {}) },
+          data: {
+            lastActivityAt: new Date(),
+            lastActivityById: userId,
+            ...(main ? { mainFilePath: main.path } : {}),
+          },
         });
         await this.followInSubmissions(
           tx,
@@ -482,7 +487,7 @@ export class FilesService {
     });
     if (file.storageKey) await this.removeObjects([file.storageKey]);
     await this.events.publish({ type: 'file-deleted', projectId, fileId: file.id });
-    await this.projects.touch(projectId);
+    await this.projects.touch(projectId, userId);
     await this.events.changed(projectId);
     await this.filesChanged(projectId);
     return this.projects.detail(userId, projectId);
@@ -512,7 +517,7 @@ export class FilesService {
     for (const file of files) {
       await this.events.publish({ type: 'file-deleted', projectId, fileId: file.id });
     }
-    await this.projects.touch(projectId);
+    await this.projects.touch(projectId, userId);
     await this.events.changed(projectId);
     await this.filesChanged(projectId);
     return this.projects.detail(userId, projectId);

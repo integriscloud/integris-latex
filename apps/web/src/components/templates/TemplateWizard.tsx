@@ -253,7 +253,7 @@ export function TemplateWizard({ template, limits, initialProfile }: TemplateWiz
         return;
       }
     }
-    router.push(`/app/projects/${id}`);
+    router.push(`/app/projects/${id}/edit`);
   };
 
   const helpOf = (field: TextFieldName) => {
@@ -528,7 +528,7 @@ export function TemplateWizard({ template, limits, initialProfile }: TemplateWiz
         )}
         <div className={styles.actions}>
           {created ? (
-            <Button type="button" onClick={() => router.push(`/app/projects/${created}`)}>
+            <Button type="button" onClick={() => router.push(`/app/projects/${created}/edit`)}>
               {t('cv.openProject')}
             </Button>
           ) : (

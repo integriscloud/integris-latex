@@ -77,6 +77,20 @@ async function fillName(page: Page, name: string) {
   await expect(page.getByLabel('Nom du projet')).toHaveValue(name);
 }
 
+/** Shows the files of the editor (a tab of their own on phones). */
+async function showFiles(page: Page) {
+  const tabs = page.getByRole('navigation', { name: "Zones de l'éditeur" });
+  if (await tabs.isVisible()) await tabs.getByRole('button', { name: 'Fichiers' }).click();
+}
+
+/** Moves a project of the list to the trash with its "…" menu. */
+async function trashFromList(page: Page, name: string) {
+  await hydrated(page);
+  await page.getByRole('button', { name: `Actions de « ${name} »` }).click();
+  await page.getByRole('menuitem', { name: 'Mettre à la corbeille' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Mettre à la corbeille' }).click();
+}
+
 /** Opens the side menu on phones, where it is hidden. */
 async function openMenu(page: Page) {
   const menu = page.getByRole('button', { name: 'Ouvrir le menu' });
@@ -97,31 +111,31 @@ test('create a project, upload files, import a ZIP, use the trash', async ({ pag
     'href',
     '/fr/app/new',
   );
-  await expect(page.getByRole('link', { name: 'Importer un ZIP' })).toHaveCount(2);
+  await expect(page.getByRole('link', { name: 'Importer un ZIP' })).toHaveCount(1);
 
-  // Empty project.
-  await page.getByRole('link', { name: 'Nouveau projet' }).first().click();
+  // Empty project: created from the "Nouveau projet" menu, it opens in the editor.
+  await page.getByRole('link', { name: 'Projet vide' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Nouveau projet');
   await fillName(page, 'Mémoire de test');
   await page.getByRole('button', { name: 'Créer le projet' }).click();
+  await expect(page).toHaveURL(/\/edit$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mémoire de test');
-  await expect(page.getByText('Fichier principal : main.tex')).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Code de main.tex' })).toBeVisible();
+  await showFiles(page);
 
-  // Upload: an accepted image, then a refused type.
-  const picker = page.getByLabel(/Choisir des fichiers/);
+  // Upload from the editor's files: an accepted image, then refused ones.
+  const picker = page.getByLabel(/Téléverser des fichiers dans/);
+  await expect(page.getByRole('button', { name: 'Importer des fichiers' })).toBeVisible();
   await picker.setInputFiles({ name: 'logo.png', mimeType: 'image/png', buffer: PNG });
   // The tree row (the progress line also names the file).
   await expect(page.getByRole('button', { name: 'Actions de logo.png' })).toBeVisible();
-  // The result is shown under the drop zone and scrolled into view.
-  await expect(page.getByText('1 fichier téléversé.')).toBeInViewport();
+  await expect(page.getByText('1 fichier téléversé.')).toBeVisible();
   await picker.setInputFiles({
     name: 'dessin.svg',
     mimeType: 'image/svg+xml',
     buffer: Buffer.from('<svg/>'),
   });
-  await expect(
-    page.getByText("dessin.svg : Ce type de fichier n'est pas accepté."),
-  ).toBeInViewport();
+  await expect(page.getByText("dessin.svg : Ce type de fichier n'est pas accepté.")).toBeVisible();
   await expect(page.getByText('1 fichier téléversé.')).toHaveCount(0);
   await picker.setInputFiles({
     name: 'faux.png',
@@ -144,6 +158,24 @@ test('create a project, upload files, import a ZIP, use the trash', async ({ pag
     page.getByRole('textbox', { name: 'Code de chapitres/introduction.tex' }),
   ).toBeVisible();
 
+  // The main file is chosen in the editor's files too.
+  await showFiles(page);
+  await page.getByRole('button', { name: 'Actions de chapitres/introduction.tex' }).click();
+  await page.getByRole('menuitem', { name: 'Définir comme fichier principal' }).click();
+  await expect
+    .poll(async () => {
+      const { projects } = (await (await page.request.get('/api/projects')).json()) as {
+        projects: { id: string; name: string }[];
+      };
+      const id = projects.find((item) => item.name === 'Mémoire de test')!.id;
+      return (
+        (await (await page.request.get(`/api/projects/${id}`)).json()) as {
+          mainFilePath: string;
+        }
+      ).mainFilePath;
+    })
+    .toBe('chapitres/introduction.tex');
+
   // ZIP import with a file left out.
   await page.goto('/fr/app/new?tab=zip');
   await page.getByLabel(/Choisir une archive ZIP/).setInputFiles({
@@ -156,6 +188,7 @@ test('create a project, upload files, import a ZIP, use the trash', async ({ pag
   await expect(page.getByText('2 fichiers importés.')).toBeVisible();
   await expect(page.getByText('latexmkrc')).toBeVisible();
   await page.getByRole('link', { name: 'Ouvrir le projet' }).click();
+  await expect(page).toHaveURL(/\/edit$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('export-overleaf');
 
   // An unsafe archive is refused as a whole.
@@ -171,8 +204,7 @@ test('create a project, upload files, import a ZIP, use the trash', async ({ pag
   // Trash: move, restore, move again, erase for good.
   await page.goto('/fr/app');
   await expect(page.getByRole('link', { name: 'Mémoire de test' })).toBeVisible();
-  await page.getByRole('button', { name: 'Mettre « Mémoire de test » à la corbeille' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Mettre à la corbeille' }).click();
+  await trashFromList(page, 'Mémoire de test');
   await expect(page.getByRole('link', { name: 'Mémoire de test' })).toHaveCount(0);
 
   await openMenu(page);
@@ -183,8 +215,7 @@ test('create a project, upload files, import a ZIP, use the trash', async ({ pag
   await expect(page.getByText('La corbeille est vide')).toBeVisible();
 
   await page.goto('/fr/app');
-  await page.getByRole('button', { name: 'Mettre « Mémoire de test » à la corbeille' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Mettre à la corbeille' }).click();
+  await trashFromList(page, 'Mémoire de test');
   await page.goto('/fr/app/trash');
   await page.getByRole('button', { name: 'Supprimer définitivement' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Supprimer définitivement' }).click();
@@ -201,19 +232,18 @@ test('the FREE plan blocks a 4th project with an upgrade offer', async ({ page }
     await page.goto('/fr/app/new');
     await fillName(page, name);
     await page.getByRole('button', { name: 'Créer le projet' }).click();
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
+    await expect(page).toHaveURL(/\/edit$/);
   }
   await page.goto('/fr/app');
   await expect(page.getByText(/Vous avez atteint la limite de 3 projets/)).toBeVisible();
   await expect(page.getByRole('link', { name: 'Voir les offres' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Nouveau projet' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Nouveau projet' })).toHaveCount(0);
   await page.goto('/fr/app/new');
   await expect(page.getByRole('button', { name: 'Créer le projet' })).toHaveCount(0);
 
   // Templates are offered once a slot is free again.
   await page.goto('/fr/app');
-  await page.getByRole('button', { name: 'Mettre « Trois » à la corbeille' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Mettre à la corbeille' }).click();
+  await trashFromList(page, 'Trois');
   await page.goto('/fr/app/new?tab=template');
   await expect(page).toHaveURL(/\/fr\/app\/templates$/);
   // The Master's thesis template (slug "memoire"); the project is named after the template.
@@ -221,6 +251,66 @@ test('the FREE plan blocks a 4th project with an upgrade offer', async ({ page }
   await expect(page.getByLabel('Nom du projet')).toHaveValue('Toge');
   await page.getByRole('button', { name: 'Créer mon document' }).click();
   await expect(page.getByRole('button', { name: 'chapitres', exact: true })).toBeVisible();
+
+  await eraseAllProjects(page);
+});
+
+test('the projects list: sorted, searched, opened in the editor, actions on a selection', async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await newAccount(page, 4);
+  const origin = new URL(page.url()).origin;
+  const headers = { origin, 'content-type': 'application/json' };
+  const ids: Record<string, string> = {};
+  for (const name of ['Bêta', 'Alpha', 'Gamma']) {
+    const response = await page.request.post('/api/projects', { headers, data: { name } });
+    ids[name] = ((await response.json()) as { id: string }).id;
+  }
+  await page.goto('/fr/app');
+  await hydrated(page);
+  const titles = page.getByRole('rowheader').getByRole('link');
+  // Last modified first, then by title on demand (column header, or the list on phones).
+  await expect(titles).toHaveText(['Gamma', 'Alpha', 'Bêta']);
+  const byTitle = page.getByRole('button', { name: 'Titre' });
+  if (await byTitle.isVisible()) await byTitle.click();
+  else await page.getByLabel('Trier par').selectOption('name-asc');
+  await expect(titles).toHaveText(['Alpha', 'Bêta', 'Gamma']);
+  // Owner and the last change with its author.
+  await expect(page.getByRole('row', { name: /Alpha/ })).toContainText('Vous');
+  await expect(page.getByRole('row', { name: /Alpha/ })).toContainText(/par Awa Kaboré/);
+
+  // Search.
+  await page.getByLabel('Rechercher un projet').fill('amm');
+  await expect(titles).toHaveText(['Gamma']);
+  await page.getByLabel('Rechercher un projet').fill('');
+
+  // The title opens the editor at once.
+  await page.getByRole('link', { name: 'Alpha' }).click();
+  await expect(page).toHaveURL(new RegExp(`/fr/app/projects/${ids.Alpha}/edit$`));
+  await expect(page.getByRole('textbox', { name: 'Code de main.tex' })).toBeVisible();
+  // The former page of a project leads to the editor too.
+  await page.goto(`/fr/app/projects/${ids.Alpha}`);
+  await expect(page).toHaveURL(new RegExp(`/fr/app/projects/${ids.Alpha}/edit$`));
+
+  // Rename from the "…" menu.
+  await page.goto('/fr/app');
+  await hydrated(page);
+  await page.getByRole('button', { name: 'Actions de « Gamma »' }).click();
+  await page.getByRole('menuitem', { name: 'Renommer' }).click();
+  await page.getByRole('dialog').getByLabel('Nom du projet').fill('Delta');
+  await page.getByRole('dialog').getByRole('button', { name: 'Renommer' }).click();
+  await expect(page.getByRole('link', { name: 'Delta' })).toBeVisible();
+
+  // Several projects moved to the trash together (their download: files.spec.ts, a kept
+  // account, since downloads are audited).
+  await page.getByRole('checkbox', { name: 'Sélectionner « Alpha »' }).check();
+  await page.getByRole('checkbox', { name: 'Sélectionner « Bêta »' }).check();
+  await expect(page.getByText('2 projets sélectionnés')).toBeVisible();
+  await page.getByRole('button', { name: 'Mettre à la corbeille (2)' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Mettre à la corbeille' }).click();
+  await expect(titles).toHaveText(['Delta']);
+  await expect(page.getByText('2 projets mis à la corbeille.')).toBeVisible();
 
   await eraseAllProjects(page);
 });

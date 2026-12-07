@@ -60,7 +60,7 @@ test('end of a subscription: read-only beyond the FREE limits, swap, trash, usag
   expect(usage.projects).toMatchObject({ used: 4, max: 3, level: 'full' });
 
   // A read-only project: no compilation, shared for reading only, still readable.
-  await page.goto(`/fr/app/projects/${ids.Alpha}`);
+  await page.goto(`/fr/app/projects/${ids.Alpha}/edit`);
   await expect(
     page.getByText('Ce projet est en lecture seule : il dépasse le nombre de projets', {
       exact: false,
@@ -72,7 +72,7 @@ test('end of a subscription: read-only beyond the FREE limits, swap, trash, usag
   });
   expect(compile.status()).toBe(403);
 
-  // Swap from the project page: Alpha becomes writable, Bravo read-only.
+  // Swap from the editor: Alpha becomes writable, Bravo read-only.
   await page.getByRole('button', { name: 'Rendre ce projet modifiable' }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByText('Bravo', { exact: true }).click();

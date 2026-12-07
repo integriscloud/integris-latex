@@ -2,6 +2,7 @@
 
 import { Ellipsis, type LucideIcon } from 'lucide-react';
 import { type KeyboardEvent, useId, useLayoutEffect, useRef } from 'react';
+import { Button, type ButtonVariant } from '../button/Button';
 import { IconButton } from '../icon-button/IconButton';
 import { useDismiss } from '../editor/use-dismiss';
 import styles from './row-menu.module.css';
@@ -26,13 +27,28 @@ export interface RowMenuProps {
   items: readonly TreeMenuItem[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /**
+   * A button with this visible text (and `icon`) instead of "…": e.g. "Nouveau projet". `label`
+   * stays the name of the menu.
+   */
+  text?: string;
+  icon?: LucideIcon;
+  variant?: ButtonVariant;
 }
 
 /**
  * "…" menu of a row: a real menu (arrow keys, Home, End, Escape), placed under its button above
  * the scrolling panes, following it when they scroll. Closed by a click outside, Escape or Tab.
  */
-export function RowMenu({ label, items, open, onOpenChange }: RowMenuProps) {
+export function RowMenu({
+  label,
+  items,
+  open,
+  onOpenChange,
+  text,
+  icon: Icon,
+  variant,
+}: RowMenuProps) {
   const id = useId();
   const root = useRef<HTMLSpanElement>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -89,15 +105,29 @@ export function RowMenu({ label, items, open, onOpenChange }: RowMenuProps) {
 
   return (
     <span ref={root} className={styles.root}>
-      <IconButton
-        ref={button}
-        icon={Ellipsis}
-        label={label}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-controls={open ? id : undefined}
-        onClick={() => onOpenChange(!open)}
-      />
+      {text ? (
+        <Button
+          ref={button}
+          variant={variant}
+          aria-haspopup="menu"
+          aria-expanded={open}
+          aria-controls={open ? id : undefined}
+          onClick={() => onOpenChange(!open)}
+        >
+          {Icon && <Icon size={20} strokeWidth={1.75} aria-hidden="true" />}
+          {text}
+        </Button>
+      ) : (
+        <IconButton
+          ref={button}
+          icon={Ellipsis}
+          label={label}
+          aria-haspopup="menu"
+          aria-expanded={open}
+          aria-controls={open ? id : undefined}
+          onClick={() => onOpenChange(!open)}
+        />
+      )}
       {open && (
         <ul
           ref={list}

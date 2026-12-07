@@ -204,7 +204,7 @@ export function UsageView({ usage }: { usage: AccountUsage }) {
             <ProjectRow
               key={project.id}
               name={project.name}
-              href={getPathname({ href: `/app/projects/${project.id}`, locale })}
+              href={getPathname({ href: `/app/projects/${project.id}/edit`, locale })}
               meta={t('lastActivity', { date: date(project.lastActivityAt) })}
               badge={
                 <Badge tone="success" icon={CircleCheck}>
@@ -217,7 +217,7 @@ export function UsageView({ usage }: { usage: AccountUsage }) {
             <ProjectRow
               key={project.id}
               name={project.name}
-              href={getPathname({ href: `/app/projects/${project.id}`, locale })}
+              href={getPathname({ href: `/app/projects/${project.id}/edit`, locale })}
               meta={t('lastActivity', { date: date(project.lastActivityAt) })}
               badge={<Badge icon={Lock}>{t('readOnlyBadge')}</Badge>}
               actions={

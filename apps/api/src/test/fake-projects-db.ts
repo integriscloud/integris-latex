@@ -298,6 +298,12 @@ export class FakeProjectsDb {
       ...(include.owner
         ? { owner: { displayName: this.users.find((u) => u.id === project.ownerId)!.displayName } }
         : {}),
+      ...(include.lastActivityBy
+        ? {
+            lastActivityBy:
+              this.users.find((u) => u.id === project.lastActivityById) ?? null,
+          }
+        : {}),
     };
   }
 
@@ -1219,11 +1225,12 @@ export class FakeProjectsDb {
           readOnlyReason: null,
           templateId: null,
           lastActivityAt: now,
+          lastActivityById: null,
           deletedAt: null,
           createdAt: now,
           updatedAt: now,
           ...data,
-        };
+        } as Project;
         this.projects.push(project);
         return project;
       },

@@ -12,7 +12,7 @@ export function notificationHref(item: NotificationItem): string | null {
     case 'SUBMISSION_VALIDATED':
     case 'SUBMISSION_DUE_SOON': {
       const project = text('projectId');
-      return project ? `/app/projects/${project}` : null;
+      return project ? `/app/projects/${project}/edit` : null;
     }
     case 'SUPERVISION_REQUESTED':
       return '/app/students';

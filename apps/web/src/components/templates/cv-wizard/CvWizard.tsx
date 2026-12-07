@@ -294,7 +294,7 @@ export function CvWizard(props: CvWizardProps) {
       setError(message(result.error, props.limits));
       return;
     }
-    router.push(`/app/projects/${result.data.id}${openEditor ? '' : ''}`);
+    router.push(`/app/projects/${result.data.id}/edit`);
   };
   const save = async (confirm: boolean) => {
     if (props.mode !== 'project') return;
@@ -312,11 +312,11 @@ export function CvWizard(props: CvWizardProps) {
       return;
     }
     setConfirming(false);
-    router.push(`/app/projects/${props.projectId}`);
+    router.push(`/app/projects/${props.projectId}/edit`);
   };
   const editorHref =
     props.mode === 'project'
-      ? getPathname({ href: `/app/projects/${props.projectId}`, locale })
+      ? getPathname({ href: `/app/projects/${props.projectId}/edit`, locale })
       : null;
 
   const pending = pendingItems(data, offered);

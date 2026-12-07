@@ -80,7 +80,7 @@ export function Invitation({ signedInAs }: { signedInAs: string | null }) {
     const result = await apiPost<{ projectId: string }>('invitations/accept', { token });
     if (result.ok) {
       window.location.assign(
-        getPathname({ href: `/app/projects/${result.data.projectId}`, locale }),
+        getPathname({ href: `/app/projects/${result.data.projectId}/edit`, locale }),
       );
       return;
     }

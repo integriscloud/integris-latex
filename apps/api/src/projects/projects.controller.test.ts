@@ -1,6 +1,7 @@
 import type { User } from '@integris/db';
 import { strToU8, zipSync } from 'fflate';
 import request from 'supertest';
+import type { ProjectSummary } from '@integris/shared';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { ORIGIN } from '../test/auth-app.js';
 import {
@@ -136,6 +137,19 @@ describe('projects API', () => {
       await as(other).upload(id, 'intro.tex', strToU8('Intro')).expect(200);
       await as(other).patch(`projects/${id}`, { name: 'X' }).expect(403, { code: 'forbidden' });
       await as(other).post(`projects/${id}/trash`).expect(403);
+    });
+
+    it('lists who made the last change of each project', async () => {
+      const id = await create(owner);
+      ctx.db.share(id, other.id, 'EDITOR');
+      const changedBy = async (user: User) =>
+        ((await as(user).get('projects').expect(200)).body.projects as ProjectSummary[]).find(
+          (project) => project.id === id,
+        )!.lastActivityByName;
+      await as(other).upload(id, 'intro.tex', strToU8('Intro')).expect(200);
+      expect(await changedBy(owner)).toBe('Issa Traoré');
+      await as(owner).patch(`projects/${id}`, { name: 'Mémoire final' }).expect(200);
+      expect(await changedBy(other)).toBe('Awa Kaboré');
     });
 
     it.each(['SUPERVISOR', 'REVIEWER', 'VIEWER'] as const)('keeps a %s read-only', async (role) => {

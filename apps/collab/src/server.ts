@@ -87,6 +87,8 @@ interface DocState {
   retry?: NodeJS.Timeout;
   /** Encoded size of the state, about (changes since the last store are added up). */
   size: number;
+  /** Account of the last change made through a connection (sent with the store). */
+  editorId?: string;
 }
 
 function pathnameOf(request: IncomingMessage): string {
@@ -175,6 +177,7 @@ export function createCollabServer(options: CollabServerOptions): CollabServer {
           state: Buffer.from(sent).toString('base64'),
           text: textOf(document).toString(),
           baseKey: state.baseKey,
+          editorId: state.editorId ?? null,
         });
         code = result.code;
         if (result.text === null) {
@@ -355,9 +358,11 @@ export function createCollabServer(options: CollabServerOptions): CollabServer {
       return document;
     },
 
-    async onChange({ documentName, transactionOrigin, update }) {
+    async onChange({ documentName, transactionOrigin, update, context }) {
       const state = docs.get(documentName);
       if (state) state.size += update.length;
+      const editor = (context as CollabContext | undefined)?.user?.id;
+      if (state && editor) state.editorId = editor;
       // Changes made while loading or merging are part of what is being stored.
       if (state && transactionOrigin !== LOAD_ORIGIN && transactionOrigin !== MERGE_ORIGIN) {
         state.dirty = true;

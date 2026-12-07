@@ -145,7 +145,7 @@ export function SupervisionDashboardView({ data }: { data: SupervisionDashboard 
                   ) : (
                     <ButtonLink
                       variant="secondary"
-                      href={getPathname({ href: `/app/projects/${row.project.id}`, locale })}
+                      href={getPathname({ href: `/app/projects/${row.project.id}/edit`, locale })}
                     >
                       {t('openProject')}
                     </ButtonLink>

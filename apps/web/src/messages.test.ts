@@ -55,7 +55,7 @@ describe('messages', () => {
     // Parameters followed by a unit or punctuation, never by a counted noun.
     const notANoun = /^((of|to|sur|à|des|cette|allowed|s|min|h)(?![\p{L}])|[%)(·:;,./-])/u;
     // Formatted sizes ({max} is "50 Mo") and the English adjective "free" after a number.
-    const exceptions = new Set(['NewProject.zipHint', 'ProjectPage.uploadHint', 'Members.seats']);
+    const exceptions = new Set(['NewProject.zipHint', 'Members.seats']);
     const withoutPlurals = (text: string) => {
       let previous = '';
       let current = text;

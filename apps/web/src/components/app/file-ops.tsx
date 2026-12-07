@@ -129,32 +129,61 @@ export function MoveDialog({ entry, folders, onMove, onClose }: MoveDialogProps)
  * first; the download is never refused for its size. The browser saves the archive as it comes
  * (a plain navigation to an attachment), never held in the page.
  */
-export function useProjectDownload(projectId: string, beforeStart?: () => Promise<unknown>) {
+export function useProjectDownload(projectId?: string, beforeStart?: () => Promise<unknown>) {
   const t = useTranslations('FileOps');
   const locale = useLocale();
   const message = useApiErrorMessage(locale);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [pending, setPending] = useState<ArchiveGrant | null>(null);
+  const [pending, setPending] = useState<{ id: string; grant: ArchiveGrant } | null>(null);
 
+  const archivePath = (id: string, grant: ArchiveGrant) =>
+    `/api/projects/${encodeURIComponent(id)}/archive?t=${encodeURIComponent(grant.token)}`;
   // An API address answered as an attachment: the page stays, the browser saves the file.
-  const follow = (grant: ArchiveGrant) => {
-    const path = `/api/projects/${encodeURIComponent(projectId)}/archive?t=${encodeURIComponent(grant.token)}`;
-    window.location.assign(new URL(path, window.location.origin).href);
+  const follow = (id: string, grant: ArchiveGrant) => {
+    window.location.assign(new URL(archivePath(id, grant), window.location.origin).href);
   };
 
-  const start = async () => {
+  /** Downloads a project: the one of the hook, or `id` (projects list). */
+  const start = async (id = projectId) => {
+    if (!id) return;
     setBusy(true);
     setError(null);
     await beforeStart?.().catch(() => undefined);
-    const result = await apiRequest<ArchiveGrant>('POST', `projects/${projectId}/archive`);
+    const result = await apiRequest<ArchiveGrant>('POST', `projects/${id}/archive`);
     setBusy(false);
     if (!result.ok) {
       setError(message(result.error));
       return;
     }
-    if (result.data.tooLargeForImport) setPending(result.data);
-    else follow(result.data);
+    if (result.data.tooLargeForImport) setPending({ id, grant: result.data });
+    else follow(id, result.data);
+  };
+
+  /**
+   * Downloads several projects, one archive each (selection of the projects list): each archive
+   * comes through a hidden frame, so that one download does not cancel the previous one. The
+   * warning about archives too large to import again is not asked for each.
+   */
+  const startMany = async (ids: readonly string[]) => {
+    setBusy(true);
+    setError(null);
+    const failed: string[] = [];
+    for (const id of ids) {
+      const result = await apiRequest<ArchiveGrant>('POST', `projects/${id}/archive`);
+      if (!result.ok) {
+        failed.push(message(result.error));
+        continue;
+      }
+      const frame = document.createElement('iframe');
+      frame.hidden = true;
+      frame.src = archivePath(id, result.data);
+      document.body.append(frame);
+      // Long enough for the browser to start saving; the archive streams on its own.
+      setTimeout(() => frame.remove(), 60_000);
+    }
+    setBusy(false);
+    if (failed.length) setError([...new Set(failed)].join(' '));
   };
 
   const dialog = (
@@ -165,12 +194,12 @@ export function useProjectDownload(projectId: string, beforeStart?: () => Promis
       text={t('downloadText')}
       confirmLabel={t('downloadAnyway')}
       onConfirm={async () => {
-        if (pending) follow(pending);
+        if (pending) follow(pending.id, pending.grant);
         return null;
       }}
       onClose={() => setPending(null)}
     />
   );
 
-  return { start, busy, error, dialog };
+  return { start, startMany, busy, error, dialog };
 }

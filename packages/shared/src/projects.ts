@@ -334,6 +334,8 @@ export const projectSummarySchema = z.object({
   role: z.enum(PROJECT_ROLES),
   ownerName: z.string(),
   lastActivityAt: date,
+  /** Who made the last change; null when unknown (older changes, erased account). */
+  lastActivityByName: z.string().nullable(),
   createdAt: date,
   readOnly: z.boolean(),
   sizeBytes: z.number().int().nonnegative(),
@@ -414,3 +416,4 @@ export const archiveGrantSchema = z.object({
 });
 export type ArchiveGrant = z.infer<typeof archiveGrantSchema>;
 export const archiveQuerySchema = z.object({ t: z.string().min(1).max(128) });
+

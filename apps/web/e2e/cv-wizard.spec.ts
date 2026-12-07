@@ -131,7 +131,7 @@ test('a CV made on a phone, step by step, with its preview', async ({ page }) =>
   await expect(pending.getByRole('listitem').filter({ hasText: 'Ville' })).toBeVisible();
   await page.getByLabel('Nom du projet').fill('CV téléphone');
   await page.getByRole('button', { name: 'Créer mon CV' }).click();
-  await expect(page).toHaveURL(/\/fr\/app\/projects\/[^/]+$/);
+  await expect(page).toHaveURL(/\/fr\/app\/projects\/[^/]+\/edit$/);
 
   const project = await projectNamed(page, 'CV téléphone');
   const data = await fileText(page, project.id, 'cv-donnees.tex');
@@ -174,7 +174,7 @@ test('a custom palette warns of an unreadable colour and offers a readable shade
   expect(shade).not.toBe('7FD1A4');
   // "Éditer en LaTeX" at any step: the project is created with what was entered.
   await page.getByRole('button', { name: 'Éditer en LaTeX' }).click();
-  await expect(page).toHaveURL(/\/fr\/app\/projects\/[^/]+$/);
+  await expect(page).toHaveURL(/\/fr\/app\/projects\/[^/]+\/edit$/);
   const project = await projectNamed(page, 'Sève');
   const data = await fileText(page, project.id, 'cv-donnees.tex');
   expect(data).toContain('\\renewcommand{\\IntegrisPalette}{perso} % @field palette');
@@ -190,7 +190,7 @@ test('an unchecked section disappears from the CV', async ({ page }) => {
     .uncheck();
   await expect(page.getByText("Cette rubrique n'apparaîtra pas dans votre CV.")).toBeVisible();
   await page.getByRole('button', { name: 'Éditer en LaTeX' }).click();
-  await expect(page).toHaveURL(/\/fr\/app\/projects\/[^/]+$/);
+  await expect(page).toHaveURL(/\/fr\/app\/projects\/[^/]+\/edit$/);
   const project = await projectNamed(page, 'Sève');
   const data = await fileText(page, project.id, 'cv-donnees.tex');
   expect(data).toMatch(/\\renewcommand\{\\IntegrisRubriques\}\{[a-z,]+\} % @field sections/);
@@ -269,7 +269,7 @@ test('the form reopened after LaTeX changes keeps the layout and asks before rep
     name: 'Remplacer les modifications faites à la main ?',
   });
   await confirm.getByRole('button', { name: 'Enregistrer quand même' }).click();
-  await expect(page).toHaveURL(new RegExp(`/fr/app/projects/${id}$`));
+  await expect(page).toHaveURL(new RegExp(`/fr/app/projects/${id}/edit$`));
 
   expect(await fileText(page, id, 'main.tex')).toContain('% Ma mise en page');
   const saved = await fileText(page, id, 'cv-donnees.tex');

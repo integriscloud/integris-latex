@@ -472,6 +472,8 @@ export function useFileTreeActions({
     treeProps,
     newFile: () => startNew('new-file'),
     newFolder: () => startNew('new-folder'),
+    /** Chooses files to upload into the current folder. */
+    upload: () => chooseUpload(currentFolder),
     uploadFiles,
     uploading,
     status,

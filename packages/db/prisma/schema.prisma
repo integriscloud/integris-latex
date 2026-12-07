@@ -269,6 +269,7 @@ model User {
   seats                 Seat[]
   memberships           Membership[]
   ownedProjects         Project[]            @relation("ProjectOwner")
+  lastActiveProjects    Project[]            @relation("ProjectLastActivity")
   projectMemberships    ProjectMember[]
   comments              Comment[]
   replies               CommentReply[]
@@ -698,21 +699,25 @@ model Invitation {
 // ───────────── Projects & files ─────────────
 
 model Project {
-  id             String      @id @default(cuid())
-  ownerId        String
-  owner          User        @relation("ProjectOwner", fields: [ownerId], references: [id])
-  name           String
-  kind           ProjectKind @default(DOCUMENT)
-  engine         Engine      @default(PDFLATEX)
-  mainFilePath   String      @default("main.tex")
-  autoCompile    Boolean     @default(false)
-  readOnlyReason String? // OVER_PLAN_LIMIT (READ_ONLY_REASONS in @integris/shared)
-  templateId     String?
-  template       Template?   @relation(fields: [templateId], references: [id])
-  lastActivityAt DateTime    @default(now())
-  deletedAt      DateTime? // trash, purged after 30 days
-  createdAt      DateTime    @default(now())
-  updatedAt      DateTime    @updatedAt
+  id               String      @id @default(cuid())
+  ownerId          String
+  owner            User        @relation("ProjectOwner", fields: [ownerId], references: [id])
+  name             String
+  kind             ProjectKind @default(DOCUMENT)
+  engine           Engine      @default(PDFLATEX)
+  mainFilePath     String      @default("main.tex")
+  autoCompile      Boolean     @default(false)
+  readOnlyReason   String? // OVER_PLAN_LIMIT (READ_ONLY_REASONS in @integris/shared)
+  templateId       String?
+  template         Template?   @relation(fields: [templateId], references: [id])
+  lastActivityAt   DateTime    @default(now())
+  // Who made the last change (files, name, restoration): the projects list shows it. Null when
+  // unknown (older changes) or when that account was erased.
+  lastActivityById String?
+  lastActivityBy   User?       @relation("ProjectLastActivity", fields: [lastActivityById], references: [id], onDelete: SetNull)
+  deletedAt        DateTime? // trash, purged after 30 days
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
 
   files         ProjectFile[]
   folders       ProjectFolder[]

@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-import { closeHelpers, eraseAllProjects, signInKept, testPhone } from './auth-helpers';
+import { closeHelpers, eraseAllProjects, hydrated, signInKept, testPhone } from './auth-helpers';
 
 // Moves and downloads write audit entries (append-only, the actor cannot be deleted): these
 // tests use kept accounts (number 42 of each Playwright project) and erase only their projects.
@@ -78,14 +78,19 @@ async function submitName(page: Page, title: string | RegExp, name: string) {
   return dialog;
 }
 
-test('project page: new folder in the current folder, move to a folder, download', async ({
+test('editor files: new folder in the current folder, move to a folder, download', async ({
   page,
 }) => {
-  test.skip(test.info().project.name === 'chromium-120', 'Project page: desktop and mobile');
+  test.skip(test.info().project.name === 'chromium-120', 'Files: desktop and mobile');
   test.setTimeout(120_000);
   await signIn(page);
   const id = await createProject(page);
-  await page.goto(`/fr/app/projects/${id}`);
+  await page.goto(`/fr/app/projects/${id}/edit`);
+  await expect(page.getByRole('textbox', { name: 'Code de main.tex' })).toBeVisible();
+  if (test.info().project.name === 'mobile') {
+    await page.getByRole('button', { name: 'Fermer ce message' }).click();
+  }
+  await showFiles(page);
   const tree = page.getByRole('group', { name: 'Fichiers du projet' });
 
   // A folder at the root, then a folder inside it: the selected folder is the current one.
@@ -93,7 +98,6 @@ test('project page: new folder in the current folder, move to a folder, download
   await expect(page.getByRole('dialog').getByLabel('Dans le dossier')).toHaveValue('');
   await expect(await submitName(page, 'Nouveau dossier', 'annexes')).toBeHidden();
   await tree.getByRole('button', { name: 'annexes', exact: true }).click();
-  await expect(page.getByText('Dossier courant : annexes/')).toBeVisible();
   await page.getByRole('button', { name: 'Nouveau dossier', exact: true }).click();
   await expect(page.getByRole('dialog').getByLabel('Dans le dossier')).toHaveValue('annexes');
   await expect(await submitName(page, 'Nouveau dossier', 'vide')).toBeHidden();
@@ -108,6 +112,7 @@ test('project page: new folder in the current folder, move to a folder, download
 
   // The whole project as a ZIP archive, empty folder included.
   const downloading = page.waitForEvent('download');
+  await page.getByRole('button', { name: "Réglages de l'éditeur" }).click();
   await page.getByRole('button', { name: 'Télécharger le projet (ZIP)' }).click();
   const download = await downloading;
   expect(download.suggestedFilename()).toBe('Mémoire fichiers.zip');
@@ -117,6 +122,27 @@ test('project page: new folder in the current folder, move to a folder, download
     expect(archive.includes(Buffer.from(name))).toBe(true);
   }
 
+  await eraseAllProjects(page);
+});
+
+test('the projects list downloads the selected projects, one archive each', async ({ page }) => {
+  test.skip(test.info().project.name === 'chromium-120', 'Projects list: desktop and mobile');
+  await signIn(page);
+  for (const name of ['Alpha', 'Bêta']) {
+    const response = await page.request.post('/api/projects', {
+      headers: writeHeaders(page),
+      data: { name },
+    });
+    expect(response.ok()).toBe(true);
+  }
+  await page.goto('/fr/app');
+  await hydrated(page);
+  await page.getByRole('checkbox', { name: 'Tout sélectionner' }).check();
+  await expect(page.getByText('2 projets sélectionnés')).toBeVisible();
+  const downloads: string[] = [];
+  page.on('download', (download) => downloads.push(download.suggestedFilename()));
+  await page.getByRole('button', { name: 'Télécharger (2)' }).click();
+  await expect.poll(() => [...downloads].sort()).toEqual(['Alpha.zip', 'Bêta.zip']);
   await eraseAllProjects(page);
 });
 

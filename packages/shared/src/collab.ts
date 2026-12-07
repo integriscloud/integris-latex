@@ -222,6 +222,8 @@ export const storeRequestSchema = z.object({
   text: z.string().max(2 * 10 * 1024 * 1024),
   /** Storage key of the last text loaded or stored by this document. */
   baseKey: z.string().nullable(),
+  /** Account that made the last change stored (projects list, "modified by"). */
+  editorId: z.string().regex(ID).nullable().optional(),
 });
 export type StoreRequest = z.infer<typeof storeRequestSchema>;
 

@@ -195,6 +195,7 @@ export class ProjectsService {
       where,
       include: {
         owner: { select: { displayName: true } },
+        lastActivityBy: { select: { displayName: true } },
         members: { where: { userId }, select: { role: true } },
       },
       orderBy: view === 'trash' ? { deletedAt: 'desc' } : { lastActivityAt: 'desc' },
@@ -204,6 +205,7 @@ export class ProjectsService {
       projects: projects.map((project) =>
         this.summary(project, project.ownerId === userId ? 'OWNER' : project.members[0]!.role, {
           ownerName: project.owner.displayName,
+          lastActivityByName: project.lastActivityBy?.displayName ?? null,
           sizeBytes: sizes.get(project.id) ?? 0,
         }),
       ),
@@ -256,7 +258,7 @@ export class ProjectsService {
   summary(
     project: Project,
     role: ProjectRole,
-    extra: { ownerName: string; sizeBytes: number },
+    extra: { ownerName: string; lastActivityByName?: string | null; sizeBytes: number },
   ): ProjectSummary {
     return {
       id: project.id,
@@ -265,6 +267,7 @@ export class ProjectsService {
       role,
       ownerName: extra.ownerName,
       lastActivityAt: project.lastActivityAt.toISOString(),
+      lastActivityByName: extra.lastActivityByName ?? null,
       createdAt: project.createdAt.toISOString(),
       readOnly: project.readOnlyReason !== null,
       sizeBytes: extra.sizeBytes,
@@ -536,6 +539,7 @@ export class ProjectsService {
     const project = await db.project.create({
       data: {
         ownerId: owner.id,
+        lastActivityById: owner.id,
         name,
         kind: options.kind ?? 'DOCUMENT',
         mainFilePath: options.mainFilePath ?? guessMainFile(files),
@@ -579,6 +583,7 @@ export class ProjectsService {
     }
     return this.summary(project, 'OWNER', {
       ownerName: owner.displayName,
+      lastActivityByName: owner.displayName,
       sizeBytes: totalSize(files),
     });
   }
@@ -622,6 +627,7 @@ export class ProjectsService {
         mainFilePath: changes.mainFilePath ? normalizeFilePath(changes.mainFilePath)! : undefined,
         engine: changes.engine,
         lastActivityAt: new Date(),
+        lastActivityById: userId,
       },
     });
     return this.detail(userId, projectId);
@@ -644,7 +650,7 @@ export class ProjectsService {
       await this.checkProjectLimit(userId);
       await this.prisma.client.project.update({
         where: { id: projectId },
-        data: { deletedAt: null, lastActivityAt: new Date() },
+        data: { deletedAt: null, lastActivityAt: new Date(), lastActivityById: userId },
       });
     });
   }
@@ -755,10 +761,11 @@ export class ProjectsService {
     }
   }
 
-  touch(projectId: string): Promise<unknown> {
+  /** A change of the project now, by `userId` when known (projects list, "modified by"). */
+  touch(projectId: string, userId: string | null = null): Promise<unknown> {
     return this.prisma.client.project.update({
       where: { id: projectId },
-      data: { lastActivityAt: new Date() },
+      data: { lastActivityAt: new Date(), ...(userId ? { lastActivityById: userId } : {}) },
     });
   }
 }

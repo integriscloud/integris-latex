@@ -232,6 +232,8 @@ describe('collab server', () => {
     await until(() => owner.text.toString() === editor.text.toString());
     expect(owner.text.toString()).toBe('>> Hello world');
     await until(() => api.text === '>> Hello world');
+    // The account of the last change goes with the store (projects list, "modified by").
+    expect(['u-owner', 'u-editor']).toContain(api.stores.at(-1)?.editorId);
   });
 
   it.each(['supervisor', 'reviewer', 'viewer'])(

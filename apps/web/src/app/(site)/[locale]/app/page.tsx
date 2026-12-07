@@ -1,16 +1,16 @@
 import { billingOverviewSchema, projectListSchema, toReviewListSchema } from '@integris/shared';
-import { ButtonLink, PageHeader } from '@integris/ui';
-import { FileArchive, Plus } from 'lucide-react';
+import { PageHeader } from '@integris/ui';
 import type { Locale } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { AppFrame } from '../../../../components/app/AppFrame';
+import { NewProjectMenu } from '../../../../components/app/NewProjectMenu';
 import { ProjectsView } from '../../../../components/app/ProjectsView';
 import { UsageBanner } from '../../../../components/app/UsageBanner';
 import { authMetadata } from '../../../../components/auth/AuthChrome';
 import { BillingNotices } from '../../../../components/billing/BillingNotices';
 import { ToReviewSection } from '../../../../components/submissions/ToReviewSection';
 import { spaceLabels } from '../../../../components/auth/space-labels';
-import { getPathname, redirect } from '../../../../i18n/navigation';
+import { redirect } from '../../../../i18n/navigation';
 import { planNamesOf } from '../../../../lib/billing';
 import { fetchPublicPlans } from '../../../../lib/plans';
 import { serverGet } from '../../../../lib/server-api';
@@ -56,23 +56,7 @@ export default async function ProjectsPage({ params }: PageProps) {
       <PageHeader
         title={t('hello', { name: firstName })}
         subtitle={spaceLabels(space, ts).title}
-        actions={
-          !blocked && (
-            <>
-              <ButtonLink
-                href={`${getPathname({ href: '/app/new', locale })}?tab=zip`}
-                variant="secondary"
-              >
-                <FileArchive size={20} strokeWidth={1.75} aria-hidden="true" />
-                {t('import')}
-              </ButtonLink>
-              <ButtonLink href={getPathname({ href: '/app/new', locale })}>
-                <Plus size={20} strokeWidth={1.75} aria-hidden="true" />
-                {t('new')}
-              </ButtonLink>
-            </>
-          )
-        }
+        actions={!blocked && <NewProjectMenu />}
       />
       {billing && (
         <BillingNotices
