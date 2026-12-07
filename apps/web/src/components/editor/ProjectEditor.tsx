@@ -171,7 +171,8 @@ export function ProjectEditor({
   const pendingGoTo = useRef<{ line: number; column: number } | null>(null);
   const [highlight, setHighlight] = useState<(PdfArea & { at: number }) | null>(null);
   const [syncMissed, setSyncMissed] = useState(false);
-  const [resultHidden, setResultHidden] = useState(false);
+  /** The compilation whose panel was closed: the next one shows its own panel again. */
+  const [hiddenResult, setHiddenResult] = useState<string | null>(null);
   const outlineTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [shareOpen, setShareOpen] = useState(false);
   const [draft, setDraft] = useState<CommentDraft | null>(null);
@@ -635,6 +636,7 @@ export function ProjectEditor({
   const lastPdf = compileState?.lastPdf ?? null;
   const finished =
     compilation && compilation.status !== 'QUEUED' && compilation.status !== 'RUNNING';
+  const resultHidden = !!compilation && hiddenResult === compilation.id;
   const showResult = finished && compilation.outcome && !resultHidden ? compilation : null;
 
   const filesByPath = useMemo(
@@ -759,12 +761,12 @@ export function ProjectEditor({
         </p>
       )}
       {finished && compilation.outcome && resultHidden && (
-        <Button variant="secondary" onClick={() => setResultHidden(false)}>
+        <Button variant="secondary" onClick={() => setHiddenResult(null)}>
           {t('showIssues')}
         </Button>
       )}
       {showResult && (
-        <Button variant="secondary" onClick={() => setResultHidden(true)}>
+        <Button variant="secondary" onClick={() => setHiddenResult(showResult.id)}>
           {t('hideIssues')}
         </Button>
       )}
@@ -1065,7 +1067,12 @@ export function ProjectEditor({
   const pdfPane = (
     <div className={styles.pdfPane}>
       {showResult && (
-        <CompileResult projectId={project.id} compilation={showResult} onOpen={openAt} />
+        <CompileResult
+          projectId={project.id}
+          compilation={showResult}
+          onOpen={openAt}
+          onClose={() => setHiddenResult(showResult.id)}
+        />
       )}
       {syncMissed && (
         <div className={styles.notices}>
@@ -1081,6 +1088,7 @@ export function ProjectEditor({
             onDownload={cv.onDownload}
             highlight={highlight}
             onInverse={compiler.synctex ? showInCode : undefined}
+            onUnavailable={compiler.refresh}
             labels={{
               toolbar: t('pdfViewer.toolbar'),
               previous: t('pdfViewer.previous'),

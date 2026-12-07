@@ -47,6 +47,8 @@ export interface Compiler {
   autoEnabled: boolean;
   setAutoEnabled: (enabled: boolean) => void;
   compile: (auto?: boolean) => Promise<void>;
+  /** Reads the compilation state again (newest PDF, renewed links). */
+  refresh: () => Promise<void>;
   /** To call on every edit: marks the PDF as outdated and schedules the automatic compilation. */
   edited: () => void;
 }
@@ -125,8 +127,12 @@ export function useCompiler(projectId: string, flush: () => Promise<boolean>): C
   // Follow the compilation while it is queued or running.
   useEffect(() => {
     if (!current || !isOpen(current)) return;
+    // A newer compilation started while the answer was on its way: the answer is dropped, it
+    // must not replace the compilation followed (its panel would stay on the older result).
+    let stale = false;
     const timer = setTimeout(async () => {
       const result = await loadCompilation(projectId, current.id);
+      if (stale) return;
       if (!result.ok) {
         setCurrent({ ...current });
         return;
@@ -140,7 +146,10 @@ export function useCompiler(projectId: string, flush: () => Promise<boolean>): C
         }
       }
     }, POLL_MS);
-    return () => clearTimeout(timer);
+    return () => {
+      stale = true;
+      clearTimeout(timer);
+    };
   }, [current, projectId, refresh, compile]);
 
   // Running time, every second.
@@ -213,6 +222,7 @@ export function useCompiler(projectId: string, flush: () => Promise<boolean>): C
     autoEnabled,
     setAutoEnabled,
     compile,
+    refresh,
     edited,
   };
 }

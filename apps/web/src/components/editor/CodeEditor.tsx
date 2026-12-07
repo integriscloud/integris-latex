@@ -125,6 +125,7 @@ export function CodeEditor(props: CodeEditorProps) {
   const view = useRef<EditorView | null>(null);
   const selections = useRef(new Map<string, EditorSelection>());
   const current = useRef<string | null>(null);
+  const bound = useRef<SharedText | null>(null);
   const readOnlyCompartment = useRef(new Compartment());
   const languageCompartment = useRef(new Compartment());
   const spellcheckCompartment = useRef(new Compartment());
@@ -220,6 +221,7 @@ export function CodeEditor(props: CodeEditorProps) {
       editor.destroy();
       view.current = null;
       current.current = null;
+      bound.current = null;
     };
   }, []);
 
@@ -231,8 +233,11 @@ export function CodeEditor(props: CodeEditorProps) {
     if (current.current && current.current !== fileId) {
       selections.current.set(current.current, editor.state.selection);
     }
-    if (current.current === fileId) return;
+    // The same file with a new shared text (reopened after a submission locked it) is bound
+    // again: the editor never keeps writing into a document that is no longer the file's.
+    if (current.current === fileId && bound.current === shared) return;
     current.current = fileId;
+    bound.current = shared;
     editor.setState(createState(path, shared));
     const kind = textKindOf(path);
     void languageFor(kind).then((language) => {

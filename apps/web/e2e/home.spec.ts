@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { closeHelpers, deleteTestUsers, signUp, testPhone } from './auth-helpers';
 
 test.describe('visitor whose browser language is not supported', () => {
   // The test browser defaults to en-US, which would open the English page.
@@ -76,4 +77,38 @@ test('sign-up call to action leads to the sign-up form', async ({ page }) => {
   await expect(page).toHaveURL(/\/fr\/signup$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Créer un compte');
   await expect(page.getByLabel('Numéro de téléphone')).toBeVisible();
+});
+
+test('signed in, the header of the public pages leads to the projects and signs out', async ({
+  page,
+}) => {
+  const phone = testPhone(test.info().project.name, 98);
+  try {
+    await signUp(page, phone);
+    for (const path of ['/fr', '/fr/templates']) {
+      await page.goto(path);
+      const header = page.getByRole('banner');
+      const hidden = { includeHidden: true };
+      await expect(header.getByRole('link', { name: 'Se connecter', ...hidden })).toHaveCount(0);
+      await expect(header.getByRole('link', { name: 'Créer un compte', ...hidden })).toHaveCount(0);
+      // Below 600 px, the actions are inside the menu.
+      const menu = page.getByLabel('Ouvrir le menu');
+      if (await menu.isVisible()) await menu.click();
+      await expect(header.getByRole('link', { name: 'Mes projets' })).toBeVisible();
+      await expect(header.getByRole('button', { name: 'Se déconnecter' })).toBeVisible();
+    }
+    await page.getByRole('banner').getByRole('link', { name: 'Mes projets' }).first().click();
+    await expect(page).toHaveURL(/\/fr\/app/);
+    await page.goto('/en');
+    const menu = page.getByLabel('Open the menu');
+    if (await menu.isVisible()) await menu.click();
+    await page.getByRole('banner').getByRole('button', { name: 'Log out' }).click();
+    await expect(
+      page.getByRole('banner').getByRole('link', { name: 'Log in' }).first(),
+    ).toBeAttached();
+    await expect(page).toHaveURL(/\/en$/);
+  } finally {
+    await deleteTestUsers([phone.e164]);
+    await closeHelpers();
+  }
 });

@@ -210,3 +210,103 @@ test('shows every page of a document whose chapters live in folders, also after 
   await expect(page.getByLabel('Page 3 du PDF')).toBeAttached();
   expect(pageErrors).toEqual([]);
 });
+
+test('rapid compilations one after the other load every PDF without a PDF.js error', async ({
+  page,
+}) => {
+  test.setTimeout(240_000);
+  const phone = testPhone(test.info().project.name, 95);
+  created.push(phone.e164);
+  const problems: string[] = [];
+  page.on('pageerror', (error) => problems.push(error.message));
+  page.on('console', (message) => {
+    if (message.type() === 'error' && /PDF|worker/i.test(message.text())) {
+      problems.push(message.text());
+    }
+  });
+  await signUp(page, phone);
+  const id = await createProject(page);
+  await page.goto(`/fr/app/projects/${id}/edit`);
+  await expect(page.getByRole('textbox', { name: 'Code de main.tex' })).toBeVisible();
+  await showPane(page, 'PDF');
+  const failed = page.getByText("Le PDF n'a pas pu être chargé.");
+  // A slow network: each PDF takes 3 s to come, so the next compilation ends while the previous
+  // PDF is still loading. The PDF.js worker must survive every replacement.
+  await page.route(/\/pdf\//, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 3000));
+    await route.continue();
+  });
+  const done = page.getByRole('status').filter({ hasText: /Compilation réussie en/ });
+  for (let round = 1; round <= 4; round++) {
+    await compileButton(page).click();
+    await expect(compileButton(page)).not.toHaveAccessibleName('Compiler', { timeout: 10_000 });
+    await expect(done).toBeVisible({ timeout: 90_000 });
+    await expect(failed).toHaveCount(0);
+  }
+  await expect(page.getByLabel('Page 1 du PDF')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText('Page 1 sur 1')).toBeVisible();
+  await expect(failed).toHaveCount(0);
+  expect(problems).toEqual([]);
+});
+
+test('the panel of the last compilation follows each compilation and can be closed', async ({
+  page,
+}) => {
+  test.setTimeout(240_000);
+  const phone = testPhone(test.info().project.name, 96);
+  created.push(phone.e164);
+  await signUp(page, phone);
+  const id = await createProject(page);
+  // A broken main file first.
+  await page.request.patch(`/api/projects/${id}`, {
+    headers: writeHeaders(page),
+    data: { mainFilePath: 'erreur.tex' },
+  });
+  await page.goto(`/fr/app/projects/${id}/edit`);
+  await expect(page.getByRole('textbox', { name: 'Code de erreur.tex' })).toBeVisible();
+  await showPane(page, 'PDF');
+  await compileButton(page).click();
+  const unknown = page.getByRole('heading', { name: 'Commande inconnue' });
+  await expect(unknown).toBeVisible({ timeout: 90_000 });
+  // Closed with its own button…
+  await page.getByRole('button', { name: 'Masquer les messages' }).first().click();
+  await expect(unknown).toHaveCount(0);
+  // …and back with the next compilation, which no longer has the error once fixed.
+  await page.request.patch(`/api/projects/${id}`, {
+    headers: writeHeaders(page),
+    data: { mainFilePath: 'main.tex' },
+  });
+  await compileButton(page).click();
+  await expect(page.getByText(/Compilation réussie en/)).toBeVisible({ timeout: 90_000 });
+  await expect(unknown).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^Compiler/ })).toHaveAccessibleName('Compiler');
+});
+
+test('a CV compiles from its main file whichever file is open', async ({ page }) => {
+  test.setTimeout(240_000);
+  const phone = testPhone(test.info().project.name, 97);
+  created.push(phone.e164);
+  await signUp(page, phone);
+  const templates = (await (await page.request.get('/api/templates')).json()) as {
+    id: string;
+    name: string;
+  }[];
+  const seve = templates.find((template) => template.name === 'Sève')!;
+  const response = await page.request.post('/api/projects', {
+    headers: writeHeaders(page),
+    data: { name: 'Mon CV', templateId: seve.id },
+  });
+  const { id } = (await response.json()) as { id: string };
+  const detail = (await (await page.request.get(`/api/projects/${id}`)).json()) as {
+    mainFilePath: string;
+    files: { id: string; path: string }[];
+  };
+  expect(detail.mainFilePath).toBe('main.tex');
+  const samples = detail.files.find((file) => file.path === 'cv-exemples.tex')!;
+  await page.goto(`/fr/app/projects/${id}/edit?file=${samples.id}`);
+  await expect(page.getByRole('textbox', { name: 'Code de cv-exemples.tex' })).toBeVisible();
+  await compileButton(page).click();
+  await showPane(page, 'PDF');
+  await expect(page.getByText(/Compilation réussie en/)).toBeVisible({ timeout: 120_000 });
+  await expect(page.getByText('Deux \\documentclass')).toHaveCount(0);
+});

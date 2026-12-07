@@ -18,24 +18,35 @@ const ZOOMS = [0.5, 0.75, 1, 1.25, 1.5, 2, 3];
 const CSS_PER_POINT = 96 / 72;
 
 type PdfJs = typeof PdfJsModule;
-let pdfjs: Promise<PdfJs> | null = null;
+interface PdfJsWithWorker {
+  module: PdfJs;
+  /** The one worker of the page, shared by every document and never destroyed. */
+  worker: InstanceType<PdfJs['PDFWorker']>;
+}
+let pdfjs: Promise<PdfJsWithWorker> | null = null;
 
 /**
  * PDF.js and its worker, loaded once, only when a PDF is shown. The legacy build: the default
  * one calls JavaScript methods missing from browsers still in use (`Map.getOrInsertComputed`
  * needs Firefox 144 and Chrome 145, `Math.sumPrecise` Chrome 147). It still needs the
  * polyfills of lib/polyfills.ts for the oldest browsers of the target (Firefox 120, iOS 15).
+ *
+ * The worker is passed to each `getDocument`: a loading task then never destroys it. With
+ * `GlobalWorkerOptions.workerPort` instead, each task owns the worker of the port and destroys it
+ * with the document, so a new compilation loaded while the previous document was being destroyed
+ * failed ("PDFWorker.create - the worker is being destroyed").
  */
-function loadPdfJs(): Promise<PdfJs> {
+function loadPdfJs(): Promise<PdfJsWithWorker> {
   pdfjs ??= import('../../lib/polyfills')
     .then(() => import('pdfjs-dist/legacy/build/pdf.mjs'))
-    .then((module) => {
-      module.GlobalWorkerOptions.workerPort = new Worker(
-        new URL('../../lib/pdf/pdf-worker.ts', import.meta.url),
-        { type: 'module' },
-      );
-      return module;
-    });
+    .then((module) => ({
+      module,
+      worker: module.PDFWorker.create({
+        port: new Worker(new URL('../../lib/pdf/pdf-worker.ts', import.meta.url), {
+          type: 'module',
+        }),
+      }),
+    }));
   return pdfjs;
 }
 
@@ -67,6 +78,11 @@ export interface PdfViewerProps {
   highlight: (PdfArea & { at: number }) | null;
   /** Double-click on a page (PDF → code), in points from the top-left corner. */
   onInverse?: (page: number, x: number, y: number) => void;
+  /**
+   * The PDF is gone or its link expired (404, 403): a newer compilation replaced it while it was
+   * on its way. Resolves once the newest PDF is known; the viewer then loads it.
+   */
+  onUnavailable?: () => Promise<unknown>;
 }
 
 interface PageSize {
@@ -88,6 +104,7 @@ export function PdfViewer({
   labels,
   highlight,
   onInverse,
+  onUnavailable,
 }: PdfViewerProps) {
   const scroller = useRef<HTMLDivElement>(null);
   const column = useRef<HTMLDivElement>(null);
@@ -96,6 +113,9 @@ export function PdfViewer({
   const rendered = useRef(new Map<number, number>());
   const tasks = useRef(new Map<number, RenderTask>());
   const latestUrl = useRef(url);
+  const latestUnavailable = useRef(onUnavailable);
+  /** The document already asked again once after a 404 (never a loop of requests). */
+  const recovered = useRef<string | null>(null);
   const [doc, setDoc] = useState<PDFDocumentProxy | null>(null);
   const [sizes, setSizes] = useState<PageSize[]>([]);
   // Why the PDF could not be loaded (the browser's own error, shown as is): null when loaded.
@@ -107,7 +127,8 @@ export function PdfViewer({
 
   useLayoutEffect(() => {
     latestUrl.current = url;
-  }, [url]);
+    latestUnavailable.current = onUnavailable;
+  }, [url, onUnavailable]);
 
   // A new document (new compilation): load it, keeping the reading position.
   useEffect(() => {
@@ -117,9 +138,10 @@ export function PdfViewer({
       ? scroller.current.scrollTop / Math.max(scroller.current.scrollHeight, 1)
       : 0;
     void loadPdfJs()
-      .then(async (module) => {
+      .then(async ({ module, worker }) => {
         task = module.getDocument({
           url: latestUrl.current,
+          worker,
           disableRange: true,
           disableStream: true,
           withCredentials: false,
@@ -137,10 +159,8 @@ export function PdfViewer({
         rendered.current.clear();
         setFailure(null);
         setSizes(pageSizes);
-        setDoc((previous) => {
-          void previous?.loadingTask.destroy();
-          return loaded;
-        });
+        // The previous document is destroyed by the effect below.
+        setDoc(loaded);
         requestAnimationFrame(() => {
           if (scroller.current)
             scroller.current.scrollTop = position * scroller.current.scrollHeight;
@@ -148,6 +168,15 @@ export function PdfViewer({
       })
       .catch((error: unknown) => {
         if (cancelled) return;
+        const status = (error as { status?: unknown } | null)?.status;
+        const ask = latestUnavailable.current;
+        if ((status === 404 || status === 403) && ask && recovered.current !== documentKey) {
+          recovered.current = documentKey;
+          void ask().then(() => {
+            if (!cancelled) setAttempt((value) => value + 1);
+          });
+          return;
+        }
         // Kept in the console and under the message: a failure only seen in one browser
         // version can then be reported precisely.
         console.error('PDF.js could not load the PDF', error);

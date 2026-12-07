@@ -1,8 +1,8 @@
 'use client';
 
 import type { Compilation, CompileIssue } from '@integris/shared';
-import { Alert, Badge, Button, Dialog, IssueCard } from '@integris/ui';
-import { CircleCheck, FileText } from 'lucide-react';
+import { Alert, Badge, Button, Dialog, IconButton, IssueCard } from '@integris/ui';
+import { CircleCheck, FileText, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { loadLog } from '../../lib/compile/api';
@@ -23,10 +23,12 @@ export interface CompileResultProps {
   compilation: Compilation;
   /** Opens a project file at a line; false when the file is not in the project. */
   onOpen: (path: string, line: number) => boolean;
+  /** Hides the panel until the next compilation ends. */
+  onClose: () => void;
 }
 
 /** Outcome of a compilation: a message, the counts, the first translated issues, the raw log. */
-export function CompileResult({ projectId, compilation, onOpen }: CompileResultProps) {
+export function CompileResult({ projectId, compilation, onOpen, onClose }: CompileResultProps) {
   const t = useTranslations('Editor');
   const issue = useIssueText();
   const [log, setLog] = useState<string | null>(null);
@@ -45,21 +47,24 @@ export function CompileResult({ projectId, compilation, onOpen }: CompileResultP
   const seconds = Math.round((compilation.durationMs ?? 0) / 100) / 10;
 
   return (
-    <section className={styles.result} aria-label={t('issuesTitle')}>
-      {outcome === 'success' ? (
-        <p className={styles.success} role="status">
-          <CircleCheck size={16} strokeWidth={1.75} aria-hidden="true" />
-          {t('compileSucceeded', { seconds })}
-        </p>
-      ) : (
-        outcome && (
-          <Alert tone={outcome === 'tex_errors' ? 'warning' : 'error'}>
-            {outcome === 'timeout' && compilation.maxSeconds === null
-              ? t('outcomeTimeoutOther')
-              : t(`outcome.${outcome}`, { seconds: compilation.maxSeconds ?? 0 })}
-          </Alert>
-        )
-      )}
+    <section className={styles.compileResult} aria-label={t('issuesTitle')}>
+      <div className={styles.resultHead}>
+        {outcome === 'success' ? (
+          <p className={styles.success} role="status">
+            <CircleCheck size={16} strokeWidth={1.75} aria-hidden="true" />
+            {t('compileSucceeded', { seconds })}
+          </p>
+        ) : (
+          outcome && (
+            <Alert tone={outcome === 'tex_errors' ? 'warning' : 'error'}>
+              {outcome === 'timeout' && compilation.maxSeconds === null
+                ? t('outcomeTimeoutOther')
+                : t(`outcome.${outcome}`, { seconds: compilation.maxSeconds ?? 0 })}
+            </Alert>
+          )
+        )}
+        <IconButton icon={X} label={t('hideIssues')} onClick={onClose} />
+      </div>
       <div className={styles.resultBar}>
         {compilation.errorCount > 0 && (
           <Badge tone="danger">{t('issuesErrors', { count: compilation.errorCount })}</Badge>

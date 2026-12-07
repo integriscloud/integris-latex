@@ -566,6 +566,24 @@ Quinze étapes, plus le lot Perfectionnement V1 (P1 à P10) entre les étapes 14
 3. **Lot 3** : travail hors ligne conservé dans le navigateur (prioritaire : les coupures de connexion sont fréquentes) ; puis toutes les erreurs de compilation, marquées dans la marge.
 4. **Lot 4** : nouvelles extensions (`.bst`, `.bbx`, `.cbx`, `.clo`, `.def`, `.csv`) ; puis notifications de collaboration ; puis PDF utilisable (texte sélectionnable et cherchable, liens).
 
+**Retours des premiers testeurs** (décision du 7 décembre 2026), traités en autonomie, un commit local par point, testés par l'administrateur à la fin :
+
+0. Fin de l'offre de bienvenue (lot 1).
+1. Bugs : lecteur PDF (« PDFWorker.create - the worker is being destroyed ») ; panneau « Erreur LaTeX » qui reste affiché et ne se ferme pas ; modèle CV (« Two \documentclass » dans `cv-exemples.tex`) ; page publique des modèles vide en production ; en-tête du site public qui ignore la connexion.
+2. Liste des projets façon Overleaf (voir *Liste des projets*).
+3. Éditeur : onglets, aperçu des images, « Nouveau fichier » limité à `.tex` et `.bib`, coloration contrastée, paramètres d'affichage par utilisateur (voir *Éditeur : onglets et affichage*).
+4. Partage : lien d'invitation à copier et partage WhatsApp (voir *Partage par lien d'invitation*).
+5. Rejoindre un établissement : vérifier le code avant d'envoyer la demande (voir *Rejoindre un établissement*).
+6. Page d'accueil : texte à gauche, animation du produit à droite (voir *Page d'accueil animée*).
+7. Feuille de route des modèles : familles attestations, certificats et livres (spec seulement).
+
+*Bugs du point 1, causes et corrections* :
+- *Lecteur PDF* : chaque document chargé possédait le worker de pdf.js et le détruisait avec lui ; un PDF demandé pendant cette destruction (nouvelle compilation, nouveau rendu) échouait. Un seul worker est désormais créé pour la page et passé à chaque chargement, sans jamais être détruit. Sur une connexion lente, le PDF précédent pouvait aussi être supprimé du serveur (seuls les derniers résultats sont gardés) avant d'arriver : le lecteur redemande alors l'état de la compilation et charge le PDF le plus récent au lieu d'afficher une erreur.
+- *Panneau des messages de compilation* : il a son bouton de fermeture ; fermé, il reste fermé jusqu'à la compilation suivante, dont il montre le résultat (réussite ou erreurs).
+- *Modèle CV* : les 128 variantes de modèles compilent depuis `main.tex` (`check-templates`, 7 décembre 2026) ; la compilation part toujours du fichier principal du projet, quel que soit le fichier ouvert (contrôlé côté serveur, test e2e). L'erreur vient d'un `cv-exemples.tex` qui contenait un `\documentclass` (modifié dans le projet) : l'erreur « Two \documentclass » a maintenant son message traduit, qui explique que seul le fichier principal (étoilé) en contient un.
+- *Page publique des modèles vide* : l'image web, construite en CI sans API joignable, figeait la page de la galerie (et les tarifs de l'accueil) sur « aucun modèle ». Ces pages sont maintenant rendues à la demande ; la réponse de l'API reste en cache 60 s. Aucune action dans le back-office.
+- *En-tête du site public* : connecté, il propose « Mes projets » et « Se déconnecter ».
+
 L'intégration des maquettes du designer se fait écran par écran à partir de l'étape 3, dès qu'elles sont prêtes. En attendant, Claude Code utilise des composants neutres de `packages/ui`.
 
 ## Points ouverts
@@ -590,6 +608,7 @@ L'intégration des maquettes du designer se fait écran par écran à partir de 
 
 Décisions prises par Claude Code en l'absence de règle, à confirmer ou à corriger par l'administrateur.
 
+- *Modèle CV, « Two \documentclass »* (7 décembre 2026) : l'erreur n'a pas pu être reproduite sur latex-dev (les CV compilent depuis `main.tex`, même avec `cv-exemples.tex` ouvert). Si elle revient, envoyer l'archive ZIP du projet concerné : la première ligne de `cv-exemples.tex` et le fichier principal étoilé diront d'où vient le second `\documentclass`.
 - *Offre de bienvenue* (7 décembre 2026) : un message « Bienvenue : le plan Standard vous est offert jusqu'au … » est envoyé dans l'application au début de l'offre (aussi aux comptes bêta existants qui la reçoivent au déploiement), en plus du rappel 3 jours avant la fin et du message de fin ; l'entrée du journal d'audit `SUBSCRIPTION_WELCOME_OFFER_STARTED` n'a pas d'auteur (offre donnée par la plateforme), le compte est noté dans ses métadonnées ; si le plan Standard est désactivé, le compte est créé sans offre.
 
 ## À reprendre

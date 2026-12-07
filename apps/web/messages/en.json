@@ -19,7 +19,8 @@
       "pricing": "Pricing",
       "faq": "FAQ",
       "login": "Log in",
-      "signup": "Sign up"
+      "signup": "Sign up",
+      "myProjects": "My projects"
     },
     "footer": {
       "tagline": "An Integris Cloud service. Collaborative LaTeX editing, in French and English.",
@@ -1035,6 +1036,10 @@
     "missing_begin_document": {
       "title": "Missing \\begin'{'document'}'",
       "text": "Text appears before <code>\\begin'{'document'}'</code>, or this line is missing from the main file."
+    },
+    "two_documentclass": {
+      "title": "Two \\documentclass",
+      "text": "This file starts a second document (<code>\\documentclass</code>) although the main file includes it. Only the main file (starred in the files) holds <code>\\documentclass</code>: remove it from this file, or check which file is the main file."
     },
     "missing_item": {
       "title": "Missing \\item",

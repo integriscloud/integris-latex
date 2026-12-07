@@ -366,7 +366,7 @@
   min-height: 0;
 }
 
-.result {
+.compileResult {
   display: flex;
   flex: none;
   flex-direction: column;
@@ -376,6 +376,22 @@
   overflow: auto;
   border-bottom: 1px solid var(--bordure);
   background: var(--surface);
+}
+
+.resultHead {
+  display: flex;
+  gap: var(--espace-2);
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.resultHead > :first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.resultHead .success {
+  min-height: var(--cible-tactile);
 }
 
 .resultBar {

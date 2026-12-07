@@ -104,6 +104,17 @@ describe('parseLatexLog', () => {
     expect(performance.now() - start).toBeLessThan(2000);
   });
 
+  it('tells an included file holding a second \\documentclass', () => {
+    const issues = parseLatexLog(
+      String.raw`(./main.tex (./cv-exemples.tex
+./cv-exemples.tex:1: LaTeX Error: Two \documentclass or \documentstyle commands.
+l.1 \documentclass
+                   {article}
+))`,
+    ).issues;
+    expect(issues[0]).toMatchObject({ id: 'two_documentclass', file: 'cv-exemples.tex', line: 1 });
+  });
+
   it('knows about 50 messages', () => {
     expect(COMPILE_ISSUE_IDS.length).toBeGreaterThanOrEqual(50);
     expect(new Set(COMPILE_ISSUE_IDS).size).toBe(COMPILE_ISSUE_IDS.length);

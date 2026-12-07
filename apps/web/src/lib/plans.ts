@@ -1,4 +1,5 @@
 import { API_PREFIX, type PublicPlan, publicPlansSchema } from '@integris/shared';
+import { connection } from 'next/server';
 import { apiBaseUrl } from './api-base';
 
 /** Seconds between two refreshes of the plans shown on public pages. */
@@ -9,6 +10,8 @@ const PLANS_REVALIDATE_SECONDS = 60;
  * never hard-coded: the caller shows a "temporarily unavailable" message instead.
  */
 export async function fetchPublicPlans(): Promise<PublicPlan[] | null> {
+  // At request time, never at build time (see lib/gallery.ts); the answer stays cached 60 s.
+  await connection();
   try {
     const response = await fetch(`${apiBaseUrl()}/${API_PREFIX}/plans`, {
       next: { revalidate: PLANS_REVALIDATE_SECONDS },

@@ -83,6 +83,12 @@ const RULES = [
     severity: 'error',
     pattern: /LaTeX Error: Missing \\begin\{document\}/,
   },
+  // A second \documentclass: an included file holding a whole document.
+  {
+    id: 'two_documentclass',
+    severity: 'error',
+    pattern: /LaTeX Error: Two \\documentclass or \\documentstyle commands/,
+  },
   {
     id: 'missing_item',
     severity: 'error',

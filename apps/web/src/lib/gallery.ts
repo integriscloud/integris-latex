@@ -4,6 +4,7 @@ import {
   templateListSchema,
   templateSummarySchema,
 } from '@integris/shared';
+import { connection } from 'next/server';
 import { apiBaseUrl } from './api-base';
 
 /** Seconds between two refreshes of the public gallery (its image links last a day or more). */
@@ -13,6 +14,9 @@ async function fetchPublic<T>(
   path: string,
   schema: { parse(value: unknown): T },
 ): Promise<T | null> {
+  // Rendered at request time, never baked at build time: an image built where the API cannot be
+  // reached (CI) would otherwise serve an empty gallery. The API's answer stays cached 60 s.
+  await connection();
   try {
     const response = await fetch(`${apiBaseUrl()}/${API_PREFIX}/${path}`, {
       next: { revalidate: GALLERY_REVALIDATE_SECONDS },
