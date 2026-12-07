@@ -194,11 +194,15 @@ export class FilesServer implements OnModuleDestroy {
   ): Promise<void> {
     const link = verifyFileLink(this.projectFileKey, token);
     const type = FILE_PREVIEW_TYPES[extension];
-    if (!link || !type || link.key.includes('..')) {
+    // "<extension>:<object key>": the extension of the address must be the one signed.
+    const signed = link?.key.startsWith(`${extension}:`)
+      ? link.key.slice(extension.length + 1)
+      : null;
+    if (!link || !type || !signed || signed.includes('..')) {
       this.answer(response, 404, this.cors(request));
       return;
     }
-    const object = await this.storage.open(PROJECTS_BUCKET, link.key);
+    const object = await this.storage.open(PROJECTS_BUCKET, signed);
     if (!object) {
       this.answer(response, 404, this.cors(request));
       return;

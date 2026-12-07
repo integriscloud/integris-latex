@@ -124,8 +124,11 @@ test('opens a project from the list, edits it and saves it to storage', async ({
   await page.keyboard.press('Escape');
   await saved(page);
 
-  // A text file opens from the project page; the .bib keeps its own content.
+  // The former project page leads to the editor; the .bib opens from the files, with its content.
   await page.goto(`/fr/app/projects/${id}`);
+  await expect(page).toHaveURL(new RegExp(`/fr/app/projects/${id}/edit`));
+  await expect(page.getByRole('tablist', { name: 'Fichiers ouverts' })).toBeVisible();
+  await showPane(page, 'Fichiers');
   await page.getByRole('link', { name: 'refs.bib' }).click();
   await expect(page).toHaveURL(/\/edit\?file=/);
   await expect(code(page, 'refs.bib')).toContainText('@article{ouedraogo2021');

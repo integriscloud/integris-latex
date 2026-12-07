@@ -145,6 +145,8 @@ export function ShareDialog({ projectId, projectName, open, onClose }: ShareDial
     if (form.current && !form.current.reportValidity()) return;
     // Opened at once, in the click: a window opened after the answer would be blocked.
     const whatsApp = delivery === 'whatsapp' ? window.open('', '_blank') : null;
+    // The page opened never reaches this one (reverse tabnabbing).
+    if (whatsApp) whatsApp.opener = null;
     setBusy(true);
     setInviteError(null);
     setSent(false);
@@ -180,7 +182,6 @@ export function ShareDialog({ projectId, projectName, open, onClose }: ShareDial
     }
     setCreated(link);
     if (whatsApp) {
-      whatsApp.opener = null;
       whatsApp.location.href = `https://wa.me/?text=${encodeURIComponent(t('whatsAppText', { link: link.url }))}`;
     } else {
       await copyInvitation(link.url);

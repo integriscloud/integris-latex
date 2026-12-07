@@ -82,6 +82,11 @@ test('a visitor picks a template, signs up and gets a filled title page', async 
   await expect(page.getByRole('radio', { name: 'Bordeaux' })).toBeChecked();
   const wizard = new URL(page.url()).pathname;
   await page.getByRole('button', { name: 'Créer mon document' }).click();
+  // The project opens in the editor; its files are a tab of their own on phones.
+  await expect(page).toHaveURL(/\/edit$/);
+  await expect(page.getByRole('tablist', { name: 'Fichiers ouverts' })).toBeVisible();
+  const panes = page.getByRole('navigation', { name: "Zones de l'éditeur" });
+  if (await panes.isVisible()) await panes.getByRole('button', { name: 'Fichiers' }).click();
   await expect(page.getByRole('button', { name: 'chapitres', exact: true })).toBeVisible();
 
   const projects = (await (await page.request.get('/api/projects')).json()) as {
@@ -121,6 +126,10 @@ test('a visitor picks a template, signs up and gets a filled title page', async 
   await page.getByLabel(/^Textes d'exemple/).selectOption('gestion');
   await page.getByLabel('Nom du projet').fill('Mémoire ESI');
   await page.getByRole('button', { name: 'Créer mon document' }).click();
+  await expect(page).toHaveURL(/\/edit$/);
+  await expect(page.getByRole('tablist', { name: 'Fichiers ouverts' })).toBeVisible();
+  const zones = page.getByRole('navigation', { name: "Zones de l'éditeur" });
+  if (await zones.isVisible()) await zones.getByRole('button', { name: 'Fichiers' }).click();
   await expect(page.getByRole('button', { name: 'chapitres', exact: true })).toBeVisible();
   const esi = (
     (await (await page.request.get('/api/projects')).json()) as {

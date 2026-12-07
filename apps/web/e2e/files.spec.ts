@@ -179,7 +179,7 @@ test('editor: new file in the folder of the open file by name, precise errors, f
   const dialog = page.getByRole('dialog', { name: 'Nouveau fichier' });
   await expect(dialog.getByLabel('Dans le dossier')).toHaveValue('chapitres');
   await expect(
-    dialog.getByText('Sans extension, .tex est ajouté.', { exact: false }),
+    dialog.getByText('Un fichier .tex (par défaut, sans extension) ou .bib.', { exact: false }),
   ).toBeVisible();
 
   // Each refusal says why.

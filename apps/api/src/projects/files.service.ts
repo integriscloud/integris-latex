@@ -310,8 +310,9 @@ export class FilesService {
     const extension = extensionOf(file.path) ?? '';
     const type = FILE_PREVIEW_TYPES[extension];
     if (!type || file.kind !== 'BINARY' || !file.storageKey) return { kind: 'none', url: null };
+    // The extension is signed with the key: a link answers with the type of its own file only.
     const token = signFileLink(projectFileLinkKey(this.config.env.AUTH_SECRET), {
-      key: file.storageKey,
+      key: `${extension}:${file.storageKey}`,
       expires: Math.floor(Date.now() / 1000) + PDF_LINK_SECONDS,
       download: false,
     });

@@ -35,7 +35,7 @@ test('a public link copied from the editor opens without a session, behind the H
   const field = dialog.getByLabel('Adresse du lien');
   await expect(field).toHaveValue(new RegExp(`^${process.env.PUBLIC_WEB_URL}/fr/p/[\\w-]{43}$`));
   await expect(dialog.getByText('PDF seul · sans expiration')).toBeVisible();
-  await dialog.getByRole('button', { name: 'Copier le lien' }).click();
+  await dialog.getByRole('button', { name: 'Copier le lien', exact: true }).click();
   await expect(dialog.getByRole('button', { name: 'Lien copié' })).toBeVisible();
   const copied = await page.evaluate(() => navigator.clipboard.readText());
   expect(copied).toBe(await field.inputValue());

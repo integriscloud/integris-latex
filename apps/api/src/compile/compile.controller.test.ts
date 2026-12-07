@@ -486,7 +486,7 @@ describe('files domain', () => {
   it('serves an image of a project for the editor preview, by a link of its own key', async () => {
     const link = (extension: string, signer = projectFileLinkKey(AUTH_SECRET)) =>
       `/preview/${signFileLink(signer, {
-        key: 'projects/p1/f1',
+        key: `${extension === '.jpeg' ? '.jpeg' : '.png'}:projects/p1/f1`,
         expires: Math.floor(Date.now() / 1000) + 900,
         download: false,
       })}/file${extension}`;
@@ -504,7 +504,9 @@ describe('files domain', () => {
       'image/jpeg',
     );
     // Never an SVG or another type; never a link signed for compiled PDFs or previews.
-    for (const path of [link('.svg'), link('.eps'), link('.png', key), `${link('.png')}x`]) {
+    // The extension of the address must be the signed one.
+    const asPdf = link('.png').replace(/file\.png$/, 'file.pdf');
+    for (const path of [link('.svg'), link('.eps'), link('.png', key), `${link('.png')}x`, asPdf]) {
       expect((await request(base).get(path)).status, path).toBe(404);
     }
   });

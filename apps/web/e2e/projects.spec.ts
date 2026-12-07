@@ -250,6 +250,9 @@ test('the FREE plan blocks a 4th project with an upgrade offer', async ({ page }
   await page.getByRole('link', { name: 'Toge', exact: true }).click();
   await expect(page.getByLabel('Nom du projet')).toHaveValue('Toge');
   await page.getByRole('button', { name: 'Créer mon document' }).click();
+  await expect(page).toHaveURL(/\/edit$/);
+  await expect(page.getByRole('tablist', { name: 'Fichiers ouverts' })).toBeVisible();
+  await showFiles(page);
   await expect(page.getByRole('button', { name: 'chapitres', exact: true })).toBeVisible();
 
   await eraseAllProjects(page);
