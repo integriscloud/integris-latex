@@ -9,9 +9,12 @@ import {
   type AdminStats,
   type AdminTemplate,
   type AdminUserDetail,
+  type AdminWaitlist,
+  type AdminWaitlistEntry,
   adminPaymentsQuerySchema,
   adminSearchSchema,
   adminTemplateQuerySchema,
+  adminWaitlistQuerySchema,
   createBetaInvitationSchema,
   createPromoSchema,
   extendBusinessTrialSchema,
@@ -308,6 +311,32 @@ export class AdminController {
     @Req() request: Request,
   ): Promise<AdminBetaInvitation[]> {
     return this.beta.updateInvitation(actorOf(auth, request), idOf(id), body);
+  }
+
+  @Get('waitlist')
+  waitlist(
+    @ZodQuery(adminWaitlistQuerySchema) query: z.infer<typeof adminWaitlistQuerySchema>,
+  ): Promise<AdminWaitlist> {
+    return this.beta.waitlist(query.profile);
+  }
+
+  /** Every entry of the filter, for the CSV file built by the page: personal data, so SMS code. */
+  @Get('waitlist/export')
+  @Sensitive()
+  waitlistExport(
+    @ZodQuery(adminWaitlistQuerySchema) query: z.infer<typeof adminWaitlistQuerySchema>,
+  ): Promise<AdminWaitlist> {
+    return this.beta.waitlist(query.profile, true);
+  }
+
+  @Post('waitlist/:id/invite')
+  @Sensitive()
+  inviteFromWaitlist(
+    @Auth() auth: AuthContext,
+    @Param('id') id: string,
+    @Req() request: Request,
+  ): Promise<AdminWaitlistEntry> {
+    return this.beta.inviteFromWaitlist(actorOf(auth, request), idOf(id));
   }
 
   @Get('problem-reports')

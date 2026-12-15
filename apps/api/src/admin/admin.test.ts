@@ -6,6 +6,7 @@ import { NotificationQueue } from '../notifications/notification-queue.service.j
 import { OrganizationsModule } from '../organizations/organizations.module.js';
 import { PlansModule } from '../plans/plans.module.js';
 import { QuotaService } from '../projects/quota.service.js';
+import { RedisService } from '../redis/redis.service.js';
 import {
   type BillingTestApp,
   createBillingTestApp,
@@ -560,5 +561,101 @@ describe('statistics', () => {
     expect(stats.totals).toMatchObject({ users: 2, payingUsers: 1, revenueXof: 1500 });
     expect(stats.months).toHaveLength(12);
     expect(stats.months.at(-1)).toMatchObject({ signups: 2, revenueXof: 1500 });
+  });
+});
+
+describe('waiting list ("Demander un accès")', () => {
+  const join = (body: object) =>
+    request(t.app.getHttpServer()).post('/api/beta/waitlist').set('Origin', ORIGIN).send(body);
+  const entry = {
+    phone: '70 11 22 33',
+    dialCode: '226',
+    firstName: 'Mariam',
+    email: 'Mariam@Example.com',
+    profile: 'STUDENT',
+    institution: 'Université test',
+    consent: true,
+    locale: 'fr',
+  };
+
+  beforeEach(async () => {
+    await t.app.get(RedisService).client.flushdb();
+  });
+
+  it('keeps one row per number, without saying whether it was there', async () => {
+    await join(entry).expect(204);
+    await join({ ...entry, phone: '+226 70 11 22 33', firstName: 'Autre' }).expect(204);
+    const rows = t.db.rows('waitlistEntry');
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      phone: '+22670112233',
+      firstName: 'Mariam',
+      email: 'mariam@example.com',
+      profile: 'STUDENT',
+      locale: 'fr',
+    });
+    expect(rows[0]!.consentAt).toBeInstanceOf(Date);
+    // Nothing is sent.
+    expect(t.outbox.sms).toHaveLength(0);
+    expect(t.outbox.mails).toHaveLength(0);
+  });
+
+  it('answers a robot like everyone, and stores nothing', async () => {
+    await join({ ...entry, website: 'https://spam.example' }).expect(204);
+    expect(t.db.rows('waitlistEntry')).toHaveLength(0);
+  });
+
+  it('checks the request on the server', async () => {
+    await join({ ...entry, consent: false }).expect(400);
+    await join({ ...entry, profile: 'ADMIN' }).expect(400);
+    await join({ ...entry, email: 'pas-une-adresse' }).expect(400);
+    await join({ ...entry, firstName: 'a\nb' }).expect(400);
+    const foreign = await join({ ...entry, dialCode: '1', phone: '2025550123' }).expect(400);
+    expect(foreign.body.code).toBe('country_not_allowed');
+    const invalid = await join({ ...entry, phone: '1234' }).expect(400);
+    expect(invalid.body.code).toBe('invalid_phone');
+    expect(t.db.rows('waitlistEntry')).toHaveLength(0);
+  });
+
+  it('limits requests per number and per address', async () => {
+    for (let i = 0; i < 3; i += 1) await join(entry).expect(204);
+    const number = await join(entry).expect(429);
+    expect(number.body.code).toBe('rate_limited');
+    for (let i = 0; i < 6; i += 1) {
+      await join({ ...entry, phone: `70 00 00 ${String(10 + i)}` }).expect(204);
+    }
+    const address = await join({ ...entry, phone: '70 00 00 99' }).expect(429);
+    expect(address.body.retryAfter).toBeGreaterThan(0);
+  });
+
+  it('lists, exports and invites with a one-use code, in the back-office only', async () => {
+    await join(entry).expect(204);
+    await join({ ...entry, phone: '70 44 55 66', profile: 'TEACHER', email: '' }).expect(204);
+    await as(user).get('/admin/waitlist').expect(404);
+
+    const all = (await as(admin).get('/admin/waitlist').expect(200)).body;
+    expect(all.total).toBe(2);
+    const teachers = (await as(admin).get('/admin/waitlist?profile=TEACHER').expect(200)).body;
+    expect(teachers.entries.map((row: Row) => row.phone)).toEqual(['+22670445566']);
+    expect(teachers.entries[0].email).toBeNull();
+
+    await as(admin).get('/admin/waitlist/export').expect(403);
+    const exported = (await as(admin, true).get('/admin/waitlist/export').expect(200)).body;
+    expect(exported.entries).toHaveLength(2);
+
+    const id = teachers.entries[0].id as string;
+    await as(admin).post(`/admin/waitlist/${id}/invite`).expect(403);
+    const invited = (await as(admin, true).post(`/admin/waitlist/${id}/invite`).expect(201)).body;
+    expect(invited.inviteCode).toMatch(/^WL-[2-9A-HJKMNP-TV-Z]{8}$/);
+    expect(invited.invitedAt).not.toBeNull();
+    const code = t.db.rows('betaInvitation', { code: invited.inviteCode })[0]!;
+    expect(code).toMatchObject({ maxUses: 1, useCount: 0, isActive: true, validUntil: null });
+    // Asked again: the same code, no second one.
+    const again = (await as(admin, true).post(`/admin/waitlist/${id}/invite`).expect(201)).body;
+    expect(again.inviteCode).toBe(invited.inviteCode);
+    expect(t.db.rows('betaInvitation')).toHaveLength(1);
+    expect(t.db.rows('auditLog', { action: 'ADMIN_WAITLIST_INVITED' })).toHaveLength(1);
+    const missing = await as(admin, true).post('/admin/waitlist/nope/invite').expect(404);
+    expect(missing.body.code).toBe('waitlist_entry_not_found');
   });
 });

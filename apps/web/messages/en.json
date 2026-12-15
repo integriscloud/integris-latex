@@ -2608,7 +2608,8 @@
       "templates": "Public templates",
       "back": "Back to the application",
       "betaInvitations": "Invitation codes",
-      "problemReports": "Problem reports"
+      "problemReports": "Problem reports",
+      "waitlist": "Waiting list"
     },
     "searchSubmit": "Search",
     "noResult": "No result.",
@@ -2916,6 +2917,26 @@
       "browser": "Browser: {userAgent}",
       "markHandled": "Mark as handled",
       "reopen": "Back to handle"
+    },
+    "waitlist": {
+      "title": "Waiting list",
+      "subtitle": "Requests to join the closed beta. No SMS or e-mail is sent automatically.",
+      "filter": "Profile",
+      "all": "All",
+      "listTitle": "{count, plural, =0 {No request} one {# request} other {# requests}}",
+      "none": "No request for this profile.",
+      "more": "The {shown} most recent are shown; the CSV export holds every request.",
+      "since": "Request of {date}",
+      "export": "Export as CSV",
+      "invite": "Invite",
+      "showMessage": "See the message again",
+      "invitedBadge": "Invited · {code}",
+      "invited": "One-use invitation code: {code}. It is also listed in “Invitation codes”.",
+      "messageTitle": "Message to copy",
+      "message": "Message",
+      "messageHelp": "Send it yourself (SMS, WhatsApp or e-mail), in the language of the request.",
+      "inviteMessage": "Hello {name}, your access to Integris LaTeX is ready. Create your account at {url} with the invitation code {code} (single use).",
+      "inviteMessageAnonymous": "Hello, your access to Integris LaTeX is ready. Create your account at {url} with the invitation code {code} (single use)."
     }
   },
   "AdminErrors": {
@@ -2938,7 +2959,8 @@
     "beta_invitation_not_found": "This invitation code does not exist.",
     "beta_invitation_code_taken": "This invitation code already exists.",
     "beta_invitation_max_below_used": "The number of uses cannot go below the uses already made.",
-    "problem_report_not_found": "This report does not exist."
+    "problem_report_not_found": "This report does not exist.",
+    "waitlist_entry_not_found": "This request no longer exists."
   },
   "Templates": {
     "categories": {
@@ -3622,7 +3644,7 @@
             "Content: projects, files, comments, submissions, version history and compiled documents.",
             "Use and security: compilations and usage, notifications, IP address recorded with sensitive actions (payments, shares, roles, validations) and for anti-abuse limits.",
             "Payment: amounts, status, references of payments and invoices. The payment itself is entered at LigdiCash; we never see your Mobile Money code.",
-            "Beta: the invitation code used to sign up and the reports you send (message, page address, browser, language, screen size)."
+            "Beta: the invitation code used to sign up and the reports you send (message, page address, browser, language, screen size). Waiting list (“Request access”): phone number and, if you give them, first name, e-mail address, profile and name of the institution, with the date of your consent; they are only used to offer you access."
           ]
         },
         {
@@ -3696,5 +3718,32 @@
         }
       ]
     }
+  },
+  "Waitlist": {
+    "metaTitle": "Request access",
+    "title": "Request access",
+    "subtitle": "Integris LaTeX is in closed beta. Leave your number: we will write to you as soon as a place opens up.",
+    "haveCode": "Have an invitation code?",
+    "signup": "Create an account",
+    "phoneHelp": "We will only use it to invite you.",
+    "phoneRequired": "Enter your phone number.",
+    "profile": "You are",
+    "profileChoose": "Choose…",
+    "profileRequired": "Choose what describes you best.",
+    "profiles": {
+      "STUDENT": "Student",
+      "TEACHER": "Teacher / supervisor",
+      "RESEARCHER": "Researcher",
+      "INSTITUTION": "Institution"
+    },
+    "institution": "Name of the institution",
+    "trap": "Do not fill in this field",
+    "consent": "I agree that Integris LaTeX keeps this information to offer me access, as described in the <privacy>personal data protection policy</privacy>.",
+    "consentRequired": "Tick the box to join the waiting list.",
+    "submit": "Join the waiting list",
+    "nothingSent": "No SMS or e-mail will be sent to you now.",
+    "doneTitle": "Got it!",
+    "doneText": "We will write to you as soon as a place opens up.",
+    "back": "Back to the home page"
   }
 }

@@ -93,6 +93,9 @@ export const apiEnvSchema = z
     BETA_MODE: z.enum(['off', 'closed']).default('off'),
     // Problem reports sent from the app, per account and per hour.
     PROBLEM_REPORTS_PER_HOUR: positiveInt(10),
+    // "Demander un accès" (waiting list): requests per IP and per hour, per number and per day.
+    WAITLIST_PER_IP_HOUR: positiveInt(10),
+    WAITLIST_PER_PHONE_DAY: positiveInt(3),
     // Self-hosted ALTCHA proof-of-work CAPTCHA.
     ALTCHA_HMAC_KEY: z.string().min(32),
     ALTCHA_KEY_PREFIX: z

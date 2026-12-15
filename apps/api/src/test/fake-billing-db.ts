@@ -18,6 +18,14 @@ interface Relation {
 }
 
 const RELATIONS: Record<string, Record<string, Relation>> = {
+  waitlistEntry: {
+    betaInvitation: {
+      model: 'betaInvitation',
+      local: 'betaInvitationId',
+      foreign: 'id',
+      many: false,
+    },
+  },
   problemReport: {
     user: { model: 'user', local: 'userId', foreign: 'id', many: false },
   },
@@ -119,6 +127,7 @@ const UNIQUE: Record<string, string[][]> = {
   receipt: [['number'], ['paymentId']],
   promoCode: [['code']],
   betaInvitation: [['code']],
+  waitlistEntry: [['phone']],
   promoRedemption: [['paymentId'], ['promoCodeId', 'userId']],
   planRevision: [['planId', 'version']],
   notification: [['dedupeKey']],
@@ -141,6 +150,13 @@ const DEFAULTS: Record<string, () => Row> = {
     note: '',
   }),
   problemReport: () => ({ status: 'NEW', handledAt: null, handledById: null }),
+  waitlistEntry: () => ({
+    firstName: '',
+    email: null,
+    institution: '',
+    invitedAt: null,
+    betaInvitationId: null,
+  }),
   subscription: () => ({
     userId: null,
     organizationId: null,
@@ -307,6 +323,7 @@ const DEFAULTS: Record<string, () => Row> = {
 
 const MODELS = [
   'betaInvitation',
+  'waitlistEntry',
   'problemReport',
   'user',
   'plan',

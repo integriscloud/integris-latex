@@ -321,7 +321,8 @@ model BetaInvitation {
   note       String    @default("")
   createdAt  DateTime  @default(now())
 
-  users User[]
+  users           User[]
+  waitlistEntries WaitlistEntry[]
 }
 
 enum ProblemReportStatus {
@@ -348,6 +349,33 @@ model ProblemReport {
 
   @@index([status, createdAt])
   @@index([userId, createdAt])
+}
+
+enum WaitlistProfile {
+  STUDENT
+  TEACHER
+  RESEARCHER
+  INSTITUTION
+}
+
+// "Demander un accès" of the closed beta: one row per phone number (duplicates ignored without
+// saying so). No SMS nor e-mail is sent; the back-office invites with a one-use invitation code.
+model WaitlistEntry {
+  id               String          @id @default(cuid())
+  phone            String          @unique
+  firstName        String          @default("")
+  email            String?
+  profile          WaitlistProfile
+  institution      String          @default("")
+  locale           Locale
+  consentAt        DateTime
+  invitedAt        DateTime?
+  betaInvitationId String?
+  betaInvitation   BetaInvitation? @relation(fields: [betaInvitationId], references: [id], onDelete: SetNull)
+  createdAt        DateTime        @default(now())
+
+  @@index([profile, createdAt])
+  @@index([createdAt])
 }
 
 // ───────────── Plans & billing ─────────────

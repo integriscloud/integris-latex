@@ -1,11 +1,16 @@
-import type { BetaInvitation, ProblemReport, User } from '@integris/db';
+import { randomInt } from 'node:crypto';
+import type { BetaInvitation, ProblemReport, User, WaitlistEntry } from '@integris/db';
 import {
   type AdminBetaInvitation,
   type AdminProblemReport,
+  type AdminWaitlist,
+  type AdminWaitlistEntry,
   type ApiErrorCode,
   createBetaInvitationSchema,
   updateBetaInvitationSchema,
+  JOIN_CODE_ALPHABET,
   updateProblemReportSchema,
+  type WaitlistProfile,
 } from '@integris/shared';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import type { z } from 'zod';
@@ -19,6 +24,16 @@ const fail = (status: HttpStatus, code: ApiErrorCode): never => {
 
 /** Most recent problem reports listed at once. */
 const REPORTS_LIMIT = 200;
+
+/** Waiting list entries listed at once (most recent first); the export takes them all. */
+const WAITLIST_LIMIT = 500;
+const WAITLIST_EXPORT_LIMIT = 20_000;
+
+/** One-use invitation code of a waiting list entry: `WL-` and 8 unambiguous characters. */
+const waitlistCode = () =>
+  `WL-${Array.from({ length: 8 }, () => JOIN_CODE_ALPHABET[randomInt(JOIN_CODE_ALPHABET.length)]).join('')}`;
+
+type EntryWithCode = WaitlistEntry & { betaInvitation: Pick<BetaInvitation, 'code'> | null };
 
 /** PostgreSQL CHECK constraint violation, raised through Prisma. */
 const isCheckViolation = (error: unknown) =>
@@ -139,6 +154,91 @@ export class AdminBetaService {
     return this.invitations();
   }
 
+  // ───────────── Waiting list ─────────────
+
+  private entryView(entry: EntryWithCode): AdminWaitlistEntry {
+    return {
+      id: entry.id,
+      phone: entry.phone,
+      firstName: entry.firstName,
+      email: entry.email,
+      profile: entry.profile,
+      institution: entry.institution,
+      locale: entry.locale,
+      createdAt: entry.createdAt.toISOString(),
+      invitedAt: entry.invitedAt?.toISOString() ?? null,
+      inviteCode: entry.betaInvitation?.code ?? null,
+    };
+  }
+
+  /** Most recent first, filtered by profile; `all` for the CSV export. */
+  async waitlist(profile?: WaitlistProfile, all = false): Promise<AdminWaitlist> {
+    const where = profile ? { profile } : {};
+    const [rows, total] = await Promise.all([
+      this.prisma.client.waitlistEntry.findMany({
+        where,
+        orderBy: { createdAt: 'desc' },
+        take: all ? WAITLIST_EXPORT_LIMIT : WAITLIST_LIMIT,
+        include: { betaInvitation: { select: { code: true } } },
+      }),
+      this.prisma.client.waitlistEntry.count({ where }),
+    ]);
+    return { entries: rows.map((row) => this.entryView(row)), total };
+  }
+
+  /**
+   * "Inviter": a one-use invitation code for this entry, without expiry, noted in the back-office
+   * list of codes. Asked again, it gives the same code: the message can be copied twice.
+   */
+  async inviteFromWaitlist(actor: AdminActor, id: string): Promise<AdminWaitlistEntry> {
+    for (let attempt = 0; ; attempt += 1) {
+      try {
+        const entry = await this.prisma.client.$transaction(async (tx) => {
+          const found = await tx.waitlistEntry.findUnique({
+            where: { id },
+            include: { betaInvitation: { select: { code: true } } },
+          });
+          if (!found) return fail(HttpStatus.NOT_FOUND, 'waitlist_entry_not_found');
+          if (found.betaInvitation) return found;
+          const invitation = await tx.betaInvitation.create({
+            data: {
+              code: waitlistCode(),
+              maxUses: 1,
+              note: `Liste d'attente${found.firstName ? ` : ${found.firstName}` : ''}`.slice(
+                0,
+                200,
+              ),
+            },
+          });
+          // Claimed only if no other click gave a code in the meantime (else this one is undone).
+          const claimed = await tx.waitlistEntry.updateMany({
+            where: { id, betaInvitationId: null },
+            data: { betaInvitationId: invitation.id, invitedAt: new Date() },
+          });
+          if (!claimed.count) throw new WaitlistRace();
+          await tx.auditLog.create({
+            data: {
+              actorId: actor.userId,
+              action: 'ADMIN_WAITLIST_INVITED',
+              targetType: 'WaitlistEntry',
+              targetId: id,
+              metadata: { code: invitation.code, betaInvitationId: invitation.id },
+              ip: actor.ip,
+            },
+          });
+          return tx.waitlistEntry.findUniqueOrThrow({
+            where: { id },
+            include: { betaInvitation: { select: { code: true } } },
+          });
+        });
+        return this.entryView(entry);
+      } catch (error) {
+        const collision = (error as { code?: string }).code === 'P2002';
+        if (!(error instanceof WaitlistRace || collision) || attempt >= 3) throw error;
+      }
+    }
+  }
+
   // ───────────── Problem reports ─────────────
 
   private reportView(
@@ -200,3 +300,6 @@ export class AdminBetaService {
     return this.reports();
   }
 }
+
+/** Another request gave this entry its code first: read it again. */
+class WaitlistRace extends Error {}

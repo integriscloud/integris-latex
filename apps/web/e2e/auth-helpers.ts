@@ -162,6 +162,22 @@ export async function endWelcomeOffer(e164: string): Promise<void> {
   });
 }
 
+/** Removes waiting list entries of test numbers and the one-use codes given to them. */
+export async function forgetWaitlist(phones: string[]): Promise<void> {
+  const entries = await prisma().waitlistEntry.findMany({ where: { phone: { in: phones } } });
+  await prisma().waitlistEntry.deleteMany({ where: { phone: { in: phones } } });
+  const codes = entries.map((entry) => entry.betaInvitationId).filter((id) => id !== null);
+  await prisma().betaInvitation.deleteMany({ where: { id: { in: codes }, useCount: 0 } });
+}
+
+/** The waiting list entry of a number, with its invitation code (closed beta). */
+export async function waitlistEntryOf(e164: string) {
+  return prisma().waitlistEntry.findUnique({
+    where: { phone: e164 },
+    include: { betaInvitation: true },
+  });
+}
+
 /** Problem reports sent by an account, newest first (step 15). */
 export async function problemReportsOf(e164: string) {
   return prisma().problemReport.findMany({

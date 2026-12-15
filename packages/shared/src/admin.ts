@@ -41,6 +41,7 @@ export const ADMIN_ERROR_CODES = [
   'beta_invitation_code_taken',
   'beta_invitation_max_below_used',
   'problem_report_not_found',
+  'waitlist_entry_not_found',
 ] as const;
 
 /** BUSINESS pilot trial: initial length, longest total length, default seats. */

@@ -145,3 +145,12 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Trap field of the waiting list: out of sight and out of the tab order, filled by robots only. */
+.trap {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}

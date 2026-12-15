@@ -2608,7 +2608,8 @@
       "templates": "Modèles publics",
       "back": "Retour à l'application",
       "betaInvitations": "Codes d'invitation",
-      "problemReports": "Signalements"
+      "problemReports": "Signalements",
+      "waitlist": "Liste d'attente"
     },
     "searchSubmit": "Rechercher",
     "noResult": "Aucun résultat.",
@@ -2916,6 +2917,26 @@
       "browser": "Navigateur : {userAgent}",
       "markHandled": "Marquer comme traité",
       "reopen": "Remettre à traiter"
+    },
+    "waitlist": {
+      "title": "Liste d'attente",
+      "subtitle": "Demandes d'accès à la bêta fermée. Aucun SMS ni e-mail n'est envoyé automatiquement.",
+      "filter": "Profil",
+      "all": "Tous",
+      "listTitle": "{count, plural, =0 {Aucune demande} one {# demande} other {# demandes}}",
+      "none": "Aucune demande pour ce profil.",
+      "more": "Les {shown} plus récentes sont affichées ; l'export CSV contient toutes les demandes.",
+      "since": "Demande du {date}",
+      "export": "Exporter en CSV",
+      "invite": "Inviter",
+      "showMessage": "Revoir le message",
+      "invitedBadge": "Invité · {code}",
+      "invited": "Code d'invitation à usage unique : {code}. Il figure aussi dans « Codes d'invitation ».",
+      "messageTitle": "Message à copier",
+      "message": "Message",
+      "messageHelp": "Envoyez-le vous-même (SMS, WhatsApp ou e-mail), dans la langue de la demande.",
+      "inviteMessage": "Bonjour {name}, votre accès à Integris LaTeX est prêt. Créez votre compte sur {url} avec le code d'invitation {code} (valable une seule fois).",
+      "inviteMessageAnonymous": "Bonjour, votre accès à Integris LaTeX est prêt. Créez votre compte sur {url} avec le code d'invitation {code} (valable une seule fois)."
     }
   },
   "AdminErrors": {
@@ -2938,7 +2959,8 @@
     "beta_invitation_not_found": "Ce code d'invitation n'existe pas.",
     "beta_invitation_code_taken": "Ce code d'invitation existe déjà.",
     "beta_invitation_max_below_used": "Le nombre d'utilisations ne peut pas descendre sous celles déjà faites.",
-    "problem_report_not_found": "Ce signalement n'existe pas."
+    "problem_report_not_found": "Ce signalement n'existe pas.",
+    "waitlist_entry_not_found": "Cette demande n'existe plus."
   },
   "Templates": {
     "categories": {
@@ -3622,7 +3644,7 @@
             "Contenus : projets, fichiers, commentaires, soumissions, historique des versions et documents compilés.",
             "Utilisation et sécurité : compilations et consommation, notifications, adresse IP enregistrée avec les actions sensibles (paiements, partages, rôles, validations) et pour les limites anti-abus.",
             "Paiement : montants, statut, références des paiements et factures. Le paiement lui-même est saisi chez LigdiCash ; nous ne voyons jamais votre code Mobile Money.",
-            "Bêta : le code d'invitation utilisé à l'inscription et les signalements que vous envoyez (message, adresse de la page, navigateur, langue, taille de l'écran)."
+            "Bêta : le code d'invitation utilisé à l'inscription et les signalements que vous envoyez (message, adresse de la page, navigateur, langue, taille de l'écran). Liste d'attente (« Demander un accès ») : numéro de téléphone, et si vous les donnez prénom, adresse e-mail, profil et nom de l'établissement, avec la date de votre accord ; ils ne servent qu'à vous proposer un accès."
           ]
         },
         {
@@ -3698,5 +3720,32 @@
         }
       ]
     }
+  },
+  "Waitlist": {
+    "metaTitle": "Demander un accès",
+    "title": "Demander un accès",
+    "subtitle": "Integris LaTeX est en bêta fermée. Laissez votre numéro : nous vous écrirons dès qu'une place se libère.",
+    "haveCode": "Vous avez un code d'invitation ?",
+    "signup": "Créer un compte",
+    "phoneHelp": "Nous l'utiliserons uniquement pour vous inviter.",
+    "phoneRequired": "Indiquez votre numéro de téléphone.",
+    "profile": "Vous êtes",
+    "profileChoose": "Choisir…",
+    "profileRequired": "Choisissez ce qui vous décrit le mieux.",
+    "profiles": {
+      "STUDENT": "Étudiant",
+      "TEACHER": "Enseignant / encadrant",
+      "RESEARCHER": "Chercheur",
+      "INSTITUTION": "Établissement"
+    },
+    "institution": "Nom de l'établissement",
+    "trap": "Ne pas remplir ce champ",
+    "consent": "J'accepte qu'Integris LaTeX garde ces informations pour me proposer un accès, comme décrit dans la <privacy>politique de protection des données personnelles</privacy>.",
+    "consentRequired": "Cochez la case pour vous inscrire sur la liste d'attente.",
+    "submit": "M'inscrire sur la liste d'attente",
+    "nothingSent": "Aucun SMS ni e-mail ne vous sera envoyé maintenant.",
+    "doneTitle": "C'est noté !",
+    "doneText": "Nous vous écrirons dès qu'une place se libère.",
+    "back": "Retour à l'accueil"
   }
 }

@@ -6,6 +6,7 @@ import {
   CreditCard,
   LayoutDashboard,
   LayoutTemplate,
+  ListOrdered,
   MessageSquareWarning,
   ReceiptText,
   TicketCheck,
@@ -32,7 +33,8 @@ export type AdminSection =
   | 'promoCodes'
   | 'templates'
   | 'betaInvitations'
-  | 'problemReports';
+  | 'problemReports'
+  | 'waitlist';
 
 /** Frame of the back-office: its own side menu, the way back to the application. */
 export async function AdminFrame({
@@ -73,6 +75,7 @@ export async function AdminFrame({
         item('templates', '/admin/templates', <LayoutTemplate {...ICON} />),
         // Closed beta (step 15).
         item('betaInvitations', '/admin/beta-invitations', <TicketCheck {...ICON} />),
+        item('waitlist', '/admin/waitlist', <ListOrdered {...ICON} />),
         item('problemReports', '/admin/problem-reports', <MessageSquareWarning {...ICON} />),
         { href: href('/app'), label: t('nav.back'), icon: <ArrowLeft {...ICON} /> },
       ]}
