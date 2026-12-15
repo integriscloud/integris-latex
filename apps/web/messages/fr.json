@@ -36,131 +36,8 @@
     "justNow": "à l'instant"
   },
   "Home": {
-    "hero": {
-      "eyebrow": "De la première ligne au PDF final",
-      "title": "Vos idées méritent <accent>un document impeccable</accent>.",
-      "lead": "Rédigez, collaborez et compilez vos documents LaTeX en ligne — mémoires, articles, rapports, cours, CV. Seul votre contenu devrait compter.",
-      "start": "Commencer gratuitement",
-      "how": "Voir comment ça marche",
-      "note": "Gratuit pour commencer · un numéro de téléphone suffit · en français et en anglais"
-    },
-    "journey": {
-      "label": "Le parcours d'un document",
-      "template": {
-        "title": "Modèle",
-        "text": "Partez d'un modèle prêt à remplir, ou importez votre projet en ZIP"
-      },
-      "writing": {
-        "title": "Rédaction",
-        "text": "Écrivez à plusieurs, en temps réel, dans le même document"
-      },
-      "review": {
-        "title": "Relecture",
-        "text": "Commentaires dans le texte et propositions de correction"
-      },
-      "versions": {
-        "title": "Versions",
-        "text": "Chaque version gardée, restaurable en un clic"
-      },
-      "pdf": {
-        "title": "PDF final",
-        "text": "Un PDF propre, prêt à partager ou à faire valider"
-      }
-    },
-    "trust": {
-      "label": "Atouts",
-      "payment": "Paiement mobile money via LigdiCash",
-      "languages": "Interface en français et en anglais",
-      "errors": "Erreurs de compilation expliquées clairement",
-      "isolation": "Compilation isolée et sécurisée"
-    },
-    "features": {
-      "eyebrow": "Fonctionnalités",
-      "title": "Tout pour écrire en LaTeX, sans rien installer",
-      "intro": "Étudiants, chercheurs, enseignants, indépendants ou entreprises : un navigateur suffit, sur ordinateur comme sur téléphone.",
-      "editor": {
-        "title": "Un éditeur LaTeX complet",
-        "text": "Coloration, autocomplétion des commandes, de \\ref et de \\cite, plan du document, recherche et remplacement dans tout le projet."
-      },
-      "compile": {
-        "title": "Compilation sur nos serveurs",
-        "text": "pdfLaTeX, XeLaTeX ou LuaLaTeX avec TeX Live complet. Les premières erreurs sont traduites et mènent à la bonne ligne."
-      },
-      "realtime": {
-        "title": "Collaboration en temps réel",
-        "text": "Invitez des coauteurs par téléphone ou par e-mail, avec un rôle : éditeur, relecteur ou lecteur."
-      },
-      "comments": {
-        "title": "Commentaires et propositions",
-        "text": "Commentez une sélection, répondez, résolvez. Une proposition de remplacement s'applique en un clic."
-      },
-      "history": {
-        "title": "Historique des versions",
-        "text": "Une version automatique après chaque période de travail, des versions nommées, et la restauration de n'importe laquelle."
-      },
-      "mobile": {
-        "title": "Aussi sur téléphone",
-        "text": "Lire le PDF, commenter, compiler et suivre les soumissions depuis un téléphone, même avec une connexion modeste."
-      }
-    },
-    "supervision": {
-      "eyebrow": "Encadrement et relecture",
-      "title": "Faites relire et valider votre travail",
-      "intro": "Un mémoire, une thèse, un article ou un rapport : envoyez une version figée, recevez des retours dans le texte et obtenez une validation claire.",
-      "share": {
-        "title": "Partagez avec un rôle",
-        "text": "Invitez un encadrant qui commente, propose, fixe les échéances et valide, ou un relecteur et un lecteur."
-      },
-      "submit": {
-        "title": "Soumettez une version figée",
-        "text": "Choisissez les fichiers à relire, ajoutez un message et une date limite. La version envoyée ne bouge plus."
-      },
-      "validate": {
-        "title": "Obtenez la validation",
-        "text": "Retours, corrections, nouvelle soumission : quand l'encadrant valide, les fichiers soumis sont verrouillés."
-      },
-      "orgs": {
-        "title": "Pour les équipes, les établissements et les entreprises",
-        "text": "Avec Team ou Business, le titulaire paie les sièges et gère les membres. Chacun garde ses projets : payer ne donne jamais accès au contenu.",
-        "team": "Team : de 2 à 10 sièges, un gestionnaire",
-        "dashboard": "Business : tableau de bord d'encadrement",
-        "groups": "Business : administrateurs, classes et filières",
-        "exams": "Business : sujets d'examen confidentiels envoyés au secrétariat"
-      }
-    },
     "pricing": {
-      "eyebrow": "Tarifs",
-      "title": "Commencez gratuitement, payez quand vous en avez besoin",
-      "intro": "Prix TTC en FCFA. Paiement par mobile money via LigdiCash, facture PDF envoyée par e-mail, aucun prélèvement automatique. Tous les plans permettent de soumettre un document à un encadrant.",
-      "period": "Période de paiement",
-      "monthly": "Mensuel",
-      "yearly": "Annuel",
       "unavailable": "Les tarifs sont momentanément indisponibles. Réessayez dans quelques instants."
-    },
-    "faq": {
-      "eyebrow": "Questions fréquentes",
-      "title": "Vos questions",
-      "latex": {
-        "question": "Je ne connais pas LaTeX. Est-ce pour moi ?",
-        "answer": "Oui. Partez d'un modèle prêt à remplir ; les erreurs de compilation les plus courantes sont expliquées en français et en anglais, avec un lien vers la ligne concernée."
-      },
-      "payment": {
-        "question": "Comment payer sans carte bancaire ?",
-        "answer": "Par mobile money, via LigdiCash, directement sur la plateforme. L'offre est activée dès que le paiement est confirmé et vous recevez un reçu PDF par e-mail."
-      },
-      "privacy": {
-        "question": "Mon travail est-il protégé ?",
-        "answer": "Personne n'accède à un projet sans invitation. Chaque compilation tourne dans un environnement isolé. Dans une équipe ou un établissement, celui qui paie voit la consommation, jamais le contenu de vos projets."
-      },
-      "import": {
-        "question": "Puis-je reprendre un projet existant ?",
-        "answer": "Oui : importez-le en ZIP, y compris un export Overleaf. Le fichier principal est main.tex par défaut et vous pouvez en choisir un autre."
-      }
-    },
-    "cta": {
-      "title": "Votre prochain document peut commencer aujourd'hui.",
-      "text": "Un numéro de téléphone suffit pour créer votre compte.",
-      "action": "Créer mon compte"
     },
     "demo": {
       "label": "Animation : un fichier .tex est tapé dans l'éditeur, compilé, son PDF apparaît ; une erreur est corrigée, puis un encadrant laisse un commentaire de relecture.",
@@ -3747,5 +3624,192 @@
     "doneTitle": "C'est noté !",
     "doneText": "Nous vous écrirons dès qu'une place se libère.",
     "back": "Retour à l'accueil"
+  },
+  "Landing": {
+    "metaTitle": "Integris LaTeX — votre mémoire en LaTeX, sans rien installer",
+    "metaDescription": "Rédigez votre mémoire, votre thèse ou votre rapport en LaTeX dans le navigateur : modèles prêts à remplir, relecture par l'encadreur, PDF impeccable. En français, paiement Mobile Money.",
+    "ogAlt": "Integris LaTeX : votre mémoire en LaTeX, sans rien installer.",
+    "nav": {
+      "features": "Fonctionnalités",
+      "how": "Comment ça marche",
+      "pricing": "Tarifs",
+      "faq": "Questions"
+    },
+    "actions": {
+      "requestAccess": "Demander un accès",
+      "haveCode": "J'ai un code d'invitation",
+      "start": "Commencer gratuitement",
+      "myProjects": "Mes projets",
+      "how": "Voir comment ça marche"
+    },
+    "hero": {
+      "eyebrow": "De la première ligne au PDF final",
+      "title": "Votre mémoire en LaTeX, sans rien installer.",
+      "lead": "Rédigez, faites relire par votre encadreur et obtenez un PDF impeccable, directement dans votre navigateur. En français, avec paiement Mobile Money.",
+      "points": {
+        "phone": "Un numéro de téléphone suffit",
+        "free": "Gratuit pour commencer",
+        "light": "Fonctionne même sur un ordinateur modeste"
+      }
+    },
+    "marquee": {
+      "label": "Ce que vous pouvez rédiger",
+      "items": [
+        "Mémoire",
+        "Thèse",
+        "Rapport de stage",
+        "Article scientifique",
+        "CV",
+        "Présentation",
+        "Cours",
+        "Lettre"
+      ]
+    },
+    "beforeAfter": {
+      "eyebrow": "Avant, après",
+      "title": "Fini le mémoire qui part dans tous les sens.",
+      "before": "Avant",
+      "after": "Avec Integris LaTeX",
+      "beforeItems": [
+        "La mise en page Word qui casse à chaque ajout",
+        "Les corrections de l'encadreur perdues dans WhatsApp",
+        "memoire_final_v3_VRAIMENT_final.docx",
+        "Le sommaire et la bibliographie à refaire à la main"
+      ],
+      "afterItems": [
+        "Un seul projet, toujours à jour",
+        "Les commentaires de l'encadreur directement dans le texte",
+        "L'historique des versions, restaurable en un clic",
+        "Sommaire, numérotation et bibliographie automatiques"
+      ]
+    },
+    "how": {
+      "eyebrow": "Comment ça marche",
+      "title": "Quatre étapes, du modèle au PDF.",
+      "stepsLabel": "Les quatre étapes",
+      "steps": {
+        "template": {
+          "title": "Choisissez un modèle",
+          "text": "Mémoire, rapport, article, CV : répondez à quelques questions, votre document est prêt.",
+          "alt": "L'assistant d'un modèle de mémoire : titre, auteur, encadreur et couleurs à choisir."
+        },
+        "write": {
+          "title": "Rédigez, même à plusieurs",
+          "text": "Écrivez en temps réel avec vos coéquipiers. Chaque modification est enregistrée.",
+          "alt": "L'éditeur : le texte LaTeX à gauche, le PDF compilé à droite."
+        },
+        "review": {
+          "title": "Faites relire",
+          "text": "Votre encadreur commente, propose des corrections et valide chaque version.",
+          "alt": "Un commentaire de l'encadreur ancré dans le texte, avec une proposition de correction."
+        },
+        "pdf": {
+          "title": "Téléchargez votre PDF",
+          "text": "Un document propre, prêt à imprimer ou à déposer.",
+          "alt": "La page de garde du mémoire compilé, prête à imprimer."
+        }
+      }
+    },
+    "audience": {
+      "eyebrow": "Pour qui",
+      "title": "Pensé pour toute l'université.",
+      "students": {
+        "title": "Étudiants",
+        "text": "Mémoire, rapport de stage, thèse : concentrez-vous sur le fond, la forme suit."
+      },
+      "supervisors": {
+        "title": "Encadreurs",
+        "text": "Suivez vos étudiants, commentez dans le texte, validez les versions."
+      },
+      "researchers": {
+        "title": "Chercheurs",
+        "text": "Articles, bibliographie, formules : tout LaTeX, sans installation."
+      },
+      "institutions": {
+        "title": "Établissements",
+        "text": "Un espace pour vos enseignants et étudiants, avec gestion des sièges."
+      }
+    },
+    "supervision": {
+      "eyebrow": "L'encadrement, notre différence",
+      "title": "Pensé pour la relation étudiant–encadreur.",
+      "text": "Votre encadreur voit exactement la version que vous avez soumise. Plus de malentendus.",
+      "label": "Les étapes d'une soumission",
+      "statuses": ["Soumis", "En relecture", "Retours envoyés", "Corrigé", "Validé"]
+    },
+    "highlights": {
+      "eyebrow": "Nos atouts",
+      "title": "Tout ce qu'il faut, rien à installer.",
+      "templates": {
+        "title": "modèles prêts à remplir",
+        "text": "Mémoires, thèses, rapports, articles, CV et présentations."
+      },
+      "speed": {
+        "title": "Compilation en quelques secondes",
+        "text": "Sur nos serveurs : rien à installer ni à calculer sur votre ordinateur."
+      },
+      "languages": {
+        "title": "Français et anglais",
+        "text": "L'interface, les modèles et l'explication des erreurs, dans les deux langues."
+      },
+      "payment": {
+        "title": "Orange Money, Moov Money et autres",
+        "text": "Paiement via LigdiCash, sans carte bancaire ; facture envoyée par e-mail."
+      },
+      "all": "Voir tous les modèles"
+    },
+    "pricing": {
+      "eyebrow": "Tarifs",
+      "title": "Commencez gratuitement, passez à l'offre qui vous va.",
+      "intro": "Prix TTC en FCFA. Tous les plans permettent de soumettre un document à un encadreur.",
+      "welcome": "Offre de bienvenue : {days, plural, one {# jour} other {# jours}} de Standard offerts, sans paiement ni engagement.",
+      "note": "Paiement par Mobile Money. Pas de prélèvement automatique : vous renouvelez quand vous voulez.",
+      "period": "Période de paiement",
+      "monthly": "Mensuel",
+      "yearly": "Annuel"
+    },
+    "faq": {
+      "eyebrow": "Questions",
+      "title": "Vos questions, nos réponses.",
+      "items": {
+        "latex": {
+          "question": "Je ne connais pas LaTeX, est-ce pour moi ?",
+          "answer": "Oui : les modèles sont prêts à remplir, et les erreurs de compilation les plus courantes sont expliquées en français, avec un lien vers la ligne concernée."
+        },
+        "computer": {
+          "question": "Mon ordinateur est ancien, ça marche ?",
+          "answer": "Oui : tout est compilé sur nos serveurs. Un navigateur récent suffit : Chrome, Firefox ou Samsung Internet des trois dernières années, ou Safari sur iPhone depuis iOS 15."
+        },
+        "connection": {
+          "question": "Ma connexion est lente ou coupe souvent.",
+          "answer": "Vos modifications partent sur nos serveurs au fil de la frappe. Si le réseau coupe, ce que vous tapez reste dans l'onglet ouvert et part dès qu'il revient ; l'éditeur vous prévient si vous fermez l'onglet avant. Rien n'est gardé dans le navigateur : laissez l'onglet ouvert jusqu'au retour du réseau. Une version de votre projet est aussi enregistrée automatiquement pendant que vous travaillez."
+        },
+        "import": {
+          "question": "Puis-je importer un projet Overleaf ou Word ?",
+          "answer": "Overleaf : oui, téléchargez votre projet en ZIP depuis Overleaf et importez-le. Word : pas d'import direct pour l'instant ; partez d'un modèle et collez-y votre texte."
+        },
+        "privacy": {
+          "question": "Qui peut voir mon mémoire ?",
+          "answer": "Seulement les personnes que vous invitez, et celles qui ont un lien public si vous en créez un (vous pouvez le révoquer à tout moment). Dans une équipe ou un établissement, celui qui paie voit la consommation, jamais le contenu de vos projets."
+        },
+        "payment": {
+          "question": "Comment payer ?",
+          "answer": "Par Mobile Money (Orange Money, Moov Money et les autres moyens proposés par LigdiCash), sans carte bancaire. Pas de prélèvement automatique : vous renouvelez quand vous voulez, et la facture arrive par e-mail."
+        },
+        "institution": {
+          "question": "Mon établissement peut-il l'utiliser ?",
+          "answer": "Oui, avec l'offre Business : un espace pour l'établissement, des sièges pour les enseignants et les étudiants, les classes et filières, l'encadrement et l'envoi des sujets d'examen au secrétariat. Le prix se calcule selon le nombre de sièges."
+        }
+      }
+    },
+    "cta": {
+      "title": "Votre prochain document commence ici."
+    },
+    "footer": {
+      "contact": "Contact : {email}"
+    },
+    "jsonLd": {
+      "category": "Éditeur LaTeX en ligne"
+    }
   }
 }

@@ -1,0 +1,43 @@
+/* "J'ai un code d'invitation": a text link beside the buttons of the hero. */
+.textLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--cible-tactile);
+  font: var(--t-texte);
+  font-weight: 600;
+  color: var(--action);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.textLink:hover {
+  color: var(--action-survol);
+}
+
+.textLink:focus-visible {
+  outline: 2px solid var(--action);
+  outline-offset: 2px;
+  border-radius: var(--r-sm);
+}
+
+.more {
+  margin: var(--espace-8) 0 0;
+  text-align: center;
+}
+
+.note {
+  margin: var(--espace-6) 0 0;
+  font: var(--t-texte-sm);
+  color: var(--texte-3);
+  text-align: center;
+}
+
+/*
+ * Sections far below the first screen are laid out only when they come near it: less work on
+ * a modest phone, and their screenshots are not fetched with the page. The remembered size
+ * keeps the scroll bar steady once a section has been seen.
+ */
+.later {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 900px;
+}

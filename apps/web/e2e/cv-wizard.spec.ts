@@ -159,7 +159,7 @@ test('a custom palette warns of an unreadable colour and offers a readable shade
   page,
 }) => {
   test.setTimeout(120_000);
-  await openCv(page, 66);
+  await openCv(page, 73);
   await page.getByText('Mes couleurs', { exact: true }).click();
   await expect(page.getByRole('radio', { name: 'Mes couleurs' })).toBeChecked();
   const hex = page.getByRole('textbox', { name: 'Couleur principale · code hexadécimal' });

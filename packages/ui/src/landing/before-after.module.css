@@ -1,0 +1,210 @@
+@keyframes scatter {
+  from {
+    transform: rotate(var(--tilt)) translate(0, 0);
+  }
+
+  to {
+    transform: rotate(calc(var(--tilt) * 3)) translate(var(--drift-x), var(--drift-y));
+  }
+}
+
+/* Text stays fully opaque at every step (contrast): only the cards move. */
+@keyframes settle {
+  from {
+    transform: rotate(var(--tilt)) translate(var(--drift-x), 0);
+  }
+
+  to {
+    transform: none;
+  }
+}
+
+.section {
+  padding-block: var(--espace-16);
+  background: var(--surface-creuse);
+  overflow: hidden;
+}
+
+.heading {
+  max-width: 44rem;
+  margin-bottom: var(--espace-10);
+}
+
+.eyebrow {
+  margin: 0 0 var(--espace-2);
+  font: var(--t-texte-sm);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--or-600);
+}
+
+.title {
+  margin: 0;
+  font: var(--t-titre-1);
+  color: var(--toge-900);
+  text-wrap: balance;
+}
+
+.columns {
+  display: grid;
+  gap: var(--espace-10);
+}
+
+.label {
+  margin: 0 0 var(--espace-4);
+  font: var(--t-titre-4);
+}
+
+.before .label {
+  color: var(--erreur);
+}
+
+.after .label {
+  color: var(--action);
+}
+
+.cards {
+  display: grid;
+  gap: var(--espace-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  display: flex;
+  align-items: flex-start;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  gap: var(--espace-3);
+  padding: var(--espace-4) var(--espace-5);
+  border: 1px solid var(--bordure);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--ombre-1);
+  font: var(--t-texte);
+  color: var(--texte);
+}
+
+.icon {
+  flex: none;
+  margin-top: 2px;
+}
+
+.before .icon {
+  color: var(--erreur);
+}
+
+.after .icon {
+  color: var(--succes);
+}
+
+.after .card {
+  border-color: var(--toge-100);
+}
+
+/* Slightly crooked "before" cards. */
+.before .card {
+  --tilt: -1.5deg;
+  --drift-x: -12px;
+  --drift-y: 6px;
+  transform: rotate(var(--tilt));
+}
+
+.before .card:nth-child(2) {
+  --tilt: 1.25deg;
+  --drift-x: 14px;
+  --drift-y: -4px;
+}
+
+.before .card:nth-child(3) {
+  --tilt: -0.75deg;
+  --drift-x: -8px;
+  --drift-y: 10px;
+  font-style: italic;
+}
+
+.before .card:nth-child(4) {
+  --tilt: 2deg;
+  --drift-x: 10px;
+  --drift-y: 4px;
+}
+
+/* A little out of line from 600 px, where there is room for it. */
+@media (min-width: 600px) {
+  .before .card:nth-child(2) {
+    margin-left: var(--espace-4);
+  }
+
+  .before .card:nth-child(4) {
+    margin-left: var(--espace-2);
+  }
+}
+
+.after .card {
+  --tilt: 0deg;
+  --drift-x: 24px;
+}
+
+.after .card:nth-child(even) {
+  --tilt: 1deg;
+  --drift-x: -24px;
+}
+
+/* Without scroll-driven animations: the "after" cards settle when the column comes into view. */
+.after .card {
+  transition: transform 640ms var(--courbe);
+}
+
+.after .card:nth-child(2) {
+  transition-delay: 80ms;
+}
+
+.after .card:nth-child(3) {
+  transition-delay: 160ms;
+}
+
+.after .card:nth-child(4) {
+  transition-delay: 240ms;
+}
+
+:global([data-motion='on']) .after[data-reveal='pending'] .card {
+  transform: rotate(var(--tilt)) translate(var(--drift-x), 0);
+}
+
+@media (min-width: 960px) {
+  .columns {
+    grid-template-columns: 1fr 1fr;
+    column-gap: var(--espace-16);
+  }
+
+  .title {
+    font: var(--t-display);
+  }
+}
+
+/* With scroll-driven animations (computers): the cards follow the scroll. */
+@supports (animation-timeline: view()) {
+  @media (min-width: 960px) and (prefers-reduced-motion: no-preference) {
+    :global([data-motion='on']) .before .card {
+      animation: scatter linear both;
+      animation-timeline: view();
+      animation-range: cover 45% exit 90%;
+    }
+
+    :global([data-motion='on']) .after .card {
+      transition: none;
+      animation: settle linear both;
+      animation-timeline: view();
+      animation-range: entry 10% cover 45%;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .before .card,
+  .after .card {
+    transition: none;
+  }
+}

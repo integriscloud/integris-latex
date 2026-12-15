@@ -36,131 +36,8 @@
     "justNow": "just now"
   },
   "Home": {
-    "hero": {
-      "eyebrow": "From the first line to the final PDF",
-      "title": "Your ideas deserve <accent>a flawless document</accent>.",
-      "lead": "Write, collaborate on and compile your LaTeX documents online — theses, articles, reports, courses, CVs. Only your content should matter.",
-      "start": "Start for free",
-      "how": "See how it works",
-      "note": "Free to start · a phone number is all you need · in French and English"
-    },
-    "journey": {
-      "label": "The journey of a document",
-      "template": {
-        "title": "Template",
-        "text": "Start from a ready-to-fill template, or import your project as a ZIP"
-      },
-      "writing": {
-        "title": "Writing",
-        "text": "Write together, in real time, in the same document"
-      },
-      "review": {
-        "title": "Review",
-        "text": "Comments in the text and suggested corrections"
-      },
-      "versions": {
-        "title": "Versions",
-        "text": "Every version kept, restorable in one click"
-      },
-      "pdf": {
-        "title": "Final PDF",
-        "text": "A clean PDF, ready to share or to have approved"
-      }
-    },
-    "trust": {
-      "label": "Highlights",
-      "payment": "Mobile money payments via LigdiCash",
-      "languages": "Interface in French and English",
-      "errors": "Compilation errors clearly explained",
-      "isolation": "Isolated, secure compilation"
-    },
-    "features": {
-      "eyebrow": "Features",
-      "title": "Everything you need to write in LaTeX, nothing to install",
-      "intro": "Students, researchers, teachers, freelancers or companies: a browser is all you need, on a computer or a phone.",
-      "editor": {
-        "title": "A complete LaTeX editor",
-        "text": "Syntax highlighting, autocompletion of commands, \\ref and \\cite, document outline, find and replace across the whole project."
-      },
-      "compile": {
-        "title": "Compilation on our servers",
-        "text": "pdfLaTeX, XeLaTeX or LuaLaTeX with the full TeX Live. The first errors are translated and link to the right line."
-      },
-      "realtime": {
-        "title": "Real-time collaboration",
-        "text": "Invite co-authors by phone or email, with a role: editor, reviewer or viewer."
-      },
-      "comments": {
-        "title": "Comments and suggestions",
-        "text": "Comment on a selection, reply, resolve. A suggested replacement is applied in one click."
-      },
-      "history": {
-        "title": "Version history",
-        "text": "An automatic version after each work session, named versions, and restore any of them."
-      },
-      "mobile": {
-        "title": "On your phone too",
-        "text": "Read the PDF, comment, compile and follow submissions from a phone, even on a modest connection."
-      }
-    },
-    "supervision": {
-      "eyebrow": "Supervision and review",
-      "title": "Get your work reviewed and approved",
-      "intro": "A thesis, a dissertation, an article or a report: send a frozen version, get feedback in the text and a clear approval.",
-      "share": {
-        "title": "Share with a role",
-        "text": "Invite a supervisor who comments, suggests, sets deadlines and approves, or a reviewer and a viewer."
-      },
-      "submit": {
-        "title": "Submit a frozen version",
-        "text": "Choose the files to review, add a message and a deadline. The version you sent no longer changes."
-      },
-      "validate": {
-        "title": "Get approval",
-        "text": "Feedback, corrections, a new submission: once the supervisor approves, the submitted files are locked."
-      },
-      "orgs": {
-        "title": "For teams, institutions and companies",
-        "text": "With Team or Business, the owner pays for the seats and manages the members. Everyone keeps their own projects: paying never gives access to their content.",
-        "team": "Team: 2 to 10 seats, one manager",
-        "dashboard": "Business: supervision dashboard",
-        "groups": "Business: administrators, classes and programmes",
-        "exams": "Business: confidential exam papers sent to the secretariat"
-      }
-    },
     "pricing": {
-      "eyebrow": "Pricing",
-      "title": "Start for free, pay when you need it",
-      "intro": "Prices in FCFA, taxes included. Pay by mobile money via LigdiCash, PDF invoice sent by email, no automatic renewal charge. Every plan lets you submit a document to a supervisor.",
-      "period": "Billing period",
-      "monthly": "Monthly",
-      "yearly": "Yearly",
       "unavailable": "Pricing is temporarily unavailable. Please try again in a moment."
-    },
-    "faq": {
-      "eyebrow": "Frequently asked questions",
-      "title": "Your questions",
-      "latex": {
-        "question": "I don't know LaTeX. Is this for me?",
-        "answer": "Yes. Start from a ready-to-fill template; the most common compilation errors are explained in French and English, with a link to the line concerned."
-      },
-      "payment": {
-        "question": "How can I pay without a bank card?",
-        "answer": "By mobile money, via LigdiCash, directly on the platform. Your plan is activated as soon as the payment is confirmed and you receive a PDF receipt by email."
-      },
-      "privacy": {
-        "question": "Is my work protected?",
-        "answer": "Nobody can open a project without an invitation. Every compilation runs in an isolated environment. In a team or an institution, whoever pays sees usage, never the content of your projects."
-      },
-      "import": {
-        "question": "Can I bring an existing project?",
-        "answer": "Yes: import it as a ZIP, including an Overleaf export. The main file is main.tex by default and you can choose another one."
-      }
-    },
-    "cta": {
-      "title": "Your next document can start today.",
-      "text": "A phone number is all you need to create your account.",
-      "action": "Create my account"
     },
     "demo": {
       "label": "Animation: a .tex file is typed in the editor and compiled, its PDF appears; an error is fixed, then a supervisor leaves a review comment.",
@@ -3745,5 +3622,192 @@
     "doneTitle": "Got it!",
     "doneText": "We will write to you as soon as a place opens up.",
     "back": "Back to the home page"
+  },
+  "Landing": {
+    "metaTitle": "Integris LaTeX — your thesis in LaTeX, nothing to install",
+    "metaDescription": "Write your thesis, dissertation or report in LaTeX in the browser: ready-to-fill templates, review by your supervisor, a flawless PDF. In French and English, Mobile Money payment.",
+    "ogAlt": "Integris LaTeX: your thesis in LaTeX, nothing to install.",
+    "nav": {
+      "features": "Features",
+      "how": "How it works",
+      "pricing": "Pricing",
+      "faq": "Questions"
+    },
+    "actions": {
+      "requestAccess": "Request access",
+      "haveCode": "I have an invitation code",
+      "start": "Start for free",
+      "myProjects": "My projects",
+      "how": "See how it works"
+    },
+    "hero": {
+      "eyebrow": "From the first line to the final PDF",
+      "title": "Your thesis in LaTeX, nothing to install.",
+      "lead": "Write, get it reviewed by your supervisor and get a flawless PDF, right in your browser. In French, with Mobile Money payment.",
+      "points": {
+        "phone": "A phone number is all you need",
+        "free": "Free to start",
+        "light": "Works even on a modest computer"
+      }
+    },
+    "marquee": {
+      "label": "What you can write",
+      "items": [
+        "Thesis",
+        "Dissertation",
+        "Internship report",
+        "Research paper",
+        "CV",
+        "Presentation",
+        "Course",
+        "Letter"
+      ]
+    },
+    "beforeAfter": {
+      "eyebrow": "Before, after",
+      "title": "No more thesis going in every direction.",
+      "before": "Before",
+      "after": "With Integris LaTeX",
+      "beforeItems": [
+        "The Word layout that breaks with every addition",
+        "The supervisor's corrections lost in WhatsApp",
+        "thesis_final_v3_REALLY_final.docx",
+        "The table of contents and the bibliography to redo by hand"
+      ],
+      "afterItems": [
+        "One project, always up to date",
+        "The supervisor's comments right in the text",
+        "The version history, restored in one click",
+        "Automatic table of contents, numbering and bibliography"
+      ]
+    },
+    "how": {
+      "eyebrow": "How it works",
+      "title": "Four steps, from the template to the PDF.",
+      "stepsLabel": "The four steps",
+      "steps": {
+        "template": {
+          "title": "Choose a template",
+          "text": "Thesis, report, paper, CV: answer a few questions, your document is ready.",
+          "alt": "The wizard of a thesis template: title, author, supervisor and colours to choose."
+        },
+        "write": {
+          "title": "Write, even together",
+          "text": "Write in real time with your teammates. Every change is saved.",
+          "alt": "The editor: the LaTeX text on the left, the compiled PDF on the right."
+        },
+        "review": {
+          "title": "Get it reviewed",
+          "text": "Your supervisor comments, suggests corrections and validates each version.",
+          "alt": "A supervisor's comment anchored in the text, with a suggested correction."
+        },
+        "pdf": {
+          "title": "Download your PDF",
+          "text": "A clean document, ready to print or to submit.",
+          "alt": "The title page of the compiled thesis, ready to print."
+        }
+      }
+    },
+    "audience": {
+      "eyebrow": "For whom",
+      "title": "Designed for the whole university.",
+      "students": {
+        "title": "Students",
+        "text": "Thesis, internship report, dissertation: focus on the content, the layout follows."
+      },
+      "supervisors": {
+        "title": "Supervisors",
+        "text": "Follow your students, comment in the text, validate the versions."
+      },
+      "researchers": {
+        "title": "Researchers",
+        "text": "Papers, bibliography, formulas: all of LaTeX, nothing to install."
+      },
+      "institutions": {
+        "title": "Institutions",
+        "text": "A space for your teachers and students, with seat management."
+      }
+    },
+    "supervision": {
+      "eyebrow": "Supervision, our difference",
+      "title": "Designed for the student–supervisor relationship.",
+      "text": "Your supervisor sees exactly the version you submitted. No more misunderstandings.",
+      "label": "The steps of a submission",
+      "statuses": ["Submitted", "In review", "Feedback sent", "Revised", "Validated"]
+    },
+    "highlights": {
+      "eyebrow": "Our strengths",
+      "title": "Everything you need, nothing to install.",
+      "templates": {
+        "title": "ready-to-fill templates",
+        "text": "Theses, dissertations, reports, papers, CVs and presentations."
+      },
+      "speed": {
+        "title": "Compiled in seconds",
+        "text": "On our servers: nothing to install or compute on your computer."
+      },
+      "languages": {
+        "title": "French and English",
+        "text": "The interface, the templates and the explanation of errors, in both languages."
+      },
+      "payment": {
+        "title": "Orange Money, Moov Money and more",
+        "text": "Payment through LigdiCash, no bank card; invoice sent by e-mail."
+      },
+      "all": "See all the templates"
+    },
+    "pricing": {
+      "eyebrow": "Pricing",
+      "title": "Start for free, move to the plan that suits you.",
+      "intro": "Prices in FCFA, taxes included. Every plan lets you submit a document to a supervisor.",
+      "welcome": "Welcome offer: {days, plural, one {# day} other {# days}} of Standard for free, no payment, no commitment.",
+      "note": "Payment by Mobile Money. No automatic debit: you renew whenever you want.",
+      "period": "Billing period",
+      "monthly": "Monthly",
+      "yearly": "Yearly"
+    },
+    "faq": {
+      "eyebrow": "Questions",
+      "title": "Your questions, our answers.",
+      "items": {
+        "latex": {
+          "question": "I don't know LaTeX, is it for me?",
+          "answer": "Yes: the templates are ready to fill, and the most common compilation errors are explained in plain English, with a link to the line concerned."
+        },
+        "computer": {
+          "question": "My computer is old, will it work?",
+          "answer": "Yes: everything is compiled on our servers. A recent browser is enough: Chrome, Firefox or Samsung Internet from the last three years, or Safari on iPhone since iOS 15."
+        },
+        "connection": {
+          "question": "My connection is slow or often drops.",
+          "answer": "Your changes go to our servers as you type. If the network drops, what you type stays in the open tab and is sent as soon as it comes back; the editor warns you if you close the tab before. Nothing is kept in the browser: leave the tab open until the network is back. A version of your project is also saved automatically while you work."
+        },
+        "import": {
+          "question": "Can I import an Overleaf or Word project?",
+          "answer": "Overleaf: yes, download your project as a ZIP from Overleaf and import it. Word: no direct import for now; start from a template and paste your text into it."
+        },
+        "privacy": {
+          "question": "Who can see my thesis?",
+          "answer": "Only the people you invite, and those who have a public link if you create one (you can revoke it at any time). In a team or an institution, whoever pays sees the usage, never the content of your projects."
+        },
+        "payment": {
+          "question": "How do I pay?",
+          "answer": "By Mobile Money (Orange Money, Moov Money and the other means offered by LigdiCash), no bank card. No automatic debit: you renew whenever you want, and the invoice arrives by e-mail."
+        },
+        "institution": {
+          "question": "Can my institution use it?",
+          "answer": "Yes, with the Business plan: a space for the institution, seats for teachers and students, classes and programmes, supervision and the sending of exam papers to the secretariat. The price is calculated from the number of seats."
+        }
+      }
+    },
+    "cta": {
+      "title": "Your next document starts here."
+    },
+    "footer": {
+      "contact": "Contact: {email}"
+    },
+    "jsonLd": {
+      "category": "Online LaTeX editor"
+    }
   }
 }

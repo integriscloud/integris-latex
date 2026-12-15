@@ -1,0 +1,63 @@
+@keyframes drift {
+  from {
+    transform: translate3d(-10%, -6%, 0) rotate(0deg);
+  }
+
+  to {
+    transform: translate3d(10%, 6%, 0) rotate(8deg);
+  }
+}
+
+.band {
+  position: relative;
+  overflow: hidden;
+  background: var(--toge-900);
+  color: var(--toge-50);
+}
+
+/* Moved only with transform (no animated background). */
+.glow {
+  position: absolute;
+  inset: -40%;
+  background:
+    radial-gradient(closest-side at 30% 40%, var(--toge-500), transparent),
+    radial-gradient(closest-side at 75% 65%, var(--or-500), transparent);
+  opacity: 0.45;
+  animation: drift 14s ease-in-out infinite alternate;
+}
+
+.inner {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--espace-8);
+  padding-block: var(--espace-16);
+}
+
+.title {
+  margin: 0;
+  max-width: 20ch;
+  font: var(--t-titre-1);
+  color: var(--neutre-0);
+  text-wrap: balance;
+}
+
+@media (min-width: 960px) {
+  .inner {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding-block: var(--espace-20);
+  }
+
+  .title {
+    font: var(--t-display);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glow {
+    animation: none;
+  }
+}

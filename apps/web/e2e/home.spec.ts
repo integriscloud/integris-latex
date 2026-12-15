@@ -10,7 +10,7 @@ test.describe('visitor whose browser language is not supported', () => {
     await expect(page).toHaveURL(/\/fr$/);
     await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-      'Vos idées méritent un document impeccable.',
+      'Votre mémoire en LaTeX, sans rien installer.',
     );
   });
 });
@@ -37,7 +37,7 @@ test.describe('visitor with Opera Mini', () => {
     await expect(page.getByRole('link', { name: 'Mozilla Firefox' })).toBeVisible();
     // Advice only: the public page stays usable.
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-      'Vos idées méritent un document impeccable.',
+      'Votre mémoire en LaTeX, sans rien installer.',
     );
     await page.goto('/en');
     await expect(page.getByText('Outdated browser.')).toBeVisible();
@@ -51,7 +51,7 @@ test('language switcher opens the English home page', async ({ page }) => {
   await expect(page).toHaveURL(/\/en$/);
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-    'Your ideas deserve a flawless document.',
+    'Your thesis in LaTeX, nothing to install.',
   );
 });
 
@@ -71,12 +71,138 @@ test('pricing shows the plans served by the API', async ({ page, request }) => {
   );
 });
 
-test('sign-up call to action leads to the sign-up form', async ({ page }) => {
+test('the main button follows the beta mode: request access, or start for free', async ({
+  page,
+  request,
+}) => {
+  const { betaMode } = (await (
+    await request.get('http://127.0.0.1:4000/api/auth/config')
+  ).json()) as {
+    betaMode: string;
+  };
   await page.goto('/fr');
-  await page.getByRole('link', { name: 'Commencer gratuitement' }).first().click();
-  await expect(page).toHaveURL(/\/fr\/signup$/);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Créer un compte');
-  await expect(page.getByLabel('Numéro de téléphone')).toBeVisible();
+  // The beta banner shows once the page reacts and moves the hero: wait for it.
+  await hydrated(page);
+  const hero = page.locator('[data-hero]');
+  if (betaMode === 'closed') {
+    // Closed beta: the waiting list first, the sign-up form for those who have a code.
+    await expect(hero.getByRole('link', { name: 'Commencer gratuitement' })).toHaveCount(0);
+    await hero.getByRole('link', { name: "J'ai un code d'invitation" }).click();
+    await expect(page).toHaveURL(/\/fr\/signup$/);
+    await page.goto('/fr');
+    await hydrated(page);
+    await page.locator('[data-hero]').getByRole('link', { name: 'Demander un accès' }).click();
+    await expect(page).toHaveURL(/\/fr\/waitlist$/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Demander un accès');
+  } else {
+    await expect(hero.getByRole('link', { name: 'Demander un accès' })).toHaveCount(0);
+    await hero.getByRole('link', { name: 'Commencer gratuitement' }).click();
+    await expect(page).toHaveURL(/\/fr\/signup$/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Créer un compte');
+  }
+});
+
+test('every section is there, the anchors of the header lead to them', async ({ page }) => {
+  await page.goto('/fr');
+  for (const [id, title] of [
+    ['features', 'Fini le mémoire qui part dans tous les sens.'],
+    ['how', 'Quatre étapes, du modèle au PDF.'],
+    ['supervision', 'Pensé pour la relation étudiant–encadreur.'],
+    ['pricing', "Commencez gratuitement, passez à l'offre qui vous va."],
+    ['faq', 'Vos questions, nos réponses.'],
+  ] as const) {
+    await expect(page.locator(`#${id}`).getByRole('heading', { level: 2 })).toHaveText(title);
+  }
+  // Real screenshots of the app, with fixed dimensions, loaded only near the screen.
+  const shots = page.locator('#how img');
+  await expect(shots).toHaveCount(4);
+  for (const shot of await shots.all()) {
+    await expect(shot).toHaveAttribute('loading', 'lazy');
+    await expect(shot).toHaveAttribute('width', '1200');
+    await expect(shot).toHaveAttribute('height', '750');
+    expect(await shot.getAttribute('alt')).toBeTruthy();
+  }
+  // The number of templates is the one of the gallery (database), never written in the page.
+  const gallery = (await (await page.request.get('/api/gallery')).json()) as unknown[];
+  await expect(page.locator('#highlights')).toContainText(`${gallery.length}`);
+  // The statuses of a submission, in order.
+  await expect(page.getByRole('list', { name: "Les étapes d'une soumission" })).toHaveText(
+    /Soumis.*En relecture.*Retours envoyés.*Corrigé.*Validé/,
+  );
+  // A question opens on a tap.
+  await page.getByText('Mon ordinateur est ancien, ça marche ?').click();
+  await expect(page.getByText('tout est compilé sur nos serveurs', { exact: false })).toBeVisible();
+
+  // "Voir comment ça marche" glides to the steps; the header stays at the top, now scrolled.
+  await hydrated(page);
+  await page.locator('[data-hero]').getByRole('link', { name: 'Voir comment ça marche' }).click();
+  await expect(page).toHaveURL(/#how$/);
+  await expect(
+    page.getByRole('heading', { name: 'Quatre étapes, du modèle au PDF.' }),
+  ).toBeInViewport();
+  const header = page.locator('[data-site-header]');
+  await expect(header).toHaveAttribute('data-scrolled', '');
+  expect((await header.boundingBox())!.y).toBeLessThanOrEqual(1);
+});
+
+test('"reduce motion": every section shows at once, nothing waits to appear', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/fr');
+  await hydrated(page);
+  await expect(page.locator('[data-reveal="pending"]')).toHaveCount(0);
+  await expect(page.locator('html')).not.toHaveAttribute('data-motion', 'on');
+  // Without motion, the band of documents is a still list.
+  const band = page.getByRole('list', { name: 'Ce que vous pouvez rédiger' });
+  await expect(band).toBeVisible();
+  expect(await band.evaluate((node) => getComputedStyle(node.parentElement!).animationName)).toBe(
+    'none',
+  );
+});
+
+test('search engines and sharing: title, description, languages, card and data', async ({
+  page,
+  request,
+}) => {
+  for (const [locale, title] of [
+    ['fr', 'Integris LaTeX — votre mémoire en LaTeX, sans rien installer'],
+    ['en', 'Integris LaTeX — your thesis in LaTeX, nothing to install'],
+  ] as const) {
+    await page.goto(`/${locale}`);
+    await expect(page).toHaveTitle(title);
+    const meta = (selector: string) => page.locator(selector).first().getAttribute('content');
+    expect(await meta('meta[name="description"]')).toBeTruthy();
+    const origin = new URL(page.url()).origin;
+    await expect(page.locator('link[rel="alternate"][hreflang="fr"]')).toHaveAttribute(
+      'href',
+      `${origin}/fr`,
+    );
+    await expect(page.locator('link[rel="alternate"][hreflang="en"]')).toHaveAttribute(
+      'href',
+      `${origin}/en`,
+    );
+    await expect(page.locator('link[rel="alternate"][hreflang="x-default"]')).toHaveAttribute(
+      'href',
+      `${origin}/fr`,
+    );
+    const image = await meta('meta[property="og:image"]');
+    expect(image).toBe(`${origin}/og/home-${locale}.png`);
+    const card = await request.get(new URL(image!).pathname);
+    expect(card.headers()['content-type']).toBe('image/png');
+    expect(await meta('meta[name="twitter:card"]')).toBe('summary_large_image');
+
+    // Structured data: the product and its plans, at the prices of the Plan table.
+    const data = JSON.parse(
+      (await page.locator('script[type="application/ld+json"]').textContent())!,
+    ) as { '@type': string; offers: { price: number; priceCurrency: string }[] };
+    expect(data['@type']).toBe('SoftwareApplication');
+    const plans = (await (await request.get('http://127.0.0.1:4000/api/plans')).json()) as {
+      priceMonthlyXof: number;
+    }[];
+    expect(data.offers.map((offer) => offer.price)).toEqual(
+      plans.map((plan) => plan.priceMonthlyXof),
+    );
+    expect(data.offers.every((offer) => offer.priceCurrency === 'XOF')).toBe(true);
+  }
 });
 
 test('signed in, the header of the public pages leads to the projects and signs out', async ({

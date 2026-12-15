@@ -1,6 +1,7 @@
 import { Menu } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Container } from '../container/Container';
+import { HeaderScrollState } from './HeaderScrollState';
 import styles from './site-header.module.css';
 
 export interface NavLink {
@@ -23,6 +24,8 @@ export interface SiteHeaderProps {
   actions: ReactNode;
   /** Secondary actions (e.g. log in, language): in the bar from 1280 px, inside the menu below. */
   secondaryActions?: ReactNode;
+  /** Stays at the top while scrolling, tighter and on a blurred background once scrolled. */
+  sticky?: boolean;
 }
 
 export function SiteHeader({
@@ -32,6 +35,7 @@ export function SiteHeader({
   menuLabel,
   actions,
   secondaryActions,
+  sticky,
 }: SiteHeaderProps) {
   const linkList = (
     <ul className={styles.links}>
@@ -46,7 +50,11 @@ export function SiteHeader({
   );
 
   return (
-    <header className={styles.header}>
+    <header
+      className={[styles.header, sticky && styles.sticky].filter(Boolean).join(' ')}
+      data-site-header={sticky || undefined}
+    >
+      {sticky && <HeaderScrollState />}
       <Container className={styles.bar}>
         {brand}
         <nav aria-label={navLabel} className={styles.nav}>

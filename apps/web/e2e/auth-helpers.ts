@@ -162,8 +162,13 @@ export async function endWelcomeOffer(e164: string): Promise<void> {
   });
 }
 
-/** Removes waiting list entries of test numbers and the one-use codes given to them. */
+/**
+ * Removes waiting list entries of test numbers and the one-use codes given to them, and resets
+ * the limits of the waiting list (per number, and per address: every test comes from 127.0.0.1).
+ */
 export async function forgetWaitlist(phones: string[]): Promise<void> {
+  const ipKeys = await redis().keys('rl:waitlist:ip:*');
+  await redis().del(...ipKeys, ...phones.map((phone) => `rl:waitlist:phone:${phone}`));
   const entries = await prisma().waitlistEntry.findMany({ where: { phone: { in: phones } } });
   await prisma().waitlistEntry.deleteMany({ where: { phone: { in: phones } } });
   const codes = entries.map((entry) => entry.betaInvitationId).filter((id) => id !== null);

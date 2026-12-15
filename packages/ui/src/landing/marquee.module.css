@@ -1,0 +1,64 @@
+@keyframes slide {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.band {
+  overflow: hidden;
+  border-block: 1px solid var(--bordure);
+  background: var(--surface);
+}
+
+.track {
+  display: flex;
+  width: max-content;
+  animation: slide 48s linear infinite;
+}
+
+.band:hover .track,
+.band:focus-within .track {
+  animation-play-state: paused;
+}
+
+.row {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espace-8);
+  padding: var(--espace-4) 0 var(--espace-4) var(--espace-8);
+  font: 600 1.25rem/1.4 var(--font-doc);
+  color: var(--toge-800);
+  white-space: nowrap;
+}
+
+/* A gold dot between the words. */
+.item::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: var(--r-full);
+  background: var(--or-400);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .track {
+    width: auto;
+    animation: none;
+  }
+
+  .row {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .row[aria-hidden] {
+    display: none;
+  }
+}

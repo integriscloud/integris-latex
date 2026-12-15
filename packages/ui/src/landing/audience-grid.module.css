@@ -1,0 +1,88 @@
+.grid {
+  display: grid;
+  gap: var(--espace-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-3);
+  padding: var(--espace-6);
+  border: 1px solid var(--bordure);
+  border-radius: var(--r-xl);
+  background: var(--surface);
+  box-shadow: var(--ombre-1);
+}
+
+.card:nth-child(2) {
+  --reveal-delay: 80ms;
+}
+
+.card:nth-child(3) {
+  --reveal-delay: 160ms;
+}
+
+.card:nth-child(4) {
+  --reveal-delay: 240ms;
+}
+
+.icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--r-lg);
+  background: var(--action-doux);
+  color: var(--action);
+}
+
+.card:nth-child(even) .icon {
+  background: var(--or-50);
+  color: var(--or-600);
+}
+
+.title {
+  margin: 0;
+  font: var(--t-titre-4);
+  color: var(--texte);
+}
+
+.text {
+  margin: 0;
+  font: var(--t-texte);
+  color: var(--texte-2);
+}
+
+@media (min-width: 600px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1280px) {
+  .grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* A slight tilt under the mouse (computers only, never with "reduce motion"). */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .card[data-reveal='shown'],
+  .card:not([data-reveal='pending']) {
+    transition:
+      transform var(--duree-lente) var(--courbe),
+      opacity 640ms var(--courbe);
+  }
+
+  .card:hover {
+    transform: perspective(800px) rotateX(3deg) rotateY(-4deg) translateY(-4px);
+  }
+
+  .card:nth-child(even):hover {
+    transform: perspective(800px) rotateX(3deg) rotateY(4deg) translateY(-4px);
+  }
+}

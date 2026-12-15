@@ -1,0 +1,22 @@
+/*
+ * Appearance on scroll (LandingMotion): an element below the first screen is marked
+ * `data-reveal="pending"` once the page reacts, then "shown" when it comes into view. Without
+ * JavaScript, with "reduce motion" or already in view, it simply shows.
+ */
+.item {
+  transition:
+    opacity 640ms var(--courbe),
+    transform 640ms var(--courbe);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+
+:global([data-motion='on']) .item[data-reveal='pending'] {
+  opacity: 0;
+  transform: translateY(24px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .item {
+    transition: none;
+  }
+}

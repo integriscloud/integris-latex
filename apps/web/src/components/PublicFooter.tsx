@@ -2,11 +2,15 @@ import { Logo, SiteFooter } from '@integris/ui';
 import type { Locale } from 'next-intl';
 import { getTranslations } from 'next-intl/server';
 import { getPathname } from '../i18n/navigation';
+import { fetchLegalInfo } from '../lib/legal-info';
 
 export async function PublicFooter({ locale }: { locale: Locale }) {
   const t = await getTranslations('Common');
+  const tl = await getTranslations('Landing');
   const home = getPathname({ href: '/', locale });
   const page = (href: string) => getPathname({ href, locale });
+  // The contact address of Integris Cloud comes from the server configuration (legal notice).
+  const email = (await fetchLegalInfo())?.email ?? null;
 
   return (
     <SiteFooter
@@ -16,10 +20,12 @@ export async function PublicFooter({ locale }: { locale: Locale }) {
         {
           title: t('footer.product'),
           links: [
-            { href: `${home}#features`, label: t('nav.features') },
+            { href: `${home}#features`, label: tl('nav.features') },
+            { href: `${home}#how`, label: tl('nav.how') },
+            { href: page('/templates'), label: t('nav.templates') },
             { href: `${home}#supervision`, label: t('nav.supervision') },
-            { href: `${home}#pricing`, label: t('nav.pricing') },
-            { href: `${home}#faq`, label: t('nav.faq') },
+            { href: `${home}#pricing`, label: tl('nav.pricing') },
+            { href: `${home}#faq`, label: tl('nav.faq') },
           ],
         },
         {
@@ -36,6 +42,7 @@ export async function PublicFooter({ locale }: { locale: Locale }) {
             { href: page('/privacy'), label: t('footer.privacy') },
             { href: page('/legal'), label: t('footer.legalNotice') },
             { href: page('/cookies'), label: t('footer.cookies') },
+            ...(email ? [{ href: `mailto:${email}`, label: tl('footer.contact', { email }) }] : []),
           ],
         },
       ]}

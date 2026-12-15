@@ -20,13 +20,9 @@ test.afterAll(async () => {
 });
 
 test('a visitor picks a template, signs up and gets a filled title page', async ({ page }) => {
-  // The home page features the gallery.
+  // The home page leads to the gallery from its number of templates.
   await page.goto('/fr');
-  const featured = page.locator('#templates');
-  await expect(
-    featured.getByRole('heading', { name: 'Un beau document sans connaître LaTeX' }),
-  ).toBeVisible();
-  await featured.getByRole('link', { name: 'Tous les modèles' }).click();
+  await page.locator('#highlights').getByRole('link', { name: 'Voir tous les modèles' }).click();
   await expect(page).toHaveURL(/\/fr\/templates$/);
 
   // Search ignores accents and case; the category filters narrow the list.

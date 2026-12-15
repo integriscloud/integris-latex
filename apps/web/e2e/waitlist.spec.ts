@@ -17,7 +17,7 @@ import {
 
 // "Demander un accès" of the closed beta: the form of the home page, then "Inviter" in the
 // back-office. The super-administrator is a kept account (index 66): its actions write audit rows.
-// The number of the request (index 67) never becomes an account.
+// The number of the request (index 72) never becomes an account.
 
 const superadmin = fileURLToPath(new URL('../../api/scripts/superadmin.mjs', import.meta.url));
 
@@ -39,7 +39,7 @@ async function confirmByCode(page: Page, e164: string) {
 test('a visitor asks for access, the back-office invites with a one-use code', async ({ page }) => {
   test.setTimeout(120_000);
   const project = test.info().project.name;
-  const asker = testPhone(project, 67);
+  const asker = testPhone(project, 72);
   await forgetWaitlist([asker.e164]);
   await resetLimits([asker.e164]);
   try {

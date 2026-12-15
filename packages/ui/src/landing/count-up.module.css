@@ -1,0 +1,14 @@
+/* As many character widths as the final number: the count never moves the layout. */
+.digits {
+  display: inline-block;
+  min-width: 2ch;
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

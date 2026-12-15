@@ -1,0 +1,256 @@
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* The title and the lead move without fading: they are painted at once (the largest texts of
+   the first screen, one of them is the Largest Contentful Paint). */
+@keyframes lift {
+  from {
+    transform: translateY(12px);
+  }
+
+  to {
+    transform: none;
+  }
+}
+
+.hero {
+  position: relative;
+  overflow: hidden;
+  padding-block: var(--espace-10) var(--espace-12);
+  background:
+    radial-gradient(60rem 30rem at 85% -10%, var(--toge-50), transparent 70%),
+    radial-gradient(40rem 24rem at -10% 110%, var(--or-50), transparent 70%), var(--fond);
+}
+
+.symbols {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transform: translate3d(0, var(--parallax-y, 0px), 0);
+}
+
+.symbol {
+  position: absolute;
+  font: 600 2rem/1 var(--font-doc);
+  color: var(--toge-200);
+  opacity: 0.45;
+  white-space: nowrap;
+  transform: translate3d(
+    calc(var(--pointer-x, 0) * var(--reach, 6px)),
+    calc(var(--pointer-y, 0) * var(--reach, 6px)),
+    0
+  );
+}
+
+.symbol[data-depth='2'] {
+  --reach: 12px;
+  font-size: 2.75rem;
+}
+
+.symbol[data-depth='3'] {
+  --reach: 20px;
+  color: var(--or-200);
+}
+
+.symbol:nth-child(1) {
+  top: 8%;
+  left: 4%;
+}
+
+.symbol:nth-child(2) {
+  top: 70%;
+  left: 2%;
+}
+
+.symbol:nth-child(3) {
+  top: 14%;
+  left: 46%;
+  font-family: var(--font-code);
+  font-size: 1.25rem;
+}
+
+.symbol:nth-child(4) {
+  top: 82%;
+  left: 40%;
+}
+
+.symbol:nth-child(5) {
+  top: 6%;
+  right: 6%;
+}
+
+.symbol:nth-child(6) {
+  top: 88%;
+  right: 12%;
+  font-family: var(--font-code);
+  font-size: 1.25rem;
+}
+
+.symbol:nth-child(7) {
+  top: 46%;
+  left: 52%;
+}
+
+.symbol:nth-child(8) {
+  top: 40%;
+  right: 2%;
+}
+
+.grid {
+  position: relative;
+  display: grid;
+  gap: var(--espace-10);
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--espace-5);
+}
+
+.text > * {
+  margin: 0;
+  animation: rise var(--duree-entree, 640ms) var(--courbe) both;
+}
+
+.eyebrow {
+  font: var(--t-texte-sm);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--or-600);
+}
+
+.text > .title {
+  max-width: 16ch;
+  font: var(--t-titre-1);
+  font-size: 2.375rem;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: var(--toge-900);
+  text-wrap: balance;
+  animation-name: lift;
+  animation-delay: 60ms;
+}
+
+.text > .lead {
+  max-width: 40rem;
+  font: var(--t-texte-lg);
+  color: var(--texte-2);
+  text-wrap: pretty;
+  animation-name: lift;
+  animation-delay: 140ms;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espace-3) var(--espace-4);
+  animation-delay: 260ms;
+}
+
+.points {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-2) var(--espace-5);
+  padding: 0;
+  list-style: none;
+  animation-delay: 360ms;
+}
+
+.point {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espace-2);
+  font: var(--t-texte-sm);
+  font-weight: 500;
+  color: var(--texte-2);
+}
+
+.pointIcon {
+  display: inline-flex;
+  color: var(--action);
+}
+
+.visual {
+  display: none;
+  justify-content: center;
+  min-width: 0;
+  animation: rise 800ms var(--courbe) 420ms both;
+}
+
+@media (min-width: 600px) {
+  .hero {
+    padding-block: var(--espace-16);
+  }
+
+  .text > .title {
+    font: var(--t-display);
+    font-size: 3.25rem;
+    line-height: 1.06;
+  }
+
+  .visual {
+    display: flex;
+  }
+}
+
+@media (min-width: 960px) {
+  .grid {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    align-items: center;
+    column-gap: var(--espace-12);
+  }
+
+  .text > .title {
+    font-size: 3.75rem;
+  }
+
+  .text > .lead {
+    font-size: 1.25rem;
+    line-height: 1.6;
+  }
+}
+
+@media (min-width: 1280px) {
+  .text > .title {
+    font-size: 4.25rem;
+  }
+}
+
+/* Text over the whole width (below 960 px): only the symbols of the right edge stay. */
+@media (max-width: 959px) {
+  .symbol:is(:nth-child(1), :nth-child(2), :nth-child(3), :nth-child(4), :nth-child(7)) {
+    display: none;
+  }
+}
+
+/* Phones: the text takes the whole width, no symbol behind it. */
+@media (max-width: 599px) {
+  .symbols {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .text > *,
+  .visual {
+    animation: none;
+  }
+
+  .symbols,
+  .symbol {
+    transform: none;
+  }
+}

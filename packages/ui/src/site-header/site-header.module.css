@@ -3,6 +3,69 @@
   z-index: 10;
 }
 
+/*
+ * Sticky header: its height never changes (no layout shift). Once scrolled, a blurred background
+ * fades in and the bar moves up a little: opacity and transform only.
+ */
+.sticky {
+  position: sticky;
+  top: 0;
+}
+
+.sticky::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-bottom: 1px solid var(--bordure);
+  background: var(--fond);
+  opacity: 0;
+  transform: translateY(-8px);
+  transition:
+    opacity var(--duree-lente) var(--courbe),
+    transform var(--duree-lente) var(--courbe);
+}
+
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .sticky::before {
+    background: transparent;
+    -webkit-backdrop-filter: saturate(1.4) blur(14px);
+    backdrop-filter: saturate(1.4) blur(14px);
+  }
+
+  /* The translucent paper under the blur (a token, made see-through by the layer below). */
+  .sticky::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--fond);
+    opacity: 0;
+    transform: translateY(-8px);
+    transition:
+      opacity var(--duree-lente) var(--courbe),
+      transform var(--duree-lente) var(--courbe);
+  }
+
+  .sticky[data-scrolled]::after {
+    opacity: 0.78;
+    transform: translateY(-8px);
+  }
+}
+
+.sticky[data-scrolled]::before {
+  opacity: 1;
+  transform: translateY(-8px);
+}
+
+.sticky .bar {
+  position: relative;
+  transition: transform var(--duree-lente) var(--courbe);
+}
+
+.sticky[data-scrolled] .bar {
+  transform: translateY(-4px);
+}
+
 .bar {
   display: flex;
   align-items: center;

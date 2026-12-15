@@ -1,9 +1,13 @@
 import { API_PREFIX, type AuthConfig, authConfigSchema } from '@integris/shared';
 import { connection } from 'next/server';
+import { cache } from 'react';
 import { apiBaseUrl } from './api-base';
 
-/** Allowed dial codes, code length… from the API, or null when it cannot be reached. */
-export async function fetchAuthConfig(): Promise<AuthConfig | null> {
+/**
+ * Allowed dial codes, code length, beta mode… from the API, or null when it cannot be reached.
+ * Asked once per request (the header and the page of the home both read it).
+ */
+export const fetchAuthConfig = cache(async (): Promise<AuthConfig | null> => {
   // Read at request time (limits are server configuration), never at build time.
   await connection();
   try {
@@ -16,4 +20,4 @@ export async function fetchAuthConfig(): Promise<AuthConfig | null> {
     console.warn('Auth config unavailable:', error instanceof Error ? error.message : error);
     return null;
   }
-}
+});

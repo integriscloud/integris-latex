@@ -23,6 +23,9 @@ export function localeStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
 }
 
+/** Namespaces of the messages read by server components only. */
+const SERVER_ONLY_NAMESPACES = new Set(['Legal', 'Landing', 'Home']);
+
 export async function localeMetadata({ params }: LocaleLayoutProps): Promise<Metadata> {
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) return {};
@@ -39,10 +42,12 @@ export async function LocaleRoot({
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) notFound();
   setRequestLocale(locale);
-  // The legal pages are long and rendered on the server only: their text never goes to the
-  // browser with the messages of every page.
+  // Texts rendered on the server only never go to the browser with the messages of every page:
+  // the legal pages (long), and the home page (its client parts get their texts as props).
   const messages = Object.fromEntries(
-    Object.entries(await getMessages()).filter(([namespace]) => namespace !== 'Legal'),
+    Object.entries(await getMessages()).filter(
+      ([namespace]) => !SERVER_ONLY_NAMESPACES.has(namespace),
+    ),
   );
 
   return (

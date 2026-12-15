@@ -16,6 +16,15 @@
 
 html {
   -webkit-text-size-adjust: 100%;
+  /* Anchors land under the sticky header of the public pages, not behind it. */
+  scroll-padding-top: 88px;
+}
+
+/* "Voir comment ça marche" and the anchors of the header glide, unless motion is reduced. */
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
 }
 
 body {
