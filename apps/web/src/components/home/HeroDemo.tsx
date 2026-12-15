@@ -1,24 +1,27 @@
 'use client';
 
-import { Check, Download, FileText, ImagePlus, Play, Search } from 'lucide-react';
+import { Check, Download, FileText, Play, Search } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  type DemoFrame,
+  type DemoScreen,
+  DemoWizard,
+  finalFrame,
+  wizardFrames,
+} from './DemoWizard';
 import styles from './hero-demo.module.css';
 
 /** A document the demonstration makes, from the gallery to its PDF. */
 export interface DemoDoc {
   /** Index of its template among the gallery thumbnails. */
   thumb: number;
-  /** Questions of the wizard (real labels) and the fictional answers typed in. */
-  fields: readonly { label: string; value: string }[];
-  /** A CV: its photo is added in the wizard. */
-  photo: boolean;
-  /** "Créer mon CV" or "Créer mon document", as in the wizard. */
-  create: string;
-  /** File open in the editor and real lines of the template's source. */
+  /** Screens of its wizard (real labels) with the fictional answers typed in. */
+  screens: readonly DemoScreen[];
+  /** File open in the editor and its real lines (the data file the wizard wrote). */
   file: string;
   code: readonly string[];
-  /** First page of the compiled PDF, without width and extension (public/home/docs). */
-  pdf: string;
+  /** Pages of the compiled PDF, without width and extension (public/home/docs). */
+  pages: readonly string[];
 }
 
 export interface HeroDemoLabels {
@@ -27,7 +30,8 @@ export interface HeroDemoLabels {
   product: string;
   steps: { gallery: string; wizard: string; editor: string };
   search: string;
-  photo: string;
+  previous: string;
+  next: string;
   compile: string;
   compiling: string;
   compiled: string;
@@ -36,33 +40,40 @@ export interface HeroDemoLabels {
 }
 
 type Scene = 'gallery' | 'wizard' | 'editor';
-type Target = 'start' | 'thumb' | 'field' | 'create' | 'compile' | 'download';
 
 interface State {
   doc: number;
   scene: Scene;
-  /** Characters typed in each field of the current document. */
-  typed: number[];
-  photo: boolean;
-  cursor: Target;
-  /** Index of the field being typed (cursor target), -1 before. */
-  field: number;
-  pressed: Target | null;
+  wizard: DemoFrame;
+  /** What the pointer is on ("thumb", "field-0", "next", "compile"…), and if it presses it. */
+  cursor: string;
+  pressed: string | null;
   compile: 'idle' | 'running' | 'done';
   pdf: boolean;
+  /** Page of the PDF shown. */
+  page: number;
   ping: boolean;
 }
+
+const START: DemoFrame = {
+  screen: 0,
+  typed: [],
+  field: -1,
+  items: 0,
+  photo: false,
+  target: 'none',
+  pressed: false,
+};
 
 const initial = (doc: number): State => ({
   doc,
   scene: 'gallery',
-  typed: [],
-  photo: false,
+  wizard: START,
   cursor: 'start',
-  field: -1,
   pressed: null,
   compile: 'idle',
   pdf: false,
+  page: 0,
   ping: false,
 });
 
@@ -70,18 +81,22 @@ const initial = (doc: number): State => ({
 const still = (docs: readonly DemoDoc[]): State => ({
   ...initial(0),
   scene: 'editor',
-  typed: docs[0]!.fields.map((field) => field.value.length),
-  photo: docs[0]!.photo,
+  wizard: finalFrame(docs[0]!.screens),
   compile: 'done',
   pdf: true,
 });
+
+/** Screens played: all of them, or those marked for the phones' shorter loop. */
+const played = (doc: DemoDoc, short: boolean) =>
+  short ? doc.screens.filter((screen) => screen.short) : doc.screens;
 
 type Step = [delay: number, change: (state: State) => State];
 
 /** A source line with its commands and its trailing comment coloured, as in the editor. */
 function codeLine(line: string) {
-  const comment = line.indexOf('%');
-  const code = comment >= 0 ? line.slice(0, comment) : line;
+  const comment = line.search(/(^|[^\\])%/);
+  const at = comment < 0 ? -1 : line[comment] === '%' ? comment : comment + 1;
+  const code = at >= 0 ? line.slice(0, at) : line;
   return (
     <>
       {code.split(/(\\[A-Za-z]+)/).map((part, index) =>
@@ -93,52 +108,61 @@ function codeLine(line: string) {
           part
         ),
       )}
-      {comment >= 0 && <span className={styles.comment}>{line.slice(comment)}</span>}
+      {at >= 0 && <span className={styles.comment}>{line.slice(at)}</span>}
     </>
   );
 }
-const TYPE_MS = 38;
 
 /**
- * The steps of one document: choose it in the gallery (computers only), answer the questions,
- * create the project, compile, then the PDF and its download button. About 13 s.
+ * The steps of one document: choose it in the gallery (computers only), go through the wizard's
+ * screens — fields typed, items added, "Suivant" — create the project, compile, then the pages
+ * of the PDF and its download button. 15 to 20 s on a computer.
  */
 function stepsOf(doc: DemoDoc, index: number, short: boolean): Step[] {
   const steps: Step[] = [[0, () => ({ ...initial(index), scene: short ? 'wizard' : 'gallery' })]];
   if (!short) {
     steps.push(
-      [900, (s) => ({ ...s, cursor: 'thumb' })],
-      [900, (s) => ({ ...s, pressed: 'thumb' })],
-      [260, (s) => ({ ...s, pressed: null, scene: 'wizard' })],
+      [800, (s) => ({ ...s, cursor: 'thumb' })],
+      [800, (s) => ({ ...s, pressed: 'thumb' })],
+      [240, (s) => ({ ...s, pressed: null, scene: 'wizard' })],
     );
   }
-  doc.fields.forEach((field, i) => {
-    steps.push([i === 0 ? 650 : 260, (s) => ({ ...s, field: i, cursor: 'field' })]);
-    for (let c = 1; c <= field.value.length; c += 1) {
-      steps.push([TYPE_MS, (s) => ({ ...s, typed: Object.assign([...s.typed], { [i]: c }) })]);
-    }
-  });
-  if (doc.photo) steps.push([350, (s) => ({ ...s, photo: true })]);
+  for (const [delay, frame] of wizardFrames(played(doc, short), { pace: short ? 0.8 : 0.9 })) {
+    steps.push([
+      delay,
+      (s) => ({
+        ...s,
+        wizard: frame,
+        cursor: frame.target,
+        pressed: frame.pressed ? frame.target : null,
+      }),
+    ]);
+  }
   steps.push(
-    [600, (s) => ({ ...s, field: -1, cursor: 'create' })],
-    [700, (s) => ({ ...s, pressed: 'create' })],
-    [260, (s) => ({ ...s, pressed: null, scene: 'editor', cursor: 'compile' })],
-    [1100, (s) => ({ ...s, pressed: 'compile' })],
-    [240, (s) => ({ ...s, pressed: null, compile: 'running' })],
-    [1700, (s) => ({ ...s, compile: 'done', pdf: true })],
-    [900, (s) => ({ ...s, cursor: 'download' })],
-    [700, (s) => ({ ...s, ping: true, pressed: 'download' })],
-    [300, (s) => ({ ...s, pressed: null })],
-    [2400, (s) => s],
+    [240, (s) => ({ ...s, pressed: null, scene: 'editor', cursor: 'compile' })],
+    [900, (s) => ({ ...s, pressed: 'compile' })],
+    [220, (s) => ({ ...s, pressed: null, compile: 'running' })],
+    [1400, (s) => ({ ...s, compile: 'done', pdf: true })],
+  );
+  // Every page of a longer document, one after the other.
+  for (let page = 1; page < doc.pages.length; page += 1) {
+    steps.push([1000, (s) => ({ ...s, page })]);
+  }
+  steps.push(
+    [700, (s) => ({ ...s, cursor: 'download' })],
+    [600, (s) => ({ ...s, ping: true, pressed: 'download' })],
+    [260, (s) => ({ ...s, pressed: null })],
+    [1900, (s) => s],
   );
   return steps;
 }
 
 /**
  * Demonstration of the hero: the real path of a document, in a browser frame, in a loop — the
- * gallery and its real thumbnails, the wizard and its real questions typed in with fictional
- * answers, the editor with the template's real source, the compilation, then the first page of
- * the compiled PDF and its download button; a CV, then a cover letter, then a thesis. The first
+ * gallery and its real thumbnails, the wizard's screens one after the other ("Étape 5 sur 11",
+ * fields typed in with fictional answers, experiences and skills added), the editor with the data
+ * file the wizard wrote, the compilation, then the pages of the PDF compiled from the very same
+ * data and its download button; a CV, then a cover letter, then a thesis. The first
  * picture already shows the gallery (server HTML). The PDF pages are drawn on a canvas once the
  * page reacts: they never count as the first screen's largest paint. Runs only on screen and in a
  * visible tab; with "reduce motion", the compiled PDF of the CV, still. Phones: a shorter loop
@@ -162,6 +186,8 @@ export function HeroDemo({
   const [running, setRunning] = useState(false);
   const [short, setShort] = useState(false);
   const doc = docs[state.doc]!;
+  const screens = played(doc, short);
+  const screen = screens[Math.min(state.wizard.screen, screens.length - 1)]!;
 
   // On screen, in a visible tab, without "reduce motion"; phones play the short loop.
   useEffect(() => {
@@ -222,19 +248,18 @@ export function HeroDemo({
     const box = stage.current;
     const hand = pointer.current;
     if (!box || !hand) return;
-    const name = state.cursor === 'field' ? `field-${state.field}` : state.cursor;
     const target = box.querySelector<HTMLElement>(
-      `[data-scene="${state.scene}"] [data-target="${name}"]`,
+      `[data-scene="${state.scene}"] [data-target="${state.cursor}"]`,
     );
     const frame = box.getBoundingClientRect();
     const rect = target?.getBoundingClientRect();
     // On a field, beside the text being typed (at its right end), never over it.
-    const across =
-      state.cursor === 'field' ? rect && rect.width - 28 : rect && Math.min(rect.width * 0.6, 80);
+    const typing = state.cursor.startsWith('field-');
+    const across = typing ? rect && rect.width - 28 : rect && Math.min(rect.width * 0.6, 80);
     const x = rect ? rect.left - frame.left + (across ?? 0) : frame.width * 0.78;
     const y = rect ? rect.top - frame.top + rect.height * 0.55 : frame.height * 0.82;
     hand.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
-  }, [state.cursor, state.field, state.scene, state.doc, short]);
+  }, [state.cursor, state.scene, state.doc, state.wizard.screen, short]);
 
   // The PDF pages, fetched once the page reacts (the next one while this one plays).
   const load = useCallback((src: string) => {
@@ -247,15 +272,15 @@ export function HeroDemo({
     }
     return image;
   }, []);
-  const pdfSrc = (item: DemoDoc) => `${item.pdf}-640.webp`;
+  const pdfSrc = (page: string) => `${page}-640.webp`;
   useEffect(() => {
-    load(pdfSrc(doc));
-    load(pdfSrc(docs[(state.doc + 1) % docs.length]!));
+    for (const page of doc.pages) load(pdfSrc(page));
+    load(pdfSrc(docs[(state.doc + 1) % docs.length]!.pages[0]!));
   }, [doc, docs, load, state.doc]);
   useEffect(() => {
     const target = canvas.current;
     if (!target || !state.pdf) return;
-    const image = load(pdfSrc(doc));
+    const image = load(pdfSrc(doc.pages[state.page] ?? doc.pages[0]!));
     const draw = () => {
       // The whole page, as large as its box allows.
       const box = target.parentElement!;
@@ -278,9 +303,9 @@ export function HeroDemo({
     if (image.complete && image.naturalWidth) draw();
     else image.addEventListener('load', draw, { once: true });
     return () => image.removeEventListener('load', draw);
-  }, [doc, load, state.pdf]);
+  }, [doc, load, state.pdf, state.page]);
 
-  const pressed = (target: Target) => (state.pressed === target ? styles.pressed : undefined);
+  const pressed = (target: string) => (state.pressed === target ? styles.pressed : undefined);
 
   return (
     <div
@@ -337,54 +362,18 @@ export function HeroDemo({
             </ul>
           </div>
 
-          {/* The wizard: the real questions, the fictional answers typed one by one. */}
+          {/* The wizard: its real screens, the fictional answers typed in, beside its preview. */}
           <div className={styles.scene} data-scene="wizard">
             <div className={styles.wizard}>
+              <DemoWizard
+                screen={screen}
+                frame={state.wizard}
+                labels={{ previous: labels.previous, next: labels.next }}
+              />
               <picture className={styles.chosen}>
                 <source type="image/avif" srcSet={`${thumbs[doc.thumb]!.src}-180.avif`} />
                 <img src={`${thumbs[doc.thumb]!.src}-180.webp`} width={180} height={255} alt="" />
               </picture>
-              <div className={styles.form}>
-                <p className={styles.formTitle}>{thumbs[doc.thumb]!.name}</p>
-                {doc.fields.map((field, index) => (
-                  <div key={field.label} className={styles.field}>
-                    <span className={styles.fieldLabel}>{field.label}</span>
-                    <span
-                      className={state.field === index ? styles.inputOn : styles.input}
-                      data-target={`field-${index}`}
-                    >
-                      {field.value.slice(0, state.typed[index] ?? 0)}
-                      {state.field === index && <i className={styles.caret} />}
-                    </span>
-                  </div>
-                ))}
-                <div className={styles.formEnd}>
-                  {doc.photo && (
-                    <span className={state.photo ? styles.photoOn : styles.photo}>
-                      {state.photo ? (
-                        // The drawn silhouette of the CV templates (no real person), a static file.
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          className={styles.photoImage}
-                          src="/home/docs/photo-96.webp"
-                          width={96}
-                          height={128}
-                          alt=""
-                        />
-                      ) : (
-                        <ImagePlus size={16} strokeWidth={1.75} />
-                      )}
-                      <span>{labels.photo}</span>
-                    </span>
-                  )}
-                  <span
-                    className={`${styles.create} ${pressed('create') ?? ''}`}
-                    data-target="create"
-                  >
-                    {doc.create}
-                  </span>
-                </div>
-              </div>
             </div>
           </div>
 

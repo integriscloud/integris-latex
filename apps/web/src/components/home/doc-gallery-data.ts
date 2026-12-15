@@ -2,7 +2,9 @@ import type { TemplateSummary } from '@integris/shared';
 import type { Locale } from 'next-intl';
 import { getTranslations } from 'next-intl/server';
 import { getPathname } from '../../i18n/navigation';
+import type { DemoScreen } from './DemoWizard';
 import type { DocGalleryLabels, GalleryDoc } from './DocGallery';
+import { demoScreens } from './hero-demo-data';
 
 /** The types of documents shown, each with its real template (gallery name) and its pages. */
 const TYPES = [
@@ -28,11 +30,12 @@ export async function docGalleryProps(
 ): Promise<{ docs: GalleryDoc[]; labels: DocGalleryLabels }> {
   const t = await getTranslations({ locale, namespace: 'Landing.gallery' });
   const fields = await getTranslations({ locale, namespace: 'Templates.fields' });
-  const letter = await getTranslations({ locale, namespace: 'Templates.letter.fields' });
-  const cv = await getTranslations({ locale, namespace: 'CvWizard.fields' });
+  const templates = await getTranslations({ locale, namespace: 'Templates' });
+  const wizard = await getTranslations({ locale, namespace: 'CvWizard' });
   const fr = locale === 'fr';
+  const screens = await demoScreens(locale);
 
-  const answers: Record<TypeId, { label: string; value: string }[]> = {
+  const answers: Record<Exclude<TypeId, 'cv' | 'lettre'>, { label: string; value: string }[]> = {
     memoire: [
       {
         label: fields('title'),
@@ -60,23 +63,6 @@ export async function docGalleryProps(
           : 'Health district of a central region',
       },
     ],
-    cv: [
-      { label: cv('author'), value: 'Alex DÉMO' },
-      {
-        label: cv('jobTitle'),
-        value: fr ? 'Gestionnaire de projets de développement' : 'Development project manager',
-      },
-    ],
-    lettre: [
-      {
-        label: letter('jobTitle'),
-        value: fr ? 'Gestionnaire de projets de développement' : 'Development project manager',
-      },
-      {
-        label: letter('company'),
-        value: fr ? "Organisation Exemple pour l'eau" : 'Example Water Organisation',
-      },
-    ],
     article: [
       {
         label: fields('title'),
@@ -97,6 +83,20 @@ export async function docGalleryProps(
     ],
   };
 
+  // The CV and the letter go through a few screens of their step-by-step wizard; the other
+  // documents have one form, then what the template prepares.
+  const screensOf = (id: TypeId): DemoScreen[] => {
+    if (id === 'cv') return [screens.cv[1]!, screens.cv[3]!, screens.cv[4]!];
+    if (id === 'lettre') return [screens.letter[1]!, screens.letter[2]!, screens.letter[3]!];
+    return [
+      {
+        name: templates('wizard.fields'),
+        fields: answers[id],
+        create: templates('wizard.submit'),
+      },
+    ];
+  };
+
   const docs = TYPES.flatMap(({ id, template, pages }) => {
     const found = gallery?.find((item) => item.name === template);
     if (gallery && !found) return [];
@@ -106,7 +106,7 @@ export async function docGalleryProps(
         label: t(`types.${id}.label`),
         template,
         href: getPathname({ href: found ? `/templates/${found.id}` : '/templates', locale }),
-        fields: answers[id],
+        screens: screensOf(id),
         parts: t.raw(`types.${id}.parts`) as string[],
         pages: pages.map((page) => `/home/docs/${id}-${locale}-${page}`),
         landscape: id === 'presentation',
@@ -117,6 +117,11 @@ export async function docGalleryProps(
 
   return {
     docs,
-    labels: { list: t('list'), use: t('use'), preview: t.raw('preview') as string },
+    labels: {
+      list: t('list'),
+      use: t('use'),
+      preview: t.raw('preview') as string,
+      nav: { previous: wizard('nav.previous'), next: wizard('nav.next') },
+    },
   };
 }

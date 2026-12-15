@@ -151,8 +151,12 @@ test('the hero shows the whole path, from the gallery to the PDF, with content a
   await expect(demo).toBeVisible();
   // The first picture already holds the real thumbnails of the gallery (server HTML).
   expect(await demo.locator('img').count()).toBeGreaterThanOrEqual(6);
-  // The wizard: a real question, answered with fictional data, then the compiled PDF.
+  // The wizard, screen after screen: a real question answered with fictional data, two
+  // experiences added, the skills, then the compiled PDF.
   await expect(demo.getByText('Alex DÉMO').first()).toBeVisible({ timeout: 15_000 });
+  await expect(demo.getByText('Étape 5 sur 11')).toBeVisible({ timeout: 15_000 });
+  await expect(demo.getByText('Assistant de projet')).toBeVisible({ timeout: 15_000 });
+  await expect(demo.getByText('Étape 7 sur 11')).toBeVisible({ timeout: 15_000 });
   await expect(demo.getByText(/Compilation réussie/)).toBeVisible({ timeout: 20_000 });
   await expect
     .poll(() => demo.locator('canvas').evaluate((node) => (node as HTMLCanvasElement).width))
@@ -240,7 +244,7 @@ test('the CV and cover letter section plays both, and leads to the CV', async ({
   page,
   request,
 }) => {
-  test.setTimeout(60_000);
+  test.setTimeout(90_000);
   const { betaMode } = (await (
     await request.get('http://127.0.0.1:4000/api/auth/config')
   ).json()) as {
@@ -249,8 +253,11 @@ test('the CV and cover letter section plays both, and leads to the CV', async ({
   await page.goto('/fr');
   const section = page.locator('#cv');
   await section.scrollIntoViewIfNeeded();
-  await expect(section.getByText('Nom complet')).toBeVisible();
-  await expect(section.getByText('Entreprise ou organisme')).toBeVisible({ timeout: 20_000 });
+  // The CV's wizard, step by step: experiences added one by one, then the letter's.
+  await expect(section.getByText('Étape 5 sur 11')).toBeVisible({ timeout: 15_000 });
+  await expect(section.getByText('Assistant de projet')).toBeVisible({ timeout: 15_000 });
+  await expect(section.getByText('Étape 3 sur 8')).toBeVisible({ timeout: 30_000 });
+  await expect(section.getByText('Entreprise ou organisme')).toBeVisible();
   await expect(section.getByRole('link', { name: 'Créer mon CV' })).toHaveAttribute(
     'href',
     betaMode === 'closed' ? '/fr/waitlist' : '/fr/signup',

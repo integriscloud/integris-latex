@@ -44,69 +44,13 @@
   flex-direction: column;
   gap: var(--espace-3);
   min-width: 0;
+  font: var(--t-texte-sm);
 }
 
 .template {
   margin: 0;
   font: 600 1.125rem/1.3 var(--font-doc);
   color: var(--toge-900);
-}
-
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.label {
-  font: var(--t-legende);
-  font-weight: 600;
-  color: var(--texte-2);
-}
-
-.input,
-.inputOn {
-  display: flex;
-  align-items: center;
-  min-height: 36px;
-  padding: var(--espace-1) var(--espace-3);
-  border: 1px solid var(--bordure-forte);
-  border-radius: var(--r-md);
-  font: var(--t-texte-sm);
-}
-
-.inputOn {
-  border-color: var(--action);
-  box-shadow: 0 0 0 3px var(--focus-halo);
-}
-
-.photo,
-.photoOn {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--espace-2);
-  font: var(--t-texte-sm);
-  font-weight: 600;
-  color: var(--texte-3);
-}
-
-.photo > svg {
-  box-sizing: content-box;
-  padding: 10px;
-  border: 1px dashed var(--bordure-forte);
-  border-radius: var(--r-full);
-}
-
-.photoOn {
-  color: var(--succes);
-}
-
-.photoOn img {
-  width: 40px;
-  height: 40px;
-  border: 2px solid var(--accent);
-  border-radius: var(--r-full);
-  object-fit: cover;
 }
 
 .paper {

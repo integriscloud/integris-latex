@@ -1,20 +1,19 @@
 'use client';
 
-import { Check, FileText, ImagePlus } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { FileText } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { type DemoScreen, DemoWizard, finalFrame, wizardFrames } from './DemoWizard';
 import styles from './cv-letter-demo.module.css';
 
-/** One of the two documents: its tab, its real questions with fictional answers, its page. */
+/** One of the two documents: its tab, screens of its wizard, its compiled page. */
 export interface CvLetterPart {
   tab: string;
   template: string;
-  fields: readonly { label: string; value: string }[];
-  photo?: string;
+  screens: readonly DemoScreen[];
   /** Compiled page (public/home/docs, without width and extension). */
   page: string;
 }
 
-const TYPE_MS = 30;
 const HOLD_MS = 2600;
 
 /**
@@ -25,11 +24,11 @@ const HOLD_MS = 2600;
 export function CvLetterDemo({
   parts,
   label,
-  photoLabel,
+  nav,
 }: {
   parts: readonly [CvLetterPart, CvLetterPart];
   label: string;
-  photoLabel: string;
+  nav: { previous: string; next: string };
 }) {
   const root = useRef<HTMLDivElement>(null);
   const [part, setPart] = useState(0);
@@ -38,10 +37,9 @@ export function CvLetterDemo({
   const [still, setStill] = useState(false);
   const [ready, setReady] = useState(false);
   const current = parts[part]!;
-  const total = current.fields.reduce((sum, field) => sum + field.value.length, 0);
-  // Typing, then the photo (CV), then the page, then a pause before the other document.
-  const photoAt = total + 1;
-  const pageAt = photoAt + (current.photo ? 1 : 0);
+  // The wizard's screens, then the page, then a pause before the other document.
+  const frames = useMemo(() => wizardFrames(current.screens, { pace: 0.85 }), [current]);
+  const pageAt = frames.length;
   const end = pageAt + 1;
 
   useEffect(() => {
@@ -80,7 +78,7 @@ export function CvLetterDemo({
 
   useEffect(() => {
     if (!running) return;
-    const delay = tick === 0 ? 500 : tick < total ? TYPE_MS : tick < end ? 650 : HOLD_MS;
+    const delay = tick < frames.length ? frames[tick]![0] : tick < end ? 650 : HOLD_MS;
     const timer = window.setTimeout(() => {
       if (tick < end) {
         setTick(tick + 1);
@@ -90,15 +88,15 @@ export function CvLetterDemo({
       }
     }, delay);
     return () => window.clearTimeout(timer);
-  }, [end, parts.length, running, tick, total]);
+  }, [end, frames, parts.length, running, tick]);
 
   const shownTick = still ? Number.POSITIVE_INFINITY : tick;
-  const starts = current.fields.map((_, index) =>
-    current.fields.slice(0, index).reduce((sum, field) => sum + field.value.length, 0),
-  );
-  const typing = current.fields.findIndex(
-    (field, index) => shownTick - starts[index]! < field.value.length,
-  );
+  const frame =
+    shownTick >= frames.length
+      ? finalFrame(current.screens)
+      : shownTick === 0
+        ? { ...frames[0]![1], typed: [] }
+        : frames[shownTick - 1]![1];
 
   return (
     <div ref={root} className={styles.demo} data-still={still || undefined}>
@@ -113,27 +111,7 @@ export function CvLetterDemo({
       <div className={styles.body} role="img" aria-label={label}>
         <div className={styles.form} aria-hidden="true">
           <p className={styles.template}>{current.template}</p>
-          {current.fields.map((field, index) => (
-            <div key={field.label} className={styles.field}>
-              <span className={styles.label}>{field.label}</span>
-              <span className={typing === index && running ? styles.inputOn : styles.input}>
-                {field.value.slice(0, Math.max(0, shownTick - starts[index]!))}
-              </span>
-            </div>
-          ))}
-          {current.photo && (
-            <span className={shownTick >= photoAt ? styles.photoOn : styles.photo}>
-              {shownTick >= photoAt ? (
-                // The drawn silhouette of the CV templates (no real person), a static file.
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={current.photo} width={96} height={128} alt="" />
-              ) : (
-                <ImagePlus size={18} strokeWidth={1.75} />
-              )}
-              {photoLabel}
-              {shownTick >= photoAt && <Check size={14} strokeWidth={2.25} />}
-            </span>
-          )}
+          <DemoWizard screen={current.screens[frame.screen]!} frame={frame} labels={nav} />
         </div>
         <div className={styles.paper} aria-hidden="true">
           {parts.map((item, index) => (

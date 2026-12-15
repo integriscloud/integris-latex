@@ -1,12 +1,6 @@
 /* Demonstration of the hero (HeroDemo): a browser window drawn with the tokens. Scenes are
    stacked; only opacity and transform change, with the token curve. */
 
-@keyframes blink {
-  50% {
-    opacity: 0;
-  }
-}
-
 @keyframes fill {
   from {
     transform: scaleX(0.04);
@@ -182,11 +176,13 @@
 /* Wizard */
 .wizard {
   display: grid;
-  grid-template-columns: 112px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) 104px;
   gap: var(--espace-4);
-  align-items: start;
+  align-items: stretch;
+  height: 100%;
 }
 
+/* The preview beside the form, as in the real wizard. */
 .chosen img {
   display: block;
   width: 100%;
@@ -194,101 +190,6 @@
   border: 1px solid var(--bordure);
   border-radius: var(--r-sm);
   box-shadow: var(--ombre-1);
-}
-
-.form {
-  display: flex;
-  flex-direction: column;
-  gap: var(--espace-2);
-}
-
-.formTitle {
-  margin: 0 0 var(--espace-1);
-  font: 600 1rem/1.3 var(--font-doc);
-  color: var(--toge-900);
-}
-
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.fieldLabel {
-  font-weight: 600;
-  color: var(--texte-2);
-}
-
-.input,
-.inputOn {
-  display: flex;
-  align-items: center;
-  min-height: 28px;
-  padding: 0 var(--espace-2);
-  overflow: hidden;
-  border: 1px solid var(--bordure-forte);
-  border-radius: var(--r-md);
-  font: var(--t-texte-sm);
-  font-size: 0.8125rem;
-  white-space: nowrap;
-}
-
-.inputOn {
-  border-color: var(--action);
-  box-shadow: 0 0 0 3px var(--focus-halo);
-}
-
-.caret {
-  width: 1px;
-  height: 14px;
-  margin-left: 1px;
-  background: var(--action);
-  animation: blink 1s steps(1) infinite;
-}
-
-.formEnd {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--espace-3);
-  margin-top: var(--espace-2);
-}
-
-.photo,
-.photoOn {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--espace-2);
-  font-weight: 600;
-  color: var(--texte-3);
-}
-
-.photo > svg {
-  box-sizing: content-box;
-  padding: 8px;
-  border: 1px dashed var(--bordure-forte);
-  border-radius: var(--r-full);
-}
-
-.photoImage {
-  width: 34px;
-  height: 34px;
-  border: 2px solid var(--accent);
-  border-radius: var(--r-full);
-  object-fit: cover;
-}
-
-.photoOn {
-  color: var(--succes);
-}
-
-.create {
-  padding: 7px var(--espace-4);
-  border-radius: var(--r-md);
-  background: var(--action);
-  font-weight: 600;
-  color: var(--neutre-0);
-  transition: transform var(--duree-rapide) var(--courbe);
 }
 
 .pressed {
@@ -555,7 +456,6 @@
     transition: none;
   }
 
-  .caret,
   .progressOn i,
   .ping::after {
     animation: none;

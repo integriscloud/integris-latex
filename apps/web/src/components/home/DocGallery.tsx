@@ -1,7 +1,8 @@
 'use client';
 
 import { ArrowRight, Check } from 'lucide-react';
-import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
+import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { type DemoScreen, DemoWizard, finalFrame, wizardFrames } from './DemoWizard';
 import styles from './doc-gallery.module.css';
 
 /** A type of document of the gallery, with a real template. */
@@ -12,8 +13,8 @@ export interface GalleryDoc {
   template: string;
   /** Page of the template in the public gallery. */
   href: string;
-  /** Questions of its wizard (real labels) and the fictional answers of the pictures. */
-  fields: readonly { label: string; value: string }[];
+  /** Screens of its wizard (real labels) with the fictional answers of the pictures. */
+  screens: readonly DemoScreen[];
   /** What the template prepares, shown one by one after the answers ("Sommaire automatique"). */
   parts: readonly string[];
   /** Pages of the compiled PDF (public/home/docs, without width and extension). */
@@ -29,29 +30,48 @@ export interface DocGalleryLabels {
   use: string;
   /** "Aperçu du modèle {name}". */
   preview: string;
+  /** "Précédent" and "Suivant", as in the wizards. */
+  nav: { previous: string; next: string };
 }
 
-/** Time a type stays shown before the gallery moves on by itself. */
+/** Shortest time a type stays shown before the gallery moves on by itself. */
 const ADVANCE_MS = 5800;
-const TYPE_MS = 18;
 const PART_MS = 380;
+/** The wizards play a little faster in the gallery than in the hero. */
+const PACE = 0.7;
+/** Time the result stays in sight before the next type. */
+const HOLD_MS = 1600;
+
+/** Timer bars of the tabs, by whole seconds (a class each: no inline style). */
+const TIMERS = [6, 7, 8, 9, 10, 11, 12] as const;
+
+/** The frames of a card: its wizard's screens, then what the template prepares and its pages. */
+function cardTimeline(doc: GalleryDoc) {
+  const wizard = wizardFrames(doc.screens, { pace: PACE });
+  const after = doc.parts.length + doc.pages.length;
+  const delays = [...wizard.map(([delay]) => delay), ...Array<number>(after).fill(PART_MS)];
+  return { wizard, after, delays };
+}
+
+/** How long a type plays, then rests, before the gallery moves on (whole seconds). */
+export function advanceOf(doc: GalleryDoc): number {
+  const total = cardTimeline(doc).delays.reduce((sum, delay) => sum + delay, 0) + HOLD_MS;
+  const seconds = Math.ceil(Math.max(ADVANCE_MS, total) / 1000);
+  return Math.min(seconds, TIMERS[TIMERS.length - 1]!) * 1000;
+}
 
 /**
- * Characters typed so far, then parts and pages shown, of the playing card (null: everything
- * shown). The card is mounted again for each play (its key), so the count starts from zero.
+ * Frames played so far of the playing card (null: everything shown). The card is mounted again
+ * for each play (its key), so the count starts from zero.
  */
 function usePlayback(doc: GalleryDoc, playing: boolean) {
   const [tick, setTick] = useState(0);
-  const total = doc.fields.reduce((sum, field) => sum + field.value.length, 0);
-  const end = total + doc.parts.length + doc.pages.length;
+  const { delays } = useMemo(() => cardTimeline(doc), [doc]);
   useEffect(() => {
-    if (!playing || tick >= end) return;
-    const timer = window.setTimeout(
-      () => setTick((count) => count + 1),
-      tick === 0 ? 350 : tick < total ? TYPE_MS : PART_MS,
-    );
+    if (!playing || tick >= delays.length) return;
+    const timer = window.setTimeout(() => setTick((count) => count + 1), delays[tick]);
     return () => window.clearTimeout(timer);
-  }, [end, playing, tick, total]);
+  }, [delays, playing, tick]);
   return playing ? tick : null;
 }
 
@@ -75,17 +95,15 @@ function Card({
   tab: string;
 }) {
   const tick = usePlayback(doc, playing);
-  const typedTotal = doc.fields.reduce((sum, field) => sum + field.value.length, 0);
-  const starts = doc.fields.map((_, index) =>
-    doc.fields.slice(0, index).reduce((sum, field) => sum + field.value.length, 0),
-  );
-  const typed = doc.fields.map((field, index) =>
-    tick === null
-      ? field.value.length
-      : Math.max(0, Math.min(field.value.length, tick - starts[index]!)),
-  );
-  const after = tick === null ? Number.POSITIVE_INFINITY : Math.max(0, tick - typedTotal);
-  const current = typed.findIndex((count, index) => count < doc.fields[index]!.value.length);
+  const { wizard } = useMemo(() => cardTimeline(doc), [doc]);
+  // Before the first frame, the first screen empty; once the wizard is done, its last screen.
+  const frame =
+    tick === null || tick > wizard.length
+      ? finalFrame(doc.screens)
+      : tick === 0
+        ? { ...wizard[0]![1], typed: [] }
+        : wizard[tick - 1]![1];
+  const after = tick === null ? Number.POSITIVE_INFINITY : Math.max(0, tick - wizard.length);
 
   return (
     <article
@@ -97,14 +115,9 @@ function Card({
     >
       <div className={styles.form}>
         <p className={styles.template}>{doc.template}</p>
-        {doc.fields.map((field, index) => (
-          <div key={field.label} className={styles.field}>
-            <span className={styles.label}>{field.label}</span>
-            <span className={current === index && tick !== null ? styles.inputOn : styles.input}>
-              {field.value.slice(0, typed[index])}
-            </span>
-          </div>
-        ))}
+        <div className={styles.screen} aria-hidden="true">
+          <DemoWizard screen={doc.screens[frame.screen]!} frame={frame} labels={labels.nav} />
+        </div>
         <ul className={styles.parts}>
           {doc.parts.map((part, index) => (
             <li key={part} className={after > index ? styles.partOn : styles.part}>
@@ -225,10 +238,10 @@ export function DocGallery({
     if (still || paused || !visible || phone) return;
     const timer = window.setTimeout(
       () => setActive((index) => (index + 1) % docs.length),
-      ADVANCE_MS,
+      advanceOf(docs[active]!),
     );
     return () => window.clearTimeout(timer);
-  }, [active, docs.length, paused, phone, still, visible]);
+  }, [active, docs, paused, phone, still, visible]);
 
   // Phones: the card in the middle of the track plays.
   useEffect(() => {
@@ -310,7 +323,10 @@ export function DocGallery({
             <span className={styles.tabLabel}>{doc.label}</span>
             <span className={styles.tabTemplate}>{doc.template}</span>
             {index === active && !still && !paused && !phone && visible && (
-              <span className={styles.timer} aria-hidden="true" />
+              <span
+                className={`${styles.timer} ${styles[`timer${advanceOf(doc) / 1000}`] ?? ''}`}
+                aria-hidden="true"
+              />
             )}
           </button>
         ))}
