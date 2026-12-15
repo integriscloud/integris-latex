@@ -1,0 +1,563 @@
+/* Demonstration of the hero (HeroDemo): a browser window drawn with the tokens. Scenes are
+   stacked; only opacity and transform change, with the token curve. */
+
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+@keyframes fill {
+  from {
+    transform: scaleX(0.04);
+  }
+
+  to {
+    transform: scaleX(0.96);
+  }
+}
+
+@keyframes ping {
+  from {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(2.1);
+  }
+}
+
+.demo {
+  width: 100%;
+  max-width: 620px;
+}
+
+.window {
+  overflow: hidden;
+  border: 1px solid var(--bordure);
+  border-radius: var(--r-xl);
+  background: var(--surface);
+  box-shadow: var(--ombre-2);
+  font: var(--t-legende);
+  color: var(--texte);
+}
+
+.chrome {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 34px;
+  padding: 0 var(--espace-3);
+  border-bottom: 1px solid var(--bordure);
+  background: var(--surface-creuse);
+}
+
+.dots {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.dots i {
+  width: 10px;
+  height: 10px;
+  border-radius: var(--r-full);
+  background: var(--neutre-200);
+}
+
+.address {
+  position: absolute;
+  left: 50%;
+  padding: 3px var(--espace-6);
+  border-radius: var(--r-full);
+  background: var(--surface);
+  color: var(--texte-3);
+  transform: translateX(-50%);
+}
+
+.tabs {
+  display: flex;
+  gap: var(--espace-1);
+  padding: var(--espace-2) var(--espace-3);
+  border-bottom: 1px solid var(--bordure);
+}
+
+.tab,
+.tabOn {
+  padding: 3px var(--espace-3);
+  border-radius: var(--r-full);
+  font-weight: 600;
+  color: var(--texte-3);
+}
+
+.tabOn {
+  background: var(--action-doux);
+  color: var(--action);
+}
+
+.stage {
+  position: relative;
+  height: 404px;
+  overflow: hidden;
+}
+
+/* ---------------------------------------------------------------- Scenes */
+
+.scene {
+  position: absolute;
+  inset: 0;
+  padding: var(--espace-4);
+  background: var(--surface);
+  opacity: 0;
+  transform: translateX(24px);
+  transition:
+    opacity var(--duree-lente) var(--courbe),
+    transform var(--duree-lente) var(--courbe);
+  pointer-events: none;
+}
+
+.demo[data-scene='gallery'] .scene[data-scene='gallery'],
+.demo[data-scene='wizard'] .scene[data-scene='wizard'],
+.demo[data-scene='editor'] .scene[data-scene='editor'] {
+  opacity: 1;
+  transform: none;
+}
+
+/* Gallery */
+.search {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-2);
+  height: 30px;
+  margin-bottom: var(--espace-3);
+  padding: 0 var(--espace-3);
+  border: 1px solid var(--bordure-forte);
+  border-radius: var(--r-md);
+  color: var(--texte-3);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, 96px);
+  justify-content: center;
+  gap: var(--espace-3) var(--espace-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-1);
+  transition: transform var(--duree-lente) var(--courbe);
+}
+
+.card img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--bordure);
+  border-radius: var(--r-sm);
+  box-shadow: var(--ombre-1);
+}
+
+.cardOn {
+  transform: translateY(-4px) scale(1.04);
+}
+
+.cardOn img {
+  outline: 2px solid var(--action);
+  outline-offset: 2px;
+}
+
+.cardName {
+  overflow: hidden;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* Wizard */
+.wizard {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: var(--espace-4);
+  align-items: start;
+}
+
+.chosen img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--bordure);
+  border-radius: var(--r-sm);
+  box-shadow: var(--ombre-1);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-2);
+}
+
+.formTitle {
+  margin: 0 0 var(--espace-1);
+  font: 600 1rem/1.3 var(--font-doc);
+  color: var(--toge-900);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.fieldLabel {
+  font-weight: 600;
+  color: var(--texte-2);
+}
+
+.input,
+.inputOn {
+  display: flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 var(--espace-2);
+  overflow: hidden;
+  border: 1px solid var(--bordure-forte);
+  border-radius: var(--r-md);
+  font: var(--t-texte-sm);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+
+.inputOn {
+  border-color: var(--action);
+  box-shadow: 0 0 0 3px var(--focus-halo);
+}
+
+.caret {
+  width: 1px;
+  height: 14px;
+  margin-left: 1px;
+  background: var(--action);
+  animation: blink 1s steps(1) infinite;
+}
+
+.formEnd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espace-3);
+  margin-top: var(--espace-2);
+}
+
+.photo,
+.photoOn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espace-2);
+  font-weight: 600;
+  color: var(--texte-3);
+}
+
+.photo > svg {
+  box-sizing: content-box;
+  padding: 8px;
+  border: 1px dashed var(--bordure-forte);
+  border-radius: var(--r-full);
+}
+
+.photoImage {
+  width: 34px;
+  height: 34px;
+  border: 2px solid var(--accent);
+  border-radius: var(--r-full);
+  object-fit: cover;
+}
+
+.photoOn {
+  color: var(--succes);
+}
+
+.create {
+  padding: 7px var(--espace-4);
+  border-radius: var(--r-md);
+  background: var(--action);
+  font-weight: 600;
+  color: var(--neutre-0);
+  transition: transform var(--duree-rapide) var(--courbe);
+}
+
+.pressed {
+  transform: scale(0.94);
+}
+
+/* Editor */
+.scene[data-scene='editor'] {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+}
+
+.editorBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--espace-2) var(--espace-3);
+  border-bottom: 1px solid var(--bordure);
+}
+
+.file {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espace-1);
+  padding: 3px var(--espace-2);
+  border-bottom: 2px solid var(--action);
+  font-weight: 600;
+}
+
+.compile {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espace-1);
+  padding: 5px var(--espace-3);
+  border-radius: var(--r-md);
+  background: var(--action);
+  font-weight: 600;
+  color: var(--neutre-0);
+  transition: transform var(--duree-rapide) var(--courbe);
+}
+
+.editor {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  min-height: 0;
+}
+
+.code {
+  margin: 0;
+  padding: var(--espace-3) var(--espace-2) var(--espace-3) var(--espace-8);
+  overflow: hidden;
+  border-right: 1px solid var(--bordure);
+  font:
+    400 0.6875rem/1.75 ui-monospace,
+    Menlo,
+    Consolas,
+    monospace;
+  color: var(--texte);
+}
+
+.code li {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.code li::marker {
+  color: var(--texte-3);
+}
+
+.comment {
+  color: var(--code-commentaire);
+}
+
+.command {
+  color: var(--code-commande);
+}
+
+.pdf {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--surface-creuse);
+}
+
+.pdfBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espace-2);
+  padding: var(--espace-2) var(--espace-3);
+}
+
+.status,
+.statusDone {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--texte-3);
+}
+
+.statusDone {
+  font-weight: 600;
+  color: var(--succes);
+}
+
+.download {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--bordure-forte);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--texte-3);
+  opacity: 0.5;
+  transition:
+    opacity var(--duree-lente) var(--courbe),
+    transform var(--duree-rapide) var(--courbe);
+}
+
+.downloadOn {
+  border-color: var(--action);
+  color: var(--action);
+  opacity: 1;
+}
+
+.download::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border: 2px solid var(--action);
+  border-radius: inherit;
+  opacity: 0;
+}
+
+.ping::after {
+  animation: ping 900ms var(--courbe) 2;
+}
+
+.progress,
+.progressOn {
+  height: 3px;
+  margin: 0 var(--espace-3);
+  overflow: hidden;
+  border-radius: var(--r-full);
+  background: var(--bordure);
+  opacity: 0;
+}
+
+.progress i,
+.progressOn i {
+  display: block;
+  height: 100%;
+  background: var(--action);
+  transform: scaleX(0.04);
+  transform-origin: left;
+}
+
+.progressOn {
+  opacity: 1;
+}
+
+.progressOn i {
+  animation: fill 1.6s var(--courbe) forwards;
+}
+
+.page {
+  display: flex;
+  flex: 1 1 auto;
+  justify-content: center;
+  padding: var(--espace-3);
+  overflow: hidden;
+}
+
+.canvas,
+.canvasOn {
+  width: 190px;
+  height: 269px;
+  border-radius: 2px;
+  background: var(--surface);
+  box-shadow: var(--ombre-1);
+  opacity: 0;
+  transform: translateY(12px);
+  transition:
+    opacity 480ms var(--courbe),
+    transform 480ms var(--courbe);
+}
+
+.canvasOn {
+  opacity: 1;
+  transform: none;
+}
+
+/* Pointer */
+.pointer,
+.pointerOff {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  transform: translate3d(480px, 330px, 0);
+  transition: transform 640ms var(--courbe);
+}
+
+.pointer svg {
+  fill: var(--texte);
+  stroke: var(--neutre-0);
+  stroke-width: 1.25;
+  filter: drop-shadow(0 1px 1px var(--neutre-400));
+}
+
+.pointerOff {
+  opacity: 0;
+}
+
+/* Phones: the short loop — questions, then the PDF on the whole width. */
+.demo[data-short] .stage {
+  height: 330px;
+}
+
+.demo[data-short] .tabs span:first-child {
+  display: none;
+}
+
+.demo[data-short] .wizard {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.demo[data-short] .chosen {
+  display: none;
+}
+
+.demo[data-short] .editor {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.demo[data-short] .code {
+  display: none;
+}
+
+@media (max-width: 599px) {
+  .address {
+    padding-inline: var(--espace-3);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene,
+  .card,
+  .canvas,
+  .canvasOn,
+  .pointer,
+  .download {
+    transition: none;
+  }
+
+  .caret,
+  .progressOn i,
+  .ping::after {
+    animation: none;
+  }
+}

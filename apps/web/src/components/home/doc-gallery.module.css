@@ -1,0 +1,439 @@
+/* Gallery of the types of documents (DocGallery). Only opacity and transform move. */
+
+@keyframes elapse {
+  from {
+    transform: scaleX(0);
+  }
+
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.gallery {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--espace-6);
+}
+
+/* ---------------------------------------------------------------- Tabs (computers) */
+
+.tabs {
+  display: none;
+}
+
+.tab {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  min-height: var(--cible-tactile);
+  padding: var(--espace-3) var(--espace-4);
+  overflow: hidden;
+  border: 1px solid transparent;
+  border-radius: var(--r-lg);
+  background: none;
+  font: inherit;
+  text-align: left;
+  color: var(--texte-2);
+  cursor: pointer;
+  transition: transform var(--duree-base) var(--courbe);
+}
+
+.tab:hover {
+  transform: translateX(3px);
+}
+
+.tab[aria-selected='true'] {
+  border-color: var(--bordure);
+  background: var(--surface);
+  box-shadow: var(--ombre-1);
+  color: var(--toge-900);
+}
+
+.tab[aria-selected='true']::before {
+  content: '';
+  position: absolute;
+  inset: var(--espace-3) auto var(--espace-3) 0;
+  width: 3px;
+  border-radius: var(--r-full);
+  background: var(--accent);
+}
+
+.tab:focus-visible {
+  outline: 2px solid var(--action);
+  outline-offset: 2px;
+}
+
+.tabLabel {
+  font: var(--t-titre-4);
+  font-size: 1.0625rem;
+}
+
+.tabTemplate {
+  font: var(--t-texte-sm);
+  color: var(--texte-3);
+}
+
+/* Time left before the next type (computers, when it moves by itself). */
+.timer {
+  position: absolute;
+  right: var(--espace-4);
+  bottom: 0;
+  left: var(--espace-4);
+  height: 2px;
+  background: var(--or-200);
+  transform-origin: left;
+  animation: elapse 5800ms linear forwards;
+}
+
+/* ---------------------------------------------------------------- Cards */
+
+.track {
+  display: flex;
+  gap: var(--espace-4);
+  margin-inline: calc(var(--espace-4) * -1);
+  padding: var(--espace-2) var(--espace-4) var(--espace-4);
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.track::-webkit-scrollbar {
+  display: none;
+}
+
+.slot {
+  display: flex;
+  flex: 0 0 86%;
+  flex-direction: column;
+  gap: var(--espace-2);
+  scroll-snap-align: center;
+}
+
+.slot[hidden] {
+  display: none;
+}
+
+.slotLabel {
+  margin: 0;
+  font: var(--t-titre-4);
+  color: var(--toge-900);
+}
+
+.card {
+  /* Holds the visually hidden steps (absolute): they never widen the page. */
+  position: relative;
+  display: grid;
+  flex: 1 1 auto;
+  gap: var(--espace-5);
+  padding: var(--espace-5);
+  border: 1px solid var(--bordure);
+  border-radius: var(--r-xl);
+  background: var(--surface);
+  box-shadow: var(--ombre-1);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-3);
+  min-width: 0;
+}
+
+.template {
+  margin: 0;
+  font: 600 1.25rem/1.3 var(--font-doc);
+  color: var(--toge-900);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.label {
+  font: var(--t-legende);
+  font-weight: 600;
+  color: var(--texte-2);
+}
+
+.input,
+.inputOn {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  padding: var(--espace-1) var(--espace-3);
+  border: 1px solid var(--bordure-forte);
+  border-radius: var(--r-md);
+  font: var(--t-texte-sm);
+  color: var(--texte);
+}
+
+.inputOn {
+  border-color: var(--action);
+  box-shadow: 0 0 0 3px var(--focus-halo);
+}
+
+.parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-2);
+  margin: var(--espace-1) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.part,
+.partOn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px var(--espace-3);
+  border-radius: var(--r-full);
+  background: var(--action-doux);
+  font: var(--t-legende);
+  font-weight: 600;
+  color: var(--action);
+  opacity: 0;
+  transform: translateY(6px);
+  transition:
+    opacity var(--duree-lente) var(--courbe),
+    transform var(--duree-lente) var(--courbe);
+}
+
+.partOn {
+  opacity: 1;
+  transform: none;
+}
+
+/* The three steps written out: read by screen readers, shown with "reduce motion". */
+.steps {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.use {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: var(--espace-2);
+  min-height: var(--cible-tactile);
+  margin-top: auto;
+  padding: 0 var(--espace-4);
+  border: 1px solid var(--action);
+  border-radius: var(--r-md);
+  font: var(--t-texte);
+  font-weight: 600;
+  color: var(--action);
+  text-decoration: none;
+  transition: transform var(--duree-base) var(--courbe);
+}
+
+.use:hover {
+  transform: translateX(2px);
+}
+
+.use:focus-visible {
+  outline: 2px solid var(--action);
+  outline-offset: 2px;
+}
+
+/* ---------------------------------------------------------------- Pages of the PDF */
+
+.sheets,
+.sheetsWide {
+  position: relative;
+  min-height: 300px;
+  border-radius: var(--r-lg);
+  background: var(--surface-creuse);
+  overflow: hidden;
+}
+
+.sheet,
+.sheetGhost,
+.sheetOn {
+  position: absolute;
+  top: 8%;
+  left: 8%;
+  width: 46%;
+  aspect-ratio: 320 / 453;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--surface);
+  box-shadow: var(--ombre-2);
+  opacity: 0;
+  transform: translateY(18px) scale(0.96);
+  transition:
+    opacity 420ms var(--courbe),
+    transform 420ms var(--courbe);
+}
+
+.sheetGhost {
+  opacity: 0.35;
+  transform: rotate(-2deg) scale(0.97);
+}
+
+.sheet img,
+.sheetGhost img,
+.sheetOn img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.sheet[data-index='1'],
+.sheetOn[data-index='1'] {
+  top: 12%;
+  left: 27%;
+}
+
+.sheet[data-index='2'],
+.sheetOn[data-index='2'] {
+  top: 16%;
+  left: 46%;
+}
+
+.sheet[data-index='3'],
+.sheetOn[data-index='3'] {
+  top: 20%;
+  left: 50%;
+}
+
+.sheetOn {
+  opacity: 1;
+  transform: rotate(-2deg);
+}
+
+.sheetOn[data-index='1'] {
+  transform: rotate(1deg);
+}
+
+.sheetOn[data-index='2'] {
+  transform: rotate(3deg);
+}
+
+.sheetOn[data-index='3'] {
+  transform: rotate(4deg);
+}
+
+/* Slides: wide, one under the other. */
+.sheetsWide .sheet,
+.sheetsWide .sheetOn {
+  left: 6%;
+  width: 70%;
+  aspect-ratio: 16 / 9;
+}
+
+.sheetsWide [data-index='1'] {
+  top: 30%;
+  left: 18%;
+}
+
+.sheetsWide [data-index='2'] {
+  top: 52%;
+  left: 26%;
+}
+
+/* Phones: the pages first, larger, then the questions. */
+@media (max-width: 599px) {
+  .sheets,
+  .sheetsWide {
+    order: -1;
+    min-height: 270px;
+  }
+
+  .sheet,
+  .sheetGhost,
+  .sheetOn {
+    width: 52%;
+  }
+
+  .sheetsWide .sheet,
+  .sheetsWide .sheetOn {
+    width: 78%;
+  }
+}
+
+@media (min-width: 600px) {
+  .card {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  }
+
+  .sheets,
+  .sheetsWide {
+    min-height: 380px;
+  }
+}
+
+/* Computers: the tabs beside the card of the chosen type. */
+@media (min-width: 960px) {
+  .gallery {
+    grid-template-columns: 250px minmax(0, 1fr);
+    align-items: start;
+    gap: var(--espace-8);
+  }
+
+  .tabs {
+    display: flex;
+    flex-direction: column;
+    gap: var(--espace-1);
+  }
+
+  .track {
+    display: block;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+  }
+
+  .slotLabel {
+    display: none;
+  }
+
+  .card {
+    min-height: 430px;
+    padding: var(--espace-6);
+  }
+
+  .sheets,
+  .sheetsWide {
+    min-height: 382px;
+  }
+}
+
+/* "Reduce motion": every result still, the steps written out. */
+.gallery[data-still] .steps {
+  position: static;
+  width: auto;
+  height: auto;
+  clip-path: none;
+  margin: 0;
+  padding-left: var(--espace-5);
+  font: var(--t-texte-sm);
+  white-space: normal;
+  color: var(--texte-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tab,
+  .part,
+  .partOn,
+  .sheet,
+  .sheetGhost,
+  .sheetOn,
+  .use {
+    transition: none;
+  }
+
+  .timer {
+    animation: none;
+  }
+}

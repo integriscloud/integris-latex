@@ -41,3 +41,12 @@
   content-visibility: auto;
   contain-intrinsic-size: auto 900px;
 }
+
+/* The CV and cover letter demonstration, under its heading, aligned with it. */
+.cvLetter {
+  max-width: 1040px;
+}
+
+.cvLetter .more {
+  text-align: left;
+}

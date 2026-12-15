@@ -158,8 +158,6 @@ export { FinalCta } from './landing/FinalCta';
 export { type Highlight, HighlightGrid } from './landing/HighlightGrid';
 export { LandingHero, type LandingHeroProps } from './landing/LandingHero';
 export { LandingMotion } from './landing/LandingMotion';
-export { Marquee, type MarqueeProps } from './landing/Marquee';
 export { OfferBanner } from './landing/OfferBanner';
 export { Reveal } from './landing/Reveal';
 export { ScrollStory, type ScrollStoryProps, type StoryStep } from './landing/ScrollStory';
-export { StatusTimeline, type StatusTimelineProps } from './landing/StatusTimeline';

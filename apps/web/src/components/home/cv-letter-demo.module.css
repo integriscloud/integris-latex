@@ -1,0 +1,181 @@
+/* CV and cover letter demonstration (CvLetterDemo): opacity and transform only. */
+
+.demo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-3);
+  width: 100%;
+}
+
+.tabs {
+  display: flex;
+  gap: var(--espace-2);
+}
+
+.tab,
+.tabOn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espace-1);
+  padding: 6px var(--espace-3);
+  border-radius: var(--r-full);
+  font: var(--t-texte-sm);
+  font-weight: 600;
+  color: var(--texte-3);
+}
+
+.tabOn {
+  background: var(--action-doux);
+  color: var(--action);
+}
+
+.body {
+  display: grid;
+  gap: var(--espace-5);
+  padding: var(--espace-5);
+  border: 1px solid var(--bordure);
+  border-radius: var(--r-xl);
+  background: var(--surface);
+  box-shadow: var(--ombre-2);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-3);
+  min-width: 0;
+}
+
+.template {
+  margin: 0;
+  font: 600 1.125rem/1.3 var(--font-doc);
+  color: var(--toge-900);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.label {
+  font: var(--t-legende);
+  font-weight: 600;
+  color: var(--texte-2);
+}
+
+.input,
+.inputOn {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  padding: var(--espace-1) var(--espace-3);
+  border: 1px solid var(--bordure-forte);
+  border-radius: var(--r-md);
+  font: var(--t-texte-sm);
+}
+
+.inputOn {
+  border-color: var(--action);
+  box-shadow: 0 0 0 3px var(--focus-halo);
+}
+
+.photo,
+.photoOn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espace-2);
+  font: var(--t-texte-sm);
+  font-weight: 600;
+  color: var(--texte-3);
+}
+
+.photo > svg {
+  box-sizing: content-box;
+  padding: 10px;
+  border: 1px dashed var(--bordure-forte);
+  border-radius: var(--r-full);
+}
+
+.photoOn {
+  color: var(--succes);
+}
+
+.photoOn img {
+  width: 40px;
+  height: 40px;
+  border: 2px solid var(--accent);
+  border-radius: var(--r-full);
+  object-fit: cover;
+}
+
+.paper {
+  position: relative;
+  min-height: 340px;
+  border-radius: var(--r-lg);
+  background: var(--surface-creuse);
+  overflow: hidden;
+}
+
+.page,
+.pageGhost,
+.pageOn {
+  position: absolute;
+  top: 6%;
+  left: 50%;
+  width: 62%;
+  aspect-ratio: 640 / 905;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--surface);
+  box-shadow: var(--ombre-2);
+  opacity: 0;
+  transform: translate(-50%, 16px) scale(0.97);
+  transition:
+    opacity 480ms var(--courbe),
+    transform 480ms var(--courbe);
+}
+
+.page img,
+.pageGhost img,
+.pageOn img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.pageGhost {
+  opacity: 0.3;
+}
+
+.pageOn {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* "Reduce motion": both pages, side by side. */
+.demo[data-still] .pageOn[data-index='0'] {
+  transform: translate(-82%, 0) rotate(-2deg);
+}
+
+.demo[data-still] .pageOn[data-index='1'] {
+  transform: translate(-18%, 4%) rotate(2deg);
+}
+
+@media (min-width: 600px) {
+  .body {
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1fr);
+  }
+
+  .paper {
+    min-height: 420px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page,
+  .pageGhost,
+  .pageOn {
+    transition: none;
+  }
+}

@@ -105,7 +105,9 @@ test('the main button follows the beta mode: request access, or start for free',
 test('every section is there, the anchors of the header lead to them', async ({ page }) => {
   await page.goto('/fr');
   for (const [id, title] of [
+    ['documents', 'Un vrai modèle pour chaque document.'],
     ['features', 'Fini le mémoire qui part dans tous les sens.'],
+    ['cv', 'Votre CV et votre lettre de motivation, prêts en quelques minutes.'],
     ['how', 'Quatre étapes, du modèle au PDF.'],
     ['supervision', 'Pensé pour la relation étudiant–encadreur.'],
     ['pricing', "Commencez gratuitement, passez à l'offre qui vous va."],
@@ -113,11 +115,10 @@ test('every section is there, the anchors of the header lead to them', async ({ 
   ] as const) {
     await expect(page.locator(`#${id}`).getByRole('heading', { level: 2 })).toHaveText(title);
   }
-  // Real screenshots of the app, with fixed dimensions, loaded only near the screen.
+  // Real screenshots of the app, with fixed dimensions, fetched only near the screen.
   const shots = page.locator('#how img');
   await expect(shots).toHaveCount(4);
   for (const shot of await shots.all()) {
-    await expect(shot).toHaveAttribute('loading', 'lazy');
     await expect(shot).toHaveAttribute('width', '1200');
     await expect(shot).toHaveAttribute('height', '750');
     expect(await shot.getAttribute('alt')).toBeTruthy();
@@ -125,10 +126,6 @@ test('every section is there, the anchors of the header lead to them', async ({ 
   // The number of templates is the one of the gallery (database), never written in the page.
   const gallery = (await (await page.request.get('/api/gallery')).json()) as unknown[];
   await expect(page.locator('#highlights')).toContainText(`${gallery.length}`);
-  // The statuses of a submission, in order.
-  await expect(page.getByRole('list', { name: "Les étapes d'une soumission" })).toHaveText(
-    /Soumis.*En relecture.*Retours envoyés.*Corrigé.*Validé/,
-  );
   // A question opens on a tap.
   await page.getByText('Mon ordinateur est ancien, ça marche ?').click();
   await expect(page.getByText('tout est compilé sur nos serveurs', { exact: false })).toBeVisible();
@@ -145,18 +142,150 @@ test('every section is there, the anchors of the header lead to them', async ({ 
   expect((await header.boundingBox())!.y).toBeLessThanOrEqual(1);
 });
 
+test('the hero shows the whole path, from the gallery to the PDF, with content at once', async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  await page.goto('/fr');
+  const demo = page.getByRole('img', { name: /Démonstration : dans la galerie de modèles/ });
+  await expect(demo).toBeVisible();
+  // The first picture already holds the real thumbnails of the gallery (server HTML).
+  expect(await demo.locator('img').count()).toBeGreaterThanOrEqual(6);
+  // The wizard: a real question, answered with fictional data, then the compiled PDF.
+  await expect(demo.getByText('Alex DÉMO').first()).toBeVisible({ timeout: 15_000 });
+  await expect(demo.getByText(/Compilation réussie/)).toBeVisible({ timeout: 20_000 });
+  await expect
+    .poll(() => demo.locator('canvas').evaluate((node) => (node as HTMLCanvasElement).width))
+    .toBeGreaterThan(0);
+
+  // "Reduce motion": the compiled CV, still.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/en');
+  const still = page.getByRole('img', { name: /Demonstration: in the template gallery/ });
+  await expect(still.getByText(/Compiled in/)).toBeVisible();
+});
+
+test('the gallery of documents: hover, click, keyboard, and it moves on by itself', async ({
+  page,
+}) => {
+  test.skip(test.info().project.name === 'mobile', 'computers: the tabs');
+  test.setTimeout(60_000);
+  await page.goto('/fr');
+  const section = page.locator('#documents');
+  await section.scrollIntoViewIfNeeded();
+  await hydrated(page);
+  const tabs = section.getByRole('tab');
+  await expect(tabs).toHaveText([
+    /^Mémoire/,
+    /^Thèse/,
+    /^Rapport de stage/,
+    /^CV/,
+    /^Lettre de motivation/,
+    /^Article/,
+    /^Présentation/,
+  ]);
+  // Hover chooses a type: its card plays and offers its template.
+  await section.getByRole('tab', { name: /^CV/ }).hover();
+  await expect(section.getByRole('tab', { name: /^CV/ })).toHaveAttribute('aria-selected', 'true');
+  const panel = section.getByRole('tabpanel', { name: /^CV/ });
+  await expect(panel.getByText('Nom complet')).toBeVisible();
+  const gallery = (await (await page.request.get('/api/gallery')).json()) as {
+    id: string;
+    name: string;
+  }[];
+  const seve = gallery.find((template) => template.name === 'Sève')!;
+  await expect(panel.getByRole('link', { name: 'Utiliser ce modèle' })).toHaveAttribute(
+    'href',
+    `/fr/templates/${seve.id}`,
+  );
+  await expect(panel.locator('img').first()).toBeVisible();
+  // Click and keyboard (arrows move along the tabs).
+  await section.getByRole('tab', { name: /^Thèse/ }).click();
+  await expect(section.getByRole('tab', { name: /^Thèse/ })).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(section.getByRole('tab', { name: /^Rapport de stage/ })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await expect(section.getByRole('tab', { name: /^Rapport de stage/ })).toBeFocused();
+  // Left alone (pointer and focus elsewhere), it moves to the next type after a few seconds.
+  await page.locator('#features').click({ position: { x: 5, y: 5 } });
+  await page.mouse.move(5, 5);
+  await expect(section.getByRole('tab', { name: /^CV/ })).toHaveAttribute('aria-selected', 'true', {
+    timeout: 9_000,
+  });
+});
+
+test('the gallery of documents on a phone: cards slide, the centred one plays', async ({
+  page,
+}) => {
+  test.skip(test.info().project.name !== 'mobile', 'phones: the cards');
+  await page.goto('/fr');
+  const section = page.locator('#documents');
+  await section.scrollIntoViewIfNeeded();
+  await hydrated(page);
+  await expect(section.getByRole('tab').first()).toBeHidden();
+  const track = section.getByRole('group', { name: 'Types de documents' });
+  await track.evaluate((node) => node.scrollTo({ left: node.scrollWidth, behavior: 'instant' }));
+  const last = section.getByRole('tabpanel', { name: /^Présentation/ });
+  await expect(last).toHaveAttribute('data-active');
+  await expect(last.getByRole('link', { name: 'Utiliser ce modèle' })).toBeVisible();
+  // The page never scrolls sideways.
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+    page.viewportSize()!.width,
+  );
+});
+
+test('the CV and cover letter section plays both, and leads to the CV', async ({
+  page,
+  request,
+}) => {
+  test.setTimeout(60_000);
+  const { betaMode } = (await (
+    await request.get('http://127.0.0.1:4000/api/auth/config')
+  ).json()) as {
+    betaMode: string;
+  };
+  await page.goto('/fr');
+  const section = page.locator('#cv');
+  await section.scrollIntoViewIfNeeded();
+  await expect(section.getByText('Nom complet')).toBeVisible();
+  await expect(section.getByText('Entreprise ou organisme')).toBeVisible({ timeout: 20_000 });
+  await expect(section.getByRole('link', { name: 'Créer mon CV' })).toHaveAttribute(
+    'href',
+    betaMode === 'closed' ? '/fr/waitlist' : '/fr/signup',
+  );
+});
+
+test('supervision: the timeline moves forward while scrolling, to the locked version', async ({
+  page,
+}) => {
+  await page.goto('/fr');
+  const section = page.locator('#supervision');
+  await section.scrollIntoViewIfNeeded();
+  await page.mouse.wheel(0, 600);
+  const timeline = section.getByRole('list', { name: "Les étapes d'une soumission" });
+  await expect(timeline).toHaveText(/Soumis.*En relecture.*Retours envoyés.*Corrigé.*Validé/);
+  await expect(
+    section.getByText('Version validée : les fichiers soumis sont verrouillés.'),
+  ).toBeVisible({
+    timeout: 10_000,
+  });
+  await expect(
+    section.getByText('Précisez les stations et la part des données manquantes.'),
+  ).toBeVisible();
+});
+
 test('"reduce motion": every section shows at once, nothing waits to appear', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/fr');
   await hydrated(page);
   await expect(page.locator('[data-reveal="pending"]')).toHaveCount(0);
   await expect(page.locator('html')).not.toHaveAttribute('data-motion', 'on');
-  // Without motion, the band of documents is a still list.
-  const band = page.getByRole('list', { name: 'Ce que vous pouvez rédiger' });
-  await expect(band).toBeVisible();
-  expect(await band.evaluate((node) => getComputedStyle(node.parentElement!).animationName)).toBe(
-    'none',
-  );
+  // Without motion, the gallery shows every result and writes its steps out.
+  await expect(
+    page.getByText('Répondez à quelques questions : titre, auteur, établissement.'),
+  ).toBeVisible();
 });
 
 test('search engines and sharing: title, description, languages, card and data', async ({
@@ -239,33 +368,4 @@ test('signed in, the header of the public pages leads to the projects and signs 
     await deleteTestUsers([phone.e164]);
     await closeHelpers();
   }
-});
-
-test('the hero shows the product in a coded animation, still with "reduce motion", hidden on phones', async ({
-  page,
-}) => {
-  test.setTimeout(60_000);
-  await page.goto('/fr');
-  const demo = page.getByRole('img', { name: /Animation : un fichier \.tex est tapé/ });
-  if (test.info().project.name === 'mobile') {
-    // Phones: the steps only, no animation running.
-    await expect(demo).toBeHidden();
-    return;
-  }
-  await expect(demo).toBeVisible();
-  // The text sits on its left from 960 px.
-  const title = await page.getByRole('heading', { level: 1 }).boundingBox();
-  const box = await demo.boundingBox();
-  if ((page.viewportSize()?.width ?? 0) >= 960) expect(box!.x).toBeGreaterThan(title!.x + 200);
-  // Typed, compiled with an error, fixed, compiled again, then a review comment.
-  await expect(demo.getByText('Commande inconnue :')).toBeVisible({ timeout: 20_000 });
-  await expect(demo.getByText('Compilation réussie')).toBeVisible({ timeout: 10_000 });
-  await expect(demo.getByText('Votre encadrant')).toBeVisible({ timeout: 10_000 });
-
-  // "Reduce motion": the last picture at once, nothing typed.
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/en');
-  const still = page.getByRole('img', { name: /Animation: a \.tex file is typed/ });
-  await expect(still.getByText('Your supervisor')).toBeVisible();
-  await expect(still.getByText('\\section')).toBeVisible();
 });

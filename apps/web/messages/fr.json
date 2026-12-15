@@ -38,23 +38,6 @@
   "Home": {
     "pricing": {
       "unavailable": "Les tarifs sont momentanément indisponibles. Réessayez dans quelques instants."
-    },
-    "demo": {
-      "label": "Animation : un fichier .tex est tapé dans l'éditeur, compilé, son PDF apparaît ; une erreur est corrigée, puis un encadrant laisse un commentaire de relecture.",
-      "fileName": "main.tex",
-      "compile": "Compiler",
-      "compiling": "Compilation…",
-      "compiled": "Compilation réussie",
-      "errorTitle": "Commande inconnue :",
-      "errorText": "\\secton n'existe pas. Vouliez-vous écrire \\section ?",
-      "lines": {
-        "title": "Mémoire de Master",
-        "intro": "Le bassin du Nakanbé alimente 3 barrages.",
-        "section": "Résultats",
-        "result": "Le débit moyen atteint 42 m³/s."
-      },
-      "reviewer": "Votre encadrant",
-      "comment": "Très bien. Ajoutez la source de ces mesures."
     }
   },
   "Plans": {
@@ -3669,25 +3652,12 @@
     "hero": {
       "eyebrow": "De la première ligne au PDF final",
       "title": "Votre mémoire en LaTeX, sans rien installer.",
-      "lead": "Rédigez, faites relire par votre encadreur et obtenez un PDF impeccable, directement dans votre navigateur. En français, avec paiement Mobile Money.",
+      "lead": "Mémoire, CV, lettre de motivation : rédigez, faites relire et obtenez un PDF impeccable, directement dans votre navigateur. En français, avec paiement Mobile Money.",
       "points": {
         "phone": "Un numéro de téléphone suffit",
         "free": "Gratuit pour commencer",
         "light": "Fonctionne même sur un ordinateur modeste"
       }
-    },
-    "marquee": {
-      "label": "Ce que vous pouvez rédiger",
-      "items": [
-        "Mémoire",
-        "Thèse",
-        "Rapport de stage",
-        "Article scientifique",
-        "CV",
-        "Présentation",
-        "Cours",
-        "Lettre"
-      ]
     },
     "beforeAfter": {
       "eyebrow": "Avant, après",
@@ -3715,22 +3685,22 @@
         "template": {
           "title": "Choisissez un modèle",
           "text": "Mémoire, rapport, article, CV : répondez à quelques questions, votre document est prêt.",
-          "alt": "L'assistant d'un modèle de mémoire : titre, auteur, encadreur et couleurs à choisir."
+          "alt": "La carte du modèle Toge dans la galerie, puis trois questions de l'assistant : titre, auteur, établissement."
         },
         "write": {
           "title": "Rédigez, même à plusieurs",
           "text": "Écrivez en temps réel avec vos coéquipiers. Chaque modification est enregistrée.",
-          "alt": "L'éditeur : le texte LaTeX à gauche, le PDF compilé à droite."
+          "alt": "L'éditeur : le code d'un chapitre, le curseur d'un coéquipier et le PDF compilé du mémoire."
         },
         "review": {
           "title": "Faites relire",
           "text": "Votre encadreur commente, propose des corrections et valide chaque version.",
-          "alt": "Un commentaire de l'encadreur ancré dans le texte, avec une proposition de correction."
+          "alt": "Un commentaire de l'encadreur, avec une proposition de correction, relié à la phrase qu'il concerne."
         },
         "pdf": {
           "title": "Téléchargez votre PDF",
           "text": "Un document propre, prêt à imprimer ou à déposer.",
-          "alt": "La page de garde du mémoire compilé, prête à imprimer."
+          "alt": "Le PDF compilé du mémoire et son bouton de téléchargement, agrandi."
         }
       }
     },
@@ -3759,7 +3729,25 @@
       "title": "Pensé pour la relation étudiant–encadreur.",
       "text": "Votre encadreur voit exactement la version que vous avez soumise. Plus de malentendus.",
       "label": "Les étapes d'une soumission",
-      "statuses": ["Soumis", "En relecture", "Retours envoyés", "Corrigé", "Validé"]
+      "mock": {
+        "label": "Maquette d'une soumission : son statut, le texte soumis, le commentaire de l'encadreur dans le texte, puis les fichiers verrouillés à la validation.",
+        "title": "Chapitre 2 — Méthodologie",
+        "version": "Version 2",
+        "reviewer": "Pr Encadrant Démo",
+        "text": {
+          "before": "Les débits journaliers ont été ",
+          "marked": "reconstitués sur la période 2005–2019",
+          "after": " à partir des relevés de deux stations du bassin."
+        },
+        "comment": {
+          "author": "Pr Encadrant Démo",
+          "initials": "ED",
+          "time": "il y a 2 h",
+          "body": "Précisez les stations et la part des données manquantes."
+        },
+        "locked": "Version validée : les fichiers soumis sont verrouillés.",
+        "waiting": "En attente des retours de l'encadreur…"
+      }
     },
     "highlights": {
       "eyebrow": "Nos atouts",
@@ -3777,8 +3765,8 @@
         "text": "L'interface, les modèles et l'explication des erreurs, dans les deux langues."
       },
       "payment": {
-        "title": "Orange Money, Moov Money et autres",
-        "text": "Paiement via LigdiCash, sans carte bancaire ; facture envoyée par e-mail."
+        "title": "Mobile Money via LigdiCash",
+        "text": "Orange Money, Moov Money et les autres moyens proposés par LigdiCash ; pas besoin de carte bancaire, facture envoyée par e-mail."
       },
       "all": "Voir tous les modèles"
     },
@@ -3834,6 +3822,100 @@
     },
     "jsonLd": {
       "category": "Éditeur LaTeX en ligne"
+    },
+    "demo": {
+      "label": "Démonstration : dans la galerie de modèles, un modèle est choisi ; l'assistant pose ses questions et les réponses se remplissent ; le projet est créé, compilé dans l'éditeur, et son PDF apparaît, prêt à télécharger. Un CV, puis une lettre de motivation, puis un mémoire.",
+      "product": "Integris LaTeX",
+      "steps": {
+        "gallery": "Modèles",
+        "wizard": "Assistant",
+        "editor": "Éditeur"
+      }
+    },
+    "gallery": {
+      "eyebrow": "Nos modèles",
+      "title": "Un vrai modèle pour chaque document.",
+      "intro": "Choisissez un document : ses questions se remplissent, puis le rendu réel du modèle apparaît.",
+      "list": "Types de documents",
+      "use": "Utiliser ce modèle",
+      "preview": "Pages compilées du modèle {name}",
+      "all": "Voir tous les modèles",
+      "types": {
+        "memoire": {
+          "label": "Mémoire",
+          "parts": ["Page de garde", "Sommaire automatique", "Chapitres"],
+          "steps": [
+            "Répondez à quelques questions : titre, auteur, établissement.",
+            "La page de garde, le sommaire et les chapitres sont mis en page pour vous.",
+            "Compilez : le PDF est prêt à imprimer ou à déposer."
+          ]
+        },
+        "these": {
+          "label": "Thèse",
+          "parts": ["Page de garde", "Figures et tableaux numérotés"],
+          "steps": [
+            "Indiquez le titre, l'auteur et l'école doctorale.",
+            "Pages liminaires, chapitres, figures et tableaux sont numérotés automatiquement.",
+            "Compilez : la thèse est prête pour le jury."
+          ]
+        },
+        "stage": {
+          "label": "Rapport de stage",
+          "parts": ["Page de garde", "Sommaire automatique", "Résultats du stage"],
+          "steps": [
+            "Indiquez l'entreprise d'accueil et le maître de stage.",
+            "La page de garde et le sommaire se construisent seuls.",
+            "Compilez : le rapport est prêt à rendre."
+          ]
+        },
+        "cv": {
+          "label": "CV",
+          "parts": ["Photo ronde", "Expérience et formation", "Compétences en jauges"],
+          "steps": [
+            "Indiquez votre nom, le poste visé et vos coordonnées.",
+            "Ajoutez votre photo : la mise en page s'en charge.",
+            "Compilez : un CV d'une page, prêt à envoyer."
+          ]
+        },
+        "lettre": {
+          "label": "Lettre de motivation",
+          "parts": ["Coordonnées", "Objet", "Paragraphes"],
+          "steps": [
+            "Indiquez le poste visé et l'entreprise.",
+            "Écrivez votre accroche et vos motivations : les paragraphes sont mis en page.",
+            "Compilez : une lettre assortie à votre CV."
+          ]
+        },
+        "article": {
+          "label": "Article",
+          "parts": ["Résumé et mots-clés", "Équations et figures"],
+          "steps": [
+            "Indiquez le titre, les auteurs et leur établissement.",
+            "Résumé, équations, figures et bibliographie sont prêts à remplir.",
+            "Compilez : l'article est prêt à soumettre."
+          ]
+        },
+        "presentation": {
+          "label": "Présentation",
+          "parts": ["Diapositive de titre", "Graphiques", "Tableau des résultats"],
+          "steps": [
+            "Indiquez le titre et l'auteur de la soutenance.",
+            "Les diapositives sont prêtes : plan, graphiques, résultats.",
+            "Compilez : le diaporama est prêt pour la soutenance."
+          ]
+        }
+      }
+    },
+    "cvLetter": {
+      "eyebrow": "CV et lettre de motivation",
+      "title": "Votre CV et votre lettre de motivation, prêts en quelques minutes.",
+      "intro": "Répondez à quelques questions, ajoutez votre photo : la mise en page est faite pour vous. Un PDF professionnel, prêt à envoyer.",
+      "cta": "Créer mon CV",
+      "label": "Démonstration : les questions du CV se remplissent et la photo s'ajoute, puis la page du CV compilé apparaît ; ensuite, les questions de la lettre de motivation et sa page compilée.",
+      "tabs": {
+        "cv": "CV",
+        "letter": "Lettre de motivation"
+      }
     }
   }
 }

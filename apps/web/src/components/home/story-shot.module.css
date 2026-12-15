@@ -5,3 +5,10 @@
   aspect-ratio: 1200 / 750;
   background: var(--surface-creuse);
 }
+
+/* Phones: the crop around what matters (640 × 800). */
+@media (max-width: 599px) {
+  .shot {
+    aspect-ratio: 640 / 800;
+  }
+}

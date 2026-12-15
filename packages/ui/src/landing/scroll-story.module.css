@@ -60,7 +60,7 @@
   font: 700 1rem/1 var(--font-ui);
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.08em;
-  color: var(--or-500);
+  color: var(--or-600);
 }
 
 .stepTitle {

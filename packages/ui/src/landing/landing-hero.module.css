@@ -40,9 +40,10 @@
 
 .symbol {
   position: absolute;
-  font: 600 2rem/1 var(--font-doc);
+  display: none;
+  font: 600 1.75rem/1 var(--font-doc);
   color: var(--toge-200);
-  opacity: 0.45;
+  opacity: 0.3;
   white-space: nowrap;
   transform: translate3d(
     calc(var(--pointer-x, 0) * var(--reach, 6px)),
@@ -52,57 +53,44 @@
 }
 
 .symbol[data-depth='2'] {
-  --reach: 12px;
-  font-size: 2.75rem;
+  --reach: 10px;
 }
 
 .symbol[data-depth='3'] {
-  --reach: 20px;
+  --reach: 14px;
   color: var(--or-200);
 }
 
-.symbol:nth-child(1) {
-  top: 8%;
-  left: 4%;
-}
+/*
+ * Only where nothing else is: the side margins left by the 1280 px container (from 1360 px of
+ * window, at least 40 px each side), two per side, small.
+ */
+@media (min-width: 1360px) {
+  .symbol:nth-child(-n + 4) {
+    display: block;
+  }
 
-.symbol:nth-child(2) {
-  top: 70%;
-  left: 2%;
-}
+  .symbol:nth-child(1) {
+    top: 18%;
+    left: calc((100vw - 1280px) / 4 - 0.6em);
+  }
 
-.symbol:nth-child(3) {
-  top: 14%;
-  left: 46%;
-  font-family: var(--font-code);
-  font-size: 1.25rem;
-}
+  .symbol:nth-child(2) {
+    top: 68%;
+    left: calc((100vw - 1280px) / 4 - 0.6em);
+  }
 
-.symbol:nth-child(4) {
-  top: 82%;
-  left: 40%;
-}
+  .symbol:nth-child(3) {
+    top: 30%;
+    right: calc((100vw - 1280px) / 4 - 0.6em);
+    font: 400 0.875rem/1 var(--font-code);
+    writing-mode: vertical-rl;
+  }
 
-.symbol:nth-child(5) {
-  top: 6%;
-  right: 6%;
-}
-
-.symbol:nth-child(6) {
-  top: 88%;
-  right: 12%;
-  font-family: var(--font-code);
-  font-size: 1.25rem;
-}
-
-.symbol:nth-child(7) {
-  top: 46%;
-  left: 52%;
-}
-
-.symbol:nth-child(8) {
-  top: 40%;
-  right: 2%;
+  .symbol:nth-child(4) {
+    top: 76%;
+    right: calc((100vw - 1280px) / 4 - 0.6em);
+  }
 }
 
 .grid {
@@ -163,10 +151,11 @@
 .points {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--espace-2) var(--espace-5);
+  gap: var(--espace-2) var(--espace-6);
+  margin: 0;
   padding: 0;
   list-style: none;
-  animation-delay: 360ms;
+  animation: rise 640ms var(--courbe) 360ms both;
 }
 
 .point {
@@ -176,6 +165,7 @@
   font: var(--t-texte-sm);
   font-weight: 500;
   color: var(--texte-2);
+  white-space: nowrap;
 }
 
 .pointIcon {
@@ -183,68 +173,66 @@
   color: var(--action);
 }
 
+/* The demonstration: a short version under the text on phones, on the right from 960 px. */
 .visual {
-  display: none;
+  display: flex;
   justify-content: center;
   min-width: 0;
-  animation: rise 800ms var(--courbe) 420ms both;
+  animation: lift 800ms var(--courbe) 200ms both;
 }
 
 @media (min-width: 600px) {
   .hero {
-    padding-block: var(--espace-16);
+    padding-block: var(--espace-16) var(--espace-12);
   }
 
   .text > .title {
+    max-width: 18ch;
     font: var(--t-display);
     font-size: 3.25rem;
     line-height: 1.06;
-  }
-
-  .visual {
-    display: flex;
   }
 }
 
 @media (min-width: 960px) {
   .grid {
-    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
     align-items: center;
     column-gap: var(--espace-12);
+    row-gap: var(--espace-10);
   }
 
+  /* Two balanced lines on computers. */
   .text > .title {
-    font-size: 3.75rem;
+    max-width: none;
+    font-size: 3.125rem;
   }
 
   .text > .lead {
-    font-size: 1.25rem;
+    font-size: 1.1875rem;
     line-height: 1.6;
+  }
+
+  /* The reassurances on one line, under the text and the demonstration. */
+  .points {
+    grid-column: 1 / -1;
+    flex-wrap: nowrap;
+    justify-content: center;
+    gap: var(--espace-10);
+    padding-top: var(--espace-6);
+    border-top: 1px solid var(--bordure);
   }
 }
 
 @media (min-width: 1280px) {
   .text > .title {
-    font-size: 4.25rem;
-  }
-}
-
-/* Text over the whole width (below 960 px): only the symbols of the right edge stay. */
-@media (max-width: 959px) {
-  .symbol:is(:nth-child(1), :nth-child(2), :nth-child(3), :nth-child(4), :nth-child(7)) {
-    display: none;
-  }
-}
-
-/* Phones: the text takes the whole width, no symbol behind it. */
-@media (max-width: 599px) {
-  .symbols {
-    display: none;
+    font-size: 3.5rem;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .text > *,
+  .points,
   .visual {
     animation: none;
   }

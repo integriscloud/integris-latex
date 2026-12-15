@@ -8,14 +8,12 @@ import {
   HighlightGrid,
   LandingHero,
   LandingMotion,
-  Marquee,
   Notice,
   OfferBanner,
   Pricing,
   Reveal,
   ScrollStory,
   Section,
-  StatusTimeline,
 } from '@integris/ui';
 import {
   BookOpenText,
@@ -36,7 +34,13 @@ import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { PublicFooter } from '../../../components/PublicFooter';
 import { PublicHeader } from '../../../components/PublicHeader';
 import { HomeJsonLd } from '../../../components/home/HomeJsonLd';
-import { ProductDemo } from '../../../components/home/ProductDemo';
+import { CvLetterDemo } from '../../../components/home/CvLetterDemo';
+import { cvLetterProps } from '../../../components/home/cv-letter-data';
+import { DocGallery } from '../../../components/home/DocGallery';
+import { docGalleryProps } from '../../../components/home/doc-gallery-data';
+import { HeroDemo } from '../../../components/home/HeroDemo';
+import { heroDemoProps } from '../../../components/home/hero-demo-data';
+import { SupervisionDemo } from '../../../components/home/SupervisionDemo';
 import { StoryShot, type StoryShotName } from '../../../components/home/StoryShot';
 import styles from '../../../components/home/home.module.css';
 import { getPathname } from '../../../i18n/navigation';
@@ -52,6 +56,15 @@ import { siteOrigin } from '../../../lib/site-origin';
 interface HomePageProps {
   params: Promise<{ locale: Locale }>;
 }
+
+/** The statuses of a submission shown by the supervision section, in order. */
+const SUPERVISION_STATUSES = [
+  'SUBMITTED',
+  'IN_REVIEW',
+  'FEEDBACK_SENT',
+  'REVISED',
+  'VALIDATED',
+] as const;
 
 const icon = { size: 24, strokeWidth: 1.75, 'aria-hidden': true } as const;
 const small = { size: 18, strokeWidth: 1.75, 'aria-hidden': true } as const;
@@ -103,11 +116,17 @@ export default async function HomePage({ params }: HomePageProps) {
   const t = await getTranslations('Landing');
   const tHome = await getTranslations('Home');
   const tPlans = await getTranslations('Plans');
-  const [plans, gallery, config, me] = await Promise.all([
+  const tSubmissions = await getTranslations('Submissions');
+  const [plans, gallery, config, me, demo] = await Promise.all([
     fetchPublicPlans(),
     fetchGallery(),
     fetchAuthConfig(),
     getMe().catch(() => null),
+    heroDemoProps(locale),
+  ]);
+  const [documents, cvLetter] = await Promise.all([
+    docGalleryProps(locale, gallery),
+    cvLetterProps(locale),
   ]);
   const betaMode = config?.betaMode ?? null;
   // In closed beta, a new account gets the welcome offer in place of the trial (docs/spec.md).
@@ -120,6 +139,11 @@ export default async function HomePage({ params }: HomePageProps) {
       : action === 'requestAccess'
         ? page('/waitlist')
         : page('/signup');
+
+  // "Créer mon CV": the CV wizard when signed in, else as the main button (waiting list or
+  // sign-up, by the beta mode).
+  const cvTemplate = gallery?.find((template) => template.name === 'Sève');
+  const cvHref = me && cvTemplate ? page(`/app/templates/${cvTemplate.id}`) : primaryHref;
 
   const primary = (
     <ButtonLink href={primaryHref} variant="accent" size="large" arrow>
@@ -173,30 +197,22 @@ export default async function HomePage({ params }: HomePageProps) {
             { icon: <Sparkles {...small} />, label: t('hero.points.free') },
             { icon: <Cpu {...small} />, label: t('hero.points.light') },
           ]}
-          visual={
-            <ProductDemo
-              labels={{
-                label: tHome('demo.label'),
-                fileName: tHome('demo.fileName'),
-                compile: tHome('demo.compile'),
-                compiling: tHome('demo.compiling'),
-                compiled: tHome('demo.compiled'),
-                errorTitle: tHome('demo.errorTitle'),
-                errorText: tHome('demo.errorText'),
-                lines: {
-                  title: tHome('demo.lines.title'),
-                  intro: tHome('demo.lines.intro'),
-                  section: tHome('demo.lines.section'),
-                  result: tHome('demo.lines.result'),
-                },
-                reviewer: tHome('demo.reviewer'),
-                comment: tHome('demo.comment'),
-              }}
-            />
-          }
+          visual={<HeroDemo {...demo} />}
         />
 
-        <Marquee label={t('marquee.label')} items={t.raw('marquee.items') as string[]} />
+        <Section
+          id="documents"
+          eyebrow={t('gallery.eyebrow')}
+          title={t('gallery.title')}
+          intro={<p>{t('gallery.intro')}</p>}
+        >
+          <DocGallery {...documents} />
+          <p className={styles.more}>
+            <ButtonLink href={page('/templates')} variant="secondary" arrow>
+              {t('gallery.all')}
+            </ButtonLink>
+          </p>
+        </Section>
 
         <BeforeAfter
           id="features"
@@ -211,6 +227,23 @@ export default async function HomePage({ params }: HomePageProps) {
             items: t.raw('beforeAfter.afterItems') as string[],
           }}
         />
+
+        <Section
+          id="cv"
+          tone="muted"
+          eyebrow={t('cvLetter.eyebrow')}
+          title={t('cvLetter.title')}
+          intro={<p>{t('cvLetter.intro')}</p>}
+        >
+          <div className={styles.cvLetter}>
+            <CvLetterDemo {...cvLetter} />
+            <p className={styles.more}>
+              <ButtonLink href={cvHref} variant="accent" size="large" arrow>
+                {t('cvLetter.cta')}
+              </ButtonLink>
+            </p>
+          </div>
+        </Section>
 
         <div className={styles.later}>
           <ScrollStory
@@ -257,9 +290,31 @@ export default async function HomePage({ params }: HomePageProps) {
             title={t('supervision.title')}
             intro={<p>{t('supervision.text')}</p>}
           >
-            <StatusTimeline
-              label={t('supervision.label')}
-              statuses={t.raw('supervision.statuses') as string[]}
+            <SupervisionDemo
+              statuses={SUPERVISION_STATUSES.map((key) => ({
+                key,
+                label: tSubmissions(`status.${key}`),
+              }))}
+              timelineLabel={t('supervision.label')}
+              mock={{
+                label: t('supervision.mock.label'),
+                title: t('supervision.mock.title'),
+                version: t('supervision.mock.version'),
+                reviewer: t('supervision.mock.reviewer'),
+                text: {
+                  before: t('supervision.mock.text.before'),
+                  marked: t('supervision.mock.text.marked'),
+                  after: t('supervision.mock.text.after'),
+                },
+                comment: {
+                  author: t('supervision.mock.comment.author'),
+                  initials: t('supervision.mock.comment.initials'),
+                  time: t('supervision.mock.comment.time'),
+                  body: t('supervision.mock.comment.body'),
+                },
+                locked: t('supervision.mock.locked'),
+                waiting: t('supervision.mock.waiting'),
+              }}
             />
           </Section>
         </div>

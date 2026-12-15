@@ -38,23 +38,6 @@
   "Home": {
     "pricing": {
       "unavailable": "Pricing is temporarily unavailable. Please try again in a moment."
-    },
-    "demo": {
-      "label": "Animation: a .tex file is typed in the editor and compiled, its PDF appears; an error is fixed, then a supervisor leaves a review comment.",
-      "fileName": "main.tex",
-      "compile": "Compile",
-      "compiling": "Compiling…",
-      "compiled": "Compiled",
-      "errorTitle": "Unknown command:",
-      "errorText": "\\secton does not exist. Did you mean \\section?",
-      "lines": {
-        "title": "Master's thesis",
-        "intro": "The Nakanbé basin feeds 3 dams.",
-        "section": "Results",
-        "result": "The mean flow reaches 42 m³/s."
-      },
-      "reviewer": "Your supervisor",
-      "comment": "Very good. Add the source of these measurements."
     }
   },
   "Plans": {
@@ -3667,25 +3650,12 @@
     "hero": {
       "eyebrow": "From the first line to the final PDF",
       "title": "Your thesis in LaTeX, nothing to install.",
-      "lead": "Write, get it reviewed by your supervisor and get a flawless PDF, right in your browser. In French, with Mobile Money payment.",
+      "lead": "Thesis, CV, cover letter: write, get it reviewed and get a flawless PDF, right in your browser. In French, with Mobile Money payment.",
       "points": {
         "phone": "A phone number is all you need",
         "free": "Free to start",
         "light": "Works even on a modest computer"
       }
-    },
-    "marquee": {
-      "label": "What you can write",
-      "items": [
-        "Thesis",
-        "Dissertation",
-        "Internship report",
-        "Research paper",
-        "CV",
-        "Presentation",
-        "Course",
-        "Letter"
-      ]
     },
     "beforeAfter": {
       "eyebrow": "Before, after",
@@ -3713,22 +3683,22 @@
         "template": {
           "title": "Choose a template",
           "text": "Thesis, report, paper, CV: answer a few questions, your document is ready.",
-          "alt": "The wizard of a thesis template: title, author, supervisor and colours to choose."
+          "alt": "The card of the Toge template in the gallery, then three questions of the wizard: title, author, institution."
         },
         "write": {
           "title": "Write, even together",
           "text": "Write in real time with your teammates. Every change is saved.",
-          "alt": "The editor: the LaTeX text on the left, the compiled PDF on the right."
+          "alt": "The editor: the source of a chapter, a teammate's cursor and the compiled PDF of the thesis."
         },
         "review": {
           "title": "Get it reviewed",
           "text": "Your supervisor comments, suggests corrections and validates each version.",
-          "alt": "A supervisor's comment anchored in the text, with a suggested correction."
+          "alt": "A supervisor's comment, with a suggested correction, tied to the sentence it is about."
         },
         "pdf": {
           "title": "Download your PDF",
           "text": "A clean document, ready to print or to submit.",
-          "alt": "The title page of the compiled thesis, ready to print."
+          "alt": "The compiled PDF of the thesis and its download button, magnified."
         }
       }
     },
@@ -3757,7 +3727,25 @@
       "title": "Designed for the student–supervisor relationship.",
       "text": "Your supervisor sees exactly the version you submitted. No more misunderstandings.",
       "label": "The steps of a submission",
-      "statuses": ["Submitted", "In review", "Feedback sent", "Revised", "Validated"]
+      "mock": {
+        "label": "Mock-up of a submission: its status, the submitted text, the supervisor's comment in the text, then the files locked at validation.",
+        "title": "Chapter 2 — Methodology",
+        "version": "Version 2",
+        "reviewer": "Prof. Supervisor Démo",
+        "text": {
+          "before": "Daily flows were ",
+          "marked": "reconstructed over the 2005–2019 period",
+          "after": " from the records of two stations of the catchment."
+        },
+        "comment": {
+          "author": "Prof. Supervisor Démo",
+          "initials": "SD",
+          "time": "2 h ago",
+          "body": "State the stations and the share of missing data."
+        },
+        "locked": "Version validated: the submitted files are locked.",
+        "waiting": "Waiting for the supervisor's feedback…"
+      }
     },
     "highlights": {
       "eyebrow": "Our strengths",
@@ -3775,8 +3763,8 @@
         "text": "The interface, the templates and the explanation of errors, in both languages."
       },
       "payment": {
-        "title": "Orange Money, Moov Money and more",
-        "text": "Payment through LigdiCash, no bank card; invoice sent by e-mail."
+        "title": "Mobile Money through LigdiCash",
+        "text": "Orange Money, Moov Money and the other means offered by LigdiCash; no bank card needed, invoice sent by e-mail."
       },
       "all": "See all the templates"
     },
@@ -3832,6 +3820,100 @@
     },
     "jsonLd": {
       "category": "Online LaTeX editor"
+    },
+    "demo": {
+      "label": "Demonstration: in the template gallery, a template is chosen; the wizard asks its questions and the answers fill in; the project is created, compiled in the editor, and its PDF appears, ready to download. A CV, then a cover letter, then a thesis.",
+      "product": "Integris LaTeX",
+      "steps": {
+        "gallery": "Templates",
+        "wizard": "Wizard",
+        "editor": "Editor"
+      }
+    },
+    "gallery": {
+      "eyebrow": "Our templates",
+      "title": "A real template for every document.",
+      "intro": "Choose a document: its questions fill in, then the real rendering of the template appears.",
+      "list": "Types of documents",
+      "use": "Use this template",
+      "preview": "Compiled pages of the {name} template",
+      "all": "See all the templates",
+      "types": {
+        "memoire": {
+          "label": "Thesis",
+          "parts": ["Title page", "Automatic table of contents", "Chapters"],
+          "steps": [
+            "Answer a few questions: title, author, institution.",
+            "The title page, the table of contents and the chapters are laid out for you.",
+            "Compile: the PDF is ready to print or to submit."
+          ]
+        },
+        "these": {
+          "label": "Doctoral thesis",
+          "parts": ["Title page", "Numbered figures and tables"],
+          "steps": [
+            "Enter the title, the author and the doctoral school.",
+            "Front matter, chapters, figures and tables are numbered automatically.",
+            "Compile: the thesis is ready for the jury."
+          ]
+        },
+        "stage": {
+          "label": "Internship report",
+          "parts": ["Title page", "Automatic table of contents", "Internship results"],
+          "steps": [
+            "Enter the host company and the internship mentor.",
+            "The title page and the table of contents build themselves.",
+            "Compile: the report is ready to hand in."
+          ]
+        },
+        "cv": {
+          "label": "CV",
+          "parts": ["Round photo", "Experience and education", "Skill bars"],
+          "steps": [
+            "Enter your name, the position you want and your details.",
+            "Add your photo: the layout takes care of it.",
+            "Compile: a one-page CV, ready to send."
+          ]
+        },
+        "lettre": {
+          "label": "Cover letter",
+          "parts": ["Your details", "Subject line", "Paragraphs"],
+          "steps": [
+            "Enter the position and the company.",
+            "Write your opening and your motivations: the paragraphs are laid out.",
+            "Compile: a letter that matches your CV."
+          ]
+        },
+        "article": {
+          "label": "Research paper",
+          "parts": ["Abstract and keywords", "Equations and figures"],
+          "steps": [
+            "Enter the title, the authors and their institution.",
+            "Abstract, equations, figures and bibliography are ready to fill in.",
+            "Compile: the paper is ready to submit."
+          ]
+        },
+        "presentation": {
+          "label": "Presentation",
+          "parts": ["Title slide", "Charts", "Results table"],
+          "steps": [
+            "Enter the title and the author of the defence.",
+            "The slides are ready: outline, charts, results.",
+            "Compile: the slide deck is ready for the defence."
+          ]
+        }
+      }
+    },
+    "cvLetter": {
+      "eyebrow": "CV and cover letter",
+      "title": "Your CV and your cover letter, ready in a few minutes.",
+      "intro": "Answer a few questions, add your photo: the layout is done for you. A professional PDF, ready to send.",
+      "cta": "Create my CV",
+      "label": "Demonstration: the questions of the CV fill in and the photo is added, then the page of the compiled CV appears; then the questions of the cover letter and its compiled page.",
+      "tabs": {
+        "cv": "CV",
+        "letter": "Cover letter"
+      }
     }
   }
 }
