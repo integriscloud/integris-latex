@@ -1,0 +1,40 @@
+% "Cover letter — Sève" template of Integris LaTeX — pdfLaTeX.
+% Lines marked "@field" are filled in by the start wizard; you can also edit them here. The
+% layout is in integris-lettre.sty, the same as the "Sève" CV: use them together.
+% @preview-pages 1
+\documentclass[11pt,a4paper]{article}
+
+% Colours: vertor (green and gold), nuit (night blue), bordeaux or noiretblanc
+\newcommand{\IntegrisPalette}{vertor} % @field palette
+
+\usepackage[english]{babel}
+\usepackage{integris-lettre}
+
+% ---------------------------------------------------------------- Your details
+\newcommand{\Nom}{First name LAST NAME} % @field author
+\newcommand{\Courriel}{firstname.lastname@example.com} % @field email
+\newcommand{\Telephone}{+226 70 00 00 00} % @field phone
+\newcommand{\Ville}{Ouagadougou, Burkina Faso} % @field city
+
+% ---------------------------------------------------------------- The organisation and the position
+\newcommand{\Entreprise}{Example Water Organisation} % @field company
+\newcommand{\Destinataire}{Human Resources Director} % @field recipient
+\newcommand{\AdresseEntreprise}{Example Avenue, 01 BP 0000, Ouagadougou}
+\newcommand{\PosteVise}{Project monitoring officer} % @field jobTitle
+\newcommand{\LieuDate}{Ouagadougou, 15 December 2026} % @field date
+
+% ---------------------------------------------------------------- The text of the letter
+\newcommand{\Salutation}{Dear Sir or Madam,}
+\newcommand{\Accroche}{With a master's degree in project management and two internships in development organisations, I would like to bring my organisational skills to your teams.} % @field summary
+\newcommand{\Motivations}{During a six-month internship with a health NGO, I followed the budget of three projects, prepared the quarterly reports for partners and organised some twenty field workshops. Your work for access to drinking water in rural municipalities matches my convictions, and the way you work with local authorities particularly interests me.} % @field motivation
+\newcommand{\Atouts}{Rigour, ease with dashboards and a taste for teamwork are the qualities I would like to put at your service. I would be glad to meet you for an interview, at a date that suits you.}
+\newcommand{\Politesse}{Yours faithfully,} % @field closing
+
+% ---------------------------------------------------------------- Sidebar
+\newcommand{\Disponibilite}{From January 2027}
+\newcommand{\PointsForts}{\PointFort{Budget monitoring}\PointFort{Partner reporting}\PointFort{Workshop facilitation}}
+\newcommand{\PiecesJointes}{\PieceJointe{Curriculum vitae}\PieceJointe{Copy of the master's degree}}
+
+\begin{document}
+\IntegrisLettre
+\end{document}

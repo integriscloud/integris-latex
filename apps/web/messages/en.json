@@ -2917,7 +2917,10 @@
       "sections": "Sections",
       "publications": "Publications",
       "ats": "Online application",
-      "summary": "Summary"
+      "summary": "Summary",
+      "recipient": "Addressee",
+      "motivation": "Motivations",
+      "closing": "Closing formula"
     },
     "hints": {
       "title": "For example: Hydrological modelling of the Nakambé basin",
@@ -3100,6 +3103,27 @@
       "summaryHelp": "{count} / {max, plural, one {# character} other {# characters}}. Left empty, the template's sample summary is kept.",
       "summaryExample": "Example: {title} with several years of experience, I enjoy running practical projects with diverse teams. I am looking for a position where I can put these skills to work for your organisation.",
       "summaryExampleGeneric": "Example: two or three sentences about your background, your strengths and the position you are looking for."
+    },
+    "letter": {
+      "intro": "Answer these questions: your letter will be laid out with your details, the subject line and the closing formula. Everything stays editable afterwards.",
+      "legend": "Your letter",
+      "count": "{help} {count} / {max, plural, one {# character} other {# characters}}. Left empty, the sample text of the template is kept.",
+      "fields": {
+        "author": "Your first and last name",
+        "company": "Company or organisation",
+        "jobTitle": "Position applied for",
+        "summary": "Opening",
+        "recipient": "Addressee",
+        "motivation": "Motivations",
+        "closing": "Closing formula",
+        "date": "Place and date"
+      },
+      "hints": {
+        "summary": "One or two sentences: who you are and what you bring.",
+        "motivation": "What you have already done that is useful for this position, and why this organisation interests you.",
+        "closing": "For example: “Yours faithfully,” or “Yours sincerely,”",
+        "date": "For example: Ouagadougou, 15 December 2026"
+      }
     }
   },
   "CvWizard": {

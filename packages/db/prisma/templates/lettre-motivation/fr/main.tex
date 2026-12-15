@@ -1,0 +1,41 @@
+% Modèle « Lettre de motivation — Sève » d'Integris LaTeX — pdfLaTeX.
+% Les lignes marquées « @field » sont remplies par l'assistant de démarrage ; vous pouvez
+% aussi les modifier ici. La mise en page est dans integris-lettre.sty, la même que le CV
+% « Sève » : utilisez-les ensemble.
+% @preview-pages 1
+\documentclass[11pt,a4paper]{article}
+
+% Couleurs : vertor (vert et or), nuit (bleu nuit), bordeaux ou noiretblanc
+\newcommand{\IntegrisPalette}{vertor} % @field palette
+
+\usepackage[french]{babel}
+\usepackage{integris-lettre}
+
+% ---------------------------------------------------------------- Vos coordonnées
+\newcommand{\Nom}{Prénom NOM} % @field author
+\newcommand{\Courriel}{prenom.nom@exemple.com} % @field email
+\newcommand{\Telephone}{+226 70 00 00 00} % @field phone
+\newcommand{\Ville}{Ouagadougou, Burkina Faso} % @field city
+
+% ---------------------------------------------------------------- L'entreprise et le poste
+\newcommand{\Entreprise}{Organisation Exemple pour l'eau} % @field company
+\newcommand{\Destinataire}{Madame la Directrice des ressources humaines} % @field recipient
+\newcommand{\AdresseEntreprise}{Avenue de l'Exemple, 01 BP 0000, Ouagadougou}
+\newcommand{\PosteVise}{Responsable du suivi des projets} % @field jobTitle
+\newcommand{\LieuDate}{Ouagadougou, le 15 décembre 2026} % @field date
+
+% ---------------------------------------------------------------- Le texte de la lettre
+\newcommand{\Salutation}{Madame la Directrice,}
+\newcommand{\Accroche}{Titulaire d'un master en gestion de projets et riche de deux stages dans des organisations de développement, je souhaite mettre mon sens de l'organisation au service de vos équipes.} % @field summary
+\newcommand{\Motivations}{Lors d'un stage de six mois dans une ONG de santé, j'ai suivi le budget de trois projets, préparé les rapports trimestriels destinés aux partenaires et organisé une vingtaine d'ateliers de terrain. Votre action pour l'accès à l'eau potable dans les communes rurales rejoint mes convictions, et votre façon de travailler avec les collectivités locales m'intéresse particulièrement.} % @field motivation
+\newcommand{\Atouts}{Rigueur, aisance avec les tableaux de bord et goût du travail en équipe sont les qualités que je souhaite mettre à votre service. Je me tiens à votre disposition pour un entretien, à la date qui vous conviendra.}
+\newcommand{\Politesse}{Je vous prie d'agréer, Madame la Directrice, l'expression de mes salutations distinguées.} % @field closing
+
+% ---------------------------------------------------------------- Barre latérale
+\newcommand{\Disponibilite}{Dès janvier 2027}
+\newcommand{\PointsForts}{\PointFort{Suivi budgétaire}\PointFort{Rapports aux partenaires}\PointFort{Animation d'ateliers}}
+\newcommand{\PiecesJointes}{\PieceJointe{Curriculum vitae}\PieceJointe{Copie du diplôme de master}}
+
+\begin{document}
+\IntegrisLettre
+\end{document}

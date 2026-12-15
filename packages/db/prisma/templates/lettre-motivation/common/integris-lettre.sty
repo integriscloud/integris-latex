@@ -1,0 +1,124 @@
+% integris-lettre.sty — mise en page de la lettre de motivation « Sève » d'Integris LaTeX.
+% Même allure que le CV « Sève », pour former un ensemble : barre latérale colorée à gauche
+% (nom, poste visé, coordonnées, disponibilité, pièces jointes) et lettre à droite
+% (destinataire, lieu et date, objet, corps, formule de politesse, signature). Une page.
+% Vous pouvez modifier ce fichier librement : il appartient à votre projet.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{integris-lettre}[2026/12/15 Integris LaTeX, lettre Seve]
+
+\RequirePackage[T1]{fontenc}
+\RequirePackage[default,lining]{sourcesanspro}
+\RequirePackage[letterspace=150]{microtype}
+\RequirePackage[a4paper,top=2.4cm,bottom=1.8cm,left=7.6cm,right=1.9cm]{geometry}
+\RequirePackage{xcolor}
+\RequirePackage{tikz}
+\usetikzlibrary{calc,babel}
+\RequirePackage{fontawesome5}
+\RequirePackage{etoolbox}
+\RequirePackage{adjustbox}
+\RequirePackage[hidelinks]{hyperref}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+
+% ---------------------------------------------------------------- Palettes
+% \IntegrisPalette : vertor (vert et or), nuit (bleu nuit), bordeaux ou noiretblanc ; mêmes
+% teintes que le CV « Sève ».
+\providecommand{\IntegrisPalette}{vertor}
+\def\integris@nuit{nuit}\def\integris@bordeaux{bordeaux}\def\integris@noiretblanc{noiretblanc}
+\ifx\IntegrisPalette\integris@nuit
+  \definecolor{Primaire}{HTML}{1C2B4B}\definecolor{PrimaireFonce}{HTML}{0F1830}
+  \definecolor{Accent}{HTML}{4F8CC9}\definecolor{AccentClair}{HTML}{DCE8F5}
+\else\ifx\IntegrisPalette\integris@bordeaux
+  \definecolor{Primaire}{HTML}{6B1D2F}\definecolor{PrimaireFonce}{HTML}{3E0F1A}
+  \definecolor{Accent}{HTML}{C9A66B}\definecolor{AccentClair}{HTML}{F3EBDD}
+\else\ifx\IntegrisPalette\integris@noiretblanc
+  \definecolor{Primaire}{HTML}{1A1A1A}\definecolor{PrimaireFonce}{HTML}{000000}
+  \definecolor{Accent}{HTML}{8A8A8A}\definecolor{AccentClair}{HTML}{E6E6E6}
+\else
+  \definecolor{Primaire}{HTML}{184A34}\definecolor{PrimaireFonce}{HTML}{0C261C}
+  \definecolor{Accent}{HTML}{B38A30}\definecolor{AccentClair}{HTML}{F2E6C8}
+\fi\fi\fi
+\definecolor{Texte}{HTML}{24272B}
+\definecolor{Gris}{HTML}{676C73}
+\color{Texte}
+
+\newcommand{\integris@sanscoupure}{\hyphenpenalty=10000 \exhyphenpenalty=10000 }
+% Texte en français ou en anglais selon la langue de babel
+\newcommand{\IntegrisLangue}[2]{\iflanguage{french}{#1}{#2}}
+
+% ---------------------------------------------------------------- Fond de page
+\AddToHook{shipout/background}{%
+  \put(0,-\paperheight){\begin{tikzpicture}[x=1cm,y=1cm]
+    \useasboundingbox (0,0) rectangle (\paperwidth,\paperheight);
+    \fill[Primaire] (0,0) rectangle (6.2,\paperheight);
+    \fill[PrimaireFonce] (0,\paperheight) -- (6.2,\paperheight) -- (6.2,\paperheight-2.2cm) -- cycle;
+    \fill[Accent] (6.2,0) rectangle (6.35,\paperheight);
+    \fill[Accent] (0,0) -- (2.6,0) -- (0,2.6) -- cycle;
+  \end{tikzpicture}}}
+
+% ---------------------------------------------------------------- Barre latérale
+\newcommand{\integris@titrebarre}[1]{%
+  \par\vspace{14pt}{\bfseries\color{white}\small\textls[160]{\MakeUppercase{#1}}\par}
+  \vspace{3pt}{\color{Accent}\rule{1.2cm}{1.5pt}\par}\vspace{7pt}}
+\newcommand{\integris@contact}[2]{%
+  \parbox[t]{0.6cm}{\color{Accent}#1}\parbox[t]{4.3cm}{\raggedright\small\color{white}#2}\par
+  \vspace{5pt}}
+\newcommand{\integris@ligne}[1]{{\small\color{white}#1\par}\vspace{4pt}}
+\newcommand{\integris@barre}{%
+  \begin{tikzpicture}[remember picture, overlay]
+    \node[anchor=north west, text width=4.9cm, inner sep=0pt, align=left]
+      at ([xshift=0.65cm,yshift=-1.25cm]current page.north west) {%
+        % Une plume dans un cercle doré, comme la photo ronde du CV
+        {\centering\begin{tikzpicture}
+          \draw[Accent, line width=2pt, fill=PrimaireFonce] (0,0) circle (0.95cm);
+          \node[text=AccentClair, font=\fontsize{26}{26}\selectfont] at (0,0) {\faPenNib};
+        \end{tikzpicture}\par}\vspace{14pt}
+        {\fontsize{19}{22}\selectfont\bfseries\color{white}\raggedright\integris@sanscoupure
+          \Nom\par}
+        \vspace{5pt}{\color{AccentClair}\bfseries\raggedright\PosteVise\par}
+        \integris@titrebarre{\IntegrisLangue{Contact}{Contact}}
+        \integris@contact{\faPhone*}{\Telephone}
+        % Une adresse trop longue est réduite pour tenir sur sa ligne (jamais coupée)
+        \integris@contact{\faEnvelope[regular]}{\adjustbox{max width=4.3cm}{\Courriel}}
+        \integris@contact{\faMapMarker*}{\Ville}
+        \integris@titrebarre{\IntegrisLangue{Disponibilité}{Availability}}
+        \integris@ligne{\Disponibilite}
+        \integris@titrebarre{\IntegrisLangue{Points forts}{Strengths}}
+        \PointsForts
+        \integris@titrebarre{\IntegrisLangue{Pièces jointes}{Enclosures}}
+        \PiecesJointes};
+  \end{tikzpicture}}
+% Point fort en étiquette (barre latérale), comme les centres d'intérêt du CV
+\newcommand{\PointFort}[1]{%
+  \tikz[baseline=(e.base)]\node[draw=white!60!Primaire, rounded corners=2pt, inner sep=3.5pt,
+    text=white, font=\small] (e) {#1};\par\vspace{5pt}}
+\newcommand{\PieceJointe}[1]{%
+  \parbox[t]{0.6cm}{\color{Accent}\small\faPaperclip}\parbox[t]{4.3cm}{\raggedright\small
+    \color{white}#1}\par\vspace{4pt}}
+
+% ---------------------------------------------------------------- La lettre
+\newcommand{\IntegrisLettre}{%
+  \integris@barre
+  % Destinataire, en haut à droite de la colonne
+  {\raggedleft\color{Texte}\bfseries\Destinataire\par}
+  \vspace{1pt}{\raggedleft\color{Texte}\Entreprise\par}
+  \vspace{1pt}{\raggedleft\color{Gris}\AdresseEntreprise\par}
+  \vspace{22pt}
+  {\raggedleft\color{Gris}\LieuDate\par}
+  \vspace{30pt}
+  % Objet, sur un filet doré
+  {\color{Primaire}\large\bfseries\raggedright
+    \IntegrisLangue{Candidature~:}{Application:} \PosteVise\par}
+  \vspace{6pt}{\color{Accent}\rule{1.6cm}{1.5pt}}{\color{AccentClair}\rule[0.35pt]{\dimexpr\linewidth-1.6cm\relax}{0.8pt}\par}
+  \vspace{22pt}
+  {\fontsize{11.5}{17.5}\selectfont
+  \setlength{\parskip}{12pt}
+  \Salutation\par
+  \Accroche\par
+  \Motivations\par
+  \Atouts\par
+  \Politesse\par}
+  \vspace{34pt}
+  {\raggedleft{\Large\bfseries\color{Primaire}\Nom}\par
+   \vspace{3pt}{\color{Accent}\rule{2.6cm}{1.5pt}}\par}}

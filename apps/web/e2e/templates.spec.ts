@@ -150,3 +150,64 @@ test('a visitor picks a template, signs up and gets a filled title page', async 
 
   await eraseAllProjects(page);
 });
+
+test('a cover letter: its own questions, in order, fill the letter', async ({ page }) => {
+  const phone = testPhone(test.info().project.name, 74);
+  created.push(phone.e164);
+  await signUp(page, phone);
+  const gallery = (await (await page.request.get('/api/gallery')).json()) as {
+    id: string;
+    category: string;
+  }[];
+  const letter = gallery.find((template) => template.category === 'lettre')!;
+  await page.goto(`/fr/app/templates/${letter.id}`);
+  await hydrated(page);
+  await expect(page.getByText('votre lettre sera mise en page', { exact: false })).toBeVisible();
+
+  // Your details, the organisation, the position, then the text of the letter.
+  const questions = page.getByRole('group', { name: 'Votre lettre' }).locator('label');
+  await expect(questions).toHaveText([
+    /^Vos prénom et nom/,
+    /^Adresse e-mail/,
+    /^Téléphone/,
+    /^Ville et pays/,
+    /^Entreprise ou organisme/,
+    /^Destinataire/,
+    /^Poste visé/,
+    /^Accroche/,
+    /^Motivations/,
+    /^Formule de politesse/,
+    /^Lieu et date/,
+  ]);
+  await page.getByLabel(/^Vos prénom et nom/).fill('Candidat Démo');
+  await page.getByLabel(/^Entreprise ou organisme/).fill('Société Exemple & Fils');
+  await page.getByLabel(/^Poste visé/).fill('Comptable');
+  await page
+    .getByLabel(/^Motivations/)
+    .fill('Trois ans de tenue des comptes.\n\nUne équipe à 100 % engagée.');
+  await page.getByLabel('Nom du projet').fill('Lettre Exemple');
+  await page.getByRole('button', { name: 'Créer mon document' }).click();
+  await expect(page).toHaveURL(/\/edit$/);
+
+  const projects = (await (await page.request.get('/api/projects')).json()) as {
+    projects: { id: string; name: string }[];
+  };
+  const project = projects.projects.find((item) => item.name === 'Lettre Exemple')!;
+  const detail = (await (await page.request.get(`/api/projects/${project.id}`)).json()) as {
+    files: { id: string; path: string }[];
+  };
+  const main = detail.files.find((file) => file.path === 'main.tex')!;
+  const source = await (
+    await page.request.get(`/api/projects/${project.id}/files/${main.id}/content`)
+  ).text();
+  expect(source).toContain('\\newcommand{\\Nom}{Candidat Démo} % @field author');
+  expect(source).toContain('{Société Exemple \\& Fils} % @field company');
+  expect(source).toContain('\\newcommand{\\PosteVise}{Comptable} % @field jobTitle');
+  // A paragraph stays one paragraph, escaped.
+  expect(source).toContain(
+    '{Trois ans de tenue des comptes. Une équipe à 100 \\% engagée.} % @field motivation',
+  );
+  // Left empty: the sample text of the template.
+  expect(source).toContain("{Je vous prie d'agréer, Madame la Directrice,");
+  await eraseAllProjects(page);
+});

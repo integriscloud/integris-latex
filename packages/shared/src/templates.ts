@@ -113,6 +113,11 @@ export const TEMPLATE_FIELDS = [
   'laboratory',
   'doctoralSchool',
   'company',
+  // Cover letter (family 4): who it is addressed to; the motivations and the closing formula are
+  // paragraphs (TEMPLATE_LONG_FIELDS).
+  'recipient',
+  'motivation',
+  'closing',
   'internshipPeriod',
   'mentor',
   'mentorRole',
@@ -276,9 +281,24 @@ export const TEMPLATE_FIELD_MAX = 200;
 /** Longest summary of a CV (a few sentences, typed on three lines in the wizard). */
 export const TEMPLATE_SUMMARY_MAX = 600;
 
+/**
+ * Fields typed as a paragraph (a text area in the wizard), with their longest value: the
+ * summary of a CV or the opening of a letter, the motivations and the closing formula of a
+ * letter. A paragraph stays one paragraph (line breaks become spaces).
+ */
+export const TEMPLATE_LONG_FIELDS = {
+  summary: TEMPLATE_SUMMARY_MAX,
+  motivation: 1000,
+  closing: 300,
+} as const satisfies Partial<Record<TemplateField, number>>;
+
+export function isLongTemplateField(field: string): field is keyof typeof TEMPLATE_LONG_FIELDS {
+  return Object.hasOwn(TEMPLATE_LONG_FIELDS, field);
+}
+
 /** Longest value of a given field. */
 export function templateFieldMax(field: TemplateField): number {
-  return field === 'summary' ? TEMPLATE_SUMMARY_MAX : TEMPLATE_FIELD_MAX;
+  return isLongTemplateField(field) ? TEMPLATE_LONG_FIELDS[field] : TEMPLATE_FIELD_MAX;
 }
 
 /**
@@ -350,7 +370,7 @@ export function fillTemplateFields(
 export const templateFieldValuesSchema = z
   .object({
     ...(Object.fromEntries(
-      TEMPLATE_TEXT_FIELDS.map((field) => [field, z.string().max(1000).optional()]),
+      TEMPLATE_TEXT_FIELDS.map((field) => [field, z.string().max(2000).optional()]),
     ) as Record<Exclude<TemplateField, NonTextField>, z.ZodOptional<z.ZodString>>),
     palette: z.enum(TEMPLATE_PALETTES).optional(),
     profile: z.enum(TEMPLATE_PROFILE_IDS).optional(),

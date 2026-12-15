@@ -338,6 +338,14 @@ export const PUBLIC_TEMPLATES: readonly PublicTemplate[] = [
     style: 'moderne',
   },
   {
+    slug: 'lettre-motivation',
+    name: 'Sève — lettre',
+    description:
+      'Lettre de motivation assortie au CV Sève : barre latérale colorée avec coordonnées et pièces jointes, objet sur filet doré, accroche, motivations et formule de politesse.',
+    category: 'lettre',
+    style: 'moderne',
+  },
+  {
     slug: 'cv-prefecture',
     name: 'Préfecture',
     description:

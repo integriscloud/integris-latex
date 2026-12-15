@@ -131,6 +131,21 @@ aussi l'accroche (facultative, l'exemple est gardé si elle reste vide).
 | Clair (`cv-clair`) | Sobre | ATS : une colonne, ni icône ni tableau, titres usuels, texte copiable | Expérimenté | Libertinus Sans | Prêt, à valider |
 | Linéaire (`cv-lineaire`) | Sobre | ATS compact d'une page : filet de couleur sous les titres, dates à droite | Expérimenté | Carlito | Prêt, à valider |
 
+## Famille 4 : Lettres (1 modèle sur 10 ; lettre de motivation ajoutée à la demande de l'administrateur le 15 décembre 2026 ; catalogue des 9 autres à proposer et valider)
+
+Une page. Questions de l'assistant, dans cet ordre : vos prénom et nom, adresse e-mail, téléphone,
+ville et pays, entreprise ou organisme, destinataire, poste visé, accroche, motivations (paragraphe
+de 1 000 caractères au plus), formule de politesse (300 caractères), lieu et date ; couleurs parmi
+les quatre palettes. Un champ laissé vide garde le texte d'exemple. Contenu d'exemple fictif, sans
+nom de personne : « Prénom NOM » (« First name LAST NAME »), « Organisation Exemple pour l'eau »,
+poste épicène « Responsable du suivi des projets ». Le troisième paragraphe (atouts et entretien),
+la disponibilité, les points forts et les pièces jointes de la barre latérale se modifient dans
+`main.tex`.
+
+| Modèle | Style | Idée visuelle | Polices | État |
+| --- | --- | --- | --- | --- |
+| Sève — lettre (`lettre-motivation`) | Moderne | Assortie au CV Sève : barre latérale colorée (plume dans un cercle doré, nom, poste visé, coordonnées, disponibilité, points forts en étiquettes, pièces jointes), destinataire et date à droite, objet sur filet doré, signature soulignée | Source Sans | Prêt, à valider |
+
 ## Profils d'établissement
 
 Choisis dans l'assistant, indépendants des couvertures (voir `docs/spec.md`, point 7). Sous chaque
