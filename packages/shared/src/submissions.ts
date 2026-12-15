@@ -5,26 +5,6 @@ import { PATH_LIMITS, PROJECT_ROLES } from './projects.js';
 // Submissions to supervisors (docs/spec.md, "Encadrement"): files chosen in a project, frozen and
 // compiled at each sending (v1, v2…), reviewed, then validated by a supervisor (Encadrant).
 
-/** Error codes of the submission endpoints. */
-export const SUBMISSION_ERROR_CODES = [
-  // The action is not allowed in the current status of the submission.
-  'submission_state',
-  // A sending of this submission is being compiled.
-  'submission_busy',
-  // A reviewer is not a supervisor or reviewer of the project.
-  'reviewer_invalid',
-  'no_reviewer',
-  // A chosen file is not in the project (or the list is empty).
-  'files_invalid',
-  // The version shown is no longer the last one (a new version was sent meanwhile).
-  'version_changed',
-  // A validated file cannot be put back: a folder now stands at its path.
-  'validation_conflict',
-  // The account (project owner) sent SUBMISSION_COMPILES_PER_HOUR sendings this hour.
-  'submission_compile_limit',
-] as const;
-export type SubmissionErrorCode = (typeof SUBMISSION_ERROR_CODES)[number];
-
 export const SUBMISSION_TITLE_MAX = 120;
 export const SUBMISSION_MESSAGE_MAX = 2000;
 /** Files chosen in one submission at most. */

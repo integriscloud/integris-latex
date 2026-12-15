@@ -15,35 +15,6 @@ import { PLAN_CODES, planTermsSchema } from './plans.js';
 // (décisions étape 14)"). Only metadata, numbers and amounts: never a project name, a file or an
 // exam subject.
 
-export const ADMIN_ERROR_CODES = [
-  // Not a super-administrator (the back-office answers as if it did not exist).
-  'admin_not_found',
-  // A sensitive action needs a recent SMS code (ADMIN_REAUTH_SECONDS).
-  'admin_reauth_required',
-  'plan_terms_invalid',
-  'user_not_found',
-  'organization_not_found',
-  'credit_insufficient',
-  // A credited duplicate is marked refunded only by a refund that covers it.
-  'refund_below_payment',
-  'promo_not_found',
-  'promo_code_taken',
-  // Percentage and plans of a code no longer change after its first use.
-  'promo_locked',
-  'promo_max_below_used',
-  'business_trial_used',
-  'business_trial_not_found',
-  'business_trial_limit',
-  'business_only',
-  'trial_seats_invalid',
-  // Closed beta (step 15).
-  'beta_invitation_not_found',
-  'beta_invitation_code_taken',
-  'beta_invitation_max_below_used',
-  'problem_report_not_found',
-  'waitlist_entry_not_found',
-] as const;
-
 /** BUSINESS pilot trial: initial length, longest total length, default seats. */
 export const BUSINESS_TRIAL_DAYS = 30;
 export const BUSINESS_TRIAL_MAX_DAYS = 60;

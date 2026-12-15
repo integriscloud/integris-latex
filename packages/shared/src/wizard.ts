@@ -122,22 +122,6 @@ export const templateDraftListSchema = z.array(
   z.object({ templateId: z.string(), updatedAt: z.string() }),
 );
 
-/** Errors of the wizard v2. */
-export const WIZARD_ERROR_CODES = [
-  /** The template is no CV of the wizard v2. */
-  'not_a_cv',
-  /** The common library of the templates is missing (seed not run). */
-  'template_library_missing',
-  /** A preview of the user is still being made (one at a time, WIZARD_PREVIEWS_IN_FLIGHT). */
-  'preview_busy',
-  /** The project's sources are too large for a preview. */
-  'preview_unavailable',
-  /** The project has no cv-donnees.tex the form can read. */
-  'data_file_missing',
-  /** cv-donnees.tex changed since the form read it: saving needs a confirmation. */
-  'data_file_modified',
-] as const;
-
 /** The form of a CV project (GET projects/:id/form). */
 export const cvFormSchema = z.object({
   /** intact: as the form wrote it; modified: edited by hand; unreadable: not fully understood. */

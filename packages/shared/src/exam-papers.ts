@@ -13,41 +13,6 @@ import { COMPILE_OUTCOMES, compileIssueSchema } from './compile.js';
  * subject to the secretariat of a class, which may open it only from a date set by the teacher.
  */
 
-export const EXAM_ERROR_CODES = [
-  // Creating an exam paper or sending it needs an active teacher of a live BUSINESS.
-  'exam_teacher_only',
-  // Not an exam paper, or an action refused on exam papers (public link, submission, ZIP...).
-  'exam_paper_only',
-  'exam_not_allowed',
-  // Subject, answer key and marking scheme files cannot be renamed, moved or deleted.
-  'exam_part_protected',
-  // Dates: available before the exam, exam in the future.
-  'exam_dates_invalid',
-  // No secretariat serves the chosen class.
-  'no_secretariat',
-  // A send of this exam paper is still compiling.
-  'exam_send_pending',
-  // The print request is not in a status that allows the action.
-  'print_status',
-  // The subject cannot be opened before its availability date, by anyone.
-  'print_locked',
-  'print_not_found',
-  // Co-editors: teachers of an organization of the owner only.
-  'coeditor_invalid',
-  // A secretariat member serves at least one group.
-  'secretary_groups_required',
-  // A group served by a secretariat or used by a print request cannot be deleted.
-  'group_in_use',
-  // Official template: ZIP without any accepted file.
-  'template_empty',
-  // Template ZIP without a main `.tex` file (with \documentclass) in each language variant.
-  'template_no_main',
-  // A template is published only once its preview is ready (docs/spec.md, "Lot Perfectionnement V1").
-  'template_preview_not_ready',
-  'template_not_found',
-] as const;
-export type ExamErrorCode = (typeof EXAM_ERROR_CODES)[number];
-
 /** The three parts of an exam paper, as fixed files at the root of the project. */
 export const EXAM_PARTS = ['subject', 'answers', 'marking'] as const;
 export type ExamPart = (typeof EXAM_PARTS)[number];

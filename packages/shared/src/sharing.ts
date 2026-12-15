@@ -4,24 +4,6 @@ import { PROJECT_ROLES, type ProjectRoleValue } from './projects.js';
 
 // Sharing, public links and comments (docs/spec.md, "Projets, partage et encadrement").
 
-/** Error codes of the sharing, invitation, public link and comment endpoints. */
-export const SHARING_ERROR_CODES = [
-  'collaborator_limit',
-  // The Editor role on a project read-only beyond the plan's limits.
-  'read_only_editor',
-  'already_member',
-  'already_invited',
-  'cannot_invite_self',
-  'invalid_contact',
-  'invitation_invalid',
-  'invitation_other_account',
-  'link_exists',
-  'link_invalid',
-  'suggestion_decided',
-  'file_missing',
-] as const;
-export type SharingErrorCode = (typeof SHARING_ERROR_CODES)[number];
-
 // ───────────── Roles and invitations ─────────────
 
 /** Roles the owner gives (the owner role is never given). */

@@ -435,21 +435,3 @@ export const simulatedInvoiceSchema = z.object({
   cancelUrl: z.url(),
 });
 export type SimulatedInvoice = z.infer<typeof simulatedInvoiceSchema>;
-
-export const BILLING_ERROR_CODES = [
-  'plan_unavailable',
-  'invalid_seats',
-  'organization_required',
-  'already_subscribed',
-  'not_an_upgrade',
-  'subscription_not_found',
-  'renewal_pending',
-  'subscription_paused',
-  'trial_unavailable',
-  'promo_invalid',
-  'promo_not_applicable',
-  'promo_already_used',
-  'seats_in_use',
-  'payment_not_found',
-  'payment_unavailable',
-] as const;

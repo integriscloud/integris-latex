@@ -1,48 +1,14 @@
 import { parsePhoneNumberFromString } from 'libphonenumber-js/min';
 import { z } from 'zod';
-import { BETA_INVITE_CODE, BETA_MODES } from './beta.js';
+import { BETA_INVITE_CODE, BETA_MODES } from './beta-constants.js';
 import { LOCALES } from './i18n.js';
+import { AUTH_ERROR_CODES } from './error-codes.js';
 
 /** Name of the session cookie. The `__Host-` prefix forces Secure, Path=/ and no Domain. */
 export const SESSION_COOKIE = '__Host-session';
 
 /** Id of the personal space; organization spaces use the organization id. */
 export const PERSONAL_SPACE_ID = 'personal';
-
-/** Error codes returned by /api/auth endpoints in `{ code }`. The web app translates each one. */
-export const AUTH_ERROR_CODES = [
-  'invalid_request',
-  'forbidden_origin',
-  'unauthenticated',
-  'captcha_required',
-  'captcha_invalid',
-  'rate_limited',
-  'locked',
-  'invalid_phone',
-  'country_not_allowed',
-  'invalid_code',
-  'code_expired',
-  'too_many_attempts',
-  'no_account',
-  'account_disabled',
-  'invalid_credentials',
-  'weak_password',
-  'common_password',
-  'email_required',
-  'email_taken',
-  'invalid_token',
-  'space_not_allowed',
-  'reauth_required',
-  'no_phone',
-  'sms_unavailable',
-  // Closed beta (step 15): creating an account needs a valid invitation code.
-  'invite_required',
-  'invite_invalid',
-  'invite_expired',
-  'invite_exhausted',
-  'invite_rate_limited',
-] as const;
-export type AuthErrorCode = (typeof AUTH_ERROR_CODES)[number];
 
 export const authErrorSchema = z.object({
   code: z.enum(AUTH_ERROR_CODES),

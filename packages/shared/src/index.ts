@@ -1,6 +1,7 @@
 export * from './admin.js';
 export * from './auth.js';
 export * from './beta.js';
+export * from './beta-constants.js';
 export * from './billing.js';
 export * from './collab.js';
 export * from './compile.js';
@@ -9,6 +10,7 @@ export * from './cv-assembly.js';
 export * from './cv-data.js';
 export * from './env.js';
 export * from './exam-papers.js';
+export * from './error-codes.js';
 export * from './errors.js';
 export * from './history.js';
 export * from './line-diff.js';

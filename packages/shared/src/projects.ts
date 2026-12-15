@@ -7,49 +7,6 @@ import { ALLOWED_PROJECT_EXTENSIONS, allowedExtensionOf, extensionOf } from './s
 /** Days a project stays in the trash before it is erased (docs/spec.md, "Projets"). */
 export const TRASH_RETENTION_DAYS = 30;
 
-/** Error codes returned by the project, file and template endpoints in `{ code }`. */
-export const PROJECT_ERROR_CODES = [
-  'not_found',
-  'forbidden',
-  'read_only',
-  'busy',
-  'project_limit',
-  'storage_limit',
-  'invalid_path',
-  'path_taken',
-  'file_locked',
-  'extension_not_allowed',
-  'file_too_large',
-  'type_mismatch',
-  'invalid_encoding',
-  'empty_file',
-  'not_in_trash',
-  'erase_blocked',
-  'too_many_files',
-  'archive_too_large',
-  'archive_invalid',
-  'archive_encrypted',
-  'archive_unsafe',
-  'archive_too_many_files',
-  'archive_too_big_uncompressed',
-  'archive_empty',
-  'not_text',
-  // Compilation (step 6).
-  'compile_limit',
-  'auto_compile_unavailable',
-  'main_missing',
-  'compile_unavailable',
-  'no_output',
-  // Project download (ZIP).
-  'download_in_progress',
-  'download_expired',
-  // Read-only projects beyond the plan's limits (step 10).
-  'not_read_only',
-  'release_required',
-  'invalid_release',
-] as const;
-export type ProjectErrorCode = (typeof PROJECT_ERROR_CODES)[number];
-
 // ───────────── Paths ─────────────
 
 /** Limits of a file path inside a project. */

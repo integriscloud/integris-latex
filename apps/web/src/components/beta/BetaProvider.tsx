@@ -2,7 +2,7 @@
 
 import {
   API_PREFIX,
-  authConfigSchema,
+  BETA_MODES,
   type BetaMode,
   PROBLEM_REPORT_MAX_LENGTH,
   reportPath,
@@ -53,9 +53,11 @@ async function fetchMode(): Promise<BetaMode> {
   if (cached === 'off' || cached === 'closed') return cached;
   const response = await fetch(`/${API_PREFIX}/auth/config`, { credentials: 'same-origin' });
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
-  const { betaMode } = authConfigSchema.parse(await response.json());
-  store(MODE_KEY, betaMode);
-  return betaMode;
+  // Only the mode is read (no schema library in the code of every page).
+  const { betaMode } = (await response.json()) as { betaMode?: unknown };
+  if (!BETA_MODES.includes(betaMode as BetaMode)) throw new Error('Unknown beta mode');
+  store(MODE_KEY, betaMode as BetaMode);
+  return betaMode as BetaMode;
 }
 
 export function BetaProvider({ children }: { children: ReactNode }) {

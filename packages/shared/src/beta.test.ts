@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { problemReportRequestSchema, reportPath } from './beta.js';
+import { problemReportRequestSchema } from './beta.js';
+import { reportPath } from './beta-constants.js';
 
 describe('reportPath', () => {
   it('keeps the pathname only, without any token (step 15)', () => {

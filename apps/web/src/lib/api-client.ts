@@ -1,4 +1,4 @@
-import { API_PREFIX, type ApiErrorCode, apiErrorSchema } from '@integris/shared';
+import { API_ERROR_CODES, API_PREFIX, type ApiErrorCode } from '@integris/shared';
 
 export type ClientErrorCode = ApiErrorCode | 'network' | 'unknown';
 
@@ -9,9 +9,25 @@ export interface ClientError {
 
 export type ApiResult<T> = { ok: true; data: T } | { ok: false; error: ClientError };
 
+const KNOWN_CODES: ReadonlySet<string> = new Set(API_ERROR_CODES);
+
+/**
+ * The `{ code, retryAfter? }` body of an API error (apiErrorSchema of @integris/shared), checked
+ * by hand: the browser code of every page does not carry zod for it.
+ */
+export function toClientError(body: unknown): ClientError {
+  if (!body || typeof body !== 'object') return { code: 'unknown' };
+  const { code, retryAfter } = body as { code?: unknown; retryAfter?: unknown };
+  if (typeof code !== 'string' || !KNOWN_CODES.has(code)) return { code: 'unknown' };
+  if (retryAfter === undefined) return { code: code as ApiErrorCode };
+  if (typeof retryAfter !== 'number' || !Number.isInteger(retryAfter) || retryAfter < 0) {
+    return { code: 'unknown' };
+  }
+  return { code: code as ApiErrorCode, retryAfter };
+}
+
 async function parseError(response: Response): Promise<ClientError> {
-  const parsed = apiErrorSchema.safeParse(await response.json().catch(() => null));
-  return parsed.success ? parsed.data : { code: 'unknown' };
+  return toClientError(await response.json().catch(() => null));
 }
 
 /**
@@ -105,8 +121,7 @@ export function apiUpload<T>(
         resolve({ ok: true, data: body as T });
         return;
       }
-      const parsed = apiErrorSchema.safeParse(body);
-      resolve({ ok: false, error: parsed.success ? parsed.data : { code: 'unknown' } });
+      resolve({ ok: false, error: toClientError(body) });
     };
     xhr.send(file);
   });

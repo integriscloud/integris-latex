@@ -4,42 +4,6 @@ import { z } from 'zod';
 // groups ("Classes et filières") and supervision (docs/spec.md, "Plans, comptes et membres",
 // "Encadrement" and "Organisations et encadrement (décisions étape 12)").
 
-/** Error codes of the organization, invitation, import, group and supervision endpoints. */
-export const ORG_ERROR_CODES = [
-  'org_not_found',
-  // The caller is a member but not the owner or an admin (or not the owner for owner-only actions).
-  'org_forbidden',
-  // BUSINESS only (admins, groups, import, join code, supervision).
-  'business_only',
-  // The organization's subscription is not live (expired after its grace): no new seat.
-  'subscription_inactive',
-  'no_free_seat',
-  'already_org_member',
-  'already_org_invited',
-  'admin_limit',
-  'cannot_remove_owner',
-  'owner_cannot_leave',
-  'member_not_found',
-  'join_code_invalid',
-  'join_pending',
-  'group_not_found',
-  'group_name_taken',
-  'group_not_empty',
-  'group_cycle',
-  'csv_invalid',
-  'csv_too_large',
-  'import_not_found',
-  'not_teacher',
-  'not_student',
-  'supervision_limit',
-  'supervision_exists',
-  'supervision_not_found',
-  'end_date_past',
-  // The owner and the admins never hold the secretariat profile (step 13 decisions).
-  'secretary_admin',
-] as const;
-export type OrgErrorCode = (typeof ORG_ERROR_CODES)[number];
-
 /** A seat released by its holder can be given to someone else only after this many days. */
 export const SEAT_REASSIGN_DAYS = 30;
 
