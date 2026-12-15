@@ -111,7 +111,12 @@ describe('public templates', () => {
       expect(templateGroupOf(template.category)).not.toBeNull();
       const { languages, fields, sourceHash } = describeTemplate(slug);
       expect(languages).toEqual(['fr', 'en']);
-      expect(fields).toEqual(expect.arrayContaining(['author', 'palette']));
+      // A cover letter of the wizard v2 declares its marker; its fields are in lettre-donnees.tex.
+      expect(fields).toEqual(
+        expect.arrayContaining(
+          template.category === 'lettre' ? ['letter', 'palette'] : ['author', 'palette'],
+        ),
+      );
       expect(sourceHash).toMatch(/^[0-9a-f]{64}$/);
     });
 

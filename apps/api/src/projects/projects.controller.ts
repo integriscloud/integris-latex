@@ -94,6 +94,7 @@ export class ProjectsController {
           language: body.language,
           fields: body.fields,
           cv: body.cv,
+          letter: body.letter,
           fromDraft: body.fromDraft,
         })
       : this.projects.createBlank(auth.user, body.name, auth.user.locale);

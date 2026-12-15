@@ -133,14 +133,14 @@ aussi l'accroche (facultative, l'exemple est gardé si elle reste vide).
 
 ## Famille 4 : Lettres (1 modèle sur 10 ; lettre de motivation ajoutée à la demande de l'administrateur le 15 décembre 2026 ; catalogue des 9 autres à proposer et valider)
 
-Une page. Questions de l'assistant, dans cet ordre : vos prénom et nom, adresse e-mail, téléphone,
-ville et pays, entreprise ou organisme, destinataire, poste visé, accroche, motivations (paragraphe
-de 1 000 caractères au plus), formule de politesse (300 caractères), lieu et date ; couleurs parmi
-les quatre palettes. Un champ laissé vide garde le texte d'exemple. Contenu d'exemple fictif, sans
-nom de personne : « Prénom NOM » (« First name LAST NAME »), « Organisation Exemple pour l'eau »,
-poste épicène « Responsable du suivi des projets ». Le troisième paragraphe (atouts et entretien),
-la disponibilité, les points forts et les pièces jointes de la barre latérale se modifient dans
-`main.tex`.
+Une page, remplie par l'assistant par étapes (voir `docs/spec.md`, « Lettre de motivation ») :
+style (langue, douze palettes ou couleurs personnalisées), expéditeur, destinataire (avec le
+service), poste visé, date, disponibilité et points forts, formule d'appel et accroche, deux ou
+trois paragraphes de motivations, formule de politesse, signature et pièces jointes. Les données
+sont dans `lettre-donnees.tex`, la mise en page dans `main.tex` et `integris-lettre.sty`. Un champ
+laissé vide garde le texte d'exemple, signalé « À compléter » en haut du PDF du projet. Contenu
+d'exemple fictif, sans nom de personne : « Prénom NOM » (« First name LAST NAME »), « Organisation
+Exemple pour l'eau », poste épicène « Responsable du suivi des projets ».
 
 | Modèle | Style | Idée visuelle | Polices | État |
 | --- | --- | --- | --- | --- |

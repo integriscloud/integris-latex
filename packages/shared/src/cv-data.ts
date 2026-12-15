@@ -253,10 +253,11 @@ export function textFingerprint(text: string): string {
   return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16).padStart(14, '0');
 }
 
-const FINGERPRINT_LINE = /^% @integris-empreinte ([0-9a-f]+)[ \t]*$/m;
-const HEADER_LINE = /^% @integris-donnees (\{.*\})[ \t]*$/m;
+export const FINGERPRINT_LINE = /^% @integris-empreinte ([0-9a-f]+)[ \t]*$/m;
+// The header may end with a marker comment (`% @field letter` in a template's own file).
+export const HEADER_LINE = /^% @integris-donnees (\{.*?\})(?:[ \t]*%.*)?[ \t]*$/m;
 /** Text the fingerprint covers: everything but the fingerprint line, with Unix line ends. */
-const fingerprinted = (text: string) =>
+export const fingerprinted = (text: string) =>
   text.replace(/\r\n?/g, '\n').replace(FINGERPRINT_LINE, '').trimEnd();
 
 export interface CvDataFileInput {
@@ -361,7 +362,7 @@ export function writeCvSamples(
 // ---------------------------------------------------------------- Reading back
 
 /** Text without its LaTeX comments (an escaped \% stays). */
-function withoutComments(text: string): string {
+export function withoutComments(text: string): string {
   return text
     .split('\n')
     .map((item) => item.replace(/(^|[^\\])%.*$/, '$1'))
@@ -369,10 +370,10 @@ function withoutComments(text: string): string {
 }
 
 /** Same LaTeX for the engine: comments dropped, white space collapsed. */
-const normalizeLatex = (text: string) => withoutComments(text).replace(/\s+/g, ' ').trim();
+export const normalizeLatex = (text: string) => withoutComments(text).replace(/\s+/g, ' ').trim();
 
 /** Reads `{…}` at `index` (spaces before it skipped): its content and the index after it. */
-function readGroup(text: string, index: number): { content: string; next: number } | null {
+export function readGroup(text: string, index: number): { content: string; next: number } | null {
   let position = index;
   while (position < text.length && /\s/.test(text[position]!)) position += 1;
   if (text[position] !== '{') return null;
@@ -404,17 +405,18 @@ function readGroups(text: string, index: number, count: number) {
   return { groups, next };
 }
 
+// Spaces first: a tilde the user typed comes back from \textasciitilde{}, never as a space.
 const UNESCAPES: [RegExp, string][] = [
+  [/\\,/g, ' '],
+  [/~/g, ' '],
   [/\\textbackslash\{\}/g, '\\'],
   [/\\textasciicircum\{\}/g, '^'],
   [/\\textasciitilde\{\}/g, '~'],
   [/\\([{}$&#_%])/g, '$1'],
-  [/\\,/g, ' '],
-  [/~/g, ' '],
 ];
 
 /** Plain text of a LaTeX value, and whether it used anything but escaped characters. */
-function plainText(latex: string): { text: string; foreign: boolean } {
+export function plainText(latex: string): { text: string; foreign: boolean } {
   const escapes = /\\textbackslash\{\}|\\textasciicircum\{\}|\\textasciitilde\{\}|\\[{}$&#_%,]/g;
   // Anything else than an escaped character was not written by the wizard: kept as text, flagged.
   const foreign = /[\\{}]/.test(latex.replace(escapes, ''));
@@ -426,7 +428,7 @@ function plainText(latex: string): { text: string; foreign: boolean } {
 }
 
 /** Top-level calls of a section content: `\Name{…}{…}`, in order. */
-function readCalls(
+export function readCalls(
   content: string,
   arities: Record<string, number>,
 ): { calls: { name: string; args: string[] }[]; foreign: boolean } {

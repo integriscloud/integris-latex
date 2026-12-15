@@ -1,6 +1,6 @@
 import {
   COMPILE_OUTPUT_BUCKET,
-  type CvData,
+  isLetterData,
   PDF_LINK_SECONDS,
   PROJECTS_BUCKET,
   TEMPLATE_ARCHIVE_URL_SECONDS,
@@ -15,6 +15,7 @@ import {
   WIZARD_PREVIEW_QUEUE,
   wizardPreviewArchiveKey,
   wizardPreviewKey,
+  type WizardData,
   type WizardPreviewState,
 } from '@integris/shared';
 import {
@@ -124,15 +125,22 @@ export class WizardPreviewsService implements OnApplicationBootstrap, OnModuleDe
     await this.queue.close();
   }
 
-  /** Preview of a CV template with the wizard's data (and the photo of the user's draft). */
+  /**
+   * Preview of a CV template with the wizard's data (and the photo of the user's draft), or of a
+   * cover letter's.
+   */
   async forTemplate(
     userId: string,
     templateId: string,
     language: TemplateLanguage,
-    data: CvData,
+    data: WizardData,
   ): Promise<WizardPreviewState> {
     await this.admit(userId);
     const template = await this.templates.visible(userId, templateId);
+    if (isLetterData(data)) {
+      const { files } = await this.files.assembleLetter(template, language, data);
+      return this.request(userId, template.id, language, files);
+    }
     const photo = data.photo ? await this.drafts.photoOf(userId, template.id) : null;
     const { files } = await this.files.assembleCv(template, language, data, photo);
     return this.request(userId, template.id, language, files);

@@ -1,5 +1,5 @@
 import {
-  cvDataSchema,
+  wizardDataSchema,
   wizardPreviewRequestSchema,
   type WizardPreviewState,
 } from '@integris/shared';
@@ -11,7 +11,7 @@ import { ApiZodBody, ZodBody } from '../common/zod-body.js';
 import { CvFormService } from '../projects/cv-form.service.js';
 import { WizardPreviewsService } from './wizard-previews.service.js';
 
-const projectPreviewSchema = z.object({ data: cvDataSchema }).strict();
+const projectPreviewSchema = z.object({ data: wizardDataSchema }).strict();
 
 /**
  * On-demand previews of the wizard v2 (docs/spec.md, "Lot Perfectionnement V1", point 3 bis):
@@ -27,7 +27,7 @@ export class WizardPreviewsController {
     private readonly form: CvFormService,
   ) {}
 
-  /** Preview of a CV template with what the user typed. */
+  /** Preview of a CV or letter template with what the user typed. */
   @Post('templates/:templateId')
   @ApiZodBody(wizardPreviewRequestSchema)
   forTemplate(
@@ -38,7 +38,7 @@ export class WizardPreviewsController {
     return this.previews.forTemplate(auth.user.id, templateId, body.language, body.data);
   }
 
-  /** Preview of a CV project with the form's data, its layout as the user left it. */
+  /** Preview of a CV or letter project with the form's data, its layout as the user left it. */
   @Post('projects/:projectId')
   @ApiZodBody(projectPreviewSchema)
   async forProject(

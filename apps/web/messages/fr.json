@@ -626,7 +626,7 @@
     "release_required": "Toutes les places de projets modifiables de votre offre sont prises : choisissez le projet qui passe en lecture seule.",
     "invalid_release": "Le projet choisi n'est plus modifiable. Rechargez la page et choisissez-en un autre.",
     "read_only_editor": "Ce projet est en lecture seule (au-delà des limites de votre offre) : il ne se partage qu'en lecture (Lecteur, Relecteur ou Encadrant).",
-    "not_a_cv": "Ce modèle n'est pas un CV du formulaire.",
+    "not_a_cv": "Ce modèle ne se remplit pas avec l'assistant.",
     "template_library_missing": "Les modèles ne sont pas encore prêts sur ce serveur. Réessayez plus tard.",
     "preview_busy": "Un aperçu est déjà en préparation.",
     "preview_unavailable": "Ce projet est trop volumineux pour un aperçu : compilez-le dans l'éditeur.",
@@ -2901,9 +2901,7 @@
       "publications": "Publications",
       "ats": "Candidature en ligne",
       "summary": "Accroche",
-      "recipient": "Destinataire",
-      "motivation": "Motivations",
-      "closing": "Formule de politesse"
+      "letter": "lettre de motivation (assistant)"
     },
     "hints": {
       "title": "Par exemple : Modélisation hydrologique du bassin du Nakambé",
@@ -3086,27 +3084,6 @@
       "summaryHelp": "{count} / {max, plural, one {# caractère} other {# caractères}}. Laissée vide, l'accroche d'exemple du modèle est gardée.",
       "summaryExample": "Exemple : {title} avec plusieurs années d'expérience, j'aime mener des projets concrets avec des équipes variées. Je recherche un poste où mettre ces compétences au service de votre organisation.",
       "summaryExampleGeneric": "Exemple : deux ou trois phrases sur votre parcours, vos points forts et le poste que vous recherchez."
-    },
-    "letter": {
-      "intro": "Répondez à ces questions : votre lettre sera mise en page avec vos coordonnées, l'objet et la formule de politesse. Tout reste modifiable ensuite.",
-      "legend": "Votre lettre",
-      "count": "{help} {count} / {max, plural, one {# caractère} other {# caractères}}. Laissé vide, le texte d'exemple du modèle est gardé.",
-      "fields": {
-        "author": "Vos prénom et nom",
-        "company": "Entreprise ou organisme",
-        "jobTitle": "Poste visé",
-        "summary": "Accroche",
-        "recipient": "Destinataire",
-        "motivation": "Motivations",
-        "closing": "Formule de politesse",
-        "date": "Lieu et date"
-      },
-      "hints": {
-        "summary": "Une ou deux phrases : qui vous êtes et ce que vous apportez.",
-        "motivation": "Ce que vous avez déjà fait d'utile pour ce poste, et pourquoi cette organisation vous intéresse.",
-        "closing": "Par exemple : « Je vous prie d'agréer, Madame, l'expression de mes salutations distinguées. »",
-        "date": "Par exemple : Ouagadougou, le 15 décembre 2026"
-      }
     }
   },
   "CvWizard": {
@@ -3337,8 +3314,153 @@
       "anyway": "Télécharger quand même",
       "complete": "Compléter"
     },
-    "openForm": "Modifier avec le formulaire",
+    "openForm": "Modifier avec l'assistant",
     "metaTitle": "Modifier mon CV avec le formulaire"
+  },
+  "LetterWizard": {
+    "metaTitle": "Modifier ma lettre avec l'assistant",
+    "steps": {
+      "style": "Style",
+      "sender": "Expéditeur",
+      "recipient": "Destinataire",
+      "position": "Poste visé et date",
+      "opening": "Accroche",
+      "motivation": "Motivations",
+      "closing": "Politesse et signature",
+      "review": "Vérification"
+    },
+    "intro": {
+      "style": "Choisissez la langue et les couleurs de votre lettre : les mêmes que votre CV, pour former un ensemble.",
+      "sender": "Vos coordonnées, en haut de la barre latérale.",
+      "recipient": "À qui vous écrivez : la personne, l'entreprise ou l'organisme, son service et son adresse.",
+      "position": "Le poste que vous visez apparaît dans l'objet de la lettre. Ajoutez la date, votre disponibilité et jusqu'à trois points forts.",
+      "opening": "La formule d'appel, puis une ou deux phrases qui disent qui vous êtes et ce que vous cherchez.",
+      "motivation": "Deux ou trois paragraphes : votre expérience, pourquoi cette organisation, ce que vous apporterez.",
+      "closing": "La formule de politesse, votre signature et les documents joints à la lettre.",
+      "review": "Vérifiez ce qui reste à compléter avant de créer votre lettre."
+    },
+    "style": {
+      "language": "Langue de la lettre"
+    },
+    "fields": {
+      "author": "Nom complet",
+      "city": "Adresse",
+      "phone": "Téléphone",
+      "email": "E-mail",
+      "recipient": "Destinataire",
+      "company": "Entreprise ou organisme",
+      "department": "Service",
+      "companyAddress": "Adresse de l'entreprise",
+      "jobTitle": "Poste visé",
+      "date": "Lieu et date",
+      "availability": "Disponibilité",
+      "salutation": "Formule d'appel",
+      "summary": "Accroche",
+      "closing": "Formule de politesse",
+      "signature": "Signature"
+    },
+    "placeholders": {
+      "author": "Par exemple : Prénom Nom",
+      "city": "Par exemple : Ouagadougou, Burkina Faso",
+      "phone": "Par exemple : +226 70 00 00 00",
+      "email": "Par exemple : prenom.nom@exemple.com",
+      "recipient": "Par exemple : Madame la Directrice des ressources humaines",
+      "company": "Par exemple : Organisation Exemple pour l'eau",
+      "department": "Par exemple : Direction des programmes",
+      "companyAddress": "Par exemple : 01 BP 0000, Ouagadougou",
+      "jobTitle": "Par exemple : Chargée du suivi des projets",
+      "date": "Par exemple : Ouagadougou, le 15 décembre 2026",
+      "availability": "Par exemple : Dès janvier 2027",
+      "salutation": "Par exemple : Madame la Directrice,",
+      "summary": "Par exemple : Titulaire d'un master en gestion de projets, je souhaite mettre mon sens de l'organisation au service de vos équipes.",
+      "closing": "Par exemple : Je vous prie d'agréer, Madame la Directrice, l'expression de mes salutations distinguées.",
+      "signature": "Votre nom",
+      "motivation": "Votre expérience : un stage, un poste, un projet, et ce que vous y avez appris.",
+      "strengths": "Par exemple : Suivi budgétaire",
+      "enclosures": "Par exemple : Curriculum vitae"
+    },
+    "help": {
+      "keepSample": "Laissé vide, l'exemple est gardé et signalé « À compléter ».",
+      "department": "Facultatif : laissé vide, il n'apparaît pas.",
+      "signature": "Laissée vide, votre nom est utilisé.",
+      "count": "{help} {count} / {max, plural, one {# caractère} other {# caractères}}."
+    },
+    "lists": {
+      "count": "{count} / {max, plural, one {# caractère} other {# caractères}}. Un paragraphe reste un paragraphe : les retours à la ligne deviennent des espaces.",
+      "remove": "Supprimer « {item} »",
+      "max": "{max, plural, one {# élément au plus} other {# éléments au plus}}.",
+      "motivation": {
+        "legend": "Paragraphes",
+        "help": "Laissés vides, les paragraphes d'exemple sont gardés et signalés « À compléter ».",
+        "item": "Paragraphe {number}",
+        "add": "Ajouter un paragraphe"
+      },
+      "strengths": {
+        "legend": "Points forts",
+        "help": "Trois au plus, en quelques mots : ils s'affichent dans la barre latérale.",
+        "item": "Point fort {number}",
+        "add": "Ajouter un point fort"
+      },
+      "enclosures": {
+        "legend": "Pièces jointes",
+        "help": "Les documents que vous joignez à la lettre.",
+        "item": "Pièce jointe {number}",
+        "add": "Ajouter une pièce jointe"
+      }
+    },
+    "examples": {
+      "title": "Besoin d'aide ? Des exemples de paragraphes",
+      "intro": "Partez d'un exemple, puis remplacez ce qui est entre crochets par votre propre expérience.",
+      "use": "Partir de cet exemple",
+      "fr": [
+        {
+          "title": "Votre expérience",
+          "text": "Lors de mon stage de [durée] à [organisation], j'ai [une mission concrète, avec un chiffre si possible]. Cette expérience m'a appris à [compétence utile pour le poste]."
+        },
+        {
+          "title": "Pourquoi cette organisation",
+          "text": "Votre action pour [domaine ou projet de l'organisation] rejoint mes convictions. Je souhaite rejoindre une équipe qui [ce qui vous attire dans sa façon de travailler]."
+        },
+        {
+          "title": "Ce que vous apporterez",
+          "text": "[Qualité], [qualité] et [qualité] sont les qualités que je souhaite mettre à votre service. Je me tiens à votre disposition pour un entretien, à la date qui vous conviendra."
+        }
+      ],
+      "en": [
+        {
+          "title": "Your experience",
+          "text": "During my [length] internship at [organisation], I [a concrete task, with a figure if possible]. This experience taught me to [skill useful for the position]."
+        },
+        {
+          "title": "Why this organisation",
+          "text": "Your work on [field or project of the organisation] matches my convictions. I would like to join a team that [what draws you to the way it works]."
+        },
+        {
+          "title": "What you will bring",
+          "text": "[Quality], [quality] and [quality] are the qualities I would like to put at your service. I would be glad to meet you for an interview, at a date that suits you."
+        }
+      ]
+    },
+    "review": {
+      "pending": "Ces éléments gardent l'exemple fictif du modèle et sont signalés « À compléter » en haut de votre lettre :",
+      "complete": "Tout est complété.",
+      "create": "Créer ma lettre"
+    },
+    "form": {
+      "modified": "Le fichier lettre-donnees.tex a été modifié à la main depuis le dernier enregistrement de l'assistant. Enregistrer remplacera ces modifications : une confirmation vous sera demandée.",
+      "unreadable": "Le fichier lettre-donnees.tex ne peut pas être entièrement relu par l'assistant : il repart des valeurs qu'il a pu lire.",
+      "confirm": "Le fichier lettre-donnees.tex a été modifié à la main. Enregistrer remplacera ces modifications. La mise en page (main.tex et le style) n'est pas touchée."
+    },
+    "preview": {
+      "alt": "Aperçu de votre lettre",
+      "empty": "L'aperçu de votre lettre apparaîtra ici.",
+      "failed": "L'aperçu n'a pas pu être préparé. Vous pouvez continuer : votre lettre sera vérifiée dans l'éditeur.",
+      "show": "Voir ma lettre",
+      "label": "Aperçu de ma lettre"
+    },
+    "download": {
+      "title": "Votre lettre contient encore des exemples"
+    }
   },
   "Beta": {
     "bannerLabel": "Version bêta",

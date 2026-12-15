@@ -1,4 +1,4 @@
-import { cvFormSchema, projectLimitsSchema } from '@integris/shared';
+import { projectLimitsSchema, wizardFormSchema } from '@integris/shared';
 import { PageHeader } from '@integris/ui';
 import { ArrowLeft } from 'lucide-react';
 import type { Locale } from 'next-intl';
@@ -8,6 +8,7 @@ import { AppFrame } from '../../../../../../../components/app/AppFrame';
 import appStyles from '../../../../../../../components/app/app.module.css';
 import { authMetadata } from '../../../../../../../components/auth/AuthChrome';
 import { CvWizard } from '../../../../../../../components/templates/cv-wizard/CvWizard';
+import { LetterWizard } from '../../../../../../../components/templates/letter-wizard/LetterWizard';
 import { getPathname, redirect } from '../../../../../../../i18n/navigation';
 import { serverGet } from '../../../../../../../lib/server-api';
 import { requireMe } from '../../../../../../../lib/session';
@@ -23,8 +24,8 @@ export async function generateMetadata({ params }: PageProps) {
 }
 
 /**
- * The wizard v2 reopened from a CV project (screen without mockup): cv-donnees.tex read back, for
- * the owner and the editors; "not found" without that file or that right.
+ * The wizard v2 reopened from a CV or cover letter project (screen without mockup): its data file
+ * read back, for the owner and the editors; "not found" without that file or that right.
  */
 export default async function CvFormPage({ params }: PageProps) {
   const { locale, id } = await params;
@@ -32,12 +33,14 @@ export default async function CvFormPage({ params }: PageProps) {
   const me = await requireMe(locale);
   if (!me.currentSpaceId) return redirect({ href: '/spaces', locale });
   const [form, limits] = await Promise.all([
-    serverGet(`projects/${encodeURIComponent(id)}/form`, cvFormSchema),
+    serverGet(`projects/${encodeURIComponent(id)}/form`, wizardFormSchema),
     serverGet('projects/limits', projectLimitsSchema),
   ]);
   if (!limits) return redirect({ href: '/login', locale });
   if (!form) notFound();
   const t = await getTranslations('CvWizard');
+  const letter = await getTranslations('LetterWizard');
+  const isLetter = 'kind' in form;
 
   return (
     <AppFrame me={me} locale={locale} section="projects" path={`/app/projects/${id}/formulaire`}>
@@ -48,9 +51,13 @@ export default async function CvFormPage({ params }: PageProps) {
             {t('latex.back')}
           </a>
         }
-        title={t('metaTitle')}
+        title={isLetter ? letter('metaTitle') : t('metaTitle')}
       />
-      <CvWizard mode="project" projectId={id} form={form} limits={limits} />
+      {'kind' in form ? (
+        <LetterWizard mode="project" projectId={id} form={form} limits={limits} />
+      ) : (
+        <CvWizard mode="project" projectId={id} form={form} limits={limits} />
+      )}
     </AppFrame>
   );
 }

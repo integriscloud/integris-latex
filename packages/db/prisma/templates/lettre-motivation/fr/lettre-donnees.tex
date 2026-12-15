@@ -1,0 +1,53 @@
+% Données de la lettre, écrites par l'assistant d'Integris LaTeX (« Modifier avec l'assistant »).
+% Vous pouvez les modifier ici ; la mise en page est dans main.tex et integris-lettre.sty, que
+% l'assistant ne modifie jamais. Un exemple fictif gardé tel quel est signalé « À compléter »
+% en haut du PDF.
+% @integris-donnees {"kind":"letter","language":"fr"} % @field letter
+
+% Couleurs : vertor, nuit, bordeaux, noiretblanc, terre, canard, prune, olive, ardoise,
+% indigo, sahel, cacao, ou perso avec les trois couleurs suivantes (hexadécimal)
+\renewcommand{\IntegrisPalette}{vertor} % @field palette
+
+% Expéditeur
+\renewcommand{\Nom}{Prénom NOM}
+\renewcommand{\Ville}{Ouagadougou, Burkina Faso}
+\renewcommand{\Telephone}{+226 70 00 00 00}
+\renewcommand{\Courriel}{prenom.nom@exemple.com}
+
+% Destinataire
+\renewcommand{\Destinataire}{Madame la Directrice des ressources humaines}
+\renewcommand{\Entreprise}{Organisation Exemple pour l'eau}
+\renewcommand{\Service}{}
+\renewcommand{\AdresseEntreprise}{Avenue de l'Exemple, 01 BP 0000, Ouagadougou}
+
+% Poste visé, date et disponibilité
+\renewcommand{\PosteVise}{Responsable du suivi des projets}
+\renewcommand{\LieuDate}{Ouagadougou, le 15 décembre 2026}
+\renewcommand{\Disponibilite}{Dès janvier 2027}
+
+% Points forts (barre latérale) : \PointFort{…}, trois au plus
+\IntegrisDonnees{strengths}{
+\PointFort{Suivi budgétaire}
+\PointFort{Rapports aux partenaires}
+\PointFort{Animation d'ateliers}
+}
+
+% Formule d'appel et accroche
+\renewcommand{\Salutation}{Madame la Directrice,}
+\renewcommand{\Accroche}{Titulaire d'un master en gestion de projets et riche de deux stages dans des organisations de développement, je souhaite mettre mon sens de l'organisation au service de vos équipes.}
+
+% Motivations : deux ou trois paragraphes, chacun dans \Paragraphe{…}
+\IntegrisDonnees{motivation}{
+\Paragraphe{Lors d'un stage de six mois dans une ONG de santé, j'ai suivi le budget de trois projets, préparé les rapports trimestriels destinés aux partenaires et organisé une vingtaine d'ateliers de terrain. Votre action pour l'accès à l'eau potable dans les communes rurales rejoint mes convictions, et votre façon de travailler avec les collectivités locales m'intéresse particulièrement.}
+\Paragraphe{Rigueur, aisance avec les tableaux de bord et goût du travail en équipe sont les qualités que je souhaite mettre à votre service. Je me tiens à votre disposition pour un entretien, à la date qui vous conviendra.}
+}
+
+% Formule de politesse et signature
+\renewcommand{\Politesse}{Je vous prie d'agréer, Madame la Directrice, l'expression de mes salutations distinguées.}
+\renewcommand{\Signature}{\Nom}
+
+% Pièces jointes : \PieceJointe{…}
+\IntegrisDonnees{enclosures}{
+\PieceJointe{Curriculum vitae}
+\PieceJointe{Copie du diplôme de master}
+}

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { CV_DATA_SECTIONS, CV_TEXT_FIELDS, cvDataSchema } from './cv-data.js';
+import { LETTER_LISTS, LETTER_TEXT_FIELDS, letterDataSchema } from './letter-data.js';
 import { CV_PALETTE_IDS } from './palettes.js';
 import {
   CV_SECTIONS,
@@ -60,11 +61,18 @@ export const palettePreviewLinksSchema = z.partialRecord(
 );
 export type PalettePreviewLinks = z.infer<typeof palettePreviewLinksSchema>;
 
+/**
+ * Data of the wizard v2: a cover letter (its `kind`) or a CV. The letter comes first: a CV's
+ * schema is strict and refuses `kind`, a letter's requires it.
+ */
+export const wizardDataSchema = z.union([letterDataSchema, cvDataSchema]);
+export type WizardData = z.infer<typeof wizardDataSchema>;
+
 /** What the wizard sends for a preview with the user's data (POST templates/:id/apercu). */
 export const wizardPreviewRequestSchema = z
   .object({
     language: z.enum(TEMPLATE_LANGUAGES),
-    data: cvDataSchema,
+    data: wizardDataSchema,
   })
   .strict();
 export type WizardPreviewRequest = z.input<typeof wizardPreviewRequestSchema>;
@@ -87,6 +95,9 @@ export type WizardPreviewState = z.infer<typeof wizardPreviewStateSchema>;
 export const WIZARD_PREVIEW_SECONDS = 30;
 /** Largest photo kept with a draft: the browser crops it to 600 × 800. */
 export const DRAFT_PHOTO_MAX_BYTES = 2 * 1024 * 1024;
+/** Size of the photo of a draft, as the browser crops it (portrait 3:4); any other is refused. */
+export const DRAFT_PHOTO_WIDTH = 600;
+export const DRAFT_PHOTO_HEIGHT = 800;
 
 /** Days a draft is kept without a change. */
 export const TEMPLATE_DRAFT_DAYS = 30;
@@ -98,7 +109,7 @@ export const templateDraftInputSchema = z
   .object({
     language: z.enum(TEMPLATE_LANGUAGES),
     step: z.number().int().min(0).max(50),
-    data: cvDataSchema,
+    data: wizardDataSchema,
   })
   .strict();
 export type TemplateDraftInput = z.input<typeof templateDraftInputSchema>;
@@ -107,7 +118,7 @@ export const templateDraftSchema = z.object({
   templateId: z.string(),
   language: z.enum(TEMPLATE_LANGUAGES),
   step: z.number().int(),
-  data: cvDataSchema,
+  data: wizardDataSchema,
   /** A photo was uploaded in the wizard (it shows in the preview). */
   hasPhoto: z.boolean(),
   updatedAt: z.string(),
@@ -140,10 +151,26 @@ export const cvFormSchema = z.object({
 });
 export type CvForm = z.infer<typeof cvFormSchema>;
 
+/** The form of a cover letter project (GET projects/:id/form): lettre-donnees.tex read back. */
+export const letterFormSchema = z.object({
+  kind: z.literal('letter'),
+  status: z.enum(['intact', 'modified', 'unreadable']),
+  language: z.enum(TEMPLATE_LANGUAGES),
+  templateId: z.string().nullable(),
+  data: letterDataSchema,
+  pending: z.array(z.enum([...LETTER_TEXT_FIELDS, ...LETTER_LISTS])),
+  fingerprint: z.string(),
+});
+export type LetterForm = z.infer<typeof letterFormSchema>;
+
+/** The form of a project made with the wizard v2: a letter (its `kind`) or a CV. */
+export const wizardFormSchema = z.union([letterFormSchema, cvFormSchema]);
+export type WizardForm = z.infer<typeof wizardFormSchema>;
+
 /** A save of the form (PUT projects/:id/form): `confirm` replaces a file edited by hand. */
 export const cvFormSaveSchema = z
   .object({
-    data: cvDataSchema,
+    data: wizardDataSchema,
     fingerprint: z.string().max(64),
     confirm: z.boolean().default(false),
   })

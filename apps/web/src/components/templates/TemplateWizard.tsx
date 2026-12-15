@@ -11,7 +11,6 @@ import {
   TEMPLATE_CHOICE_FIELDS,
   TEMPLATE_COUNTRIES,
   TEMPLATE_DOMAINS,
-  isLongTemplateField,
   TEMPLATE_SUMMARY_MAX,
   templateFieldMax,
   TEMPLATE_FIELDS,
@@ -73,36 +72,6 @@ const AUTOCOMPLETE: Partial<Record<TemplateField, string>> = {
   website: 'url',
   jobTitle: 'organization-title',
 };
-/**
- * Order of the questions of a cover letter (family 4): your details, the organisation, the
- * position, then the text of the letter (opening, motivations, closing formula) and its date.
- */
-const LETTER_ORDER: readonly TemplateField[] = [
-  'author',
-  'email',
-  'phone',
-  'city',
-  'company',
-  'recipient',
-  'jobTitle',
-  'summary',
-  'motivation',
-  'closing',
-  'date',
-];
-/** Questions of a cover letter worded for it (the same fields serve the CV and the reports). */
-const LETTER_LABELS = new Set<TemplateField>([
-  'author',
-  'company',
-  'jobTitle',
-  'summary',
-  'recipient',
-  'motivation',
-  'closing',
-  'date',
-]);
-type LetterLabel =
-  'author' | 'company' | 'jobTitle' | 'summary' | 'recipient' | 'motivation' | 'closing' | 'date';
 /** Fields with an example or an explanation under them. */
 const HINTED = new Set(['title', 'motto', 'internshipPeriod', 'president', 'date'] as const);
 type HintedField = typeof HINTED extends Set<infer T> ? T : never;
@@ -190,10 +159,6 @@ export function TemplateWizard({ template, limits, initialProfile }: TemplateWiz
     }
   };
   const isCv = template.fields.includes('photo');
-  const isLetter = template.category === 'lettre';
-  if (isLetter) {
-    textFields.sort((a, b) => LETTER_ORDER.indexOf(a) - LETTER_ORDER.indexOf(b));
-  }
   const [withPhoto, setWithPhoto] = useState(true);
   // The cropped photo and its object URL, shown as a preview.
   const [photo, setPhoto] = useState<{ blob: Blob; url: string } | null>(null);
@@ -291,14 +256,6 @@ export function TemplateWizard({ template, limits, initialProfile }: TemplateWiz
     router.push(`/app/projects/${id}/edit`);
   };
 
-  /** The question of a field: worded for a cover letter or a CV when they need it. */
-  const labelOf = (field: TextFieldName) =>
-    isLetter && LETTER_LABELS.has(field)
-      ? t(`letter.fields.${field as LetterLabel}`)
-      : isCv && field === 'author'
-        ? t('cv.author')
-        : t(`fields.${field}`);
-
   const helpOf = (field: TextFieldName) => {
     if (field === 'year') {
       return t('hints.year', { year: currentAcademicYear().replace('--', '-') });
@@ -309,9 +266,7 @@ export function TemplateWizard({ template, limits, initialProfile }: TemplateWiz
   return (
     <Panel>
       <form className={styles.form} onSubmit={submit}>
-        <p className={styles.lead}>
-          {isCv ? t('cv.intro') : isLetter ? t('letter.intro') : t('wizard.intro')}
-        </p>
+        <p className={styles.lead}>{isCv ? t('cv.intro') : t('wizard.intro')}</p>
         {template.languages.length > 1 && (
           <SelectField
             label={t('wizard.language')}
@@ -443,9 +398,7 @@ export function TemplateWizard({ template, limits, initialProfile }: TemplateWiz
         )}
         {textFields.length || hasCountry ? (
           <fieldset className={styles.fieldset}>
-            <legend className={styles.legend}>
-              {isCv ? t('cv.fields') : isLetter ? t('letter.legend') : t('wizard.fields')}
-            </legend>
+            <legend className={styles.legend}>{isCv ? t('cv.fields') : t('wizard.fields')}</legend>
             <div className={styles.fieldGrid}>
               {hasCountry && (
                 <div className={styles.wide}>
@@ -462,7 +415,7 @@ export function TemplateWizard({ template, limits, initialProfile }: TemplateWiz
                 </div>
               )}
               {textFields.map((field) =>
-                field === 'summary' && !isLetter ? (
+                field === 'summary' ? (
                   <div key={field} className={styles.wide}>
                     <TextAreaField
                       label={t('fields.summary')}
@@ -482,32 +435,12 @@ export function TemplateWizard({ template, limits, initialProfile }: TemplateWiz
                       onChange={(event) => setField(field, event.target.value)}
                     />
                   </div>
-                ) : isLongTemplateField(field) ? (
-                  // The paragraphs of a cover letter: opening, motivations, closing formula.
-                  <div key={field} className={styles.wide}>
-                    <TextAreaField
-                      label={labelOf(field)}
-                      optionalLabel={t('wizard.optional')}
-                      help={t('letter.count', {
-                        help: t(
-                          `letter.hints.${field as Exclude<LetterLabel, 'author' | 'company' | 'jobTitle' | 'recipient' | 'date'>}`,
-                        ),
-                        count: Array.from(values[field] ?? '').length,
-                        max: templateFieldMax(field),
-                      })}
-                      lang={language}
-                      rows={field === 'closing' ? 2 : 4}
-                      maxLength={templateFieldMax(field)}
-                      value={values[field] ?? ''}
-                      onChange={(event) => setField(field, event.target.value)}
-                    />
-                  </div>
                 ) : (
                   <div key={field} className={WIDE.has(field) ? styles.wide : undefined}>
                     <TextField
-                      label={labelOf(field)}
+                      label={isCv && field === 'author' ? t('cv.author') : t(`fields.${field}`)}
                       optionalLabel={t('wizard.optional')}
-                      help={isLetter && field === 'date' ? t('letter.hints.date') : helpOf(field)}
+                      help={helpOf(field)}
                       type={field === 'email' ? 'email' : field === 'phone' ? 'tel' : 'text'}
                       autoComplete={AUTOCOMPLETE[field] ?? 'off'}
                       lang={language}

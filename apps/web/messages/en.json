@@ -626,7 +626,7 @@
     "release_required": "Every writable project place of your plan is taken: choose the project that becomes read-only.",
     "invalid_release": "The chosen project is no longer writable. Reload the page and choose another one.",
     "read_only_editor": "This project is read-only (beyond the limits of your plan): it can only be shared for reading (Viewer, Reviewer or Supervisor).",
-    "not_a_cv": "This template is not a CV of the form.",
+    "not_a_cv": "This template is not filled in with the wizard.",
     "template_library_missing": "Templates are not ready on this server yet. Try again later.",
     "preview_busy": "A preview is already being prepared.",
     "preview_unavailable": "This project is too large for a preview: compile it in the editor.",
@@ -2901,9 +2901,7 @@
       "publications": "Publications",
       "ats": "Online application",
       "summary": "Summary",
-      "recipient": "Addressee",
-      "motivation": "Motivations",
-      "closing": "Closing formula"
+      "letter": "cover letter (wizard)"
     },
     "hints": {
       "title": "For example: Hydrological modelling of the Nakambé basin",
@@ -3086,27 +3084,6 @@
       "summaryHelp": "{count} / {max, plural, one {# character} other {# characters}}. Left empty, the template's sample summary is kept.",
       "summaryExample": "Example: {title} with several years of experience, I enjoy running practical projects with diverse teams. I am looking for a position where I can put these skills to work for your organisation.",
       "summaryExampleGeneric": "Example: two or three sentences about your background, your strengths and the position you are looking for."
-    },
-    "letter": {
-      "intro": "Answer these questions: your letter will be laid out with your details, the subject line and the closing formula. Everything stays editable afterwards.",
-      "legend": "Your letter",
-      "count": "{help} {count} / {max, plural, one {# character} other {# characters}}. Left empty, the sample text of the template is kept.",
-      "fields": {
-        "author": "Your first and last name",
-        "company": "Company or organisation",
-        "jobTitle": "Position applied for",
-        "summary": "Opening",
-        "recipient": "Addressee",
-        "motivation": "Motivations",
-        "closing": "Closing formula",
-        "date": "Place and date"
-      },
-      "hints": {
-        "summary": "One or two sentences: who you are and what you bring.",
-        "motivation": "What you have already done that is useful for this position, and why this organisation interests you.",
-        "closing": "For example: “Yours faithfully,” or “Yours sincerely,”",
-        "date": "For example: Ouagadougou, 15 December 2026"
-      }
     }
   },
   "CvWizard": {
@@ -3337,8 +3314,153 @@
       "anyway": "Download anyway",
       "complete": "Complete"
     },
-    "openForm": "Edit with the form",
+    "openForm": "Edit with the wizard",
     "metaTitle": "Edit my CV with the form"
+  },
+  "LetterWizard": {
+    "metaTitle": "Edit my letter with the wizard",
+    "steps": {
+      "style": "Style",
+      "sender": "Sender",
+      "recipient": "Addressee",
+      "position": "Position and date",
+      "opening": "Opening",
+      "motivation": "Motivations",
+      "closing": "Closing and signature",
+      "review": "Check"
+    },
+    "intro": {
+      "style": "Choose the language and colours of your letter: the same as your CV, to make a set.",
+      "sender": "Your contact details, at the top of the sidebar.",
+      "recipient": "Who you are writing to: the person, the company or organisation, its department and its address.",
+      "position": "The position you are applying for appears in the subject line. Add the date, your availability and up to three strengths.",
+      "opening": "The salutation, then one or two sentences on who you are and what you are looking for.",
+      "motivation": "Two or three paragraphs: your experience, why this organisation, what you will bring.",
+      "closing": "The closing formula, your signature and the documents enclosed with the letter.",
+      "review": "Check what is left to complete before you create your letter."
+    },
+    "style": {
+      "language": "Language of the letter"
+    },
+    "fields": {
+      "author": "Full name",
+      "city": "Address",
+      "phone": "Phone",
+      "email": "E-mail",
+      "recipient": "Addressee",
+      "company": "Company or organisation",
+      "department": "Department",
+      "companyAddress": "Company's address",
+      "jobTitle": "Position",
+      "date": "Place and date",
+      "availability": "Availability",
+      "salutation": "Salutation",
+      "summary": "Opening",
+      "closing": "Closing formula",
+      "signature": "Signature"
+    },
+    "placeholders": {
+      "author": "For example: First name Last name",
+      "city": "For example: Ouagadougou, Burkina Faso",
+      "phone": "For example: +226 70 00 00 00",
+      "email": "For example: firstname.lastname@example.com",
+      "recipient": "For example: Human Resources Director",
+      "company": "For example: Example Water Organisation",
+      "department": "For example: Programmes department",
+      "companyAddress": "For example: 01 BP 0000, Ouagadougou",
+      "jobTitle": "For example: Project monitoring officer",
+      "date": "For example: Ouagadougou, 15 December 2026",
+      "availability": "For example: From January 2027",
+      "salutation": "For example: Dear Sir or Madam,",
+      "summary": "For example: With a master's degree in project management, I would like to bring my organisational skills to your teams.",
+      "closing": "For example: Yours faithfully,",
+      "signature": "Your name",
+      "motivation": "Your experience: an internship, a job, a project, and what you learnt from it.",
+      "strengths": "For example: Budget monitoring",
+      "enclosures": "For example: Curriculum vitae"
+    },
+    "help": {
+      "keepSample": "Left empty, the sample is kept and flagged \"To complete\".",
+      "department": "Optional: left empty, it does not appear.",
+      "signature": "Left empty, your name is used.",
+      "count": "{help} {count} / {max, plural, one {# character} other {# characters}}."
+    },
+    "lists": {
+      "count": "{count} / {max, plural, one {# character} other {# characters}}. A paragraph stays one paragraph: line breaks become spaces.",
+      "remove": "Remove \"{item}\"",
+      "max": "{max, plural, one {# item at most} other {# items at most}}.",
+      "motivation": {
+        "legend": "Paragraphs",
+        "help": "Left empty, the sample paragraphs are kept and flagged \"To complete\".",
+        "item": "Paragraph {number}",
+        "add": "Add a paragraph"
+      },
+      "strengths": {
+        "legend": "Strengths",
+        "help": "Three at most, in a few words: they show in the sidebar.",
+        "item": "Strength {number}",
+        "add": "Add a strength"
+      },
+      "enclosures": {
+        "legend": "Enclosures",
+        "help": "The documents you enclose with the letter.",
+        "item": "Enclosure {number}",
+        "add": "Add an enclosure"
+      }
+    },
+    "examples": {
+      "title": "Need help? Example paragraphs",
+      "intro": "Start from an example, then replace what is in square brackets with your own experience.",
+      "use": "Start from this example",
+      "fr": [
+        {
+          "title": "Votre expérience",
+          "text": "Lors de mon stage de [durée] à [organisation], j'ai [une mission concrète, avec un chiffre si possible]. Cette expérience m'a appris à [compétence utile pour le poste]."
+        },
+        {
+          "title": "Pourquoi cette organisation",
+          "text": "Votre action pour [domaine ou projet de l'organisation] rejoint mes convictions. Je souhaite rejoindre une équipe qui [ce qui vous attire dans sa façon de travailler]."
+        },
+        {
+          "title": "Ce que vous apporterez",
+          "text": "[Qualité], [qualité] et [qualité] sont les qualités que je souhaite mettre à votre service. Je me tiens à votre disposition pour un entretien, à la date qui vous conviendra."
+        }
+      ],
+      "en": [
+        {
+          "title": "Your experience",
+          "text": "During my [length] internship at [organisation], I [a concrete task, with a figure if possible]. This experience taught me to [skill useful for the position]."
+        },
+        {
+          "title": "Why this organisation",
+          "text": "Your work on [field or project of the organisation] matches my convictions. I would like to join a team that [what draws you to the way it works]."
+        },
+        {
+          "title": "What you will bring",
+          "text": "[Quality], [quality] and [quality] are the qualities I would like to put at your service. I would be glad to meet you for an interview, at a date that suits you."
+        }
+      ]
+    },
+    "review": {
+      "pending": "These items keep the template's fictitious sample and are flagged \"To complete\" at the top of your letter:",
+      "complete": "Everything is complete.",
+      "create": "Create my letter"
+    },
+    "form": {
+      "modified": "The file lettre-donnees.tex was edited by hand since the wizard last saved it. Saving will replace these changes: you will be asked to confirm.",
+      "unreadable": "The wizard cannot fully read the file lettre-donnees.tex: it starts again from the values it could read.",
+      "confirm": "The file lettre-donnees.tex was edited by hand. Saving will replace these changes. The layout (main.tex and the style) is not touched."
+    },
+    "preview": {
+      "alt": "Preview of your letter",
+      "empty": "The preview of your letter will appear here.",
+      "failed": "The preview could not be made. You may go on: your letter will be checked in the editor.",
+      "show": "See my letter",
+      "label": "Preview of my letter"
+    },
+    "download": {
+      "title": "Your letter still holds samples"
+    }
   },
   "Beta": {
     "bannerLabel": "Beta version",

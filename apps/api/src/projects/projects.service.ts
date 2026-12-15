@@ -6,6 +6,8 @@ import {
   compileCacheKey,
   CV_PHOTO,
   type CvData,
+  emptyLetter,
+  type LetterData,
   TEMPLATE_LIBRARY_KEY,
   type ImportResult,
   MAX_PROJECT_FILE_BYTES,
@@ -35,6 +37,7 @@ import { ProjectEventsService } from './project-events.service.js';
 import { QuotaService } from './quota.service.js';
 import { UsageAlertsService } from './usage-alerts.service.js';
 import {
+  assembleLetter,
   assembleVariant,
   fillFields,
   keepsDefaultAssembly,
@@ -325,6 +328,8 @@ export class ProjectsService {
       fields?: TemplateFieldValues;
       /** A CV of the wizard v2, with the draft's photo when `fromDraft` (then deleted). */
       cv?: CvData;
+      /** A cover letter of the wizard v2 (its draft deleted when `fromDraft`). */
+      letter?: LetterData;
       fromDraft?: boolean;
     } = {},
   ): Promise<ProjectSummary> {
@@ -356,10 +361,17 @@ export class ProjectsService {
         file.path === CV_PHOTO ? { ...file, bytes: photo, kind: 'BINARY' as const } : file,
       );
     }
+    // A letter of the wizard v2 always gets its data file written (the samples when empty).
+    const letter = assembleLetter(
+      variant.files,
+      wizard.letter ?? emptyLetter(),
+      language,
+      template.id,
+    );
     const project = await this.createWithFiles(
       owner,
       name,
-      assembled ?? fillFields(variant.files, values),
+      letter ?? assembled ?? fillFields(variant.files, values),
       { templateId: template.id, folders: variant.folders },
     );
     if (wizard.fromDraft) await this.drafts.remove(owner.id, template.id);

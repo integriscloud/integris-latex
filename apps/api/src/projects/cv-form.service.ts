@@ -11,12 +11,23 @@ import {
   type CvLayout,
   cvSectionsOf,
   type CvSection,
+  isLetterData,
+  LETTER_DATA_FILE,
+  LETTER_SAMPLES_FILE,
+  type LetterData,
+  type LetterForm,
+  type LetterPending,
   PROJECTS_BUCKET,
   readCvData,
   readCvSamples,
+  readLetterData,
+  readLetterSamples,
   readStyleMeta,
   type TemplateLanguage,
+  type WizardData,
+  type WizardForm,
   writeCvData,
+  writeLetterData,
 } from '@integris/shared';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -33,6 +44,8 @@ const encoder = new TextEncoder();
 const PREVIEW_MAX_BYTES = 20 * 1024 * 1024;
 
 /**
+ * The wizard v2 reopened from a CV or cover letter project (a letter's data are in
+ * lettre-donnees.tex, compared with lettre-exemples.tex; see the letter's methods below).
  * The wizard v2 reopened from a CV project (docs/spec.md, "Lot Perfectionnement V1", point 3 bis):
  * it reads cv-donnees.tex back and only ever writes that file, through the collaborative sync like
  * an editor; main.tex and the style keep the user's layout changes. A file edited by hand since
@@ -81,16 +94,23 @@ export class CvFormService {
     };
   }
 
-  /** The form of a CV project, for its owner and editors. */
-  async get(userId: string, projectId: string): Promise<CvForm> {
+  /** The form of a CV or letter project, for its owner and editors. */
+  async get(userId: string, projectId: string): Promise<WizardForm> {
     const { project } = await this.projects.require(userId, projectId, 'edit');
+    const letter = await this.letterReading(project.id);
+    if (letter) return this.letterView(letter.reading);
     const { reading, layout } = await this.reading(project.id, project.mainFilePath);
     return this.view(reading, layout);
   }
 
-  /** Samples left in a CV project, shown before a download; any role on the project reads. */
-  async pending(userId: string, projectId: string): Promise<CvForm['pending']> {
+  /** Samples left in a CV or letter project, shown before a download; any role reads. */
+  async pending(
+    userId: string,
+    projectId: string,
+  ): Promise<CvForm['pending'] | LetterForm['pending']> {
     const { project } = await this.projects.access(userId, projectId);
+    const letter = await this.letterReading(project.id);
+    if (letter) return letter.reading.pending;
     const rows = await this.rows(project.id);
     const data = await this.text(project.id, rows, CV_DATA_FILE);
     if (data === null) return [];
@@ -105,15 +125,26 @@ export class CvFormService {
   async save(
     userId: string,
     projectId: string,
-    input: { data: CvData; fingerprint: string; confirm: boolean },
-  ): Promise<CvForm> {
+    input: { data: WizardData; fingerprint: string; confirm: boolean },
+  ): Promise<WizardForm> {
     const { project } = await this.projects.require(userId, projectId, 'edit');
+    const letter = await this.letterReading(project.id);
+    if (letter || isLetterData(input.data)) {
+      if (!letter || !isLetterData(input.data))
+        return fail(HttpStatus.UNPROCESSABLE_ENTITY, 'not_a_cv');
+      const changed =
+        letter.reading.fingerprint !== input.fingerprint || letter.reading.status !== 'intact';
+      if (changed && !input.confirm) fail(HttpStatus.CONFLICT, 'data_file_modified');
+      const text = this.writeLetter(letter, input.data);
+      await this.files.upload(userId, project.id, LETTER_DATA_FILE, encoder.encode(text), true);
+      return this.letterView(readLetterData(text, letter.samples));
+    }
     const current = await this.reading(project.id, project.mainFilePath);
     const changed =
       current.reading.fingerprint !== input.fingerprint || current.reading.status !== 'intact';
     if (changed && !input.confirm) fail(HttpStatus.CONFLICT, 'data_file_modified');
-    const text = this.write(current, input.data);
-    if (input.data.photo && !current.rows.some((file) => file.path === CV_PHOTO)) {
+    const text = this.write(current, input.data as CvData);
+    if ((input.data as CvData).photo && !current.rows.some((file) => file.path === CV_PHOTO)) {
       // The photo was removed from the project: the sample comes back with the box ticked.
       const sample = (await this.templateFiles.library()).find(
         (file) => file.path === CV_SAMPLE_PHOTO,
@@ -142,7 +173,7 @@ export class CvFormService {
   async previewSources(
     userId: string,
     projectId: string,
-    data: CvData,
+    data: WizardData,
   ): Promise<{
     files: ExtractedFile[];
     mainFile: string;
@@ -150,18 +181,44 @@ export class CvFormService {
     templateId: string;
   }> {
     const { project } = await this.projects.require(userId, projectId, 'edit');
+    const letter = await this.letterReading(project.id);
+    if (letter || isLetterData(data)) {
+      // Only a letter's own data: no free compilation of any project.
+      if (!letter || !isLetterData(data)) return fail(HttpStatus.UNPROCESSABLE_ENTITY, 'not_a_cv');
+      return this.sources(project, letter.rows, LETTER_DATA_FILE, this.writeLetter(letter, data), {
+        language: letter.reading.header?.language ?? 'fr',
+      });
+    }
     const current = await this.reading(project.id, project.mainFilePath);
     // Only a CV whose main.tex keeps its layout: no free compilation of any project.
     if (!current.layout) fail(HttpStatus.UNPROCESSABLE_ENTITY, 'not_a_cv');
+    return this.sources(project, current.rows, CV_DATA_FILE, this.write(current, data as CvData), {
+      language: current.reading.header?.language ?? 'fr',
+    });
+  }
+
+  /** A project's files with its data file replaced, for a preview. */
+  private async sources(
+    project: { id: string; mainFilePath: string; templateId: string | null },
+    rows: ProjectFile[],
+    dataFile: string,
+    text: string,
+    { language }: { language: TemplateLanguage },
+  ): Promise<{
+    files: ExtractedFile[];
+    mainFile: string;
+    language: TemplateLanguage;
+    templateId: string;
+  }> {
+    const current = { rows };
     const size = current.rows.reduce((sum, file) => sum + file.sizeBytes, 0);
     if (size > PREVIEW_MAX_BYTES) fail(HttpStatus.PAYLOAD_TOO_LARGE, 'preview_unavailable');
-    const text = this.write(current, data);
     const files: ExtractedFile[] = await Promise.all(
       current.rows.map(async (file) => ({
         path: file.path,
         kind: file.kind,
         bytes:
-          file.path === CV_DATA_FILE
+          file.path === dataFile
             ? encoder.encode(text)
             : file.storageKey
               ? await this.storage.get(PROJECTS_BUCKET, file.storageKey)
@@ -171,9 +228,45 @@ export class CvFormService {
     return {
       files,
       mainFile: project.mainFilePath,
-      language: current.reading.header?.language ?? 'fr',
+      language,
       templateId: project.templateId ?? project.id,
     };
+  }
+
+  // ---------------------------------------------------------------- Cover letters
+
+  /** lettre-donnees.tex read back, or null for a project without it (a CV). */
+  private async letterReading(projectId: string) {
+    const rows = await this.rows(projectId);
+    const text = await this.text(projectId, rows, LETTER_DATA_FILE);
+    if (text === null) return null;
+    const samples = readLetterSamples(
+      (await this.text(projectId, rows, LETTER_SAMPLES_FILE)) ?? '',
+    );
+    return { rows, samples, reading: readLetterData(text, samples) };
+  }
+
+  private letterView(reading: ReturnType<typeof readLetterData>): LetterForm {
+    return {
+      kind: 'letter',
+      status: reading.status,
+      language: reading.header?.language ?? 'fr',
+      templateId: reading.header?.template ?? null,
+      data: reading.data,
+      pending: reading.pending satisfies LetterPending[],
+      fingerprint: reading.fingerprint,
+    };
+  }
+
+  private writeLetter(
+    current: NonNullable<Awaited<ReturnType<CvFormService['letterReading']>>>,
+    data: LetterData,
+  ): string {
+    return writeLetterData({
+      data,
+      header: current.reading.header ?? { kind: 'letter', language: 'fr' },
+      samples: current.samples,
+    });
   }
 }
 

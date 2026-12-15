@@ -20,6 +20,7 @@ import { TemplatePages } from '../../../../../../components/templates/TemplatePa
 import styles from '../../../../../../components/templates/templates.module.css';
 import { TemplateWizard } from '../../../../../../components/templates/TemplateWizard';
 import { CvWizard } from '../../../../../../components/templates/cv-wizard/CvWizard';
+import { LetterWizard } from '../../../../../../components/templates/letter-wizard/LetterWizard';
 import { getPathname, redirect } from '../../../../../../i18n/navigation';
 import { serverGet } from '../../../../../../lib/server-api';
 import { atProjectLimit } from '../../../../../../lib/usage';
@@ -53,11 +54,14 @@ export default async function TemplateWizardPage({ params, searchParams }: PageP
   ]);
   if (!list || !limits) return redirect({ href: '/login', locale });
   if (!template) notFound();
-  // A CV of the wizard v2: the progressive form with its own preview, and the user's draft.
+  // A CV or a cover letter of the wizard v2: the progressive form with its own preview, and the
+  // user's draft.
   const cv = template.fields.includes('sections');
-  const draft = cv
-    ? await serverGet(`template-drafts/${encodeURIComponent(id)}`, templateDraftResponseSchema)
-    : null;
+  const letter = template.fields.includes('letter');
+  const draft =
+    cv || letter
+      ? await serverGet(`template-drafts/${encodeURIComponent(id)}`, templateDraftResponseSchema)
+      : null;
   const t = await getTranslations('Templates');
   const category =
     template.scope === 'ORGANIZATION'
@@ -78,9 +82,16 @@ export default async function TemplateWizardPage({ params, searchParams }: PageP
         title={template.name}
         subtitle={template.description ?? category}
       />
-      {cv ? (
+      {cv || letter ? (
         atProjectLimit(list.usage) ? (
           <UsageBanner usage={list.usage} />
+        ) : letter ? (
+          <LetterWizard
+            mode="template"
+            template={template}
+            limits={limits}
+            draft={draft?.draft ?? null}
+          />
         ) : (
           <CvWizard
             mode="template"

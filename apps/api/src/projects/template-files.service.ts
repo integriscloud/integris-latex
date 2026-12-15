@@ -2,6 +2,7 @@ import type { Template } from '@integris/db';
 import {
   CV_PHOTO,
   type CvData,
+  type LetterData,
   MAX_PROJECT_FILE_BYTES,
   readStyleMeta,
   TEMPLATE_LIBRARY_KEY,
@@ -11,7 +12,7 @@ import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { fail } from './projects.service.js';
 import { ApiConfig } from '../config/api-config.js';
 import { StorageService } from '../storage/storage.service.js';
-import { assembleVariant, variantOf } from './template-sources.js';
+import { assembleLetter, assembleVariant, variantOf } from './template-sources.js';
 import { TemplatesService } from './templates.service.js';
 import { type ExtractedFile, readProjectZip, ZipError } from './zip-import.js';
 
@@ -108,6 +109,18 @@ export class TemplateFilesService {
             file.path === CV_PHOTO ? { ...file, bytes: photo, kind: 'BINARY' as const } : file,
           )
         : assembled;
+    return { files, folders: variant.folders };
+  }
+
+  /** Files of a cover letter project with the wizard's data; "not a CV" (422) for another. */
+  async assembleLetter(
+    template: Pick<Template, 'id' | 'storageKey' | 'languages'>,
+    language: TemplateLanguage,
+    data: LetterData,
+  ): Promise<{ files: ExtractedFile[]; folders: string[] }> {
+    const variant = await this.variant(template, language);
+    const files = assembleLetter(variant.files, data, variant.language, template.id);
+    if (!files) return fail(HttpStatus.UNPROCESSABLE_ENTITY, 'not_a_cv');
     return { files, folders: variant.folders };
   }
 }

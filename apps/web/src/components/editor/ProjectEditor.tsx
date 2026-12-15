@@ -1364,6 +1364,7 @@ export function ProjectEditor({
               label={t('online')}
               moreLabel={(count) => t('onlineMore', { count })}
             />
+            {cv.headerButton}
             <CompileButton
               state={buttonState}
               label={buttonLabel}

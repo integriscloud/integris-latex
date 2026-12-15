@@ -1,13 +1,16 @@
 import { Prisma, type TemplateDraft as DraftRow } from '@integris/db';
 import {
   cvDataSchema,
+  DRAFT_PHOTO_HEIGHT,
   DRAFT_PHOTO_MAX_BYTES,
+  DRAFT_PHOTO_WIDTH,
   PROJECTS_BUCKET,
   TEMPLATE_DRAFT_DAYS,
   type TemplateDraft,
   type TemplateDraftInput,
   templateDraftInputSchema,
   type TemplateLanguage,
+  wizardDataSchema,
 } from '@integris/shared';
 import {
   HttpStatus,
@@ -22,6 +25,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { RedisService } from '../redis/redis.service.js';
 import { StorageService } from '../storage/storage.service.js';
 import { checkContent } from './file-content.js';
+import { jpegSize } from './jpeg-size.js';
 import { TemplatesService } from './templates.service.js';
 
 const PURGE_MS = 6 * 3600_000;
@@ -107,7 +111,7 @@ export class TemplateDraftsService implements OnApplicationBootstrap, OnModuleDe
   }
 
   private view(row: DraftRow): TemplateDraft {
-    const data = cvDataSchema.safeParse(row.data);
+    const data = wizardDataSchema.safeParse(row.data);
     return {
       templateId: row.templateId,
       language: row.language as TemplateLanguage,
@@ -118,7 +122,7 @@ export class TemplateDraftsService implements OnApplicationBootstrap, OnModuleDe
     };
   }
 
-  /** Drafts of a user, for "Reprendre mon CV" in the gallery. */
+  /** Drafts of a user, for "Reprendre mon CV" (or "ma lettre") in the gallery. */
   async list(userId: string): Promise<{ templateId: string; updatedAt: string }[]> {
     const rows = await this.prisma.client.templateDraft.findMany({
       where: { userId },
@@ -162,6 +166,10 @@ export class TemplateDraftsService implements OnApplicationBootstrap, OnModuleDe
       throw new ApiError(HttpStatus.PAYLOAD_TOO_LARGE, 'file_too_large');
     const check = checkContent('.jpg', bytes);
     if (!check.ok) throw new ApiError(HttpStatus.UNPROCESSABLE_ENTITY, check.reason);
+    // The browser crops every photo to 600 × 800: any other size did not come from the wizard.
+    const size = jpegSize(bytes);
+    if (size?.width !== DRAFT_PHOTO_WIDTH || size.height !== DRAFT_PHOTO_HEIGHT)
+      throw new ApiError(HttpStatus.UNPROCESSABLE_ENTITY, 'type_mismatch');
     const row = await this.prisma.client.templateDraft.upsert({
       where: { userId_templateId: { userId, templateId } },
       create: {

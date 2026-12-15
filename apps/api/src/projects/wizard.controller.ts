@@ -1,6 +1,8 @@
 import {
   type CvForm,
   cvFormSaveSchema,
+  type LetterForm,
+  type WizardForm,
   DRAFT_PHOTO_MAX_BYTES,
   type TemplateDraft,
   templateDraftInputSchema,
@@ -72,7 +74,7 @@ export class TemplateDraftsController {
   }
 }
 
-/** The wizard v2 reopened from a CV project: cv-donnees.tex read back and written. */
+/** The wizard v2 reopened from a CV or letter project: its data file read back and written. */
 @ApiTags('projects')
 @Controller('projects')
 @UseGuards(AuthGuard)
@@ -80,7 +82,7 @@ export class CvFormController {
   constructor(private readonly form: CvFormService) {}
 
   @Get(':id/form')
-  get(@Auth() auth: AuthContext, @Param('id') id: string): Promise<CvForm> {
+  get(@Auth() auth: AuthContext, @Param('id') id: string): Promise<WizardForm> {
     return this.form.get(auth.user.id, id);
   }
 
@@ -89,7 +91,7 @@ export class CvFormController {
   async pending(
     @Auth() auth: AuthContext,
     @Param('id') id: string,
-  ): Promise<{ pending: CvForm['pending'] }> {
+  ): Promise<{ pending: CvForm['pending'] | LetterForm['pending'] }> {
     return { pending: await this.form.pending(auth.user.id, id) };
   }
 
@@ -99,7 +101,7 @@ export class CvFormController {
     @Auth() auth: AuthContext,
     @Param('id') id: string,
     @ZodBody(cvFormSaveSchema) body: z.infer<typeof cvFormSaveSchema>,
-  ): Promise<CvForm> {
+  ): Promise<WizardForm> {
     return this.form.save(auth.user.id, id, body);
   }
 }

@@ -1,0 +1,52 @@
+% Letter data, written by the Integris LaTeX wizard ("Edit with the wizard"). You may edit
+% them here; the layout is in main.tex and integris-lettre.sty, which the wizard never
+% changes. A fictitious sample kept as is is flagged "To complete" at the top of the PDF.
+% @integris-donnees {"kind":"letter","language":"en"} % @field letter
+
+% Colours: vertor, nuit, bordeaux, noiretblanc, terre, canard, prune, olive, ardoise,
+% indigo, sahel, cacao, or perso with the three colours below (hexadecimal)
+\renewcommand{\IntegrisPalette}{vertor} % @field palette
+
+% Sender
+\renewcommand{\Nom}{First name LAST NAME}
+\renewcommand{\Ville}{Ouagadougou, Burkina Faso}
+\renewcommand{\Telephone}{+226 70 00 00 00}
+\renewcommand{\Courriel}{firstname.lastname@example.com}
+
+% Addressee
+\renewcommand{\Destinataire}{Human Resources Director}
+\renewcommand{\Entreprise}{Example Water Organisation}
+\renewcommand{\Service}{}
+\renewcommand{\AdresseEntreprise}{Example Avenue, 01 BP 0000, Ouagadougou}
+
+% Position, date and availability
+\renewcommand{\PosteVise}{Project monitoring officer}
+\renewcommand{\LieuDate}{Ouagadougou, 15 December 2026}
+\renewcommand{\Disponibilite}{From January 2027}
+
+% Strengths (sidebar): \PointFort{…}, three at most
+\IntegrisDonnees{strengths}{
+\PointFort{Budget monitoring}
+\PointFort{Partner reporting}
+\PointFort{Workshop facilitation}
+}
+
+% Salutation and opening
+\renewcommand{\Salutation}{Dear Sir or Madam,}
+\renewcommand{\Accroche}{With a master's degree in project management and two internships in development organisations, I would like to bring my organisational skills to your teams.}
+
+% Motivations: two or three paragraphs, each in \Paragraphe{…}
+\IntegrisDonnees{motivation}{
+\Paragraphe{During a six-month internship with a health NGO, I followed the budget of three projects, prepared the quarterly reports for partners and organised some twenty field workshops. Your work for access to drinking water in rural municipalities matches my convictions, and the way you work with local authorities particularly interests me.}
+\Paragraphe{Rigour, ease with dashboards and a taste for teamwork are the qualities I would like to put at your service. I would be glad to meet you for an interview, at a date that suits you.}
+}
+
+% Closing and signature
+\renewcommand{\Politesse}{Yours faithfully,}
+\renewcommand{\Signature}{\Nom}
+
+% Enclosures: \PieceJointe{…}
+\IntegrisDonnees{enclosures}{
+\PieceJointe{Curriculum vitae}
+\PieceJointe{Copy of the master's degree}
+}

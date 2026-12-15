@@ -5,6 +5,10 @@ import {
   chosenCvSections,
   type CvData,
   cvSectionsOf,
+  LETTER_DATA_FILE,
+  LETTER_SAMPLES_FILE,
+  type LetterData,
+  letterSamplesOf,
   parseTemplateFields,
   readStyleMeta,
   TEMPLATE_FIELDS,
@@ -14,6 +18,8 @@ import {
   fillTemplateFields,
   templateVariantLanguages,
   templateVariantPrefix,
+  writeLetterData,
+  writeLetterSamples,
 } from '@integris/shared';
 import { createHash } from 'node:crypto';
 import type { ExtractedFile } from './zip-import.js';
@@ -151,6 +157,37 @@ export function assembleVariant(
     })),
     ...images,
     ...binaries,
+  ];
+}
+
+/**
+ * A cover letter of the wizard v2 (docs/spec.md, "Lettre de motivation"): the variant's files with
+ * lettre-donnees.tex written from the wizard's data (every value escaped, the template's samples
+ * where it gave nothing) and lettre-exemples.tex, the samples the style compares it with. Null for
+ * a variant without that data file.
+ */
+export function assembleLetter(
+  files: readonly ExtractedFile[],
+  data: LetterData,
+  language: TemplateLanguage,
+  templateId: string,
+): ExtractedFile[] | null {
+  const source = files.find((file) => file.path === LETTER_DATA_FILE && file.kind === 'TEXT');
+  if (!source) return null;
+  const samples = letterSamplesOf(decoder.decode(source.bytes));
+  const written = writeLetterData({
+    data,
+    header: { kind: 'letter', language, template: templateId },
+    samples,
+  });
+  return [
+    ...files.filter((file) => file.path !== LETTER_DATA_FILE && file.path !== LETTER_SAMPLES_FILE),
+    { path: LETTER_DATA_FILE, bytes: encoder.encode(written), kind: 'TEXT' },
+    {
+      path: LETTER_SAMPLES_FILE,
+      bytes: encoder.encode(writeLetterSamples(samples, language)),
+      kind: 'TEXT',
+    },
   ];
 }
 

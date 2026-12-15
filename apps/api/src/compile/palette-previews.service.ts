@@ -2,6 +2,7 @@ import { Prisma, type Template } from '@integris/db';
 import {
   COMPILE_OUTPUT_BUCKET,
   CV_DATA_FILE,
+  LETTER_DATA_FILE,
   CV_PALETTE_IDS,
   type CvPresetPalette,
   DEFAULT_CV_PALETTE,
@@ -71,7 +72,11 @@ export class PalettePreviewsService {
   /** Schedules or collects the palettes of the CV templates whose gallery preview is ready. */
   async sweep(): Promise<void> {
     const rows = await this.prisma.client.template.findMany({
-      where: { fields: { has: 'sections' }, previewError: null },
+      // CVs and cover letters of the wizard v2.
+      where: {
+        OR: [{ fields: { has: 'sections' } }, { fields: { has: 'letter' } }],
+        previewError: null,
+      },
       select: {
         id: true,
         storageKey: true,
@@ -121,8 +126,11 @@ export class PalettePreviewsService {
     if (!schedule || !toSchedule.length) return false;
     const archive = await this.storage.get(TEMPLATES_BUCKET, row.storageKey);
     const content = await this.files.read(archive);
-    // Sources from before the wizard v2 (no cv-donnees.tex): nothing to draw, never retried.
-    if (!content.files.some((file) => file.path.endsWith(CV_DATA_FILE))) {
+    // Sources from before the wizard v2 (no data file): nothing to draw, never retried.
+    const dataFile = content.files.some((file) => file.path.endsWith(LETTER_DATA_FILE))
+      ? LETTER_DATA_FILE
+      : CV_DATA_FILE;
+    if (!content.files.some((file) => file.path.endsWith(dataFile))) {
       await this.prisma.client.template.update({
         where: { id: row.id },
         data: {
@@ -132,7 +140,7 @@ export class PalettePreviewsService {
       return false;
     }
     for (const palette of toSchedule) {
-      // The gallery's sources, with the palette changed in each cv-donnees.tex.
+      // The gallery's sources, with the palette changed in each data file.
       const entries: Record<string, Uint8Array> = {};
       for (const file of content.files) {
         const isData =
@@ -140,7 +148,7 @@ export class PalettePreviewsService {
           row.languages.some(
             (language) =>
               file.path ===
-              `${templateVariantPrefix(row.languages, language as TemplateLanguage)}${CV_DATA_FILE}`,
+              `${templateVariantPrefix(row.languages, language as TemplateLanguage)}${dataFile}`,
           );
         entries[file.path] = isData
           ? encoder.encode(decoder.decode(file.bytes).replace(PALETTE_LINE, `$1${palette}$2`))

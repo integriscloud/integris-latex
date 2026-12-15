@@ -98,6 +98,7 @@ describe('CV form of a project', () => {
   it('reads the data back with the layout of main.tex', async () => {
     const form = await service.get('u1', 'p1');
     expect(form).toMatchObject({ status: 'intact', language: 'fr', templateId: 't1', ats: true });
+    if ('kind' in form) throw new Error('not a CV');
     expect(form.sections).toEqual([...offered]);
     expect(form.pending).toEqual(['author', 'experience', 'interests']);
     expect(await service.pending('u1', 'p1')).toEqual(form.pending);

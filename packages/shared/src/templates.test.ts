@@ -5,12 +5,10 @@ import {
   fillTemplateFields,
   galleryTabs,
   galleryTypes,
-  isLongTemplateField,
   isTemplateCategory,
   parseTemplateFields,
   TEMPLATE_COUNTRIES,
   TEMPLATE_FIELD_MAX,
-  templateFieldMax,
   templateFieldValuesSchema,
   templateGroupOf,
   templatePreviewKey,
@@ -76,36 +74,6 @@ describe('template fields', () => {
     expect(fillTemplateFields(line, { palette: 'bordeaux' })).toBe(
       '\\newcommand{\\IntegrisPalette}{bordeaux} % @field palette',
     );
-  });
-});
-
-describe('fields of a cover letter', () => {
-  const LETTER = [
-    '\\newcommand{\\Destinataire}{Madame} % @field recipient',
-    '\\newcommand{\\Motivations}{Texte} % @field motivation',
-    '\\newcommand{\\Politesse}{Salutations} % @field closing',
-  ].join('\n');
-
-  it('are found in the sources, as paragraphs with their own length', () => {
-    expect(parseTemplateFields(LETTER)).toEqual(['recipient', 'motivation', 'closing']);
-    expect(isLongTemplateField('motivation')).toBe(true);
-    expect(isLongTemplateField('recipient')).toBe(false);
-    expect(templateFieldMax('motivation')).toBe(1000);
-    expect(templateFieldMax('closing')).toBe(300);
-    expect(templateFieldMax('recipient')).toBe(TEMPLATE_FIELD_MAX);
-  });
-
-  it('keep a paragraph on one line, escaped, cut at its length', () => {
-    const filled = fillTemplateFields(LETTER, {
-      motivation: `Deux stages\n\nà 100 % & plus ${'x'.repeat(1200)}`,
-      closing: 'Bien à vous,',
-    });
-    const motivation = filled.split('\n')[1]!;
-    expect(
-      motivation.startsWith('\\newcommand{\\Motivations}{Deux stages à 100 \\% \\& plus x'),
-    ).toBe(true);
-    expect(motivation.endsWith('} % @field motivation')).toBe(true);
-    expect(filled).toContain('{Bien à vous,} % @field closing');
   });
 });
 

@@ -8,6 +8,7 @@ export * from './compile.js';
 export * from './compile-log.js';
 export * from './cv-assembly.js';
 export * from './cv-data.js';
+export * from './letter-data.js';
 export * from './env.js';
 export * from './exam-papers.js';
 export * from './error-codes.js';

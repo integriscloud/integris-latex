@@ -6,6 +6,7 @@ import {
   cvDataSchema,
   type CvForm,
   type CvSection,
+  isLetterData,
   type ProjectDetail,
   type ProjectLimits,
   type ProjectSummary,
@@ -110,7 +111,11 @@ export function CvWizard(props: CvWizardProps) {
   };
   const [language, setLanguage] = useState<TemplateLanguage>(initialLanguage);
   const [data, setData] = useState<CvData>(() =>
-    props.mode === 'project' ? props.form.data : (props.draft?.data ?? emptyCv()),
+    props.mode === 'project'
+      ? props.form.data
+      : props.draft && !isLetterData(props.draft.data)
+        ? props.draft.data
+        : emptyCv(),
   );
   const [stepIndex, setStepIndex] = useState(() =>
     props.mode === 'template' && props.draft ? Math.min(props.draft.step, steps.length - 1) : 0,

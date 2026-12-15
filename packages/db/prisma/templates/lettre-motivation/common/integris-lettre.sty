@@ -21,24 +21,40 @@
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{0pt}
 
-% ---------------------------------------------------------------- Palettes
-% \IntegrisPalette : vertor (vert et or), nuit (bleu nuit), bordeaux ou noiretblanc ; mêmes
-% teintes que le CV « Sève ».
-\providecommand{\IntegrisPalette}{vertor}
-\def\integris@nuit{nuit}\def\integris@bordeaux{bordeaux}\def\integris@noiretblanc{noiretblanc}
-\ifx\IntegrisPalette\integris@nuit
-  \definecolor{Primaire}{HTML}{1C2B4B}\definecolor{PrimaireFonce}{HTML}{0F1830}
-  \definecolor{Accent}{HTML}{4F8CC9}\definecolor{AccentClair}{HTML}{DCE8F5}
-\else\ifx\IntegrisPalette\integris@bordeaux
-  \definecolor{Primaire}{HTML}{6B1D2F}\definecolor{PrimaireFonce}{HTML}{3E0F1A}
-  \definecolor{Accent}{HTML}{C9A66B}\definecolor{AccentClair}{HTML}{F3EBDD}
-\else\ifx\IntegrisPalette\integris@noiretblanc
-  \definecolor{Primaire}{HTML}{1A1A1A}\definecolor{PrimaireFonce}{HTML}{000000}
-  \definecolor{Accent}{HTML}{8A8A8A}\definecolor{AccentClair}{HTML}{E6E6E6}
-\else
-  \definecolor{Primaire}{HTML}{184A34}\definecolor{PrimaireFonce}{HTML}{0C261C}
-  \definecolor{Accent}{HTML}{B38A30}\definecolor{AccentClair}{HTML}{F2E6C8}
-\fi\fi\fi
+% ---------------------------------------------------------------- Couleurs
+% Les douze palettes de l'assistant, les mêmes que les CV : \integris@palette{nom}{principale}
+% {accent}{texte sur l'accent}. \IntegrisPalette (dans lettre-donnees.tex) choisit la palette ;
+% perso prend \IntegrisCouleurPrincipale, \IntegrisCouleurAccent et \IntegrisCouleurSurAccent.
+\newcommand{\integris@palette}[4]{\@namedef{integris@palette@#1}{%
+  \definecolor{Primaire}{HTML}{#2}\definecolor{Accent}{HTML}{#3}%
+  \definecolor{SurAccent}{HTML}{#4}}}
+\integris@palette{vertor}{184A34}{B38A30}{1A1A1A}
+\integris@palette{nuit}{1C2B4B}{3D7AB6}{FFFFFF}
+\integris@palette{bordeaux}{6B1D2F}{B08A45}{1A1A1A}
+\integris@palette{noiretblanc}{1A1A1A}{767676}{FFFFFF}
+\integris@palette{terre}{8A3B22}{D9B382}{1A1A1A}
+\integris@palette{canard}{0E5A64}{E07A5F}{1A1A1A}
+\integris@palette{prune}{5B2A4E}{D48BA6}{1A1A1A}
+\integris@palette{olive}{4F5B1F}{D1A429}{1A1A1A}
+\integris@palette{ardoise}{2F3E4C}{B87333}{1A1A1A}
+\integris@palette{indigo}{2E2A6B}{6FA8DC}{1A1A1A}
+\integris@palette{sahel}{5C3A1E}{C8862A}{1A1A1A}
+\integris@palette{cacao}{4A2C21}{C08A55}{1A1A1A}
+\newcommand{\IntegrisPalette}{vertor}
+\newcommand{\IntegrisCouleurPrincipale}{184A34}
+\newcommand{\IntegrisCouleurAccent}{B38A30}
+\newcommand{\IntegrisCouleurSurAccent}{1A1A1A}
+% Les couleurs sont tirées au début du document, après lettre-donnees.tex.
+\AtBeginDocument{%
+  \ifcsname integris@palette@\IntegrisPalette\endcsname
+    \csname integris@palette@\IntegrisPalette\endcsname
+  \else
+    \definecolor{Primaire}{HTML}{\IntegrisCouleurPrincipale}%
+    \definecolor{Accent}{HTML}{\IntegrisCouleurAccent}%
+    \definecolor{SurAccent}{HTML}{\IntegrisCouleurSurAccent}%
+  \fi
+  \colorlet{PrimaireFonce}{Primaire!58!black}%
+  \colorlet{AccentClair}{Accent!28!white}}
 \definecolor{Texte}{HTML}{24272B}
 \definecolor{Gris}{HTML}{676C73}
 \color{Texte}
@@ -56,6 +72,104 @@
     \fill[Accent] (6.2,0) rectangle (6.35,\paperheight);
     \fill[Accent] (0,0) -- (2.6,0) -- (0,2.6) -- cycle;
   \end{tikzpicture}}}
+
+% ---------------------------------------------------------------- Données
+% Les valeurs viennent de lettre-donnees.tex (écrit par l'assistant, modifiable à la main).
+\newcommand{\Nom}{}
+\newcommand{\Ville}{}
+\newcommand{\Telephone}{}
+\newcommand{\Courriel}{}
+\newcommand{\Destinataire}{}
+\newcommand{\Entreprise}{}
+\newcommand{\Service}{}
+\newcommand{\AdresseEntreprise}{}
+\newcommand{\PosteVise}{}
+\newcommand{\LieuDate}{}
+\newcommand{\Disponibilite}{}
+\newcommand{\Salutation}{}
+\newcommand{\Accroche}{}
+\newcommand{\Politesse}{}
+\newcommand{\Signature}{\Nom}
+
+\ExplSyntaxOn
+% \IntegrisDonnees{liste}{contenu} : les paragraphes des motivations (\Paragraphe), les points
+% forts (\PointFort) et les pièces jointes (\PieceJointe).
+\NewDocumentCommand{\IntegrisDonnees}{m +m}{
+  \tl_gset:cn {integris@donnees@#1} {#2}
+  \cs_if_exist:cT {integris@exemple@#1}
+    {
+      \str_if_eq:eeT { \tl_to_str:n {#2} } { \use:c {integris@exemple@#1} }
+        { \seq_gput_right:Nn \g__integris_acompleter_seq { \__integris_libelle:n {#1} } }
+    }
+}
+\NewDocumentCommand{\IntegrisListe}{m}{ \tl_if_exist:cT {integris@donnees@#1} { \use:c {integris@donnees@#1} } }
+% \IntegrisDefExemple{identifiant}{texte} : exemple fictif du modèle (lettre-exemples.tex).
+\NewDocumentCommand{\IntegrisDefExemple}{m +m}{ \str_gset:cn {integris@exemple@#1} {#2} }
+
+% « À compléter » : les champs et les listes qui gardent l'exemple du modèle sont nommés dans un
+% encadré en haut de la page. Les aperçus de la galerie (sans lettre-exemples.tex) n'en ont pas.
+\seq_new:N \g__integris_acompleter_seq
+\cs_new_protected:Npn \__integris_comparer:nN #1#2
+  {
+    \cs_if_exist:cT {integris@exemple@#1}
+      {
+        \str_if_eq:eeT { \tl_to_str:N #2 } { \use:c {integris@exemple@#1} }
+          { \seq_gput_left:Nn \g__integris_acompleter_seq { \__integris_libelle:n {#1} } }
+      }
+  }
+\cs_new:Npn \__integris_libelle:n #1
+  {
+    \str_case:nn {#1}
+      {
+        {author} {\IntegrisLangue{nom}{name}}
+        {city} {\IntegrisLangue{adresse}{address}}
+        {phone} {\IntegrisLangue{téléphone}{phone}}
+        {email} {\IntegrisLangue{e-mail}{e-mail}}
+        {recipient} {\IntegrisLangue{destinataire}{addressee}}
+        {company} {\IntegrisLangue{entreprise}{company}}
+        {companyAddress} {\IntegrisLangue{adresse~de~l'entreprise}{company's~address}}
+        {jobTitle} {\IntegrisLangue{poste~visé}{position}}
+        {date} {\IntegrisLangue{lieu~et~date}{place~and~date}}
+        {availability} {\IntegrisLangue{disponibilité}{availability}}
+        {salutation} {\IntegrisLangue{formule~d'appel}{salutation}}
+        {summary} {\IntegrisLangue{accroche}{opening}}
+        {closing} {\IntegrisLangue{formule~de~politesse}{closing}}
+        {motivation} {\IntegrisLangue{motivations}{motivations}}
+        {strengths} {\IntegrisLangue{points~forts}{strengths}}
+        {enclosures} {\IntegrisLangue{pièces~jointes}{enclosures}}
+      }
+  }
+\AtBeginDocument
+  {
+    \__integris_comparer:nN {closing} \Politesse
+    \__integris_comparer:nN {summary} \Accroche
+    \__integris_comparer:nN {salutation} \Salutation
+    \__integris_comparer:nN {availability} \Disponibilite
+    \__integris_comparer:nN {date} \LieuDate
+    \__integris_comparer:nN {jobTitle} \PosteVise
+    \__integris_comparer:nN {companyAddress} \AdresseEntreprise
+    \__integris_comparer:nN {company} \Entreprise
+    \__integris_comparer:nN {recipient} \Destinataire
+    \__integris_comparer:nN {email} \Courriel
+    \__integris_comparer:nN {phone} \Telephone
+    \__integris_comparer:nN {city} \Ville
+    \__integris_comparer:nN {author} \Nom
+    \seq_if_empty:NF \g__integris_acompleter_seq
+      {
+        \AddToHookNext{shipout/foreground}
+          {
+            \put(\dim_eval:n {\paperwidth / 2}, -4mm)
+              {
+                \makebox(0,0)[t]{\colorbox{IntegrisSurligne}{\color[HTML]{1A1A1A}\footnotesize
+                  \parbox{\dim_eval:n {\paperwidth - 3cm}}{\centering
+                  \textbf{\IntegrisLangue{À~compléter}{To~complete}~:}~
+                  \seq_use:Nn \g__integris_acompleter_seq {,~}}}}
+              }
+          }
+      }
+  }
+\ExplSyntaxOff
+\definecolor{IntegrisSurligne}{HTML}{FFE173}
 
 % ---------------------------------------------------------------- Barre latérale
 \newcommand{\integris@titrebarre}[1]{%
@@ -82,20 +196,24 @@
         % Une adresse trop longue est réduite pour tenir sur sa ligne (jamais coupée)
         \integris@contact{\faEnvelope[regular]}{\adjustbox{max width=4.3cm}{\Courriel}}
         \integris@contact{\faMapMarker*}{\Ville}
-        \integris@titrebarre{\IntegrisLangue{Disponibilité}{Availability}}
-        \integris@ligne{\Disponibilite}
+        \ifdefempty{\Disponibilite}{}{%
+          \integris@titrebarre{\IntegrisLangue{Disponibilité}{Availability}}
+          \integris@ligne{\Disponibilite}}
         \integris@titrebarre{\IntegrisLangue{Points forts}{Strengths}}
-        \PointsForts
+        \IntegrisListe{strengths}
         \integris@titrebarre{\IntegrisLangue{Pièces jointes}{Enclosures}}
-        \PiecesJointes};
+        \IntegrisListe{enclosures}};
   \end{tikzpicture}}
 % Point fort en étiquette (barre latérale), comme les centres d'intérêt du CV
+% (un point fort trop long est réduit à la largeur de la barre, jamais coupé)
 \newcommand{\PointFort}[1]{%
-  \tikz[baseline=(e.base)]\node[draw=white!60!Primaire, rounded corners=2pt, inner sep=3.5pt,
-    text=white, font=\small] (e) {#1};\par\vspace{5pt}}
+  \adjustbox{max width=4.9cm}{\tikz[baseline=(e.base)]\node[draw=white!60!Primaire,
+    rounded corners=2pt, inner sep=3.5pt, text=white, font=\small] (e) {#1};}\par\vspace{5pt}}
 \newcommand{\PieceJointe}[1]{%
   \parbox[t]{0.6cm}{\color{Accent}\small\faPaperclip}\parbox[t]{4.3cm}{\raggedright\small
     \color{white}#1}\par\vspace{4pt}}
+% Un paragraphe des motivations
+\newcommand{\Paragraphe}[1]{#1\par}
 
 % ---------------------------------------------------------------- La lettre
 \newcommand{\IntegrisLettre}{%
@@ -103,6 +221,7 @@
   % Destinataire, en haut à droite de la colonne
   {\raggedleft\color{Texte}\bfseries\Destinataire\par}
   \vspace{1pt}{\raggedleft\color{Texte}\Entreprise\par}
+  \ifdefempty{\Service}{}{\vspace{1pt}{\raggedleft\color{Texte}\Service\par}}
   \vspace{1pt}{\raggedleft\color{Gris}\AdresseEntreprise\par}
   \vspace{22pt}
   {\raggedleft\color{Gris}\LieuDate\par}
@@ -116,9 +235,8 @@
   \setlength{\parskip}{12pt}
   \Salutation\par
   \Accroche\par
-  \Motivations\par
-  \Atouts\par
+  \IntegrisListe{motivation}
   \Politesse\par}
   \vspace{34pt}
-  {\raggedleft{\Large\bfseries\color{Primaire}\Nom}\par
+  {\raggedleft{\Large\bfseries\color{Primaire}\Signature}\par
    \vspace{3pt}{\color{Accent}\rule{2.6cm}{1.5pt}}\par}}
