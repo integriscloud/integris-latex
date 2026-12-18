@@ -1,5 +1,7 @@
-import type { LucideIcon } from 'lucide-react';
+import { Gift, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { AuthHighlights } from './AuthHighlights';
+import { AuthSymbols } from './AuthSymbols';
 import styles from './auth-layout.module.css';
 
 export interface AuthFeature {
@@ -9,60 +11,90 @@ export interface AuthFeature {
 }
 
 export interface AuthSplitLayoutProps {
-  /** Inverted logo for the dark column. */
+  /** Inverted logo: top of the green panel, and of the compact band on phones and tablets. */
   brand: ReactNode;
-  /** Regular logo above the form on phones and tablets, where the dark column comes last. */
-  compactBrand?: ReactNode;
   title: string;
   text: string;
+  /** The strengths of the product, shown one after the other (AuthHighlights). */
   features: readonly AuthFeature[];
-  /** Top right of the form column, e.g. the language switcher. */
+  /** Labels of the strengths' dots: "Atout 2 sur 3". */
+  featureLabel: (index: number, total: number) => string;
+  /** Highlighted offer (the welcome offer at sign-up), in the panel and in the compact band. */
+  offer?: ReactNode;
+  /** A short demonstration under the strengths, on computers only; loads after the form. */
+  showcase?: ReactNode;
+  /** Top of the form column, e.g. the language switcher. */
   tools?: ReactNode;
   children: ReactNode;
 }
 
-/** Sign-in screen: dark presentation column and the form column. */
+/**
+ * Sign-in and sign-up: the form first (left on computers, first on every screen), and the brand
+ * panel in deep green on the right: title, strengths that take turns, the offer, a short
+ * demonstration, and LaTeX symbols that follow the pointer slowly. On phones and tablets a
+ * compact green band (logo, title, offer) sits above the form, without demonstration. The blocks
+ * of both columns rise in a short cascade, from CSS: the form is usable at once.
+ */
 export function AuthSplitLayout({
   brand,
-  compactBrand,
   title,
   text,
   features,
+  featureLabel,
+  offer,
+  showcase,
   tools,
   children,
 }: AuthSplitLayoutProps) {
   return (
     <div className={styles.split}>
-      <aside className={styles.aside}>
-        {brand}
-        <div className={styles.asideHead}>
-          <p className={styles.asideTitle}>{title}</p>
-          <p className={styles.asideText}>{text}</p>
+      <header className={styles.band}>
+        <div className={styles.bandTop}>
+          {brand}
+          {tools && <div className={styles.bandTools}>{tools}</div>}
         </div>
-        <ul className={styles.features}>
-          {features.map(({ icon: Icon, title: featureTitle, text: featureText }) => (
-            <li key={featureTitle} className={styles.feature}>
-              <span className={styles.featureIcon} aria-hidden="true">
-                <Icon size={20} strokeWidth={1.75} />
-              </span>
-              <span className={styles.featureText}>
-                <span className={styles.featureTitle}>{featureTitle}</span>
-                {featureText}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </aside>
+        <p className={styles.bandTitle}>{title}</p>
+        {offer}
+      </header>
       <main className={styles.main}>
-        <div className={styles.mainTop}>
-          {compactBrand && <div className={styles.compactBrand}>{compactBrand}</div>}
-          {tools}
-        </div>
+        {tools && <div className={styles.mainTop}>{tools}</div>}
         <div className={styles.mainBody}>
           <div className={styles.panel}>{children}</div>
         </div>
       </main>
+      <aside className={styles.aside} data-auth-panel>
+        <AuthSymbols />
+        <div className={styles.asideInner}>
+          <div className={styles.rise}>{brand}</div>
+          <div className={`${styles.asideHead} ${styles.rise}`}>
+            <p className={styles.asideTitle}>{title}</p>
+            <p className={styles.asideText}>{text}</p>
+          </div>
+          {offer && <div className={styles.rise}>{offer}</div>}
+          <div className={styles.rise}>
+            <AuthHighlights
+              features={features.map(({ icon: Icon, title: name, text: line }) => ({
+                icon: <Icon size={20} strokeWidth={1.75} />,
+                title: name,
+                text: line,
+              }))}
+              labels={features.map((_, index) => featureLabel(index + 1, features.length))}
+            />
+          </div>
+          {showcase && <div className={`${styles.showcase} ${styles.rise}`}>{showcase}</div>}
+        </div>
+      </aside>
     </div>
+  );
+}
+
+/** The offer highlighted in the green panel and band (the welcome offer at sign-up). */
+export function AuthOffer({ children }: { children: ReactNode }) {
+  return (
+    <p className={styles.offerBox}>
+      <Gift className={styles.offerIcon} size={20} strokeWidth={1.75} aria-hidden="true" />
+      <span>{children}</span>
+    </p>
   );
 }
 

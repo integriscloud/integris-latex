@@ -10,18 +10,18 @@ import {
   Alert,
   AuthCard,
   AuthHeading,
-  AuthPageLayout,
-  AuthSideSection,
   Button,
   ButtonLink,
   Checkbox,
   PhoneField,
-  Steps,
+  ProgressBar,
   TextField,
+  useShake,
 } from '@integris/ui';
+import { Check, Gift } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
-import { type FormEvent, type ReactNode, useState } from 'react';
-import { getPathname, useRouter } from '../../i18n/navigation';
+import { type FormEvent, type ReactNode, useEffect, useRef, useState } from 'react';
+import { getPathname, Link, useRouter } from '../../i18n/navigation';
 import type { ClientError } from '../../lib/api-client';
 import styles from './auth-forms.module.css';
 import { CaptchaNotice } from './CaptchaNotice';
@@ -34,11 +34,14 @@ type Step = 0 | 1 | 2;
 export interface SignupFormProps {
   config: AuthConfig;
   locale: 'fr' | 'en';
-  brand: ReactNode;
-  barEnd: ReactNode;
 }
 
-export function SignupForm({ config, locale, brand, barEnd }: SignupFormProps) {
+/**
+ * Sign-up in three steps (profile, the SMS code, the account ready) under a progress bar; each
+ * step slides in from the side it comes from (backwards when going back), its first field gets
+ * the focus, a refused entry shakes the form and its message is announced.
+ */
+export function SignupForm({ config, locale }: SignupFormProps) {
   const t = useTranslations('Auth');
   const format = useFormatter();
   const router = useRouter();
@@ -49,7 +52,14 @@ export function SignupForm({ config, locale, brand, barEnd }: SignupFormProps) {
   const [returnTo] = useState(() =>
     typeof window === 'undefined' ? null : invitationReturnFromHash(),
   );
-  const [step, setStep] = useState<Step>(0);
+  const [step, setStepValue] = useState<Step>(0);
+  const [direction, setDirection] = useState<'forward' | 'back'>('forward');
+  const setStep = (next: Step) => {
+    setDirection(next < step ? 'back' : 'forward');
+    setStepValue(next);
+  };
+  const [profile, shake] = useShake<HTMLFormElement>();
+  const firstField = useRef<HTMLInputElement>(null);
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [dialCode, setDialCode] = useState(config.allowedDialCodes[0] ?? '');
@@ -84,12 +94,18 @@ export function SignupForm({ config, locale, brand, barEnd }: SignupFormProps) {
     setBusy(false);
     if (!result.ok) {
       setError(result.error);
+      shake();
       return false;
     }
     setResendAt(Date.now() + result.data.resendAfter * 1000);
-    setStep(1);
+    if (step !== 1) setStep(1);
     return true;
   };
+
+  // The first field of the profile has the focus: on arrival, and when coming back to it.
+  useEffect(() => {
+    if (step === 0) firstField.current?.focus();
+  }, [step]);
 
   const onProfile = async (event: FormEvent) => {
     event.preventDefault();
@@ -99,7 +115,10 @@ export function SignupForm({ config, locale, brand, barEnd }: SignupFormProps) {
       invite: closedBeta && !inviteCode.trim(),
     };
     setMissing(next);
-    if (next.name || next.terms || next.invite) return;
+    if (next.name || next.terms || next.invite) {
+      shake();
+      return;
+    }
     await requestCode();
   };
 
@@ -140,17 +159,21 @@ export function SignupForm({ config, locale, brand, barEnd }: SignupFormProps) {
   );
 
   return (
-    <AuthPageLayout brand={brand} barEnd={barEnd} side={<SignupSteps step={step} />}>
-      <AuthHeading
-        title={t('signup.title')}
-        subtitle={t('signup.stepOf', { current: step + 1, total: 3, name: stepNames[step]! })}
+    <>
+      <AuthHeading title={t('signup.title')} />
+      <ProgressBar
+        current={step + 1}
+        total={3}
+        label={t('signup.progress', { current: step + 1, total: 3 })}
+        stepName={stepNames[step]}
       />
-      <div className={styles.form}>
+      <div key={step} className={direction === 'back' ? styles.slideBack : styles.slide}>
         {step === 0 && (
-          <form onSubmit={onProfile} noValidate className={styles.form}>
+          <form ref={profile} onSubmit={onProfile} noValidate className={styles.form}>
             <AuthCard>
               {closedBeta && (
                 <TextField
+                  ref={firstField}
                   label={t('signup.inviteCode')}
                   help={t('signup.inviteHelp')}
                   autoComplete="off"
@@ -169,8 +192,17 @@ export function SignupForm({ config, locale, brand, barEnd }: SignupFormProps) {
                   required
                 />
               )}
+              {closedBeta && (
+                <p className={styles.muted}>
+                  {t('signup.noInvite')}{' '}
+                  <Link href="/waitlist" className={styles.inlineLink}>
+                    {t('signup.requestAccess')}
+                  </Link>
+                </p>
+              )}
               <div className={styles.row}>
                 <TextField
+                  ref={closedBeta ? undefined : firstField}
                   label={t('fields.firstName')}
                   autoComplete="given-name"
                   maxLength={60}
@@ -227,8 +259,8 @@ export function SignupForm({ config, locale, brand, barEnd }: SignupFormProps) {
             {missing.terms && !terms && <Alert tone="error">{t('signup.termsRequired')}</Alert>}
             {captchaRequired && <CaptchaNotice state={captchaState} />}
             <div className={styles.submitRow}>
-              <Button type="submit" size="large" busy={busy}>
-                {busy ? t('login.sendingCode') : t('signup.sendCode')}
+              <Button type="submit" size="large" busy={busy} busyLabel={t('login.sendingCode')}>
+                {t('signup.sendCode')}
               </Button>
               <span className={styles.muted}>{t('signup.free')}</span>
             </div>
@@ -267,32 +299,41 @@ export function SignupForm({ config, locale, brand, barEnd }: SignupFormProps) {
 
         {step === 2 && me && (
           <AuthCard>
-            {me.existingAccount ? (
-              // The number already had an account: signed in to it, nothing typed was applied.
-              <Alert tone="success">
-                <strong>{t('signup.existingTitle')}</strong>
-                <span>{t('signup.existingText', { name: me.user.displayName })}</span>
-                {closedBeta && <span>{t('signup.existingInvite')}</span>}
-              </Alert>
-            ) : (
-              <Alert tone="success">
-                <strong>{t('signup.readyTitle')}</strong>
-                <span>{t('signup.readyText', { name: me.user.displayName })}</span>
-                {me.welcomeOfferEndsAt && (
-                  <span>
-                    {t('signup.welcomeOffer', {
-                      date: format.dateTime(new Date(me.welcomeOfferEndsAt), { dateStyle: 'long' }),
-                    })}
-                  </span>
-                )}
-              </Alert>
+            <div className={styles.success} role="status">
+              <span className={styles.successMark} aria-hidden="true">
+                <Check size={28} strokeWidth={2.5} />
+              </span>
+              {me.existingAccount ? (
+                // The number already had an account: signed in to it, nothing typed was applied.
+                <div className={styles.successText}>
+                  <strong className={styles.successTitle}>{t('signup.existingTitle')}</strong>
+                  <span>{t('signup.existingText', { name: me.user.displayName })}</span>
+                  {closedBeta && <span>{t('signup.existingInvite')}</span>}
+                </div>
+              ) : (
+                <div className={styles.successText}>
+                  <strong className={styles.successTitle}>{t('signup.readyTitle')}</strong>
+                  <span>{t('signup.readyText', { name: me.user.displayName })}</span>
+                </div>
+              )}
+            </div>
+            {!me.existingAccount && me.welcomeOfferEndsAt && (
+              // Revealed after the check: what the invitation code gave.
+              <p className={styles.offerReveal}>
+                <Gift size={20} strokeWidth={1.75} aria-hidden="true" />
+                <span>
+                  {t('signup.welcomeOffer', {
+                    date: format.dateTime(new Date(me.welcomeOfferEndsAt), { dateStyle: 'long' }),
+                  })}
+                </span>
+              </p>
             )}
             {!me.existingAccount && me.user.pendingEmail && (
               <p className={styles.text}>
                 {t('signup.emailSent', { email: me.user.pendingEmail })}
               </p>
             )}
-            <div>
+            <div className={styles.successAction}>
               {returnTo ? (
                 <ButtonLink
                   href={`${getPathname({ href: returnTo.split('#')[0]!, locale })}${returnTo.includes('#') ? `#${returnTo.split('#')[1]}` : ''}`}
@@ -321,22 +362,16 @@ export function SignupForm({ config, locale, brand, barEnd }: SignupFormProps) {
           </AuthCard>
         )}
       </div>
-    </AuthPageLayout>
-  );
-}
-
-/** Side column of the sign-up screen: the three steps. */
-function SignupSteps({ step }: { step: number }) {
-  const t = useTranslations('Auth.signup');
-  return (
-    <AuthSideSection title={t('steps')}>
-      <Steps
-        label={t('steps')}
-        steps={[t('stepProfile'), t('stepVerify'), t('stepReady')]}
-        current={step}
-        doneLabel={t('stepDone')}
-        currentLabel={t('stepCurrent')}
-      />
-    </AuthSideSection>
+      {step < 2 && (
+        <p className={styles.links}>
+          <span>
+            {t('signup.alreadyRegistered')}{' '}
+            <Link href="/login" className={styles.inlineLink}>
+              {t('signup.login')}
+            </Link>
+          </span>
+        </p>
+      )}
+    </>
   );
 }

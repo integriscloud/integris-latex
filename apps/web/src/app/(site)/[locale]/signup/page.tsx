@@ -1,15 +1,11 @@
-import { AuthPageLayout } from '@integris/ui';
 import type { Locale } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
-import {
-  ApiUnavailable,
-  AuthBrand,
-  AuthLanguages,
-  authMetadata,
-} from '../../../../components/auth/AuthChrome';
+import { ApiUnavailable, AuthScreen, authMetadata } from '../../../../components/auth/AuthChrome';
 import { SignupForm } from '../../../../components/auth/SignupForm';
-import { Link, redirect } from '../../../../i18n/navigation';
+import { redirect } from '../../../../i18n/navigation';
 import { fetchAuthConfig } from '../../../../lib/auth-config';
+import { welcomeOfferShown } from '../../../../lib/landing';
+import { fetchPublicPlans } from '../../../../lib/plans';
 import { getMe, homePath } from '../../../../lib/session';
 
 interface PageProps {
@@ -28,24 +24,13 @@ export default async function SignupPage({ params }: PageProps) {
   const me = await getMe();
   if (me) redirect({ href: homePath(me), locale });
 
-  const t = await getTranslations('Auth.signup');
-  const config = await fetchAuthConfig();
-  const brand = <AuthBrand locale={locale} />;
-  const barEnd = (
-    <>
-      <AuthLanguages locale={locale} path="/signup" />
-      <span>
-        {t('alreadyRegistered')} <Link href="/login">{t('login')}</Link>
-      </span>
-    </>
-  );
+  const [config, plans] = await Promise.all([fetchAuthConfig(), fetchPublicPlans()]);
+  // In closed beta, an account created with an invitation code gets the welcome offer.
+  const welcome = welcomeOfferShown(config?.betaMode ?? null, plans);
 
-  if (!config) {
-    return (
-      <AuthPageLayout brand={brand} barEnd={barEnd} narrow>
-        <ApiUnavailable />
-      </AuthPageLayout>
-    );
-  }
-  return <SignupForm config={config} locale={locale} brand={brand} barEnd={barEnd} />;
+  return (
+    <AuthScreen locale={locale} path="/signup" welcomeOffer={welcome}>
+      {config ? <SignupForm config={config} locale={locale} /> : <ApiUnavailable />}
+    </AuthScreen>
+  );
 }

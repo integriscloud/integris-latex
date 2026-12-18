@@ -115,7 +115,9 @@
       "students": {
         "title": "Étudiants",
         "text": "Rédigez mémoires, rapports et thèses conformes aux normes de votre établissement."
-      }
+      },
+      "featureLabel": "Atout {index} sur {total}",
+      "demoLabel": "Démonstration : l'assistant pose ses questions et les réponses se remplissent, étape par étape, puis la page compilée apparaît. Un CV, puis une lettre de motivation."
     },
     "fields": {
       "phone": "Numéro de téléphone",
@@ -166,13 +168,10 @@
     "signup": {
       "metaTitle": "Créer un compte",
       "title": "Créer un compte",
-      "stepOf": "Étape {current} sur {total} · {name}",
-      "steps": "Les étapes",
+      "progress": "Étape {current} sur {total}",
       "stepProfile": "Votre profil",
       "stepVerify": "Vérification du numéro",
       "stepReady": "Votre espace est prêt",
-      "stepDone": "terminée",
-      "stepCurrent": "en cours",
       "alreadyRegistered": "Déjà inscrit ?",
       "login": "Se connecter",
       "terms": "J'accepte les <terms>conditions d'utilisation</terms> et la <privacy>politique de protection des données personnelles</privacy>.",
@@ -196,6 +195,8 @@
       "openTemplate": "Continuer avec le modèle",
       "inviteCode": "Code d'invitation",
       "inviteHelp": "Pendant la bêta, l'inscription se fait sur invitation.",
+      "noInvite": "Pas de code ?",
+      "requestAccess": "Demander un accès",
       "inviteRequired": "Saisissez votre code d'invitation."
     },
     "captcha": {

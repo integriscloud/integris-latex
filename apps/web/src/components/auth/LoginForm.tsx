@@ -1,10 +1,10 @@
 'use client';
 
 import { type AuthConfig, formatPhone, type MeResponse, normalizePhone } from '@integris/shared';
-import { Alert, Button, PasswordField, PhoneField, Tabs, TextField } from '@integris/ui';
+import { Alert, Button, PasswordField, PhoneField, Tabs, TextField, useShake } from '@integris/ui';
 import { Mail, Smartphone } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { Link, useRouter } from '../../i18n/navigation';
 import type { ClientError } from '../../lib/api-client';
 import styles from './auth-forms.module.css';
@@ -15,6 +15,11 @@ import { useAuthRequest, useErrorMessage } from './use-auth-request';
 
 type Mode = 'phone' | 'email';
 
+/**
+ * Sign-in by SMS code or by e-mail and password. The screens, their motion and their timing
+ * depend only on the API's answers, which are the same for a number with or without account
+ * (docs/spec.md, step 15): nothing here may tell them apart (e2e auth.spec, "same screen").
+ */
 export function LoginForm({ config, locale }: { config: AuthConfig; locale: string }) {
   const t = useTranslations('Auth');
   const router = useRouter();
@@ -31,6 +36,15 @@ export function LoginForm({ config, locale }: { config: AuthConfig; locale: stri
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ClientError | null>(null);
   const [resent, setResent] = useState(false);
+  const [form, shake] = useShake<HTMLDivElement>();
+  const panel = useRef<HTMLDivElement>(null);
+
+  // The first field of the form shown has the focus: on arrival, on a change of mode, and back
+  // from the code to the number.
+  useEffect(() => {
+    if (codeSent && mode === 'phone') return;
+    panel.current?.querySelector<HTMLInputElement>('input')?.focus();
+  }, [mode, codeSent]);
 
   // Signing in from an invitation: back to it afterwards.
   const [invite] = useState(() =>
@@ -53,6 +67,7 @@ export function LoginForm({ config, locale }: { config: AuthConfig; locale: stri
     setBusy(false);
     if (!result.ok) {
       setError(result.error);
+      shake();
       return false;
     }
     setResendAt(Date.now() + result.data.resendAfter * 1000);
@@ -92,6 +107,7 @@ export function LoginForm({ config, locale }: { config: AuthConfig; locale: stri
     if (result.ok) return open(result.data);
     setBusy(false);
     setError(result.error);
+    shake();
   };
 
   const switchMode = (next: string) => {
@@ -107,7 +123,7 @@ export function LoginForm({ config, locale }: { config: AuthConfig; locale: stri
   );
 
   return (
-    <>
+    <div ref={form} className={styles.form}>
       <Tabs
         label={t('login.modes')}
         idPrefix="login"
@@ -120,7 +136,13 @@ export function LoginForm({ config, locale }: { config: AuthConfig; locale: stri
       />
 
       {mode === 'phone' && (
-        <div role="tabpanel" id="login-panel-phone" aria-labelledby="login-tab-phone">
+        <div
+          ref={panel}
+          role="tabpanel"
+          id="login-panel-phone"
+          aria-labelledby="login-tab-phone"
+          className={styles.fade}
+        >
           {codeSent ? (
             <CodeStep
               phone={formatPhone(normalizePhone(phone, dialCode) ?? `+${dialCode} ${phone}`)}
@@ -167,8 +189,14 @@ export function LoginForm({ config, locale }: { config: AuthConfig; locale: stri
                 required
               />
               {captcha}
-              <Button type="submit" size="large" fullWidth busy={busy}>
-                {busy ? t('login.sendingCode') : t('login.sendCode')}
+              <Button
+                type="submit"
+                size="large"
+                fullWidth
+                busy={busy}
+                busyLabel={t('login.sendingCode')}
+              >
+                {t('login.sendCode')}
               </Button>
             </form>
           )}
@@ -176,7 +204,13 @@ export function LoginForm({ config, locale }: { config: AuthConfig; locale: stri
       )}
 
       {mode === 'email' && (
-        <div role="tabpanel" id="login-panel-email" aria-labelledby="login-tab-email">
+        <div
+          ref={panel}
+          role="tabpanel"
+          id="login-panel-email"
+          aria-labelledby="login-tab-email"
+          className={styles.fade}
+        >
           <form onSubmit={onEmailSubmit} noValidate className={styles.form}>
             <p className={styles.muted}>{t('login.emailHelp')}</p>
             <TextField
@@ -204,8 +238,14 @@ export function LoginForm({ config, locale }: { config: AuthConfig; locale: stri
             </div>
             {error && <Alert tone="error">{message(error)}</Alert>}
             {captcha}
-            <Button type="submit" size="large" fullWidth busy={busy}>
-              {busy ? t('login.submitting') : t('login.submit')}
+            <Button
+              type="submit"
+              size="large"
+              fullWidth
+              busy={busy}
+              busyLabel={t('login.submitting')}
+            >
+              {t('login.submit')}
             </Button>
           </form>
         </div>
@@ -219,6 +259,6 @@ export function LoginForm({ config, locale }: { config: AuthConfig; locale: stri
           </Link>
         </span>
       </p>
-    </>
+    </div>
   );
 }

@@ -154,3 +154,167 @@
   height: 1px;
   overflow: hidden;
 }
+
+/* Sign-in and sign-up: each step slides in from the side it comes from (sign-up), a short and
+   gentle motion; none with "reduce motion". */
+@keyframes slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+
+@keyframes slide-back {
+  from {
+    opacity: 0;
+    transform: translateX(-24px);
+  }
+}
+
+@keyframes pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+
+  70% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes countdown {
+  from {
+    transform: scaleX(1);
+  }
+
+  to {
+    transform: scaleX(0);
+  }
+}
+
+.slide,
+.slideBack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-5);
+  animation: slide-in var(--duree-lente) var(--courbe) both;
+}
+
+.slideBack {
+  animation-name: slide-back;
+}
+
+/* Resend: the button, and under it a bar that empties in the time left. */
+.resend {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-1);
+  align-items: center;
+}
+
+.countdown {
+  width: 120px;
+  height: 3px;
+  border-radius: var(--r-full);
+  background: var(--toge-300);
+  transform-origin: left center;
+  animation: countdown var(--wait, 0s) linear both;
+}
+
+/* The account is ready: a check that pops, the text, then what the invitation gave. */
+.success {
+  display: flex;
+  gap: var(--espace-4);
+  align-items: flex-start;
+}
+
+.successMark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border-radius: var(--r-full);
+  background: var(--succes-fond);
+  color: var(--succes);
+  animation: pop 400ms var(--courbe) both;
+}
+
+.successText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-1);
+  min-width: 0;
+  font: var(--t-texte);
+  color: var(--texte-2);
+  animation: rise var(--duree-lente) var(--courbe) 120ms both;
+}
+
+.successTitle {
+  font: var(--t-titre-4);
+  color: var(--texte);
+}
+
+.offerReveal {
+  display: flex;
+  gap: var(--espace-3);
+  align-items: flex-start;
+  margin: 0;
+  padding: var(--espace-3) var(--espace-4);
+  border: 1px solid var(--or-200);
+  border-radius: var(--r-lg);
+  background: var(--or-50);
+  font: var(--t-texte-sm);
+  color: var(--or-800);
+  animation: rise var(--duree-lente) var(--courbe) 320ms both;
+}
+
+.offerReveal svg {
+  flex: none;
+  color: var(--or-600);
+}
+
+.successAction {
+  animation: rise var(--duree-lente) var(--courbe) 400ms both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slide,
+  .slideBack,
+  .successMark,
+  .successText,
+  .offerReveal,
+  .successAction {
+    animation: none;
+  }
+
+  .countdown {
+    display: none;
+  }
+}
+
+/* A tab of the sign-in form appears with a short fade. */
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+.fade {
+  animation: fade var(--duree-base) var(--courbe) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fade {
+    animation: none;
+  }
+}

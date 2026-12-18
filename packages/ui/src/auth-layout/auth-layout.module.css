@@ -1,32 +1,140 @@
-/* Split layout (sign-in): dark presentation column and the form. */
+/*
+ * Split layout (sign-in, sign-up): the form, then the brand panel in deep green on the right from
+ * 960 px; below, a compact green band above the form and no panel. Motion: transform and opacity,
+ * 150 to 400 ms, none with "reduce motion".
+ */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
 .split {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   min-height: 100vh;
   background: var(--fond);
 }
 
-.aside {
+/* Compact band of phones and tablets. */
+.band {
   display: flex;
-  flex: 1 1 440px;
   flex-direction: column;
-  gap: var(--espace-10);
-  min-width: 0;
-  padding: var(--espace-12);
+  gap: var(--espace-3);
+  padding: var(--espace-3) var(--espace-4) var(--espace-4);
   background: var(--toge-900);
   color: var(--toge-50);
+}
+
+.bandTop {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-3);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.bandTitle {
+  margin: 0;
+  font: var(--t-texte);
+  font-weight: 600;
+  color: var(--neutre-0);
+}
+
+/* The language switcher keeps its light pill; its icon is lightened on the green. */
+.bandTools {
+  color: var(--toge-200);
+}
+
+.bandTools svg {
+  color: var(--toge-200);
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: var(--espace-5) var(--espace-4) var(--espace-12);
+}
+
+.mainTop {
+  display: none;
+}
+
+.mainBody {
+  display: flex;
+  flex: 1;
+  justify-content: center;
+}
+
+/* The form column: its blocks rise one after the other (CSS only, usable at once). */
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-5);
+  width: 100%;
+  max-width: 460px;
+}
+
+.panel > *,
+.rise {
+  animation: rise var(--duree-lente) var(--courbe) both;
+}
+
+.panel > :nth-child(2),
+.rise:nth-child(2) {
+  animation-delay: 50ms;
+}
+
+.panel > :nth-child(3),
+.rise:nth-child(3) {
+  animation-delay: 100ms;
+}
+
+.panel > :nth-child(4),
+.rise:nth-child(4) {
+  animation-delay: 150ms;
+}
+
+.panel > :nth-child(n + 5),
+.rise:nth-child(n + 5) {
+  animation-delay: 200ms;
+}
+
+/* The brand panel (computers). */
+.aside {
+  position: relative;
+  display: none;
+  min-width: 0;
+  overflow: hidden;
+  background: radial-gradient(circle at 88% 6%, var(--toge-800), transparent 46%), var(--toge-900);
+  color: var(--toge-50);
+}
+
+.asideInner {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-6);
+  box-sizing: border-box;
+  height: 100%;
+  max-width: 560px;
+  /* Room at the bottom for the beta banner above the page, which pushes the panel down. */
+  padding: var(--espace-10) var(--espace-12) var(--espace-16);
 }
 
 .asideHead {
   display: flex;
   flex-direction: column;
-  gap: var(--espace-4);
-  max-width: 500px;
+  gap: var(--espace-3);
 }
 
 .asideTitle {
   margin: 0;
-  font: var(--t-titre-1);
+  font: var(--t-titre-2);
+  letter-spacing: -0.01em;
   color: var(--neutre-0);
 }
 
@@ -36,11 +144,36 @@
   color: var(--toge-200);
 }
 
+/* Highlighted offer (welcome offer). */
+.offerBox {
+  display: flex;
+  gap: var(--espace-3);
+  align-items: flex-start;
+  margin: 0;
+  padding: var(--espace-3) var(--espace-4);
+  border: 1px solid var(--or-300);
+  border-radius: var(--r-lg);
+  background: var(--toge-800);
+  font: var(--t-texte-sm);
+  color: var(--or-100);
+}
+
+.offerIcon {
+  flex: none;
+  color: var(--or-300);
+}
+
+/* Strengths: a list; one at a time once they turn. */
+.highlights {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-4);
+}
+
 .features {
   display: flex;
   flex-direction: column;
   gap: var(--espace-5);
-  max-width: 500px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -50,6 +183,24 @@
   display: flex;
   gap: var(--espace-4);
   align-items: flex-start;
+}
+
+[data-turning] > .features {
+  display: grid;
+}
+
+[data-turning] .feature {
+  grid-area: 1 / 1;
+  opacity: 0;
+  transform: translateY(8px);
+  transition:
+    opacity var(--duree-lente) var(--courbe),
+    transform var(--duree-lente) var(--courbe);
+}
+
+[data-turning] .feature[data-current] {
+  opacity: 1;
+  transform: none;
 }
 
 .featureIcon {
@@ -78,41 +229,173 @@
   color: var(--neutre-0);
 }
 
-.main {
+.dots {
   display: flex;
-  flex: 1.2 1 520px;
-  flex-direction: column;
-  min-width: 0;
-  padding: var(--espace-6) var(--espace-6) var(--espace-12);
+  gap: var(--espace-1);
+  margin-left: calc(40px + var(--espace-4) - 8px);
 }
 
-.mainTop {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--espace-4);
-  align-items: center;
-  justify-content: flex-end;
-}
-
-.compactBrand {
-  display: none;
-  margin-right: auto;
-}
-
-.mainBody {
-  display: flex;
-  flex: 1;
+.dot {
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding-top: var(--espace-6);
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-full);
+  background: transparent;
+  cursor: pointer;
 }
 
-.panel {
-  display: flex;
-  flex-direction: column;
-  gap: var(--espace-5);
-  width: 100%;
-  max-width: 460px;
+.dot::before {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--r-full);
+  background: var(--toge-600);
+  content: '';
+  transition: transform var(--duree-base) var(--courbe);
+}
+
+.dot[aria-pressed='true']::before {
+  background: var(--or-300);
+  transform: scale(1.25);
+}
+
+.dot:focus-visible {
+  outline: 2px solid var(--or-300);
+  outline-offset: 1px;
+}
+
+/* The demonstration takes the height left, up to its own; too little room hides it. */
+.showcase {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  max-height: 360px;
+}
+
+@media (max-height: 720px) {
+  .showcase {
+    display: none;
+  }
+}
+
+/* LaTeX symbols of the panel, following the pointer slowly (AuthSymbols). */
+.symbols {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.symbol {
+  position: absolute;
+  font: 600 1.75rem/1 var(--font-doc);
+  color: var(--toge-200);
+  opacity: 0.16;
+  white-space: nowrap;
+  transform: translate3d(
+    calc(var(--pointer-x, 0) * var(--reach, 8px)),
+    calc(var(--pointer-y, 0) * var(--reach, 8px)),
+    0
+  );
+  transition: transform 400ms var(--courbe);
+}
+
+.symbol[data-depth='2'] {
+  --reach: 14px;
+}
+
+.symbol[data-depth='3'] {
+  --reach: 22px;
+  color: var(--or-200);
+}
+
+.symbol:nth-child(1) {
+  top: 6%;
+  right: 8%;
+}
+
+.symbol:nth-child(2) {
+  top: 34%;
+  right: 4%;
+  font: 400 0.875rem/1 var(--font-code);
+}
+
+.symbol:nth-child(3) {
+  top: 58%;
+  right: 12%;
+}
+
+.symbol:nth-child(4) {
+  bottom: 8%;
+  left: 6%;
+}
+
+.symbol:nth-child(5) {
+  bottom: 22%;
+  right: 6%;
+}
+
+.symbol:nth-child(6) {
+  top: 3%;
+  right: 34%;
+  font: 400 0.875rem/1 var(--font-code);
+}
+
+.symbol:nth-child(7) {
+  bottom: 4%;
+  right: 34%;
+}
+
+.symbol:nth-child(8) {
+  top: 46%;
+  left: 3%;
+}
+
+@media (min-width: 960px) {
+  .split {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.92fr);
+  }
+
+  .band {
+    display: none;
+  }
+
+  .main {
+    padding: var(--espace-6) var(--espace-8) var(--espace-12);
+  }
+
+  .mainTop {
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  .mainBody {
+    align-items: center;
+    padding-top: var(--espace-6);
+  }
+
+  /* The panel stays in view while a long form scrolls. */
+  .aside {
+    position: sticky;
+    top: 0;
+    display: block;
+    height: 100vh;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel > *,
+  .rise {
+    animation: none;
+  }
+
+  [data-turning] .feature,
+  .symbol,
+  .dot::before {
+    transition: none;
+  }
 }
 
 /* Page layout (sign-up, spaces, account): top bar and a centered column. */
@@ -223,20 +506,6 @@
 
   .side {
     order: -1;
-  }
-
-  /* On phones and tablets the form comes first; the presentation column follows it. */
-  .aside {
-    order: 1;
-    padding: var(--espace-8) var(--espace-4);
-  }
-
-  .main {
-    padding: var(--espace-4) var(--espace-4) var(--espace-10);
-  }
-
-  .compactBrand {
-    display: block;
   }
 }
 

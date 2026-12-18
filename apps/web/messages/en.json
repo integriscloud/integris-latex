@@ -115,7 +115,9 @@
       "students": {
         "title": "Students",
         "text": "Write dissertations, reports and theses that follow your institution's standards."
-      }
+      },
+      "featureLabel": "Strength {index} of {total}",
+      "demoLabel": "Demonstration: the wizard asks its questions and the answers fill in, step by step, then the compiled page appears. A CV, then a cover letter."
     },
     "fields": {
       "phone": "Phone number",
@@ -166,13 +168,10 @@
     "signup": {
       "metaTitle": "Create an account",
       "title": "Create an account",
-      "stepOf": "Step {current} of {total} · {name}",
-      "steps": "Steps",
+      "progress": "Step {current} of {total}",
       "stepProfile": "Your profile",
       "stepVerify": "Number check",
       "stepReady": "Your space is ready",
-      "stepDone": "done",
-      "stepCurrent": "current",
       "alreadyRegistered": "Already registered?",
       "login": "Log in",
       "terms": "I accept the <terms>terms of use</terms> and the <privacy>personal data protection policy</privacy>.",
@@ -196,6 +195,8 @@
       "openTemplate": "Continue with the template",
       "inviteCode": "Invitation code",
       "inviteHelp": "During the beta, sign-up is by invitation.",
+      "noInvite": "No code?",
+      "requestAccess": "Request access",
       "inviteRequired": "Enter your invitation code."
     },
     "captcha": {

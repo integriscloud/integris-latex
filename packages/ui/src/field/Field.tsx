@@ -4,10 +4,11 @@ import { CircleAlert, Eye, EyeOff } from 'lucide-react';
 import {
   type InputHTMLAttributes,
   type ReactNode,
+  type Ref,
+  type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
   useId,
   useState,
-  type SelectHTMLAttributes,
 } from 'react';
 import styles from './field.module.css';
 
@@ -36,7 +37,7 @@ function FieldFrame({ id, label, optionalLabel, help, error, children }: FieldFr
         </p>
       )}
       {error && (
-        <p className={styles.error} id={`${id}-error`}>
+        <p className={styles.error} id={`${id}-error`} role="alert">
           <CircleAlert
             className={styles.errorIcon}
             size={16}
@@ -57,6 +58,8 @@ const boxClass = (error?: string) =>
   [styles.box, error && styles.invalid].filter(Boolean).join(' ');
 
 export interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'id'> {
+  /** The input itself (e.g. to give it the focus). */
+  ref?: Ref<HTMLInputElement>;
   label: string;
   optionalLabel?: string;
   help?: string;

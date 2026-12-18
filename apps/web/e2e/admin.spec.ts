@@ -30,8 +30,8 @@ async function confirmByCode(page: Page, e164: string) {
   await forgetMessages(e164);
   await resetLimits([e164]);
   await dialog.getByRole('button', { name: 'Recevoir le code' }).click();
+  // Sent as soon as the last digit is typed.
   await enterCode(page, await lastSmsCode(e164));
-  await dialog.getByRole('button', { name: 'Confirmer' }).click();
   await expect(dialog).toBeHidden();
 }
 

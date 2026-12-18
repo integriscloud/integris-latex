@@ -1,0 +1,93 @@
+/* The short demonstration of the sign-in and sign-up panel (AuthDemo): a small window over the
+   green panel, the wizard's screens drawn by the home page's DemoWizard (sizes in em). */
+
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* Its place is kept from the first paint: nothing moves when it arrives. */
+.slot {
+  height: 100%;
+  min-height: 240px;
+}
+
+.frame {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--toge-700);
+  border-radius: var(--r-xl);
+  background: var(--surface);
+  box-shadow: var(--ombre-2);
+  animation: enter var(--duree-lente) var(--courbe) both;
+}
+
+.bar {
+  display: flex;
+  gap: var(--espace-3);
+  align-items: center;
+  padding: var(--espace-2) var(--espace-3);
+  border-bottom: 1px solid var(--bordure);
+  background: var(--surface-creuse);
+}
+
+.lights {
+  display: inline-flex;
+  gap: 5px;
+}
+
+.lights i {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--r-full);
+  background: var(--neutre-200);
+}
+
+.title {
+  display: inline-flex;
+  gap: var(--espace-1);
+  align-items: center;
+  font: var(--t-legende);
+  color: var(--texte-3);
+}
+
+.stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  padding: var(--espace-4) var(--espace-5);
+  font-size: 12px;
+}
+
+.scene {
+  height: 100%;
+  animation: enter var(--duree-lente) var(--courbe) both;
+}
+
+.scene > * {
+  height: 100%;
+}
+
+.pdf {
+  display: flex;
+  justify-content: center;
+}
+
+.pdf img {
+  width: auto;
+  height: 100%;
+  border: 1px solid var(--bordure);
+  border-radius: var(--r-sm);
+  box-shadow: var(--ombre-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .frame,
+  .scene {
+    animation: none;
+  }
+}

@@ -218,6 +218,7 @@ export async function emulateSlowDevice(page: Page): Promise<void> {
   });
 }
 
+/** Types an SMS code in its boxes; the sign-in and sign-up forms send it at once. */
 export async function enterCode(page: Page, code: string) {
   await page.getByRole('textbox', { name: 'Chiffre 1 sur 6' }).fill(code);
 }
@@ -251,8 +252,8 @@ export async function signUp(
   await page.getByRole('button', { name: 'Recevoir le code par SMS' }).click();
 
   await expect(page.getByText('Étape 2 sur 3 · Vérification du numéro')).toBeVisible();
+  // The code is sent as soon as its last digit is typed.
   await enterCode(page, await lastSmsCode(phone.e164));
-  await page.getByRole('button', { name: 'Créer mon compte' }).click();
   await expect(page.getByText('Votre compte est créé.')).toBeVisible();
   if (from) return;
   await page.getByRole('link', { name: 'Ouvrir mon espace' }).click();
@@ -321,7 +322,6 @@ export async function signInKept(page: Page, phone: { local: string; e164: strin
   await page.getByLabel('Numéro de téléphone').fill(phone.local);
   await page.getByRole('button', { name: 'Recevoir le code' }).click();
   await enterCode(page, await lastSmsCode(phone.e164));
-  await page.getByRole('button', { name: 'Se connecter', exact: true }).click();
   await expect(page).toHaveURL(/\/fr\/(app|spaces)$/);
 }
 

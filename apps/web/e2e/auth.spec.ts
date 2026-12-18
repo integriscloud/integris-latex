@@ -52,8 +52,8 @@ test('sign up by SMS code, log out, log in again with a new code', async ({ page
   await page.getByRole('button', { name: 'Recevoir le code' }).click();
   await expect(page.getByText(`Code envoyé par SMS au +226 ${phone.local}.`)).toBeVisible();
   await expect(page.getByRole('button', { name: /Renvoyer le code dans \d+ s/ })).toBeDisabled();
+  // Sent as soon as the last digit is typed.
   await enterCode(page, await lastSmsCode(phone.e164));
-  await page.getByRole('button', { name: 'Se connecter', exact: true }).click();
   await expect(page).toHaveURL(/\/fr\/app$/);
 });
 
@@ -74,7 +74,6 @@ test('an unknown number gets no SMS, the same screen and a way to sign up (step 
     page.getByText("Pas de SMS ? Le code n'est envoyé qu'à un numéro qui a déjà un compte."),
   ).toBeVisible();
   await enterCode(page, '000000');
-  await page.getByRole('button', { name: 'Se connecter', exact: true }).click();
   await expect(page.getByText("Ce code n'est pas le bon.")).toBeVisible();
   expect(await noSmsSent(phone.e164)).toBe(true);
   await page
@@ -82,6 +81,107 @@ test('an unknown number gets no SMS, the same screen and a way to sign up (step 
     .getByRole('link', { name: 'Créer un compte', exact: true })
     .click();
   await expect(page).toHaveURL(/\/fr\/signup$/);
+});
+
+/**
+ * Everything the browser shows and plays during a sign-in by SMS, for one number: the API's
+ * answers, the form (its markup, digits blanked: the number, the seconds of the countdown), the
+ * focus, and every animation and transition started (CSS ones by name and element, scripted ones
+ * by keyframes and duration), after asking for the code, then after a wrong code.
+ */
+async function signInTrace(page: Page, phone: { local: string; e164: string }, wrong: string) {
+  await page.goto('/fr/login');
+  await hydrated(page);
+  await page.getByLabel('Numéro de téléphone').fill(phone.local);
+  const blank = (text: string) => text.replace(/\d/g, '#');
+  const snapshot = async () =>
+    page.evaluate(() => {
+      const motion = (window as unknown as { __motion: string[] }).__motion.splice(0).sort();
+      const active = document.activeElement;
+      return {
+        form: document.querySelector('main')?.outerHTML ?? '',
+        focus: `${active?.tagName} ${active?.getAttribute('aria-label') ?? ''}`,
+        motion,
+      };
+    });
+  const answer = async (path: string, action: () => Promise<void>) => {
+    const [response] = await Promise.all([
+      page.waitForResponse(
+        (item) => item.url().endsWith(path) && item.request().method() === 'POST',
+      ),
+      action(),
+    ]);
+    return `${response.status()} ${await response.text()}`;
+  };
+  await page.evaluate(() => (window as unknown as { __motion: string[] }).__motion.splice(0));
+  const otp = await answer('/api/auth/otp', () =>
+    page.getByRole('button', { name: 'Recevoir le code' }).click(),
+  );
+  await expect(page.getByRole('textbox', { name: 'Chiffre 1 sur 6' })).toBeFocused();
+  // Every entrance has played (the longest lasts 400 ms).
+  await page.waitForTimeout(800);
+  const codeScreen = await snapshot();
+  const login = await answer('/api/auth/login/otp', () => enterCode(page, wrong));
+  await expect(page.getByText("Ce code n'est pas le bon.")).toBeVisible();
+  await page.waitForTimeout(800);
+  const refused = await snapshot();
+  return {
+    otp: blank(otp),
+    login,
+    codeScreen: { ...codeScreen, form: blank(codeScreen.form) },
+    refused: { ...refused, form: blank(refused.form) },
+  };
+}
+
+test('sign-in shows and plays exactly the same for a number with or without account', async ({
+  page,
+}) => {
+  const project = test.info().project.name;
+  const known = testPhone(project, 7);
+  const unknown = testPhone(project, 8);
+  await signUp(page, known);
+  await page.context().clearCookies();
+  await deleteTestUsers([unknown.e164]);
+  await resetLimits([known.e164, unknown.e164]);
+  await forgetMessages(known.e164);
+  await forgetMessages(unknown.e164);
+  // Every animation and transition the page starts, from its first script on.
+  await page.addInitScript(() => {
+    const log: string[] = [];
+    (window as unknown as { __motion: string[] }).__motion = log;
+    const name = (target: EventTarget | null) =>
+      target instanceof Element ? `${target.tagName}.${target.getAttribute('class') ?? ''}` : '';
+    document.addEventListener(
+      'animationstart',
+      (event) => log.push(`animation ${event.animationName} ${name(event.target)}`),
+      true,
+    );
+    document.addEventListener(
+      'transitionstart',
+      (event) => log.push(`transition ${event.propertyName} ${name(event.target)}`),
+      true,
+    );
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (keyframes, options) {
+      log.push(`script ${JSON.stringify(keyframes)} ${JSON.stringify(options)} ${name(this)}`);
+      return animate.call(this, keyframes, options);
+    };
+  });
+
+  // A wrong code for both (one chance in a million to be the known number's real one).
+  const wrong = '000000';
+  const withAccount = await signInTrace(page, known, wrong);
+  await page.context().clearCookies();
+  const withoutAccount = await signInTrace(page, unknown, wrong);
+
+  expect(withoutAccount.otp).toBe(withAccount.otp);
+  expect(withoutAccount.login).toBe(withAccount.login);
+  expect(withoutAccount.codeScreen).toEqual(withAccount.codeScreen);
+  expect(withoutAccount.refused).toEqual(withAccount.refused);
+  // The check is not empty: the code screen did play its entrance, the wrong code its shake.
+  expect(withAccount.codeScreen.motion.length).toBeGreaterThan(0);
+  expect(withAccount.refused.motion.some((item) => item.startsWith('script '))).toBe(true);
+  expect(await noSmsSent(unknown.e164)).toBe(true);
 });
 
 test('wrong codes lead to the anti-robot check', async ({ page }) => {
@@ -95,16 +195,17 @@ test('wrong codes lead to the anti-robot check', async ({ page }) => {
   await page.getByRole('button', { name: 'Recevoir le code' }).click();
   const code = await lastSmsCode(phone.e164);
   const wrong = code === '000000' ? '111111' : '000000';
-  const submit = page.getByRole('button', { name: 'Se connecter', exact: true });
+  const first = page.getByRole('textbox', { name: 'Chiffre 1 sur 6' });
 
   for (let i = 0; i < 3; i++) {
     await enterCode(page, wrong);
-    await submit.click();
+    // A refused code is emptied and the cursor goes back to its first box.
+    await expect(first).toHaveValue('');
     await expect(page.getByText("Ce code n'est pas le bon")).toBeVisible();
+    await expect(first).toBeFocused();
   }
   // The 4th attempt needs the CAPTCHA: the browser solves it and the request goes through.
   await enterCode(page, code);
-  await submit.click();
   await expect(page.getByText('Vérification anti-robot')).toBeVisible();
   await expect(page).toHaveURL(/\/fr\/app$/);
   await resetLimits([phone.e164]);
@@ -151,7 +252,7 @@ test('confirm an e-mail, set a password, log in with it', async ({ page }) => {
     page.getByText(`Code envoyé par SMS au +226 ${phone.local}.`, { exact: true }),
   ).toBeVisible();
   await enterCode(page, await lastSmsCode(phone.e164));
-  await page.getByRole('button', { name: 'Confirmer', exact: true }).click();
+  // The code step sends the code as soon as its last digit is typed.
   await expect(page.getByText('Mot de passe enregistré.', { exact: false })).toBeVisible();
   await expect(passwordSection.getByText('Mot de passe défini')).toBeVisible();
   await expect(passwordSection.getByLabel('Nouveau mot de passe')).toHaveCount(0);
@@ -227,7 +328,6 @@ test('signing up again with a number that has an account signs in and says so', 
   await page.getByRole('checkbox').check();
   await page.getByRole('button', { name: 'Recevoir le code par SMS' }).click();
   await enterCode(page, await lastSmsCode(phone.e164));
-  await page.getByRole('button', { name: 'Créer mon compte' }).click();
   await expect(page.getByText('Ce numéro a déjà un compte.')).toBeVisible();
   // The account is unchanged: still the first name typed at its creation.
   await expect(page.getByText(/Bon retour, Awa Kaboré/)).toBeVisible();

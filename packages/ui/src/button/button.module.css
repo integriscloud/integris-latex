@@ -71,6 +71,48 @@
   cursor: progress;
 }
 
+/* Label and busy label in the same cell: the button is as wide as the wider one. */
+.stack {
+  display: inline-grid;
+}
+
+.layer {
+  display: inline-flex;
+  grid-area: 1 / 1;
+  gap: var(--espace-2);
+  align-items: center;
+  justify-content: center;
+  visibility: hidden;
+}
+
+.layer[data-shown] {
+  visibility: visible;
+}
+
+.spinner {
+  flex: none;
+  width: 1em;
+  height: 1em;
+  border: 2px solid currentcolor;
+  border-right-color: transparent;
+  border-radius: var(--r-full);
+  animation: spin 700ms linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+    border-right-color: currentcolor;
+    opacity: 0.6;
+  }
+}
+
 /* Text button (secondary links inside forms: resend the code, change the number). */
 .ghost {
   min-height: var(--cible-tactile);

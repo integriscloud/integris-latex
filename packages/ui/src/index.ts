@@ -10,6 +10,7 @@ export {
 export {
   AuthCard,
   AuthHeading,
+  AuthOffer,
   AuthPageLayout,
   AuthSideSection,
   AuthSplitLayout,
@@ -108,6 +109,7 @@ export {
   type LegalSection,
 } from './legal-document/LegalDocument';
 export { Logo, type LogoProps } from './logo/Logo';
+export { useShake } from './motion/use-shake';
 export { Notice } from './notice/Notice';
 export { OtpInput, type OtpInputProps } from './otp-input/OtpInput';
 export { PageHeader, Panel, type PageHeaderProps } from './page-header/PageHeader';

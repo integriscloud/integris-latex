@@ -1,5 +1,5 @@
 import { ArrowRight } from 'lucide-react';
-import type { AnchorHTMLAttributes, ButtonHTMLAttributes, Ref } from 'react';
+import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode, Ref } from 'react';
 import styles from './button.module.css';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'accent' | 'ghost' | 'inverse';
@@ -11,6 +11,11 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   fullWidth?: boolean;
   /** Action in progress: the button is disabled and announced as busy (label ends with "…"). */
   busy?: boolean;
+  /**
+   * Label while busy, after a spinner. Both labels take the same place, so the button keeps its
+   * width (the wider of the two) and nothing around it moves.
+   */
+  busyLabel?: ReactNode;
   ref?: Ref<HTMLButtonElement>;
 }
 
@@ -19,9 +24,11 @@ export function Button({
   size = 'default',
   fullWidth = false,
   busy = false,
+  busyLabel,
   className,
   type = 'button',
   disabled,
+  children,
   ...props
 }: ButtonProps) {
   const classes = [
@@ -40,7 +47,21 @@ export function Button({
       disabled={disabled || busy}
       aria-busy={busy || undefined}
       {...props}
-    />
+    >
+      {busyLabel === undefined ? (
+        children
+      ) : (
+        <span className={styles.stack}>
+          <span className={styles.layer} data-shown={!busy || undefined}>
+            {children}
+          </span>
+          <span className={styles.layer} data-shown={busy || undefined}>
+            <span className={styles.spinner} aria-hidden="true" />
+            {busyLabel}
+          </span>
+        </span>
+      )}
+    </button>
   );
 }
 
