@@ -80,15 +80,19 @@ case $ROLE in
   compile1 | compile2) check_filled "$SECRETS/worker.env" "$SECRETS/sandbox.env" ;;
 esac
 
-[ "$TAG" = "$CURRENT" ] || $ROLLBACK || env_set "$RELEASE" IMAGE_TAG_PREVIOUS "$CURRENT"
-env_set "$RELEASE" IMAGE_TAG "$TAG"
 say "$ROLE : version $TAG (précédente : ${CURRENT:-aucune})"
 
+# The new tag reaches Compose through the environment (it wins over release.env) and is recorded
+# only once its images are here: a failed download leaves release.env on the running version,
+# so the next try still names it as the one before and rollback.sh still goes back to it.
+export IMAGE_TAG=$TAG
 if [ -n "$BUILD" ]; then
   build_images "$BUILD"
 elif [ "$ROLE" != data ]; then
   bounded 900 "$DC" --profile tools pull --quiet
 fi
+[ "$TAG" = "$CURRENT" ] || $ROLLBACK || env_set "$RELEASE" IMAGE_TAG_PREVIOUS "$CURRENT"
+env_set "$RELEASE" IMAGE_TAG "$TAG"
 
 case $ROLE in
   data)

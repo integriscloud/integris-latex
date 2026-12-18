@@ -647,6 +647,11 @@ de colonne attend la version suivante.
    l'éditeur se reconnecte seul).
 5. Si le kit a changé `data/compose.yml` : Données, `sudo /opt/integris/deploy/ops/update.sh <tag>`.
 
+`update.sh` n'enregistre la nouvelle version (`IMAGE_TAG`, et l'ancienne dans
+`IMAGE_TAG_PREVIOUS`, dans `secrets/release.env`) qu'une fois ses images téléchargées : après un
+téléchargement échoué, relancez simplement la même commande ; `status.sh` et `rollback.sh`
+désignent toujours la version en place.
+
 ### 8.2 Revenir en arrière
 
 Dans l'ordre inverse : Application, puis Compilation 1 et 2.

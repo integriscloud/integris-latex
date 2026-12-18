@@ -131,6 +131,11 @@ jobs:
         timeout-minutes: 5
         run: bash deploy/tests/env-files.sh
 
+      # The versions update.sh records for rollback.sh: only once the images are downloaded.
+      - name: Kit versions
+        timeout-minutes: 2
+        run: bash deploy/tests/update-release.sh
+
       - name: Build
         run: pnpm build
 
