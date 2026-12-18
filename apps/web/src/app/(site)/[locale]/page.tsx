@@ -181,7 +181,8 @@ export default async function HomePage({ params }: HomePageProps) {
       <main>
         <LandingHero
           eyebrow={t('hero.eyebrow')}
-          title={t('hero.title')}
+          // Two lines on computers, cut after the comma (LandingHero).
+          title={t.rich('hero.title', { line: (chunks) => <span>{chunks}</span> })}
           lead={t('hero.lead')}
           actions={
             <>

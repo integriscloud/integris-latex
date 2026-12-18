@@ -3765,9 +3765,9 @@
     "back": "Retour à l'accueil"
   },
   "Landing": {
-    "metaTitle": "Integris LaTeX — votre mémoire en LaTeX, sans rien installer",
+    "metaTitle": "Integris LaTeX — votre document en LaTeX, sans rien installer",
     "metaDescription": "Rédigez votre mémoire, votre thèse ou votre rapport en LaTeX dans le navigateur : modèles prêts à remplir, relecture par l'encadreur, PDF impeccable. En français, paiement Mobile Money.",
-    "ogAlt": "Integris LaTeX : votre mémoire en LaTeX, sans rien installer.",
+    "ogAlt": "Integris LaTeX : votre document en LaTeX, sans rien installer.",
     "nav": {
       "features": "Fonctionnalités",
       "how": "Comment ça marche",
@@ -3783,7 +3783,7 @@
     },
     "hero": {
       "eyebrow": "De la première ligne au PDF final",
-      "title": "Votre mémoire en LaTeX, sans rien installer.",
+      "title": "<line>Votre document en LaTeX,</line> <line>sans rien installer.</line>",
       "lead": "Mémoire, CV, lettre de motivation : rédigez, faites relire et obtenez un PDF impeccable, directement dans votre navigateur. En français, avec paiement Mobile Money.",
       "points": {
         "phone": "Un numéro de téléphone suffit",

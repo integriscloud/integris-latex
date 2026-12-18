@@ -202,10 +202,15 @@
     row-gap: var(--espace-10);
   }
 
-  /* Two balanced lines on computers. */
+  /* Two lines on computers, cut after the comma: each part of the title (a span) is a line of
+     its own, its size following the width of the window. */
   .text > .title {
     max-width: none;
-    font-size: 3.125rem;
+    font-size: clamp(2.25rem, 4vw, 3.5rem);
+  }
+
+  .text > .title > span {
+    display: block;
   }
 
   .text > .lead {
@@ -221,12 +226,6 @@
     gap: var(--espace-10);
     padding-top: var(--espace-6);
     border-top: 1px solid var(--bordure);
-  }
-}
-
-@media (min-width: 1280px) {
-  .text > .title {
-    font-size: 3.5rem;
   }
 }
 

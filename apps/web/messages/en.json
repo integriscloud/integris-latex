@@ -3763,9 +3763,9 @@
     "back": "Back to the home page"
   },
   "Landing": {
-    "metaTitle": "Integris LaTeX — your thesis in LaTeX, nothing to install",
+    "metaTitle": "Integris LaTeX — your document in LaTeX, nothing to install",
     "metaDescription": "Write your thesis, dissertation or report in LaTeX in the browser: ready-to-fill templates, review by your supervisor, a flawless PDF. In French and English, Mobile Money payment.",
-    "ogAlt": "Integris LaTeX: your thesis in LaTeX, nothing to install.",
+    "ogAlt": "Integris LaTeX: your document in LaTeX, nothing to install.",
     "nav": {
       "features": "Features",
       "how": "How it works",
@@ -3781,7 +3781,7 @@
     },
     "hero": {
       "eyebrow": "From the first line to the final PDF",
-      "title": "Your thesis in LaTeX, nothing to install.",
+      "title": "<line>Your document in LaTeX,</line> <line>nothing to install.</line>",
       "lead": "Thesis, CV, cover letter: write, get it reviewed and get a flawless PDF, right in your browser. In French, with Mobile Money payment.",
       "points": {
         "phone": "A phone number is all you need",

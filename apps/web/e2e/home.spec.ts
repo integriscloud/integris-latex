@@ -10,7 +10,7 @@ test.describe('visitor whose browser language is not supported', () => {
     await expect(page).toHaveURL(/\/fr$/);
     await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-      'Votre mémoire en LaTeX, sans rien installer.',
+      'Votre document en LaTeX, sans rien installer.',
     );
   });
 });
@@ -37,7 +37,7 @@ test.describe('visitor with Opera Mini', () => {
     await expect(page.getByRole('link', { name: 'Mozilla Firefox' })).toBeVisible();
     // Advice only: the public page stays usable.
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-      'Votre mémoire en LaTeX, sans rien installer.',
+      'Votre document en LaTeX, sans rien installer.',
     );
     await page.goto('/en');
     await expect(page.getByText('Outdated browser.')).toBeVisible();
@@ -51,7 +51,7 @@ test('language switcher opens the English home page', async ({ page }) => {
   await expect(page).toHaveURL(/\/en$/);
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-    'Your thesis in LaTeX, nothing to install.',
+    'Your document in LaTeX, nothing to install.',
   );
 });
 
@@ -300,8 +300,8 @@ test('search engines and sharing: title, description, languages, card and data',
   request,
 }) => {
   for (const [locale, title] of [
-    ['fr', 'Integris LaTeX — votre mémoire en LaTeX, sans rien installer'],
-    ['en', 'Integris LaTeX — your thesis in LaTeX, nothing to install'],
+    ['fr', 'Integris LaTeX — votre document en LaTeX, sans rien installer'],
+    ['en', 'Integris LaTeX — your document in LaTeX, nothing to install'],
   ] as const) {
     await page.goto(`/${locale}`);
     await expect(page).toHaveTitle(title);
