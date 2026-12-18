@@ -27,6 +27,22 @@ export function localeStaticParams() {
 /** Namespaces of the messages read by server components only. */
 const SERVER_ONLY_NAMESPACES = new Set(['Legal', 'Landing', 'Home']);
 
+/**
+ * Namespaces the client components of every page need (beta banner and report, error pages,
+ * API errors, the sign-out button of the public header). The home page gets only these; the
+ * other pages get the rest from the layout of their group ((pages)/layout.tsx).
+ */
+const BASE_NAMESPACES = new Set(['Common', 'Beta', 'ProjectErrors', 'StatusPages', 'Account']);
+
+/** Messages sent to the browser: the base ones, or all but those of the server only. */
+export async function clientMessages(scope: 'base' | 'all') {
+  return Object.fromEntries(
+    Object.entries(await getMessages()).filter(([namespace]) =>
+      scope === 'base' ? BASE_NAMESPACES.has(namespace) : !SERVER_ONLY_NAMESPACES.has(namespace),
+    ),
+  );
+}
+
 export async function localeMetadata({ params }: LocaleLayoutProps): Promise<Metadata> {
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) return {};
@@ -38,19 +54,21 @@ export async function LocaleRoot({
   params,
   fontClasses,
   bodyClassName,
+  messageScope,
   children,
-}: LocaleLayoutProps & { fontClasses: string; bodyClassName?: string }) {
+}: LocaleLayoutProps & {
+  fontClasses: string;
+  bodyClassName?: string;
+  /** "base": the pages below add their own (see clientMessages). */
+  messageScope: 'base' | 'all';
+}) {
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) notFound();
   setRequestLocale(locale);
   const common = await getTranslations({ locale, namespace: 'Common' });
   // Texts rendered on the server only never go to the browser with the messages of every page:
   // the legal pages (long), and the home page (its client parts get their texts as props).
-  const messages = Object.fromEntries(
-    Object.entries(await getMessages()).filter(
-      ([namespace]) => !SERVER_ONLY_NAMESPACES.has(namespace),
-    ),
-  );
+  const messages = await clientMessages(messageScope);
 
   return (
     <html lang={locale} className={fontClasses}>

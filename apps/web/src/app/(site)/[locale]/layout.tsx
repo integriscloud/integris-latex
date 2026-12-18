@@ -16,6 +16,7 @@ export default function SiteLayout({ children, params }: LocaleLayoutProps) {
   return (
     <LocaleRoot
       params={params}
+      messageScope="base"
       fontClasses={`${plusJakartaSans.variable} ${sourceSerif4.variable} ${jetBrainsMono.variable}`}
     >
       {children}

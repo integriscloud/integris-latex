@@ -19,6 +19,7 @@ export default function EditorRootLayout({ children, params }: LocaleLayoutProps
   return (
     <LocaleRoot
       params={params}
+      messageScope="all"
       fontClasses={`${plusJakartaSans.variable} ${jetBrainsMono.variable}`}
       bodyClassName={styles.body}
     >
