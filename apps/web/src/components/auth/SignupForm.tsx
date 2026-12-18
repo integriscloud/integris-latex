@@ -387,6 +387,10 @@ export function SignupForm({ config, locale }: SignupFormProps) {
                 </span>
               </p>
             )}
+            {!me.existingAccount && me.user.email && (
+              // The address Google had verified, kept unchanged: confirmed without a link.
+              <p className={styles.text}>{t('signup.emailConfirmed', { email: me.user.email })}</p>
+            )}
             {!me.existingAccount && me.user.pendingEmail && (
               <p className={styles.text}>
                 {t('signup.emailSent', { email: me.user.pendingEmail })}

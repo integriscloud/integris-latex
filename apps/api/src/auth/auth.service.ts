@@ -219,6 +219,13 @@ export class AuthService {
     const existingAccount = user !== null;
     let welcomeOfferEndsAt: Date | null = null;
     if (!user) {
+      // The address Google has verified, kept unchanged in the form, is confirmed at once (unless
+      // another account already holds it); any other address gets the confirmation link.
+      const googleEmail = google?.email?.toLowerCase() ?? null;
+      const confirmed =
+        googleEmail !== null &&
+        body.email === googleEmail &&
+        !(await this.prisma.client.user.findUnique({ where: { email: googleEmail } }));
       try {
         // Closed beta: the invitation code is counted with the account and gives the welcome
         // offer, or nothing is written.
@@ -234,12 +241,14 @@ export class AuthService {
               ...(google
                 ? { googleSub: google.sub, googleEmail: google.email, googleLinkedAt: new Date() }
                 : {}),
+              ...(confirmed ? { email: googleEmail, emailVerifiedAt: new Date() } : {}),
             },
           });
           if (google) {
             await googleAudit(tx, 'GOOGLE_LINKED', account.id, ip, {
               at: 'signup',
               sub: google.sub,
+              emailConfirmed: confirmed,
             });
           }
           const offerEnd = account.betaInvitationId
@@ -250,7 +259,7 @@ export class AuthService {
         user = created.account;
         welcomeOfferEndsAt = created.offerEnd;
         this.logger.log(`account created ${user.id}`);
-        if (body.email) {
+        if (body.email && !confirmed) {
           await this.requestEmailVerification(user, body.email, body.locale, ip).catch(() => {
             // The account exists; the address can be confirmed later from the account page.
           });
@@ -259,8 +268,16 @@ export class AuthService {
         if (!isUniqueViolation(error)) throw error;
         // Created by a concurrent request of the same sign-up: that one counts as the creation.
         const existing = await this.prisma.client.user.findUnique({ where: { phone } });
-        // Else the Google account was linked to another account meanwhile.
-        if (!existing) throw new ApiError(HttpStatus.CONFLICT, 'google_already_linked');
+        if (!existing) {
+          // Else the Google account, or the address it confirms, went to another account meanwhile.
+          const taken = google
+            ? await this.prisma.client.user.findUnique({ where: { googleSub: google.sub } })
+            : null;
+          throw new ApiError(
+            HttpStatus.CONFLICT,
+            taken || !confirmed ? 'google_already_linked' : 'email_taken',
+          );
+        }
         user = existing;
       }
     }

@@ -7,6 +7,7 @@ import {
   forgetGoogleLimits,
   forgetMessages,
   hydrated,
+  lastMailLink,
   lastSmsCode,
   resetLimits,
   testPhone,
@@ -36,13 +37,21 @@ test.afterAll(async () => {
 });
 
 /** The fake Google page: an identity (its subject is the account's key), then allow or refuse. */
-async function atGoogle(page: Page, sub: string, decision: 'Allow' | 'Refuse' = 'Allow') {
+async function atGoogle(
+  page: Page,
+  sub: string,
+  decision: 'Allow' | 'Refuse' = 'Allow',
+  email?: string,
+) {
   await expect(page.getByRole('heading', { name: 'Fake Google' })).toBeVisible();
   await page.getByLabel('sub').fill(sub);
+  if (email) await page.getByLabel('email', { exact: true }).fill(email);
   await page.getByRole('button', { name: decision }).click();
 }
 
 const subOf = (index: number) => `e2e-google-${test.info().project.name}-${index}`;
+// An address of its own per test and project: an address belongs to one account only.
+const emailOf = (index: number) => `${subOf(index)}@example.com`.toLowerCase();
 
 test('signs up with Google (number checked by SMS once), then signs in with it directly', async ({
   page,
@@ -56,10 +65,11 @@ test('signs up with Google (number checked by SMS once), then signs in with it d
   await page.goto(`${site}/fr/signup`);
   await hydrated(page);
   await page.getByRole('link', { name: 'Continuer avec Google' }).click();
-  await atGoogle(page, subOf(90));
+  await atGoogle(page, subOf(90), 'Allow', emailOf(90));
   await expect(page).toHaveURL(/\/fr\/signup$/);
   // Name and verified address from Google; the number and its SMS code are still asked for.
-  await expect(page.getByText('Compte Google : alex.demo@example.com.')).toBeVisible();
+  await expect(page.getByText(`Compte Google : ${emailOf(90)}.`)).toBeVisible();
+  await expect(page.getByLabel('E-mail')).toHaveValue(emailOf(90));
   await expect(page.getByLabel('Prénom')).toHaveValue('Alex');
   await expect(page.getByLabel('Nom', { exact: true })).toHaveValue('Démo');
   await expect(page.getByRole('link', { name: 'Continuer avec Google' })).toHaveCount(0);
@@ -70,6 +80,11 @@ test('signs up with Google (number checked by SMS once), then signs in with it d
   await page.getByRole('button', { name: 'Recevoir le code par SMS' }).click();
   await enterCode(page, await lastSmsCode(phone.e164));
   await expect(page.getByText('Votre compte est créé.')).toBeVisible();
+  // The address Google verified, kept unchanged: confirmed at once, no link sent.
+  await expect(
+    page.getByText(`Votre adresse ${emailOf(90)} est confirmée par Google.`),
+  ).toBeVisible();
+  await expect(page.getByText(/Un lien de confirmation/)).toHaveCount(0);
 
   // Signed out: "Continuer avec Google" opens the account at once.
   await page.context().clearCookies();
@@ -78,6 +93,34 @@ test('signs up with Google (number checked by SMS once), then signs in with it d
   await page.getByRole('link', { name: 'Continuer avec Google' }).click();
   await atGoogle(page, subOf(90));
   await expect(page).toHaveURL(/\/fr\/(app|spaces)$/);
+});
+
+test('signs up with Google but another address: that one is confirmed by a link', async ({
+  page,
+}) => {
+  const phone = testPhone(test.info().project.name, 94);
+  const typed = `typed-${emailOf(94)}`;
+  created.push(phone.e164);
+  await deleteTestUsers([phone.e164]);
+  await resetLimits([phone.e164]);
+  await forgetMessages(phone.e164, typed);
+
+  await page.goto(`${site}/fr/signup`);
+  await hydrated(page);
+  await page.getByRole('link', { name: 'Continuer avec Google' }).click();
+  await atGoogle(page, subOf(94), 'Allow', emailOf(94));
+  await expect(page.getByLabel('E-mail')).toHaveValue(emailOf(94));
+  await page.getByLabel('E-mail').fill(typed);
+  const invite = page.getByLabel("Code d'invitation");
+  if (await invite.isVisible()) await invite.fill(await ensureBetaInvite());
+  await page.getByLabel('Numéro de téléphone').fill(phone.local);
+  await page.getByRole('checkbox').check();
+  await page.getByRole('button', { name: 'Recevoir le code par SMS' }).click();
+  await enterCode(page, await lastSmsCode(phone.e164));
+  await expect(page.getByText('Votre compte est créé.')).toBeVisible();
+  await expect(page.getByText(`Un lien de confirmation a été envoyé à ${typed}.`)).toBeVisible();
+  await expect(page.getByText(/est confirmée par Google/)).toHaveCount(0);
+  expect(await lastMailLink(typed)).toContain('/fr/verify-email#token=');
 });
 
 test('a Google account linked to no account: a clear message and the two ways', async ({

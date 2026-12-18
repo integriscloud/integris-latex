@@ -192,6 +192,7 @@
       "existingText": "Bon retour, {name}. Vous êtes connecté(e) à votre compte, qui reste tel qu'il était : le nom et l'adresse e-mail saisis n'ont pas été pris en compte.",
       "existingInvite": "Votre code d'invitation n'a pas été utilisé.",
       "emailSent": "Un lien de confirmation a été envoyé à {email}. Ouvrez-le pour confirmer votre adresse.",
+      "emailConfirmed": "Votre adresse {email} est confirmée par Google.",
       "open": "Ouvrir mon espace",
       "openInvitation": "Ouvrir l'invitation",
       "openTemplate": "Continuer avec le modèle",
@@ -426,7 +427,7 @@
     "search": "Rechercher un projet",
     "noMatch": "Aucun projet ne correspond à votre recherche.",
     "emptyTitle": "Aucun projet pour l'instant",
-    "emptyText": "Créez votre premier projet : vide, à partir d'un modèle, ou importé depuis Overleaf ou Prism.",
+    "emptyText": "Créez votre premier projet : vide, à partir d'un modèle, ou importé depuis Overleaf.",
     "emptyTemplate": "Choisir un modèle",
     "emptyBlank": "Projet vide",
     "meta": "Modifié {when} · {size}",
@@ -493,7 +494,7 @@
     },
     "intro": {
       "blank": "Un projet avec un fichier main.tex prêt à remplir.",
-      "zip": "Importez une archive ZIP de vos fichiers LaTeX, par exemple un export d'Overleaf ou de Prism."
+      "zip": "Importez une archive ZIP de vos fichiers LaTeX, par exemple un export d'Overleaf."
     },
     "zipChoose": "Choisir une archive ZIP",
     "zipHint": "ou déposez-la ici · {max} au plus, {maxFile} par fichier",

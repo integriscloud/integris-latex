@@ -192,6 +192,7 @@
       "existingText": "Welcome back, {name}. You are signed in to your account, which is unchanged: the name and e-mail address you typed were not applied.",
       "existingInvite": "Your invitation code was not used.",
       "emailSent": "A confirmation link has been sent to {email}. Open it to confirm your address.",
+      "emailConfirmed": "Your address {email} is confirmed by Google.",
       "open": "Open my space",
       "openInvitation": "Open the invitation",
       "openTemplate": "Continue with the template",
@@ -426,7 +427,7 @@
     "search": "Search projects",
     "noMatch": "No project matches your search.",
     "emptyTitle": "No projects yet",
-    "emptyText": "Create your first project: blank, from a template, or imported from Overleaf or Prism.",
+    "emptyText": "Create your first project: blank, from a template, or imported from Overleaf.",
     "emptyTemplate": "Choose a template",
     "emptyBlank": "Blank project",
     "meta": "Edited {when} · {size}",
@@ -493,7 +494,7 @@
     },
     "intro": {
       "blank": "A project with a main.tex file ready to fill in.",
-      "zip": "Import a ZIP archive of your LaTeX files, for example an Overleaf or Prism export."
+      "zip": "Import a ZIP archive of your LaTeX files, for example an Overleaf export."
     },
     "zipChoose": "Choose a ZIP archive",
     "zipHint": "or drop it here · {max} at most, {maxFile} per file",

@@ -3,6 +3,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 // @ts-expect-error The fake provider of the tests is a plain script (scripts/fake-oidc.mjs).
 import { startFakeOidc } from '../../scripts/fake-oidc.mjs';
+import { devMailKey } from '../mail/log-mail-sender.js';
 import { devSmsKey } from '../sms/log-sms-sender.js';
 import { type AuthTestApp, createAuthTestApp, ORIGIN } from '../test/auth-app.js';
 import { GOOGLE_FLOW_COOKIE, GOOGLE_SIGNUP_COOKIE } from './google.service.js';
@@ -201,6 +202,58 @@ describe('sign-in with Google (OpenID Connect)', () => {
     expect(login.location).toMatch(/^\/fr\/(app|spaces)$/);
     expect(cookieValue(login.res, SESSION_COOKIE)).not.toBe('');
     expect(ctx.prisma.auditLogs.map((entry) => entry.action)).toContain('GOOGLE_SIGNED_IN');
+  });
+
+  it('confirms at once the address Google has verified when it is kept, else sends the link', async () => {
+    const kept = await roundTrip({}, { intent: 'signup' });
+    const created = await signupWithPhone(200, cookieValue(kept.res, GOOGLE_SIGNUP_COOKIE), {
+      google: true,
+      email: 'Alex.Demo@example.com',
+    });
+    expect(created.body.user).toMatchObject({ email: 'alex.demo@example.com', pendingEmail: null });
+    expect(ctx.prisma.users[0]!.emailVerifiedAt).toBeInstanceOf(Date);
+    expect(await ctx.redis.client.get(devMailKey('alex.demo@example.com'))).toBeNull();
+    expect(ctx.prisma.auditLogs).toContainEqual(
+      expect.objectContaining({
+        action: 'GOOGLE_LINKED',
+        metadata: expect.objectContaining({ emailConfirmed: true }),
+      }),
+    );
+
+    // Changed in the form: the new address is confirmed by the link, as for any sign-up.
+    ctx.prisma.users = [];
+    await ctx.redis.client.flushdb();
+    const changed = await roundTrip({ sub: 'google-sub-2' }, { intent: 'signup' });
+    const other = await signupWithPhone(200, cookieValue(changed.res, GOOGLE_SIGNUP_COOKIE), {
+      google: true,
+      email: 'awa@example.com',
+    });
+    expect(other.body.user).toMatchObject({ email: null, pendingEmail: 'awa@example.com' });
+    expect(ctx.prisma.users[0]!.emailVerifiedAt).toBeNull();
+    expect(await ctx.redis.client.get(devMailKey('awa@example.com'))).toContain('#token=');
+  });
+
+  it('sends the link instead when another account already holds the Google address', async () => {
+    ctx.prisma.addUser({
+      phone: '+22670999999',
+      email: 'alex.demo@example.com',
+      emailVerifiedAt: new Date(),
+    });
+    const { res } = await roundTrip({}, { intent: 'signup' });
+    const created = await signupWithPhone(200, cookieValue(res, GOOGLE_SIGNUP_COOKIE), {
+      google: true,
+      email: 'alex.demo@example.com',
+    });
+    expect(created.body.user).toMatchObject({ email: null, pendingEmail: 'alex.demo@example.com' });
+  });
+
+  it('never confirms an address Google has not verified', async () => {
+    const { res } = await roundTrip({ email_verified: 'false' }, { intent: 'signup' });
+    const created = await signupWithPhone(200, cookieValue(res, GOOGLE_SIGNUP_COOKIE), {
+      google: true,
+      email: 'alex.demo@example.com',
+    });
+    expect(created.body.user).toMatchObject({ email: null, pendingEmail: 'alex.demo@example.com' });
   });
 
   it('never leaves a Google sign-up behind for the next person of a shared browser', async () => {
