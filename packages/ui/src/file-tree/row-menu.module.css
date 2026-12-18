@@ -56,3 +56,22 @@
   color: var(--neutre-400);
   cursor: not-allowed;
 }
+
+/* Opens with a short drop (transform and opacity), none with "reduce motion". */
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+}
+
+.menu {
+  transform-origin: top right;
+  animation: menu-in var(--duree-base) var(--courbe);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu {
+    animation: none;
+  }
+}

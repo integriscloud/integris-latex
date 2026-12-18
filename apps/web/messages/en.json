@@ -33,7 +33,9 @@
       "legalNotice": "Legal notice",
       "cookies": "Cookies"
     },
-    "justNow": "just now"
+    "justNow": "just now",
+    "toasts": "Notifications",
+    "toastClose": "Close the notification"
   },
   "Home": {
     "pricing": {
@@ -446,7 +448,10 @@
     "newTemplate": "From a template",
     "newImport": "Import a ZIP",
     "newMenu": "Create a project",
-    "modifiedPrefix": "Modified"
+    "modifiedPrefix": "Modified",
+    "toastRenamed": "Project renamed: {name}.",
+    "toastDuplicated": "Copy created: {name}.",
+    "toastTrashed": "“{name}” is in the trash."
   },
   "NewProject": {
     "metaTitle": "New project",
@@ -503,7 +508,9 @@
     "eraseText": "“{name}” and all its files will be erased right away. This cannot be undone.",
     "eraseConfirm": "Delete for good",
     "restoreTitle": "Restore the project?",
-    "restoreText": "“{name}” will go back to your projects."
+    "restoreText": "“{name}” will go back to your projects.",
+    "toastRestored": "“{name}” is back in your projects.",
+    "toastErased": "“{name}” is permanently deleted."
   },
   "FileOps": {
     "newFolder": "New folder",
@@ -2963,7 +2970,8 @@
       "coverConformeMention": "Follows the institution's guidelines",
       "domain": "Sample texts",
       "domainHelp": "Samples consistent with your field, to replace with your own; or a commented empty outline.",
-      "coverConformeOf": "Cover following: {profile}"
+      "coverConformeOf": "Cover following: {profile}",
+      "created": "Project created"
     },
     "public": {
       "metaTitle": "Free LaTeX templates",
@@ -3188,7 +3196,8 @@
       "name": "Project name",
       "create": "Create my CV",
       "creating": "Creating…",
-      "save": "Save in the project"
+      "save": "Save in the project",
+      "created": "Project created"
     },
     "draft": {
       "saving": "Saving the draft…",
@@ -4038,5 +4047,17 @@
         "letter": "Cover letter"
       }
     }
+  },
+  "StatusPages": {
+    "notFoundMeta": "Page not found",
+    "notFoundTitle": "This page can't be found",
+    "notFoundText": "The link may be incomplete, or the page has moved.",
+    "errorTitle": "Something went wrong",
+    "errorText": "The page couldn't be shown. Try again; if it keeps happening, report it to us with the reference below.",
+    "reference": "Reference: {digest}",
+    "retry": "Try again",
+    "home": "Back to the home page",
+    "projects": "My projects",
+    "templates": "See the templates"
   }
 }

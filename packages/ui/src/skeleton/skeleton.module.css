@@ -1,0 +1,80 @@
+@keyframes shimmer {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-6);
+}
+
+.skeleton {
+  display: block;
+  border-radius: var(--r-md);
+  background: var(--neutre-100);
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+
+.line {
+  height: 14px;
+}
+
+.title {
+  height: 32px;
+  border-radius: var(--r-lg);
+}
+
+.block {
+  border-radius: var(--r-xl);
+}
+
+.circle {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--r-full);
+}
+
+.full {
+  width: 100%;
+}
+
+.wide {
+  width: 72%;
+}
+
+.half {
+  width: 48%;
+}
+
+.short {
+  width: 28%;
+}
+
+.small {
+  height: 72px;
+}
+
+.medium {
+  height: 140px;
+}
+
+.large {
+  height: 320px;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+}

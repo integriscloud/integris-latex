@@ -1,7 +1,16 @@
 'use client';
 
 import { API_PREFIX, apiErrorSchema, type PublicProject } from '@integris/shared';
-import { Alert, Badge, Button, EmptyState, FileTree, buildFileTree } from '@integris/ui';
+import {
+  Alert,
+  Badge,
+  buildFileTree,
+  Button,
+  EmptyState,
+  FileTree,
+  Skeleton,
+  SkeletonPage,
+} from '@integris/ui';
 import { FileText, Lock } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useMemo, useState } from 'react';
@@ -96,9 +105,11 @@ export function PublicProjectView({ token }: { token: string }) {
 
   if (state.kind === 'loading') {
     return (
-      <p className={styles.muted} role="status">
-        {t('loading')}
-      </p>
+      <SkeletonPage label={t('loading')}>
+        <Skeleton shape="title" width="half" />
+        <Skeleton width="wide" />
+        <Skeleton shape="block" size="large" />
+      </SkeletonPage>
     );
   }
   if (state.kind === 'unavailable') {

@@ -1,4 +1,4 @@
-import { HydrationGate } from '@integris/ui';
+import { HydrationGate, Toaster } from '@integris/ui';
 import type { Metadata } from 'next';
 import { hasLocale, NextIntlClientProvider } from 'next-intl';
 import { getMessages, getTranslations, setRequestLocale } from 'next-intl/server';
@@ -7,6 +7,7 @@ import type { ReactNode } from 'react';
 import { routing } from '../../i18n/routing';
 import { BetaProvider } from '../beta/BetaProvider';
 import { BrowserTimeZone } from './BrowserTimeZone';
+import { NavigationProgress } from './NavigationProgress';
 import { OutdatedBrowser } from './OutdatedBrowser';
 
 /**
@@ -42,6 +43,7 @@ export async function LocaleRoot({
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) notFound();
   setRequestLocale(locale);
+  const common = await getTranslations({ locale, namespace: 'Common' });
   // Texts rendered on the server only never go to the browser with the messages of every page:
   // the legal pages (long), and the home page (its client parts get their texts as props).
   const messages = Object.fromEntries(
@@ -53,6 +55,7 @@ export async function LocaleRoot({
   return (
     <html lang={locale} className={fontClasses}>
       <body className={bodyClassName}>
+        <NavigationProgress />
         <OutdatedBrowser locale={locale} />
         <NextIntlClientProvider messages={messages}>
           <BrowserTimeZone>
@@ -61,6 +64,8 @@ export async function LocaleRoot({
             <HydrationGate>
               <BetaProvider>{children}</BetaProvider>
             </HydrationGate>
+            {/* Notifications after an action, for every page (toast() of @integris/ui). */}
+            <Toaster label={common('toasts')} closeLabel={common('toastClose')} />
           </BrowserTimeZone>
         </NextIntlClientProvider>
       </body>

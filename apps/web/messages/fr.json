@@ -33,7 +33,9 @@
       "legalNotice": "Mentions légales",
       "cookies": "Cookies"
     },
-    "justNow": "à l'instant"
+    "justNow": "à l'instant",
+    "toasts": "Notifications",
+    "toastClose": "Fermer la notification"
   },
   "Home": {
     "pricing": {
@@ -446,7 +448,10 @@
     "newTemplate": "Depuis un modèle",
     "newImport": "Importer un ZIP",
     "newMenu": "Créer un projet",
-    "modifiedPrefix": "Modifié"
+    "modifiedPrefix": "Modifié",
+    "toastRenamed": "Projet renommé : {name}.",
+    "toastDuplicated": "Copie créée : {name}.",
+    "toastTrashed": "« {name} » est dans la corbeille."
   },
   "NewProject": {
     "metaTitle": "Nouveau projet",
@@ -503,7 +508,9 @@
     "eraseText": "« {name} » et tous ses fichiers seront effacés tout de suite. Cette action est irréversible.",
     "eraseConfirm": "Supprimer définitivement",
     "restoreTitle": "Restaurer le projet ?",
-    "restoreText": "« {name} » retournera dans vos projets."
+    "restoreText": "« {name} » retournera dans vos projets.",
+    "toastRestored": "« {name} » est de retour dans vos projets.",
+    "toastErased": "« {name} » est supprimé définitivement."
   },
   "FileOps": {
     "newFolder": "Nouveau dossier",
@@ -2963,7 +2970,8 @@
       "coverConformeMention": "Conforme aux consignes de l'établissement",
       "domain": "Textes d'exemple",
       "domainHelp": "Des exemples cohérents avec votre domaine, à remplacer par les vôtres ; ou un plan vide commenté.",
-      "coverConformeOf": "Couverture conforme : {profile}"
+      "coverConformeOf": "Couverture conforme : {profile}",
+      "created": "Projet créé"
     },
     "public": {
       "metaTitle": "Modèles LaTeX gratuits",
@@ -3188,7 +3196,8 @@
       "name": "Nom du projet",
       "create": "Créer mon CV",
       "creating": "Création…",
-      "save": "Enregistrer dans le projet"
+      "save": "Enregistrer dans le projet",
+      "created": "Projet créé"
     },
     "draft": {
       "saving": "Enregistrement du brouillon…",
@@ -4040,5 +4049,17 @@
         "letter": "Lettre de motivation"
       }
     }
+  },
+  "StatusPages": {
+    "notFoundMeta": "Page introuvable",
+    "notFoundTitle": "Cette page est introuvable",
+    "notFoundText": "Le lien est peut-être incomplet, ou la page a été déplacée.",
+    "errorTitle": "Un problème est survenu",
+    "errorText": "La page n'a pas pu s'afficher. Réessayez ; si cela continue, signalez-le-nous avec la référence ci-dessous.",
+    "reference": "Référence : {digest}",
+    "retry": "Réessayer",
+    "home": "Retour à l'accueil",
+    "projects": "Mes projets",
+    "templates": "Voir les modèles"
   }
 }

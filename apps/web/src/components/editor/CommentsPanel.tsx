@@ -9,6 +9,8 @@ import {
   CommentCard,
   type CommentMessage,
   EmptyState,
+  Skeleton,
+  SkeletonPage,
   Tabs,
   TextAreaField,
 } from '@integris/ui';
@@ -404,9 +406,10 @@ export function CommentsPanel(props: CommentsPanelProps) {
         />
       )}
       {comments === null && !props.error && (
-        <p className={styles.loading} role="status">
-          {t('loading')}
-        </p>
+        <SkeletonPage label={t('loading')}>
+          <Skeleton shape="block" size="small" />
+          <Skeleton shape="block" size="small" />
+        </SkeletonPage>
       )}
       {comments && ordered.length === 0 && !draft && (
         <EmptyState

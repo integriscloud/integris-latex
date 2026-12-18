@@ -428,3 +428,48 @@
     display: inline;
   }
 }
+
+/* Rows of the lists come in one after the other (the first ten), and light up under the
+   pointer; none with "reduce motion". */
+@keyframes row-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+.projectTable tbody tr {
+  animation: row-in var(--duree-lente) var(--courbe) both;
+  transition: background-color var(--duree-base) var(--courbe);
+}
+
+.projectTable tbody tr:nth-child(2) {
+  animation-delay: 30ms;
+}
+
+.projectTable tbody tr:nth-child(3) {
+  animation-delay: 60ms;
+}
+
+.projectTable tbody tr:nth-child(4) {
+  animation-delay: 90ms;
+}
+
+.projectTable tbody tr:nth-child(5) {
+  animation-delay: 120ms;
+}
+
+.projectTable tbody tr:nth-child(n + 6) {
+  animation-delay: 150ms;
+}
+
+.projectTable tbody tr:hover {
+  background: var(--surface-creuse);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .projectTable tbody tr {
+    animation: none;
+    transition: none;
+  }
+}

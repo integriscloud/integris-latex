@@ -27,6 +27,7 @@ import {
   IconButton,
   ProgressBar,
   SelectField,
+  SuccessBurst,
   TextAreaField,
   TextField,
 } from '@integris/ui';
@@ -35,6 +36,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getPathname, useRouter } from '../../../i18n/navigation';
 import { apiPost, apiRequest, type ClientError } from '../../../lib/api-client';
+import { useCelebration } from '../../../lib/use-celebration';
 import { useApiErrorMessage } from '../../app/use-api-error';
 import { DraftSaver } from '../cv-wizard/draft-saver';
 import { PalettePicker } from '../cv-wizard/PalettePicker';
@@ -218,8 +220,12 @@ export function LetterWizard(props: LetterWizardProps) {
     return () => clearTimeout(saveTimer.current);
   }, [data, language, saveDraft, props.mode]);
 
+  const { celebrating, celebrate } = useCelebration();
+  // Each step slides in from the side it comes from (backwards when going back).
+  const [back, setBack] = useState(false);
   const goTo = (index: number) => {
     const next = Math.max(0, Math.min(steps.length - 1, index));
+    setBack(next < stepIndex);
     setStepIndex(next);
     setError(null);
     if (props.mode === 'template') void saveDraft(next);
@@ -259,7 +265,7 @@ export function LetterWizard(props: LetterWizardProps) {
       setError(message(result.error, props.limits));
       return;
     }
-    router.push(`/app/projects/${result.data.id}/edit`);
+    celebrate(`/app/projects/${result.data.id}/edit`);
   };
   const save = async (confirm: boolean) => {
     if (props.mode !== 'project') return;
@@ -295,7 +301,12 @@ export function LetterWizard(props: LetterWizardProps) {
       {previewImage ? (
         // A signed image of the files domain, not an optimisable asset.
         // eslint-disable-next-line @next/next/no-img-element
-        <img className={cvStyles.previewImage} src={previewImage.url} alt={t('preview.alt')} />
+        <img
+          key={previewImage.url}
+          className={cvStyles.previewImage}
+          src={previewImage.url}
+          alt={t('preview.alt')}
+        />
       ) : (
         <p className={cvStyles.previewEmpty}>{t('preview.empty')}</p>
       )}
@@ -530,11 +541,13 @@ export function LetterWizard(props: LetterWizardProps) {
               )}
             </Alert>
           )}
-          <h2 className={cvStyles.stepTitle} ref={title} tabIndex={-1}>
-            {stepName}
-          </h2>
-          <p className={cvStyles.lead}>{t(`intro.${step}`)}</p>
-          {content}
+          <div key={stepIndex} className={back ? cvStyles.stepBack : cvStyles.stepIn}>
+            <h2 className={cvStyles.stepTitle} ref={title} tabIndex={-1}>
+              {stepName}
+            </h2>
+            <p className={cvStyles.lead}>{t(`intro.${step}`)}</p>
+            {content}
+          </div>
           {error && (
             <Alert tone="error">
               <p>{error}</p>
@@ -556,9 +569,18 @@ export function LetterWizard(props: LetterWizardProps) {
             )}
             {last ? (
               fromTemplate ? (
-                <Button type="button" busy={busy} onClick={() => void create()}>
-                  {busy ? cv('review.creating') : t('review.create')}
-                </Button>
+                celebrating ? (
+                  <SuccessBurst label={cv('review.created')} />
+                ) : (
+                  <Button
+                    type="button"
+                    busy={busy}
+                    busyLabel={cv('review.creating')}
+                    onClick={() => void create()}
+                  >
+                    {t('review.create')}
+                  </Button>
+                )
               ) : (
                 <Button type="button" busy={busy} onClick={() => void save(false)}>
                   {cv('review.save')}

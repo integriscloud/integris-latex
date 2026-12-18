@@ -49,7 +49,10 @@ export function BillingNotices({
           notice.type === 'TRIAL_ENDED' ||
           notice.type === 'WELCOME_OFFER_ENDED'
             ? 'warning'
-            : 'info';
+            : // The offer given: the gold of the welcome offer, not a plain information.
+              notice.type === 'WELCOME_OFFER_STARTED'
+              ? 'note'
+              : 'info';
         return (
           <li key={notice.id}>
             <Alert tone={tone} announce={false}>

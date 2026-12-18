@@ -33,6 +33,7 @@ import {
   FileDrop,
   Panel,
   SelectField,
+  SuccessBurst,
   TextAreaField,
   TextField,
 } from '@integris/ui';
@@ -41,6 +42,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { type FormEvent, useEffect, useState } from 'react';
 import { useRouter } from '../../i18n/navigation';
 import { apiPost, apiUpload } from '../../lib/api-client';
+import { useCelebration } from '../../lib/use-celebration';
 import { useApiErrorMessage } from '../app/use-api-error';
 import { CV_PHOTO_TYPES, cropPhoto } from './crop-photo';
 import styles from './templates.module.css';
@@ -111,6 +113,7 @@ export function TemplateWizard({ template, limits, initialProfile }: TemplateWiz
   const t = useTranslations('Templates');
   const locale = useLocale();
   const router = useRouter();
+  const { celebrating, celebrate } = useCelebration();
   const message = useApiErrorMessage(locale);
   const [language, setLanguage] = useState<TemplateLanguage>(
     template.languages.includes(locale as TemplateLanguage)
@@ -253,7 +256,7 @@ export function TemplateWizard({ template, limits, initialProfile }: TemplateWiz
         return;
       }
     }
-    router.push(`/app/projects/${id}/edit`);
+    celebrate(`/app/projects/${id}/edit`);
   };
 
   const helpOf = (field: TextFieldName) => {
@@ -527,13 +530,20 @@ export function TemplateWizard({ template, limits, initialProfile }: TemplateWiz
           </Alert>
         )}
         <div className={styles.actions}>
-          {created ? (
+          {celebrating ? (
+            <SuccessBurst label={t('wizard.created')} />
+          ) : created ? (
             <Button type="button" onClick={() => router.push(`/app/projects/${created}/edit`)}>
               {t('cv.openProject')}
             </Button>
           ) : (
-            <Button type="submit" busy={busy} disabled={!name.trim()}>
-              {busy ? t('wizard.creating') : t('wizard.submit')}
+            <Button
+              type="submit"
+              busy={busy}
+              busyLabel={t('wizard.creating')}
+              disabled={!name.trim()}
+            >
+              {t('wizard.submit')}
             </Button>
           )}
         </div>

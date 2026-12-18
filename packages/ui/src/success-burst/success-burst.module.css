@@ -1,0 +1,118 @@
+@keyframes pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+
+  70% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+}
+
+@keyframes spark {
+  0% {
+    opacity: 1;
+    transform: rotate(var(--angle)) translateY(0) scale(1);
+  }
+
+  100% {
+    opacity: 0;
+    transform: rotate(var(--angle)) translateY(-26px) scale(0.4);
+  }
+}
+
+@keyframes slide {
+  from {
+    opacity: 0;
+    transform: translateX(-6px);
+  }
+}
+
+.burst {
+  display: inline-flex;
+  gap: var(--espace-3);
+  align-items: center;
+  min-height: var(--cible-tactile);
+  font: var(--t-texte);
+  font-weight: 600;
+  color: var(--succes);
+}
+
+.mark {
+  position: relative;
+  display: inline-flex;
+  width: 36px;
+  height: 36px;
+}
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--r-full);
+  background: var(--succes);
+  color: var(--neutre-0);
+  animation: pop 400ms var(--courbe) both;
+}
+
+.spark {
+  position: absolute;
+  top: 15px;
+  left: 15px;
+  width: 6px;
+  height: 6px;
+  border-radius: var(--r-full);
+  background: var(--or-400);
+  opacity: 0;
+  animation: spark 400ms var(--courbe) 120ms both;
+}
+
+.spark:nth-child(1) {
+  --angle: 0deg;
+}
+
+.spark:nth-child(2) {
+  --angle: 45deg;
+}
+
+.spark:nth-child(3) {
+  --angle: 90deg;
+}
+
+.spark:nth-child(4) {
+  --angle: 135deg;
+}
+
+.spark:nth-child(5) {
+  --angle: 180deg;
+}
+
+.spark:nth-child(6) {
+  --angle: 225deg;
+}
+
+.spark:nth-child(7) {
+  --angle: 270deg;
+}
+
+.spark:nth-child(8) {
+  --angle: 315deg;
+}
+
+.label {
+  animation: slide var(--duree-lente) var(--courbe) 100ms both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .check,
+  .label {
+    animation: none;
+  }
+
+  .spark {
+    display: none;
+  }
+}

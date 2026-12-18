@@ -26,6 +26,7 @@ import {
   HydrationGate,
   ProgressBar,
   SelectField,
+  SuccessBurst,
   TextAreaField,
   TextField,
 } from '@integris/ui';
@@ -34,6 +35,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getPathname, useRouter } from '../../../i18n/navigation';
 import { apiPost, apiRequest, apiUpload, type ClientError } from '../../../lib/api-client';
+import { useCelebration } from '../../../lib/use-celebration';
 import { useApiErrorMessage } from '../../app/use-api-error';
 import { CV_PHOTO_TYPES, cropPhoto } from '../crop-photo';
 import { PalettePicker } from './PalettePicker';
@@ -117,6 +119,9 @@ export function CvWizard(props: CvWizardProps) {
         ? props.draft.data
         : emptyCv(),
   );
+  const { celebrating, celebrate } = useCelebration();
+  // Each step slides in from the side it comes from (backwards when going back).
+  const [back, setBack] = useState(false);
   const [stepIndex, setStepIndex] = useState(() =>
     props.mode === 'template' && props.draft ? Math.min(props.draft.step, steps.length - 1) : 0,
   );
@@ -213,6 +218,7 @@ export function CvWizard(props: CvWizardProps) {
 
   const goTo = (index: number) => {
     const next = Math.max(0, Math.min(steps.length - 1, index));
+    setBack(next < stepIndex);
     setStepIndex(next);
     setError(null);
     if (props.mode === 'template') void saveDraft(next);
@@ -300,7 +306,7 @@ export function CvWizard(props: CvWizardProps) {
       setError(message(result.error, props.limits));
       return;
     }
-    router.push(`/app/projects/${result.data.id}/edit`);
+    celebrate(`/app/projects/${result.data.id}/edit`);
   };
   const save = async (confirm: boolean) => {
     if (props.mode !== 'project') return;
@@ -337,7 +343,13 @@ export function CvWizard(props: CvWizardProps) {
       {previewImage ? (
         // A signed image of the files domain, not an optimisable asset.
         // eslint-disable-next-line @next/next/no-img-element
-        <img className={styles.previewImage} src={previewImage.url} alt={t('preview.alt')} />
+        // A new picture fades in over the place of the old one.
+        <img
+          key={previewImage.url}
+          className={styles.previewImage}
+          src={previewImage.url}
+          alt={t('preview.alt')}
+        />
       ) : (
         <p className={styles.previewEmpty}>{t('preview.empty')}</p>
       )}
@@ -603,11 +615,13 @@ export function CvWizard(props: CvWizardProps) {
               )}
             </Alert>
           )}
-          <h2 className={styles.stepTitle} ref={title} tabIndex={-1}>
-            {stepName}
-          </h2>
-          <p className={styles.lead}>{t(`intro.${step}`)}</p>
-          {content}
+          <div key={stepIndex} className={back ? styles.stepBack : styles.stepIn}>
+            <h2 className={styles.stepTitle} ref={title} tabIndex={-1}>
+              {stepName}
+            </h2>
+            <p className={styles.lead}>{t(`intro.${step}`)}</p>
+            {content}
+          </div>
           {error && (
             <Alert tone="error">
               <p>{error}</p>
@@ -630,9 +644,18 @@ export function CvWizard(props: CvWizardProps) {
               )}
               {last ? (
                 fromTemplate ? (
-                  <Button type="button" busy={busy} onClick={() => void create()}>
-                    {busy ? t('review.creating') : t('review.create')}
-                  </Button>
+                  celebrating ? (
+                    <SuccessBurst label={t('review.created')} />
+                  ) : (
+                    <Button
+                      type="button"
+                      busy={busy}
+                      busyLabel={t('review.creating')}
+                      onClick={() => void create()}
+                    >
+                      {t('review.create')}
+                    </Button>
+                  )
                 ) : (
                   <Button type="button" busy={busy} onClick={() => void save(false)}>
                     {t('review.save')}

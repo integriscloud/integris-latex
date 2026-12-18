@@ -1,7 +1,7 @@
 'use client';
 
 import type { ProjectList, ProjectSummary } from '@integris/shared';
-import { Button, EmptyState, Panel, ProjectList as List, ProjectRow } from '@integris/ui';
+import { Button, EmptyState, Panel, ProjectList as List, ProjectRow, toast } from '@integris/ui';
 import { Trash2 } from 'lucide-react';
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -30,6 +30,10 @@ export function TrashView({ list }: { list: ProjectList }) {
         ? await apiRequest('POST', `projects/${project.id}/restore`)
         : await apiRequest('DELETE', `projects/${project.id}`);
     if (!result.ok) return message(result.error);
+    toast(
+      'success',
+      t(kind === 'restore' ? 'toastRestored' : 'toastErased', { name: project.name }),
+    );
     router.refresh();
     return null;
   };

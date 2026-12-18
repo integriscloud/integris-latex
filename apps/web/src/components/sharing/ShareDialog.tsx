@@ -22,6 +22,8 @@ import {
   IconButton,
   PhoneField,
   SelectField,
+  Skeleton,
+  SkeletonPage,
   Tabs,
   TextAreaField,
   TextField,
@@ -255,9 +257,11 @@ export function ShareDialog({ projectId, projectName, open, onClose }: ShareDial
     >
       {loadError && <Alert tone="error">{errorMessage(loadError)}</Alert>}
       {!sharing && !loadError && (
-        <p className={styles.muted} role="status">
-          {t('loading')}
-        </p>
+        <SkeletonPage label={t('loading')}>
+          <Skeleton width="wide" />
+          <Skeleton width="half" />
+          <Skeleton width="wide" />
+        </SkeletonPage>
       )}
 
       {sharing && canShare && (

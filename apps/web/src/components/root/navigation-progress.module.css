@@ -1,0 +1,39 @@
+.bar {
+  position: fixed;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 70;
+  height: 3px;
+  background: var(--or-400);
+  opacity: 0;
+  pointer-events: none;
+  transform: scaleX(0);
+  transform-origin: left center;
+}
+
+/* Grows quickly at first, then slower and slower: it never reaches the end on its own. */
+.bar[data-state='loading'] {
+  opacity: 1;
+  transform: scaleX(0.85);
+  transition: transform 8s cubic-bezier(0.1, 0.7, 0.2, 1);
+}
+
+.bar[data-state='done'] {
+  opacity: 0;
+  transform: scaleX(1);
+  transition:
+    transform var(--duree-base) var(--courbe),
+    opacity var(--duree-lente) var(--courbe) var(--duree-base);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar[data-state='loading'] {
+    transform: scaleX(0.6);
+    transition: none;
+  }
+
+  .bar[data-state='done'] {
+    transition: none;
+  }
+}

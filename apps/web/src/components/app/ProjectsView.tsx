@@ -8,6 +8,7 @@ import {
   EmptyState,
   Panel,
   RowMenu,
+  toast,
   SelectField,
   type TreeMenuItem,
 } from '@integris/ui';
@@ -126,6 +127,7 @@ export function ProjectsView({ list, now }: { list: ProjectList; now: string }) 
   const rename = async (name: string) => {
     const result = await apiRequest('PATCH', `projects/${target!.id}`, { name });
     if (!result.ok) return message(result.error);
+    toast('success', t('toastRenamed', { name }));
     done();
     return null;
   };
@@ -135,6 +137,7 @@ export function ProjectsView({ list, now }: { list: ProjectList; now: string }) 
       name,
     });
     if (!result.ok) return message(result.error);
+    toast('success', t('toastDuplicated', { name }));
     done();
     return null;
   };
@@ -145,6 +148,7 @@ export function ProjectsView({ list, now }: { list: ProjectList; now: string }) 
       if (!result.ok) return message(result.error);
     }
     if (projects.length > 1) setNotice(t('trashedMany', { count: projects.length }));
+    else toast('success', t('toastTrashed', { name: projects[0]!.name }));
     done();
     return null;
   };

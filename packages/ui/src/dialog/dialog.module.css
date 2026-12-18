@@ -13,14 +13,32 @@
   background: color-mix(in srgb, var(--toge-900) 50%, transparent);
 }
 
+/* Opens with a short rise over a backdrop that fades in; none with "reduce motion". */
 .dialog[open] {
-  animation: appear var(--duree-base) var(--courbe);
+  animation: appear var(--duree-lente) var(--courbe);
+}
+
+.dialog[open]::backdrop {
+  animation: backdrop var(--duree-lente) var(--courbe);
 }
 
 @keyframes appear {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(12px) scale(0.97);
+  }
+}
+
+@keyframes backdrop {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dialog[open],
+  .dialog[open]::backdrop {
+    animation: none;
   }
 }
 

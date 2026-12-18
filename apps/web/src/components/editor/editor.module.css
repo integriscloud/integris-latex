@@ -800,3 +800,37 @@ button.versionFile {
   font-weight: 600;
   color: var(--texte);
 }
+
+/* The result of a compilation slides down into place; its success check pops. None with
+   "reduce motion". */
+@keyframes result-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes check-pop {
+  0% {
+    transform: scale(0.4);
+  }
+
+  70% {
+    transform: scale(1.15);
+  }
+}
+
+.compileResult {
+  animation: result-in var(--duree-lente) var(--courbe);
+}
+
+.success svg {
+  animation: check-pop 360ms var(--courbe);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .compileResult,
+  .success svg {
+    animation: none;
+  }
+}

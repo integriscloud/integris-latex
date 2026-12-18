@@ -108,6 +108,16 @@
   list-style: none;
 }
 
+.notices p {
+  margin: 0;
+}
+
+/* "Masquer" under the text, at its start (not centred in the banner). */
+.notices button {
+  align-self: flex-start;
+  margin-left: calc(var(--espace-2) * -1);
+}
+
 .payments {
   display: flex;
   flex-direction: column;

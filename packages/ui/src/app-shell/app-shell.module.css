@@ -170,9 +170,10 @@ a.space:hover {
   font-weight: 600;
 }
 
+/* The name keeps room to be read: the sign-out button goes under it when both do not fit. */
 .userText {
   display: flex;
-  flex: 1;
+  flex: 1 1 120px;
   flex-direction: column;
   min-width: 0;
 }
@@ -280,5 +281,35 @@ a.space:hover {
 
   .main {
     padding: var(--espace-5) var(--espace-4) var(--espace-8);
+  }
+}
+
+/* A page comes in with a short rise of its first blocks (each navigation mounts new ones). */
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+.main > * {
+  animation: page-in var(--duree-lente) var(--courbe) both;
+}
+
+.main > :nth-child(2) {
+  animation-delay: 40ms;
+}
+
+.main > :nth-child(3) {
+  animation-delay: 80ms;
+}
+
+.main > :nth-child(n + 4) {
+  animation-delay: 120ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .main > * {
+    animation: none;
   }
 }

@@ -1,22 +1,82 @@
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
 .empty {
   display: flex;
   flex-direction: column;
   gap: var(--espace-2);
   align-items: center;
-  padding: var(--espace-8) var(--espace-4);
+  padding: var(--espace-10) var(--espace-4);
   text-align: center;
+  animation: rise var(--duree-lente) var(--courbe) both;
+}
+
+/* The drawing: two sheets fanned behind the icon's tile, a gold dot at its corner. */
+.art {
+  position: relative;
+  display: inline-flex;
+  width: 96px;
+  height: 84px;
+  margin-bottom: var(--espace-4);
+}
+
+.sheet {
+  position: absolute;
+  top: 6px;
+  left: 22px;
+  width: 52px;
+  height: 66px;
+  border: 1px solid var(--bordure-forte);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: var(--ombre-1);
+  transition: transform var(--duree-lente) var(--courbe);
+}
+
+.sheet:nth-child(1) {
+  transform: rotate(-12deg) translateX(-10px);
+}
+
+.sheet:nth-child(2) {
+  transform: rotate(9deg) translateX(10px);
+}
+
+.empty:hover .sheet:nth-child(1) {
+  transform: rotate(-16deg) translateX(-16px);
+}
+
+.empty:hover .sheet:nth-child(2) {
+  transform: rotate(13deg) translateX(16px);
 }
 
 .icon {
+  position: absolute;
+  top: 14px;
+  left: 20px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 48px;
-  height: 48px;
-  margin-bottom: var(--espace-2);
+  width: 56px;
+  height: 56px;
   border-radius: var(--r-lg);
   background: var(--action-doux);
   color: var(--action);
+  box-shadow: var(--ombre-1);
+}
+
+.dot {
+  position: absolute;
+  top: 8px;
+  right: 14px;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--surface);
+  border-radius: var(--r-full);
+  background: var(--accent);
 }
 
 .title {
@@ -29,4 +89,14 @@
   margin: 0 0 var(--espace-3);
   font: var(--t-texte-sm);
   color: var(--texte-3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .empty {
+    animation: none;
+  }
+
+  .sheet {
+    transition: none;
+  }
 }

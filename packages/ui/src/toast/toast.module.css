@@ -1,0 +1,123 @@
+/* Notifications (Toaster): rise in, transform and opacity only, none with "reduce motion". */
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+}
+
+.region {
+  position: fixed;
+  right: var(--espace-4);
+  bottom: var(--espace-4);
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-2);
+  width: min(380px, calc(100vw - var(--espace-8)));
+  pointer-events: none;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list:empty {
+  display: none;
+}
+
+.toast {
+  display: flex;
+  gap: var(--espace-3);
+  align-items: flex-start;
+  padding: var(--espace-3) var(--espace-3) var(--espace-3) var(--espace-4);
+  border: 1px solid var(--bordure);
+  border-left-width: 4px;
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--ombre-2);
+  font: var(--t-texte-sm);
+  color: var(--texte);
+  pointer-events: auto;
+  animation: toast-in var(--duree-lente) var(--courbe) both;
+}
+
+.success {
+  border-left-color: var(--succes);
+}
+
+.success .icon {
+  color: var(--succes);
+}
+
+.error {
+  border-left-color: var(--erreur);
+}
+
+.error .icon {
+  color: var(--erreur);
+}
+
+.info {
+  border-left-color: var(--or-500);
+}
+
+.info .icon {
+  color: var(--or-600);
+}
+
+.icon {
+  flex: none;
+  margin-top: 1px;
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+  padding-top: 1px;
+}
+
+.close {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin: -4px -2px 0 0;
+  border: 0;
+  border-radius: var(--r-md);
+  background: transparent;
+  color: var(--texte-3);
+  cursor: pointer;
+}
+
+.close:hover {
+  background: var(--surface-creuse);
+  color: var(--texte);
+}
+
+.close:focus-visible {
+  outline: 2px solid var(--action);
+  outline-offset: 1px;
+}
+
+@media (max-width: 599px) {
+  .region {
+    right: var(--espace-3);
+    bottom: var(--espace-3);
+    left: var(--espace-3);
+    width: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast {
+    animation: none;
+  }
+}

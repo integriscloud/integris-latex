@@ -231,29 +231,32 @@ export function TemplateGallery({
           </p>
         </div>
         {shown.length ? (
-          sections.map((section) =>
-            section.key ? (
-              <section key={section.key} className={styles.typeSection}>
-                <h2 className={styles.typeTitle}>
-                  {section.key === 'official'
-                    ? t('categories.official')
-                    : isTemplateCategory(section.key)
-                      ? t(`categories.${section.key}`)
-                      : section.key}
-                  <span className={styles.typeCount}>
-                    {t('gallery.count', { count: section.items.length })}
-                  </span>
-                </h2>
-                <TemplateGalleryGrid label={t('gallery.gridLabel')}>
+          // A change of tab or filter lets the cards come in again (not each typed letter).
+          <div key={`${group}|${language}|${type}|${style}`} className={styles.results}>
+            {sections.map((section) =>
+              section.key ? (
+                <section key={section.key} className={styles.typeSection}>
+                  <h2 className={styles.typeTitle}>
+                    {section.key === 'official'
+                      ? t('categories.official')
+                      : isTemplateCategory(section.key)
+                        ? t(`categories.${section.key}`)
+                        : section.key}
+                    <span className={styles.typeCount}>
+                      {t('gallery.count', { count: section.items.length })}
+                    </span>
+                  </h2>
+                  <TemplateGalleryGrid label={t('gallery.gridLabel')}>
+                    {section.items.map(card)}
+                  </TemplateGalleryGrid>
+                </section>
+              ) : (
+                <TemplateGalleryGrid key="all" label={t('gallery.gridLabel')}>
                   {section.items.map(card)}
                 </TemplateGalleryGrid>
-              </section>
-            ) : (
-              <TemplateGalleryGrid key="all" label={t('gallery.gridLabel')}>
-                {section.items.map(card)}
-              </TemplateGalleryGrid>
-            ),
-          )
+              ),
+            )}
+          </div>
         ) : (
           <EmptyState
             icon={SearchX}

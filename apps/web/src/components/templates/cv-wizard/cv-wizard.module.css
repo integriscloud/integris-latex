@@ -347,3 +347,50 @@
   font: var(--t-texte-sm);
   color: var(--texte-3);
 }
+
+/* Wizards (CV, letter): each step slides in from the side it comes from, the preview's new
+   picture fades in; none with "reduce motion". */
+@keyframes step-in {
+  from {
+    opacity: 0;
+    transform: translateX(20px);
+  }
+}
+
+@keyframes step-back {
+  from {
+    opacity: 0;
+    transform: translateX(-20px);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.stepIn,
+.stepBack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-5);
+  min-width: 0;
+  animation: step-in var(--duree-lente) var(--courbe) both;
+}
+
+.stepBack {
+  animation-name: step-back;
+}
+
+.previewImage {
+  animation: fade-in var(--duree-lente) var(--courbe) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stepIn,
+  .stepBack,
+  .previewImage {
+    animation: none;
+  }
+}

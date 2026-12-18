@@ -118,3 +118,41 @@
     animation: none;
   }
 }
+
+/* While the compilation runs (or waits), the dot breathes; a failure shakes the button once.
+   Transform and opacity only, on this button alone (never the editor's text). */
+@keyframes breathe {
+  50% {
+    opacity: 0.45;
+    transform: scale(0.7);
+  }
+}
+
+@keyframes refused {
+  20%,
+  60% {
+    transform: translateX(-3px);
+  }
+
+  40%,
+  80% {
+    transform: translateX(3px);
+  }
+}
+
+.running .dot,
+.queued .dot {
+  animation: breathe 1s ease-in-out infinite;
+}
+
+.failed {
+  animation: refused 320ms var(--courbe);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .running .dot,
+  .queued .dot,
+  .failed {
+    animation: none;
+  }
+}

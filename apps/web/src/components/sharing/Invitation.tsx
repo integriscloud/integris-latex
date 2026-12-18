@@ -1,7 +1,7 @@
 'use client';
 
 import type { InvitationView } from '@integris/shared';
-import { Alert, Badge, Button, ButtonLink } from '@integris/ui';
+import { Alert, Badge, Button, ButtonLink, Skeleton, SkeletonPage } from '@integris/ui';
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { getPathname } from '../../i18n/navigation';
@@ -49,9 +49,11 @@ export function Invitation({ signedInAs }: { signedInAs: string | null }) {
 
   if (state.kind === 'loading') {
     return (
-      <p className={styles.muted} role="status">
-        {t('loading')}
-      </p>
+      <SkeletonPage label={t('loading')}>
+        <Skeleton shape="title" width="half" />
+        <Skeleton width="wide" />
+        <Skeleton shape="block" size="small" />
+      </SkeletonPage>
     );
   }
   if (state.kind === 'invalid') {
