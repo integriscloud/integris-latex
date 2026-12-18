@@ -186,7 +186,13 @@ test('share by phone with a role, accept, comment with a proposal, apply it; pub
   const robots = await visitor.request.get(publicUrl.pathname);
   expect(robots.headers()['x-robots-tag']).toBe('noindex, nofollow');
 
-  await dialog(page).getByRole('button', { name: 'Révoquer le lien' }).click();
+  // Once the API has removed the link (the dialog does not wait for it).
+  await Promise.all([
+    page.waitForResponse(
+      (response) => response.request().method() === 'DELETE' && /\/links\//.test(response.url()),
+    ),
+    dialog(page).getByRole('button', { name: 'Révoquer le lien' }).click(),
+  ]);
   await visitor.reload();
   await expect(visitor.getByText("Ce lien n'est plus valide")).toBeVisible();
 
