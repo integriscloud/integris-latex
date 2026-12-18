@@ -65,6 +65,9 @@ const front = createHttpsServer(tls, (incoming, outgoing) => {
       method: incoming.method,
       path: incoming.url,
       headers: { ...incoming.headers, 'x-forwarded-proto': 'https' },
+      // A connection per request: Node 22 keeps idle connections alive by default, and one the
+      // app closes (keep-alive timeout) just as a request is sent on it resets that request.
+      agent: false,
     },
     (answer) => {
       outgoing.writeHead(answer.statusCode ?? 502, answer.headers);
