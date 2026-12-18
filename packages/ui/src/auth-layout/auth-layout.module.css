@@ -353,9 +353,11 @@
   left: 3%;
 }
 
-@media (min-width: 960px) {
+/* Tablets and computers: the green panel on the left, the form on the right, centred in the
+   height of the window. The form stays first in the page (reading and keyboard order). */
+@media (min-width: 768px) {
   .split {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 0.92fr);
+    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1fr);
   }
 
   .band {
@@ -363,25 +365,52 @@
   }
 
   .main {
-    padding: var(--espace-6) var(--espace-8) var(--espace-12);
+    position: relative;
+    grid-row: 1;
+    grid-column: 2;
+    min-height: 100vh;
+    padding: var(--espace-16) var(--espace-6) var(--espace-12);
   }
 
+  /* The language switcher in the corner, out of the flow: the form is centred on its own. */
   .mainTop {
+    position: absolute;
+    top: var(--espace-5);
+    right: var(--espace-6);
     display: flex;
-    justify-content: flex-end;
   }
 
   .mainBody {
     align-items: center;
-    padding-top: var(--espace-6);
   }
 
   /* The panel stays in view while a long form scrolls. */
   .aside {
     position: sticky;
     top: 0;
+    grid-row: 1;
+    grid-column: 1;
     display: block;
     height: 100vh;
+  }
+
+  .asideInner {
+    padding: var(--espace-10) var(--espace-8) var(--espace-16);
+  }
+}
+
+@media (min-width: 960px) {
+  .main {
+    padding-inline: var(--espace-8);
+  }
+
+  .mainTop {
+    right: var(--espace-8);
+  }
+
+  .asideInner {
+    margin-left: auto;
+    padding-inline: var(--espace-12);
   }
 }
 

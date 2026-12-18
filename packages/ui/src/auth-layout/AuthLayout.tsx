@@ -29,11 +29,12 @@ export interface AuthSplitLayoutProps {
 }
 
 /**
- * Sign-in and sign-up: the form first (left on computers, first on every screen), and the brand
- * panel in deep green on the right: title, strengths that take turns, the offer, a short
- * demonstration, and LaTeX symbols that follow the pointer slowly. On phones and tablets a
- * compact green band (logo, title, offer) sits above the form, without demonstration. The blocks
- * of both columns rise in a short cascade, from CSS: the form is usable at once.
+ * Sign-in and sign-up. From 768 px (tablets and computers), the brand panel in deep green on the
+ * left — title, strengths that take turns, the offer, a short demonstration (computers), LaTeX
+ * symbols that follow the pointer slowly — and the form on the right, centred in the height of
+ * the window; the form stays first in the page, for reading and the keyboard. On phones a compact
+ * green band (logo, title, offer) sits above the form, without demonstration. The blocks of both
+ * columns rise in a short cascade, from CSS: the form is usable at once.
  */
 export function AuthSplitLayout({
   brand,
