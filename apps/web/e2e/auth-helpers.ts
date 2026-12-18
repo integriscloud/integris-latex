@@ -139,6 +139,12 @@ export async function deleteTestUsers(phones: string[]): Promise<void> {
   await prisma().user.deleteMany({ where: { phone: { in: phones } } });
 }
 
+/** Forgets the per-IP counters of the sign-in with Google (every test comes from 127.0.0.1). */
+export async function forgetGoogleLimits(): Promise<void> {
+  const keys = await redis().keys('rl:google:ip:*');
+  if (keys.length) await redis().del(...keys);
+}
+
 /** Invitation code of the closed beta used by the tests, without ceiling (step 15). */
 export const E2E_BETA_INVITE = 'E2E-BETA';
 

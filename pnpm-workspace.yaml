@@ -12,3 +12,7 @@ allowBuilds:
   '@scarf/scarf': false
   core-js: false
   msgpackr-extract: false
+
+# openid-client asks for jose ^6.2.18: keep a release older than two weeks.
+overrides:
+  jose: 6.2.19

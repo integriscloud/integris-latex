@@ -9,11 +9,13 @@ import { useRouter } from '../../i18n/navigation';
 import { apiPost, type ClientError } from '../../lib/api-client';
 import styles from './auth-forms.module.css';
 import { emailView, passwordView } from './account-view';
+import { GoogleMark } from './GoogleButton';
+import { useGoogleOutcome } from './google-outcome';
 import { ReauthPanel } from './ReauthPanel';
 import { useErrorMessage } from './use-auth-request';
 import { useCountdown } from './use-countdown';
 
-type Section = 'email' | 'password';
+type Section = 'email' | 'password' | 'google';
 
 interface SectionProps {
   me: MeResponse;
@@ -90,6 +92,7 @@ export function AccountSecurity({
     <>
       <EmailSection me={me} locale={locale} {...props('email')} />
       <PasswordSection me={me} config={config} {...props('password')} />
+      {config.google && <GoogleSection me={me} locale={locale} {...props('google')} />}
     </>
   );
 }
@@ -392,6 +395,113 @@ function PasswordSection({
             )}
           </>
         )}
+      </section>
+    </AuthCard>
+  );
+}
+
+/**
+ * The Google account linked to this one (decision of 18 December 2026): linked here only, never
+ * by the address, after a confirmation by SMS code; unlinked the same way. Linking goes to Google
+ * and comes back here (`#google=linked`, `already_linked`, `cancelled`, `failed`).
+ */
+function GoogleSection({
+  me,
+  locale,
+  withReauth,
+  reauthAgain,
+  reauth,
+}: SectionProps & { locale: string }) {
+  const t = useTranslations('Account');
+  const message = useErrorMessage();
+  const format = useFormatter();
+  const router = useRouter();
+  const [outcome] = useGoogleOutcome();
+  const [busy, setBusy] = useState(false);
+  const [unlinked, setUnlinked] = useState(false);
+  const [error, setError] = useState<ClientError | null>(null);
+  const linked = me.user.google;
+
+  const link = () => {
+    const run = async () => {
+      setBusy(true);
+      setError(null);
+      const result = await apiPost<{ url: string }>('auth/google/link', { locale });
+      if (!result.ok) {
+        setBusy(false);
+        if (result.error.code === 'reauth_required') return reauthAgain(run);
+        return setError(result.error);
+      }
+      // Off to Google, which sends back to this page.
+      window.location.assign(result.data.url);
+    };
+    withReauth(run);
+  };
+
+  const unlink = () => {
+    const run = async () => {
+      setBusy(true);
+      setError(null);
+      const result = await apiPost('auth/google/unlink');
+      setBusy(false);
+      if (!result.ok) {
+        if (result.error.code === 'reauth_required') return reauthAgain(run);
+        return setError(result.error);
+      }
+      setUnlinked(true);
+      router.refresh();
+    };
+    withReauth(run);
+  };
+
+  const notice =
+    outcome === 'linked' && linked ? (
+      <Alert tone="success">{t('googleDone')}</Alert>
+    ) : outcome === 'already_linked' ? (
+      <Alert tone="error">{t('googleAlready')}</Alert>
+    ) : outcome === 'cancelled' ? (
+      <Alert tone="info">{t('googleCancelled')}</Alert>
+    ) : outcome === 'failed' ? (
+      <Alert tone="error">{t('googleFailed')}</Alert>
+    ) : unlinked && !linked ? (
+      <Alert tone="success">{t('googleUnlinked')}</Alert>
+    ) : null;
+
+  return (
+    <AuthCard>
+      <section className={styles.section} aria-labelledby="account-google">
+        <h2 className={styles.sectionTitle} id="account-google">
+          {t('googleTitle')}
+        </h2>
+        <p className={styles.muted}>{t('googleText')}</p>
+        {notice}
+        {error && <Alert tone="error">{message(error)}</Alert>}
+        {linked ? (
+          <div className={styles.valueBox}>
+            <span className={styles.value}>
+              <GoogleMark />
+              {linked.email
+                ? t('googleLinked', {
+                    email: linked.email,
+                    date: format.dateTime(new Date(linked.linkedAt), { dateStyle: 'long' }),
+                  })
+                : t('googleLinkedNoEmail', {
+                    date: format.dateTime(new Date(linked.linkedAt), { dateStyle: 'long' }),
+                  })}
+            </span>
+            <Button variant="secondary" busy={busy} onClick={unlink}>
+              {t('googleUnlink')}
+            </Button>
+          </div>
+        ) : (
+          <div>
+            <Button variant="secondary" busy={busy} onClick={link}>
+              <GoogleMark />
+              {t('googleLink')}
+            </Button>
+          </div>
+        )}
+        {reauth}
       </section>
     </AuthCard>
   );

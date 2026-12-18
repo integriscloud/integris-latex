@@ -54,6 +54,12 @@ légales, `LEGAL_PUBLICATION_DIRECTOR`, `LEGAL_PRIVACY_CONTACT`, `LEGAL_HOSTING_
 `LEGAL_CIL_DECLARATION` (« à compléter » et bandeau « Version provisoire » tant qu'une valeur
 manque). `LIGDICASH_SMS_USER` reste vide sauf demande de LigdiCash.
 
+Connexion avec Google (facultative, cachée tant qu'elles manquent) : `GOOGLE_CLIENT_ID` et
+`GOOGLE_CLIENT_SECRET`, les deux ensemble, ajoutées avec `sudoedit` puis redémarrage de `api`. Le
+client se crée dans Google Cloud Console (« ID client OAuth », application Web) avec l'URI de
+redirection exacte `https://<APP_DOMAIN>/api/auth/google/callback`. Le secret ne passe jamais par
+un message ni par le dépôt.
+
 ## Ailleurs
 
 | Valeur                                                                    | Où                                                                                                                                                                                                           |

@@ -123,6 +123,9 @@ export const signupSchema = z.object({
   locale: z.enum(LOCALES),
   captcha,
   inviteCode,
+  // The Google identity met on the way (its token is in a cookie of this browser): linked to the
+  // new account.
+  google: z.boolean().optional(),
 });
 export type SignupRequest = z.infer<typeof signupSchema>;
 
@@ -213,6 +216,8 @@ export const sessionUserSchema = z.object({
   preferences: userPreferencesSchema,
   // Shows the back-office link (the back-office checks the role itself on every request).
   superAdmin: z.boolean(),
+  // The Google account linked to this one (its address when Google gave it), or null.
+  google: z.object({ email: z.string().nullable(), linkedAt: z.string() }).nullable(),
 });
 export type SessionUser = z.infer<typeof sessionUserSchema>;
 
@@ -244,5 +249,36 @@ export const authConfigSchema = z.object({
   passwordMinLength: z.number().int(),
   // Closed beta: invitation code on the signup form, beta banner on every page (step 15).
   betaMode: z.enum(BETA_MODES),
+  // Sign-in and sign-up with Google: only when the server has its client (GOOGLE_CLIENT_ID).
+  google: z.boolean(),
 });
 export type AuthConfig = z.infer<typeof authConfigSchema>;
+
+/** Where a sign-in or sign-up with Google starts (GET /auth/google/start). */
+export const GOOGLE_INTENTS = ['login', 'signup'] as const;
+export type GoogleIntent = (typeof GOOGLE_INTENTS)[number];
+
+/**
+ * What the browser is told after the return from Google, in the fragment of the page it lands on
+ * (`#google=…`): signed in elsewhere is a plain redirection.
+ */
+export const GOOGLE_OUTCOMES = [
+  'signup', // a Google sign-up to complete (number, code, invitation)
+  'no_account', // signed in with Google, but no account is linked to it
+  'linked', // linked from "Mon compte"
+  'already_linked', // that Google account is linked to another account
+  'cancelled', // refused or closed at Google
+  'failed', // anything else (expired, invalid answer)
+] as const;
+export type GoogleOutcome = (typeof GOOGLE_OUTCOMES)[number];
+
+/** The Google identity of a sign-up to complete (GET /auth/google/pending). */
+export const googlePendingSchema = z.object({
+  email: z.string().nullable(),
+  firstName: z.string(),
+  lastName: z.string(),
+});
+export type GooglePending = z.infer<typeof googlePendingSchema>;
+
+/** POST /auth/google/link: the language of the pages Google sends back to. */
+export const googleLinkSchema = z.object({ locale: z.enum(LOCALES) });

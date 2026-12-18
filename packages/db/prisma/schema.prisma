@@ -267,6 +267,11 @@ model User {
   // Closed beta (step 15): the invitation code that created the account
   betaInvitationId    String?
   betaInvitation      BetaInvitation?        @relation(fields: [betaInvitationId], references: [id], onDelete: SetNull)
+  // The Google account linked to this one (decision of 18 December 2026): its subject ("sub",
+  // the stable identifier of OpenID Connect, never the address), the address Google gave then.
+  googleSub           String?                @unique
+  googleEmail         String?
+  googleLinkedAt      DateTime?
   disabledAt          DateTime?
   createdAt           DateTime               @default(now())
   updatedAt           DateTime               @updatedAt

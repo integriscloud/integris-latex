@@ -30,6 +30,7 @@ import { MAIL_SENDER, type MailSender } from '../mail/mail-sender.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { RedisService } from '../redis/redis.service.js';
 import { emailVerificationMail, passwordResetMail } from './auth-messages.js';
+import { googleAudit, type GoogleIdentity } from './google-identity.js';
 import type { AuthContext } from './auth.guard.js';
 import { BetaInvitationsService } from './beta-invitations.service.js';
 import { CaptchaService } from './captcha.service.js';
@@ -104,6 +105,7 @@ export class AuthService {
       otpResendSeconds: env.OTP_RESEND_SECONDS,
       passwordMinLength: env.PASSWORD_MIN_LENGTH,
       betaMode: env.BETA_MODE,
+      google: Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET),
     };
   }
 
@@ -202,6 +204,7 @@ export class AuthService {
     ip: string,
     res: Response,
     previous?: string,
+    google?: GoogleIdentity,
   ): Promise<SignupResponse> {
     const phone = this.phone(body.phone, body.dialCode);
     await this.verifyCode(
@@ -227,8 +230,18 @@ export class AuthService {
               displayName: `${body.firstName} ${body.lastName}`,
               locale: body.locale,
               betaInvitationId: await this.beta.consume(tx, body.inviteCode),
+              // Signed up through Google: that Google account is linked to the new one.
+              ...(google
+                ? { googleSub: google.sub, googleEmail: google.email, googleLinkedAt: new Date() }
+                : {}),
             },
           });
+          if (google) {
+            await googleAudit(tx, 'GOOGLE_LINKED', account.id, ip, {
+              at: 'signup',
+              sub: google.sub,
+            });
+          }
           const offerEnd = account.betaInvitationId
             ? await startWelcomeOffer(tx, account.id, ip)
             : null;
@@ -245,7 +258,10 @@ export class AuthService {
       } catch (error) {
         if (!isUniqueViolation(error)) throw error;
         // Created by a concurrent request of the same sign-up: that one counts as the creation.
-        user = await this.prisma.client.user.findUniqueOrThrow({ where: { phone } });
+        const existing = await this.prisma.client.user.findUnique({ where: { phone } });
+        // Else the Google account was linked to another account meanwhile.
+        if (!existing) throw new ApiError(HttpStatus.CONFLICT, 'google_already_linked');
+        user = existing;
       }
     }
     return {
@@ -294,6 +310,71 @@ export class AuthService {
     return this.startSession(user, res, previous);
   }
 
+  /** A session for an account found by another way of signing in (Google). */
+  openSession(user: User, res: Response, previous?: string): Promise<MeResponse> {
+    return this.startSession(user, res, previous);
+  }
+
+  /**
+   * Links or unlinks the Google account of a signed-in user: both need a recent SMS code
+   * (reauthUntil), whatever the way the session was opened.
+   */
+  async setGoogle(
+    { user, session }: AuthContext,
+    identity: GoogleIdentity | null,
+    ip: string,
+  ): Promise<'linked' | 'already_linked' | 'unlinked'> {
+    this.requireReauth(session);
+    if (!identity) {
+      const previous = user.googleSub;
+      if (!previous) return 'unlinked';
+      await this.prisma.client.$transaction(async (tx) => {
+        await tx.user.update({
+          where: { id: user.id },
+          data: { googleSub: null, googleEmail: null, googleLinkedAt: null },
+        });
+        await googleAudit(tx, 'GOOGLE_UNLINKED', user.id, ip, { sub: previous });
+      });
+      // A session opened elsewhere with that Google account ends with it (this one stays).
+      await this.sessions.destroyAll(user.id, session.key);
+      return 'unlinked';
+    }
+    if (user.googleSub === identity.sub) return 'linked';
+    const previousSub = user.googleSub;
+    const holder = await this.prisma.client.user.findUnique({
+      where: { googleSub: identity.sub },
+    });
+    if (holder && holder.id !== user.id) return 'already_linked';
+    try {
+      await this.prisma.client.$transaction(async (tx) => {
+        await tx.user.update({
+          where: { id: user.id },
+          data: {
+            googleSub: identity.sub,
+            googleEmail: identity.email,
+            googleLinkedAt: new Date(),
+          },
+        });
+        await googleAudit(tx, 'GOOGLE_LINKED', user.id, ip, {
+          at: 'account',
+          sub: identity.sub,
+          previousSub,
+        });
+      });
+    } catch (error) {
+      if (isUniqueViolation(error)) return 'already_linked';
+      throw error;
+    }
+    // Another Google account replaced: the sessions it may have opened end.
+    if (previousSub) await this.sessions.destroyAll(user.id, session.key);
+    return 'linked';
+  }
+
+  /** Sessions only require a recent SMS code for the account's sensitive actions. */
+  assertReauth(session: Session): void {
+    this.requireReauth(session);
+  }
+
   /** Opens a new session; the session the browser had before, if any, is closed. */
   private async startSession(user: User, res: Response, previous?: string): Promise<MeResponse> {
     if (user.disabledAt) throw new ApiError(HttpStatus.FORBIDDEN, 'account_disabled');
@@ -333,6 +414,10 @@ export class AuthService {
         locale: user.locale,
         preferences: preferencesOf(user),
         superAdmin: user.isSuperAdmin,
+        google:
+          user.googleSub && user.googleLinkedAt
+            ? { email: user.googleEmail, linkedAt: user.googleLinkedAt.toISOString() }
+            : null,
       },
       spaces,
       currentSpaceId: current,

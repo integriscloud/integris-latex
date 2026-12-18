@@ -267,7 +267,25 @@
       "invite_invalid": "This invitation code is not valid. Check it with the person who gave it to you.",
       "invite_expired": "This invitation code has expired.",
       "invite_exhausted": "This invitation code has already been used as many times as planned.",
-      "invite_rate_limited": "Too many wrong invitation codes. Check the code you received, then try again in {minutes, plural, one {# minute} other {# minutes}}."
+      "invite_rate_limited": "Too many wrong invitation codes. Check the code you received, then try again in {minutes, plural, one {# minute} other {# minutes}}.",
+      "google_already_linked": "This Google account is already linked to another account.",
+      "google_expired": "The request with Google has expired: start again.",
+      "google_unavailable": "Sign-in with Google is not available."
+    },
+    "google": {
+      "continue": "Continue with Google",
+      "or": "or",
+      "noAccount": "No account is linked to this Google account.",
+      "noAccountHelp": "Create an account, or log in with your number and then link your Google account from “My account”.",
+      "createAccount": "Create an account",
+      "withNumber": "Log in with my number",
+      "cancelled": "Sign-in with Google cancelled.",
+      "failed": "Signing in with Google did not succeed. Try again, or use your phone number.",
+      "signupFrom": "Google account: {email}. Complete your profile: your number will be checked once by an SMS code.",
+      "signupFromNoEmail": "Google account recognised. Complete your profile: your number will be checked once by an SMS code.",
+      "expired": "The request with Google has expired. Start again with “Continue with Google”, or sign up with your number.",
+      "existingNotLinked": "Your Google account was not linked to this account: you can link it from “My account”.",
+      "notMe": "Not me: do not use this Google account"
     }
   },
   "Spaces": {
@@ -334,7 +352,18 @@
     "reauthConfirm": "Confirm",
     "reauthConfirming": "Checking…",
     "reauthDone": "Identity confirmed until {time}.",
-    "passwordText": "Optional: to log in with your e-mail. Logging in with an SMS code always remains possible."
+    "passwordText": "Optional: to log in with your e-mail. Logging in with an SMS code always remains possible.",
+    "googleTitle": "Google account",
+    "googleText": "Also log in with your Google account. Linking is done here only, after an SMS code, never through the e-mail address.",
+    "googleLink": "Link my Google account",
+    "googleLinked": "Linked to {email} since {date}.",
+    "googleLinkedNoEmail": "Linked since {date}.",
+    "googleUnlink": "Unlink",
+    "googleDone": "Google account linked: you can now continue with Google.",
+    "googleUnlinked": "Google account unlinked.",
+    "googleAlready": "This Google account is already linked to another Integris LaTeX account: unlink it from that account first.",
+    "googleCancelled": "Linking with Google cancelled.",
+    "googleFailed": "Linking with Google did not succeed. Try again."
   },
   "App": {
     "navLabel": "Space navigation",
@@ -3660,7 +3689,8 @@
             "Content: projects, files, comments, submissions, version history and compiled documents.",
             "Use and security: compilations and usage, notifications, IP address recorded with sensitive actions (payments, shares, roles, validations) and for anti-abuse limits.",
             "Payment: amounts, status, references of payments and invoices. The payment itself is entered at LigdiCash; we never see your Mobile Money code.",
-            "Beta: the invitation code used to sign up and the reports you send (message, page address, browser, language, screen size). Waiting list (“Request access”): phone number and, if you give them, first name, e-mail address, profile and name of the institution, with the date of your consent; they are only used to offer you access."
+            "Beta: the invitation code used to sign up and the reports you send (message, page address, browser, language, screen size). Waiting list (“Request access”): phone number and, if you give them, first name, e-mail address, profile and name of the institution, with the date of your consent; they are only used to offer you access.",
+            "Sign-in with Google, if you choose it: the identifier of your Google account, your e-mail address when Google has verified it, your first and last name. Integris LaTeX asks only for the “openid”, “email” and “profile” permissions, never receives your Google password, and you can unlink your Google account at any time from “My account”."
           ]
         },
         {
@@ -3674,6 +3704,7 @@
           "title": "Recipients",
           "paragraphs": [
             "Your content is visible only to the people you share it with. Working for {company}: LigdiCash for payments and SMS, and the mail server of Integris Cloud for e-mails.",
+            "Google, if you choose sign-in with Google: it then knows that you sign in to Integris LaTeX.",
             "Authorised staff of {company} access your data only for support or security."
           ]
         },
@@ -3711,6 +3742,7 @@
           "title": "What we use",
           "paragraphs": [
             "A session cookie (__Host-session), needed to log in: secure, out of reach of scripts, limited to the domain latex.integriscloud.com; it lasts until you log out, and 90 days at most.",
+            "Only during a sign-in with Google, two temporary cookies (__Host-google-flow, 10 minutes, and __Host-google-signup, 30 minutes to finish a sign-up): secure, out of reach of scripts, deleted once used.",
             "A cookie that keeps the language you chose."
           ]
         },

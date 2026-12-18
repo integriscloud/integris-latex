@@ -239,8 +239,31 @@ export const apiEnvSchema = z
     // VAT rate (%) shown on receipts. Plan prices are TTC: the receipt splits the amount paid
     // into HT and VAT with this rate (0 until the accountant of Integris decides).
     VAT_RATE_PERCENT: z.coerce.number().min(0).max(100).default(0),
+    // Sign-in and sign-up with Google (OpenID Connect, decision of 18 December 2026): shown only
+    // when both are set (Google Cloud Console, "OAuth client ID", web application).
+    GOOGLE_CLIENT_ID: optionalText(),
+    GOOGLE_CLIENT_SECRET: optionalText(),
+    // The OpenID provider; another one (the fake provider of the e2e tests) only outside
+    // production.
+    GOOGLE_ISSUER: z.url().default('https://accounts.google.com'),
+    // Redirections to Google and returns from it, per IP and per hour.
+    GOOGLE_PER_IP_HOUR: positiveInt(30),
   })
   .superRefine((env, ctx) => {
+    if (Boolean(env.GOOGLE_CLIENT_ID) !== Boolean(env.GOOGLE_CLIENT_SECRET)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: [env.GOOGLE_CLIENT_ID ? 'GOOGLE_CLIENT_SECRET' : 'GOOGLE_CLIENT_ID'],
+        message: 'GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET go together',
+      });
+    }
+    if (env.NODE_ENV === 'production' && env.GOOGLE_ISSUER !== 'https://accounts.google.com') {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['GOOGLE_ISSUER'],
+        message: 'Google only in production',
+      });
+    }
     // A real provider needs its credentials (filled in .env by the operator).
     if (env.SMS_PROVIDER === 'ligdicash') {
       for (const name of ['LIGDICASH_SMS_API_KEY', 'LIGDICASH_SMS_TOKEN'] as const) {

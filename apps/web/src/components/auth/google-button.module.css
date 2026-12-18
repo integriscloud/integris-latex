@@ -1,0 +1,60 @@
+/* "Continuer avec Google" after Google's sign-in branding guidelines: white background, #747775
+   border, #1F1F1F text, the G at 18 px on the left; 44 px high for the touch targets of the app. */
+.button {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--cible-tactile);
+  padding: 0 12px;
+  border: 1px solid #747775;
+  border-radius: var(--r-lg);
+  background: #fff;
+  font:
+    500 15px/20px Roboto,
+    var(--font-ui);
+  color: #1f1f1f;
+  text-decoration: none;
+  transition: background-color var(--duree-base) var(--courbe);
+}
+
+.button:hover {
+  background: #f8f8f8;
+}
+
+.button:active {
+  background: #f1f1f1;
+}
+
+.button:focus-visible {
+  outline: 2px solid var(--action);
+  outline-offset: 2px;
+}
+
+.mark {
+  flex: none;
+}
+
+/* "ou" between the Google button and the form. */
+.divider {
+  display: flex;
+  gap: var(--espace-3);
+  align-items: center;
+  margin: 0;
+  font: var(--t-texte-sm);
+  color: var(--texte-3);
+}
+
+.divider::before,
+.divider::after {
+  flex: 1;
+  height: 1px;
+  background: var(--bordure);
+  content: '';
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button {
+    transition: none;
+  }
+}

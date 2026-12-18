@@ -341,9 +341,9 @@ export function CvWizard(props: CvWizardProps) {
   const previewPane = (
     <div className={styles.preview}>
       {previewImage ? (
-        // A signed image of the files domain, not an optimisable asset.
+        // A signed image of the files domain, not an optimisable asset; a new picture fades in
+        // over the place of the old one.
         // eslint-disable-next-line @next/next/no-img-element
-        // A new picture fades in over the place of the old one.
         <img
           key={previewImage.url}
           className={styles.previewImage}

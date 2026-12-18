@@ -62,6 +62,11 @@ export const AUTH_ERROR_CODES = [
   'invite_expired',
   'invite_exhausted',
   'invite_rate_limited',
+  // Google (OpenID Connect): the account answered by Google is already linked to another
+  // account, the Google sign-up of this browser has expired, the sign-up has no Google identity.
+  'google_already_linked',
+  'google_expired',
+  'google_unavailable',
 ] as const;
 
 export type AuthErrorCode = (typeof AUTH_ERROR_CODES)[number];

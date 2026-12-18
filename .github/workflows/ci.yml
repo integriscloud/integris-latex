@@ -268,9 +268,15 @@ jobs:
             node apps/web/node_modules/playwright-chromium-120/cli.js install chromium
 
       # Each app answers within 5 minutes, or the step stops with its logs (step below).
+      # Sign-in with Google against the fake OpenID provider of the tests (apps/api/scripts).
       - name: Start the apps
         timeout-minutes: 8
+        env:
+          GOOGLE_CLIENT_ID: fake-google-client
+          GOOGLE_CLIENT_SECRET: fake-google-secret
+          GOOGLE_ISSUER: http://127.0.0.1:4600
         run: |
+          nohup node apps/api/scripts/fake-oidc.mjs 4600 "$GOOGLE_CLIENT_ID" "$GOOGLE_CLIENT_SECRET" > fake-oidc.log 2>&1 &
           nohup pnpm dev > dev.log 2>&1 &
           for url in http://127.0.0.1:4000/api/health http://127.0.0.1:1234/collab/health http://127.0.0.1:3000/fr; do
             timeout 300 sh -c "until curl -fsS -o /dev/null $url; do sleep 2; done" || {

@@ -1,7 +1,7 @@
 import type { BetaInvitation, Membership, Organization, User } from '@integris/db';
 import { randomUUID } from 'node:crypto';
 
-type UserWhere = { id?: string; phone?: string; email?: string };
+type UserWhere = { id?: string; phone?: string; email?: string; googleSub?: string };
 
 /**
  * In-memory stand-in for the Prisma calls made by the auth module, so tests never write to the
@@ -42,13 +42,14 @@ export class FakePrisma {
         (user) =>
           (where.id === undefined || user.id === where.id) &&
           (where.phone === undefined || user.phone === where.phone) &&
-          (where.email === undefined || user.email === where.email),
+          (where.email === undefined || user.email === where.email) &&
+          (where.googleSub === undefined || user.googleSub === where.googleSub),
       ) ?? null
     );
   }
 
   private unique(data: Partial<User>, id?: string): void {
-    for (const field of ['phone', 'email'] as const) {
+    for (const field of ['phone', 'email', 'googleSub'] as const) {
       const value = data[field];
       if (value && this.users.some((user) => user[field] === value && user.id !== id)) {
         throw Object.assign(new Error('Unique constraint'), { code: 'P2002' });
@@ -77,6 +78,9 @@ export class FakePrisma {
       emailNotifications: [],
       isSuperAdmin: false,
       betaInvitationId: null,
+      googleSub: null,
+      googleEmail: null,
+      googleLinkedAt: null,
       disabledAt: null,
       createdAt: new Date(),
       updatedAt: new Date(),

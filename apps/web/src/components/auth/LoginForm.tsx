@@ -10,6 +10,8 @@ import type { ClientError } from '../../lib/api-client';
 import styles from './auth-forms.module.css';
 import { CaptchaNotice } from './CaptchaNotice';
 import { CodeStep } from './CodeStep';
+import { GoogleButton, OrDivider } from './GoogleButton';
+import { useGoogleOutcome } from './google-outcome';
 import { invitationReturnFromHash } from './token-from-hash';
 import { useAuthRequest, useErrorMessage } from './use-auth-request';
 
@@ -38,6 +40,8 @@ export function LoginForm({ config, locale }: { config: AuthConfig; locale: stri
   const [resent, setResent] = useState(false);
   const [form, shake] = useShake<HTMLDivElement>();
   const panel = useRef<HTMLDivElement>(null);
+  // Back from Google: no account linked to it, refused, or failed.
+  const [google, clearGoogle] = useGoogleOutcome();
 
   // The first field of the form shown has the focus: on arrival, on a change of mode, and back
   // from the code to the number.
@@ -122,8 +126,42 @@ export function LoginForm({ config, locale }: { config: AuthConfig; locale: stri
     </Link>
   );
 
+  const googleNotice =
+    google === 'no_account' ? (
+      <Alert tone="info">
+        <strong>{t('google.noAccount')}</strong>
+        <span>{t('google.noAccountHelp')}</span>
+        <span className={styles.actions}>
+          <Link href="/signup" className={styles.inlineLink}>
+            {t('google.createAccount')}
+          </Link>
+          <Button
+            variant="ghost"
+            onClick={() => {
+              clearGoogle();
+              switchMode('phone');
+              panel.current?.querySelector<HTMLInputElement>('input')?.focus();
+            }}
+          >
+            {t('google.withNumber')}
+          </Button>
+        </span>
+      </Alert>
+    ) : google === 'cancelled' ? (
+      <Alert tone="info">{t('google.cancelled')}</Alert>
+    ) : google === 'failed' ? (
+      <Alert tone="error">{t('google.failed')}</Alert>
+    ) : null;
+
   return (
     <div ref={form} className={styles.form}>
+      {googleNotice}
+      {config.google && (
+        <>
+          <GoogleButton intent="login" locale={locale} label={t('google.continue')} />
+          <OrDivider label={t('google.or')} />
+        </>
+      )}
       <Tabs
         label={t('login.modes')}
         idPrefix="login"

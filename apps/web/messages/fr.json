@@ -267,7 +267,25 @@
       "invite_invalid": "Ce code d'invitation n'est pas valable. Vérifiez-le auprès de la personne qui vous l'a donné.",
       "invite_expired": "Ce code d'invitation a expiré.",
       "invite_exhausted": "Ce code d'invitation a déjà servi le nombre de fois prévu.",
-      "invite_rate_limited": "Trop de codes d'invitation incorrects. Vérifiez le code reçu, puis réessayez dans {minutes, plural, one {# minute} other {# minutes}}."
+      "invite_rate_limited": "Trop de codes d'invitation incorrects. Vérifiez le code reçu, puis réessayez dans {minutes, plural, one {# minute} other {# minutes}}.",
+      "google_already_linked": "Ce compte Google est déjà lié à un autre compte.",
+      "google_expired": "La demande avec Google a expiré : recommencez.",
+      "google_unavailable": "La connexion avec Google n'est pas disponible."
+    },
+    "google": {
+      "continue": "Continuer avec Google",
+      "or": "ou",
+      "noAccount": "Aucun compte n'est lié à ce compte Google.",
+      "noAccountHelp": "Créez un compte, ou connectez-vous avec votre numéro puis liez votre compte Google depuis « Mon compte ».",
+      "createAccount": "Créer un compte",
+      "withNumber": "Se connecter avec mon numéro",
+      "cancelled": "Connexion avec Google annulée.",
+      "failed": "La connexion avec Google n'a pas abouti. Réessayez, ou utilisez votre numéro de téléphone.",
+      "signupFrom": "Compte Google : {email}. Complétez votre profil : votre numéro sera vérifié une fois par un code SMS.",
+      "signupFromNoEmail": "Compte Google reconnu. Complétez votre profil : votre numéro sera vérifié une fois par un code SMS.",
+      "expired": "La demande avec Google a expiré. Recommencez avec « Continuer avec Google », ou inscrivez-vous avec votre numéro.",
+      "existingNotLinked": "Votre compte Google n'a pas été lié à ce compte : vous pouvez le lier depuis « Mon compte ».",
+      "notMe": "Ce n'est pas moi : ne pas utiliser ce compte Google"
     }
   },
   "Spaces": {
@@ -334,7 +352,18 @@
     "reauthConfirm": "Confirmer",
     "reauthConfirming": "Vérification…",
     "reauthDone": "Identité confirmée jusqu'à {time}.",
-    "passwordText": "Facultatif : pour vous connecter avec votre e-mail. La connexion par code SMS reste toujours possible."
+    "passwordText": "Facultatif : pour vous connecter avec votre e-mail. La connexion par code SMS reste toujours possible.",
+    "googleTitle": "Compte Google",
+    "googleText": "Connectez-vous aussi avec votre compte Google. La liaison se fait seulement ici, après un code SMS, jamais par l'adresse e-mail.",
+    "googleLink": "Lier mon compte Google",
+    "googleLinked": "Lié à {email} depuis le {date}.",
+    "googleLinkedNoEmail": "Lié depuis le {date}.",
+    "googleUnlink": "Délier",
+    "googleDone": "Compte Google lié : vous pouvez maintenant continuer avec Google.",
+    "googleUnlinked": "Compte Google délié.",
+    "googleAlready": "Ce compte Google est déjà lié à un autre compte Integris LaTeX : déliez-le d'abord depuis cet autre compte.",
+    "googleCancelled": "Liaison avec Google annulée.",
+    "googleFailed": "La liaison avec Google n'a pas abouti. Réessayez."
   },
   "App": {
     "navLabel": "Navigation de l'espace",
@@ -3660,7 +3689,8 @@
             "Contenus : projets, fichiers, commentaires, soumissions, historique des versions et documents compilés.",
             "Utilisation et sécurité : compilations et consommation, notifications, adresse IP enregistrée avec les actions sensibles (paiements, partages, rôles, validations) et pour les limites anti-abus.",
             "Paiement : montants, statut, références des paiements et factures. Le paiement lui-même est saisi chez LigdiCash ; nous ne voyons jamais votre code Mobile Money.",
-            "Bêta : le code d'invitation utilisé à l'inscription et les signalements que vous envoyez (message, adresse de la page, navigateur, langue, taille de l'écran). Liste d'attente (« Demander un accès ») : numéro de téléphone, et si vous les donnez prénom, adresse e-mail, profil et nom de l'établissement, avec la date de votre accord ; ils ne servent qu'à vous proposer un accès."
+            "Bêta : le code d'invitation utilisé à l'inscription et les signalements que vous envoyez (message, adresse de la page, navigateur, langue, taille de l'écran). Liste d'attente (« Demander un accès ») : numéro de téléphone, et si vous les donnez prénom, adresse e-mail, profil et nom de l'établissement, avec la date de votre accord ; ils ne servent qu'à vous proposer un accès.",
+            "Connexion avec Google, si vous la choisissez : l'identifiant de votre compte Google, votre adresse e-mail quand Google l'a vérifiée, votre prénom et votre nom. Integris LaTeX demande seulement les autorisations « openid », « email » et « profile », ne reçoit jamais votre mot de passe Google, et vous pouvez délier votre compte Google à tout moment depuis « Mon compte »."
           ]
         },
         {
@@ -3674,6 +3704,7 @@
           "title": "Destinataires",
           "paragraphs": [
             "Vos contenus ne sont visibles que des personnes avec qui vous les partagez. Interviennent pour {company} : LigdiCash pour les paiements et l'envoi des SMS, et le serveur de messagerie d'Integris Cloud pour les e-mails.",
+            "Google, si vous choisissez la connexion avec Google : il sait alors que vous vous connectez à Integris LaTeX.",
             "Le personnel habilité de {company} n'accède à vos données que pour le support ou la sécurité."
           ]
         },
@@ -3713,6 +3744,7 @@
           "title": "Ce que nous utilisons",
           "paragraphs": [
             "Un cookie de session (__Host-session), nécessaire à la connexion : sécurisé, inaccessible aux scripts, réservé au domaine latex.integriscloud.com ; il dure jusqu'à la déconnexion, et au plus 90 jours.",
+            "Pendant une connexion avec Google seulement, deux cookies temporaires (__Host-google-flow, 10 minutes, et __Host-google-signup, 30 minutes pour finir une inscription) : sécurisés, inaccessibles aux scripts, effacés une fois utilisés.",
             "Un cookie qui retient la langue choisie."
           ]
         },

@@ -38,6 +38,7 @@ import { ApiError } from '../common/api-error.js';
 import { ApiZodBody, ZodBody } from '../common/zod-body.js';
 import { Auth, type AuthContext, AuthGuard } from './auth.guard.js';
 import { AuthService } from './auth.service.js';
+import { GOOGLE_SIGNUP_COOKIE, GoogleAuthService } from './google.service.js';
 
 /** Client address (behind Nginx, from X-Forwarded-For). Refused when unknown. */
 const clientIp = (request: Request) => {
@@ -48,10 +49,16 @@ const clientIp = (request: Request) => {
 const sessionCookie = (request: Request) =>
   (request.cookies as Record<string, string> | undefined)?.[SESSION_COOKIE];
 
+const googleSignupCookie = (request: Request) =>
+  (request.cookies as Record<string, string> | undefined)?.[GOOGLE_SIGNUP_COOKIE];
+
 @ApiTags('auth')
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly auth: AuthService) {}
+  constructor(
+    private readonly auth: AuthService,
+    private readonly google: GoogleAuthService,
+  ) {}
 
   /** Allowed dial codes and code length, for the sign-in forms. */
   @Get('config')
@@ -91,34 +98,57 @@ export class AuthController {
     description:
       'Account created, or existing account of this number (existingAccount: true); signed in.',
   })
-  signup(
+  async signup(
     @ZodBody(signupSchema) body: z.infer<typeof signupSchema>,
     @Req() request: Request,
     @Res({ passthrough: true }) res: Response,
   ): Promise<SignupResponse> {
-    return this.auth.signup(body, clientIp(request), res, sessionCookie(request));
+    // Started with Google: its identity (kept server side, cookie of this browser) is linked.
+    const token = googleSignupCookie(request);
+    const google = body.google ? await this.google.readPending(token) : null;
+    if (body.google && !google) throw new ApiError(HttpStatus.GONE, 'google_expired');
+    const result = await this.auth.signup(
+      body,
+      clientIp(request),
+      res,
+      sessionCookie(request),
+      google ? { sub: google.sub, email: google.email } : undefined,
+    );
+    // Whatever the way, a Google sign-up left in this browser ends with the account opened here.
+    await this.google.clearPending(token, res);
+    return result;
   }
 
   @Post('login/otp')
   @HttpCode(200)
   @ApiZodBody(otpLoginSchema)
-  loginWithOtp(
+  async loginWithOtp(
     @ZodBody(otpLoginSchema) body: z.infer<typeof otpLoginSchema>,
     @Req() request: Request,
     @Res({ passthrough: true }) res: Response,
   ): Promise<MeResponse> {
-    return this.auth.loginWithOtp(body, clientIp(request), res, sessionCookie(request));
+    const me = await this.auth.loginWithOtp(body, clientIp(request), res, sessionCookie(request));
+    // A Google sign-up left in this browser by someone else never reaches this account.
+    await this.google.clearPending(googleSignupCookie(request), res);
+    return me;
   }
 
   @Post('login/password')
   @HttpCode(200)
   @ApiZodBody(passwordLoginSchema)
-  loginWithPassword(
+  async loginWithPassword(
     @ZodBody(passwordLoginSchema) body: z.infer<typeof passwordLoginSchema>,
     @Req() request: Request,
     @Res({ passthrough: true }) res: Response,
   ): Promise<MeResponse> {
-    return this.auth.loginWithPassword(body, clientIp(request), res, sessionCookie(request));
+    const me = await this.auth.loginWithPassword(
+      body,
+      clientIp(request),
+      res,
+      sessionCookie(request),
+    );
+    await this.google.clearPending(googleSignupCookie(request), res);
+    return me;
   }
 
   @Get('me')
@@ -152,19 +182,26 @@ export class AuthController {
   @Post('logout')
   @HttpCode(204)
   @UseGuards(AuthGuard)
-  logout(@Auth() auth: AuthContext, @Res({ passthrough: true }) res: Response): Promise<void> {
-    return this.auth.logout(auth, res);
+  async logout(
+    @Auth() auth: AuthContext,
+    @Req() request: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<void> {
+    await this.auth.logout(auth, res);
+    await this.google.clearPending(googleSignupCookie(request), res);
   }
 
   /** Signs out every session of the user, on every device. */
   @Post('logout-all')
   @HttpCode(204)
   @UseGuards(AuthGuard)
-  logoutEverywhere(
+  async logoutEverywhere(
     @Auth() auth: AuthContext,
+    @Req() request: Request,
     @Res({ passthrough: true }) res: Response,
   ): Promise<void> {
-    return this.auth.logoutEverywhere(auth, res);
+    await this.auth.logoutEverywhere(auth, res);
+    await this.google.clearPending(googleSignupCookie(request), res);
   }
 
   /** Sends a confirmation link to a new e-mail address; needs a recent reauthentication. */

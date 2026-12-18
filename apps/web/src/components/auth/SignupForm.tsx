@@ -3,6 +3,7 @@
 import {
   type AuthConfig,
   formatPhone,
+  type GooglePending,
   normalizePhone,
   type SignupResponse,
 } from '@integris/shared';
@@ -22,9 +23,11 @@ import { Check, Gift } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 import { getPathname, Link, useRouter } from '../../i18n/navigation';
-import type { ClientError } from '../../lib/api-client';
+import { apiGet, apiPost, type ClientError } from '../../lib/api-client';
 import styles from './auth-forms.module.css';
 import { CaptchaNotice } from './CaptchaNotice';
+import { GoogleButton, OrDivider } from './GoogleButton';
+import { useGoogleOutcome } from './google-outcome';
 import { CodeStep } from './CodeStep';
 import { useAuthRequest, useErrorMessage } from './use-auth-request';
 import { invitationReturnFromHash } from './token-from-hash';
@@ -80,6 +83,23 @@ export function SignupForm({ config, locale }: SignupFormProps) {
   const inviteError = error?.code.startsWith('invite_') ? error : null;
   const phoneError = inviteError ? null : error;
   const invite = closedBeta ? { inviteCode: inviteCode.trim() } : {};
+
+  // Started with Google: its name and address prefill the form; the number, its SMS code and the
+  // invitation code are still asked for, and the Google account is linked to the new one.
+  const [googleOutcome] = useGoogleOutcome();
+  const [google, setGoogle] = useState<{ email: string | null } | 'expired' | null>(null);
+  useEffect(() => {
+    if (googleOutcome !== 'signup') return;
+    apiGet<GooglePending>('auth/google/pending')
+      .then((pending) => {
+        setGoogle({ email: pending.email });
+        setFirstName((value) => value || pending.firstName);
+        setLastName((value) => value || pending.lastName);
+        if (pending.email) setEmail((value) => value || pending.email!);
+      })
+      .catch(() => setGoogle('expired'));
+  }, [googleOutcome]);
+  const withGoogle = google !== null && google !== 'expired';
 
   const stepNames = [t('signup.stepProfile'), t('signup.stepVerify'), t('signup.stepReady')];
 
@@ -138,11 +158,13 @@ export function SignupForm({ config, locale }: SignupFormProps) {
         acceptTerms: true,
         locale,
         ...invite,
+        ...(withGoogle ? { google: true } : {}),
       },
       'signup',
     );
     setBusy(false);
     if (!result.ok) {
+      if (result.error.code === 'google_expired') setGoogle('expired');
       setError(result.error);
       // The code ran out or was withdrawn after the SMS: back to the form to type another one.
       if (result.error.code.startsWith('invite_')) setStep(0);
@@ -170,6 +192,41 @@ export function SignupForm({ config, locale }: SignupFormProps) {
       <div key={step} className={direction === 'back' ? styles.slideBack : styles.slide}>
         {step === 0 && (
           <form ref={profile} onSubmit={onProfile} noValidate className={styles.form}>
+            {google !== null && google !== 'expired' ? (
+              <Alert tone="success">
+                <span>
+                  {google.email
+                    ? t('google.signupFrom', { email: google.email })
+                    : t('google.signupFromNoEmail')}
+                </span>
+                {/* A shared computer: the next person drops the Google account of the previous
+                    one, which is then never linked. */}
+                <Button
+                  variant="ghost"
+                  onClick={() => {
+                    void apiPost('auth/google/pending/clear');
+                    setGoogle(null);
+                    setFirstName('');
+                    setLastName('');
+                    setEmail('');
+                  }}
+                >
+                  {t('google.notMe')}
+                </Button>
+              </Alert>
+            ) : google === 'expired' ? (
+              <Alert tone="warning">{t('google.expired')}</Alert>
+            ) : googleOutcome === 'cancelled' ? (
+              <Alert tone="info">{t('google.cancelled')}</Alert>
+            ) : googleOutcome === 'failed' ? (
+              <Alert tone="error">{t('google.failed')}</Alert>
+            ) : null}
+            {config.google && !withGoogle && (
+              <>
+                <GoogleButton intent="signup" locale={locale} label={t('google.continue')} />
+                <OrDivider label={t('google.or')} />
+              </>
+            )}
             <AuthCard>
               {closedBeta && (
                 <TextField
@@ -309,6 +366,8 @@ export function SignupForm({ config, locale }: SignupFormProps) {
                   <strong className={styles.successTitle}>{t('signup.existingTitle')}</strong>
                   <span>{t('signup.existingText', { name: me.user.displayName })}</span>
                   {closedBeta && <span>{t('signup.existingInvite')}</span>}
+                  {/* Never linked on the way: from "Mon compte", after an SMS code. */}
+                  {withGoogle && <span>{t('google.existingNotLinked')}</span>}
                 </div>
               ) : (
                 <div className={styles.successText}>
