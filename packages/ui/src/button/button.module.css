@@ -9,6 +9,8 @@
   border-radius: var(--r-lg);
   font: var(--t-texte);
   font-weight: 600;
+  /* A label longer than a narrow button (a pricing card) wraps centred. */
+  text-align: center;
   text-decoration: none;
   cursor: pointer;
 }

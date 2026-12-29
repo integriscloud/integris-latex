@@ -119,6 +119,7 @@
         "text": "Rédigez mémoires, rapports et thèses conformes aux normes de votre établissement."
       },
       "featureLabel": "Atout {index} sur {total}",
+      "trial": "Essai gratuit : {days, plural, one {# jour} other {# jours}} de Standard, sans paiement ni engagement, à lancer quand vous voulez depuis « Abonnement ».",
       "demoLabel": "Démonstration : l'assistant pose ses questions et les réponses se remplissent, étape par étape, puis la page compilée apparaît. Un CV, puis une lettre de motivation."
     },
     "fields": {
@@ -188,6 +189,8 @@
       "readyTitle": "Votre compte est créé.",
       "readyText": "Bienvenue, {name}. Votre espace est prêt.",
       "welcomeOffer": "Bienvenue : le plan Standard vous est offert jusqu'au {date}. Ensuite, vous repassez en Gratuit, sans rien perdre.",
+      "trialOffer": "Envie du plan Standard ? Essayez-le gratuitement pendant {days, plural, one {# jour} other {# jours}}, sans paiement :",
+      "trialLink": "lancer l'essai depuis Abonnement",
       "existingTitle": "Ce numéro a déjà un compte.",
       "existingText": "Bon retour, {name}. Vous êtes connecté(e) à votre compte, qui reste tel qu'il était : le nom et l'adresse e-mail saisis n'ont pas été pris en compte.",
       "existingInvite": "Votre code d'invitation n'a pas été utilisé.",

@@ -119,6 +119,7 @@
         "text": "Write dissertations, reports and theses that follow your institution's standards."
       },
       "featureLabel": "Strength {index} of {total}",
+      "trial": "Free trial: {days, plural, one {# day} other {# days}} of Standard, no payment, no commitment, started whenever you want from “Subscription”.",
       "demoLabel": "Demonstration: the wizard asks its questions and the answers fill in, step by step, then the compiled page appears. A CV, then a cover letter."
     },
     "fields": {
@@ -188,6 +189,8 @@
       "readyTitle": "Your account is created.",
       "readyText": "Welcome, {name}. Your space is ready.",
       "welcomeOffer": "Welcome: the Standard plan is yours for free until {date}. Then you go back to Free, without losing anything.",
+      "trialOffer": "Want the Standard plan? Try it free for {days, plural, one {# day} other {# days}}, no payment:",
+      "trialLink": "start the trial from Subscription",
       "existingTitle": "This number already has an account.",
       "existingText": "Welcome back, {name}. You are signed in to your account, which is unchanged: the name and e-mail address you typed were not applied.",
       "existingInvite": "Your invitation code was not used.",

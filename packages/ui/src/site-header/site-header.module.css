@@ -89,6 +89,7 @@
 
 .link {
   display: inline-flex;
+  white-space: nowrap;
   align-items: center;
   min-height: var(--cible-tactile);
   padding: 0 var(--espace-2);
@@ -108,11 +109,14 @@
   outline-offset: 2px;
 }
 
+/* Never squeezed: the labels of the buttons stay on one line. */
 .actions {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   gap: var(--espace-2);
   margin-left: auto;
+  white-space: nowrap;
 }
 
 .secondary,
@@ -188,22 +192,24 @@
   .bar {
     gap: var(--espace-6);
   }
+}
 
+/* The links, the language, "Se connecter" and the main button in one row only from 1280 px
+   (the longest French labels need it); below, the links are in the menu. */
+@media (min-width: 1280px) {
   .nav {
     display: block;
   }
 
-  .panelNav {
-    display: none;
+  .links {
+    flex-wrap: nowrap;
+    column-gap: var(--espace-1);
   }
 
-  .panelActions:first-of-type {
-    padding-top: 0;
-    border-top: 0;
+  .nav .link {
+    padding: 0 var(--espace-1);
   }
-}
 
-@media (min-width: 1280px) {
   .secondary {
     display: flex;
     gap: var(--espace-2);

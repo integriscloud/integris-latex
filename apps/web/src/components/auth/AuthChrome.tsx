@@ -48,18 +48,21 @@ export function authMetadata(title: string): Metadata {
 
 /**
  * Sign-in and sign-up screens: the form, and the green panel (title, the strengths in turn, the
- * welcome offer when it is given, the short demonstration of the wizards); on phones and
+ * welcome offer when it is given or else the Standard trial, the short demonstration of the wizards); on phones and
  * tablets, the compact band above the form.
  */
 export async function AuthScreen({
   locale,
   path,
   welcomeOffer = false,
+  trialDays = null,
   children,
 }: {
   locale: Locale;
   path: '/login' | '/signup';
   welcomeOffer?: boolean;
+  /** Out of the closed beta: days of the Standard trial, announced in place of the offer. */
+  trialDays?: number | null;
   children: ReactNode;
 }) {
   const t = await getTranslations({ locale, namespace: 'Auth.brandAside' });
@@ -86,6 +89,8 @@ export async function AuthScreen({
       offer={
         welcomeOffer ? (
           <AuthOffer>{landing('pricing.welcome', { days: WELCOME_OFFER_DAYS })}</AuthOffer>
+        ) : trialDays ? (
+          <AuthOffer>{t('trial', { days: trialDays })}</AuthOffer>
         ) : undefined
       }
       showcase={

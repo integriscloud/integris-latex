@@ -355,6 +355,47 @@ test('a new account of the closed beta gets the welcome offer: 30 days of Standa
   await expect(page.getByRole('button', { name: "Commencer l'essai" })).toHaveCount(0);
 });
 
+test('out of the closed beta, a new account is told about the Standard trial, never the offer', async ({
+  page,
+}) => {
+  const config = (await (await page.request.get('/api/auth/config')).json()) as {
+    betaMode: string;
+  };
+  test.skip(config.betaMode !== 'off', 'BETA_MODE=off only (no invitation code, no welcome offer)');
+  // The length comes from the plan (back-office), never from the code.
+  const plans = (await (await page.request.get('/api/plans')).json()) as {
+    code: string;
+    trialDays: number | null;
+  }[];
+  const days = plans.find((plan) => plan.code === 'STANDARD')?.trialDays;
+  test.skip(!days, 'no trial on the Standard plan');
+
+  await page.goto('/fr');
+  const pricing = page.locator('#pricing');
+  await expect(pricing.getByText(`${days} jours d'essai gratuit`)).toBeVisible();
+  await expect(page.getByText(/Offre de bienvenue|30 jours de Standard/)).toHaveCount(0);
+
+  const phone = testPhone(test.info().project.name, 9);
+  await page.goto('/fr/signup');
+  // In the green panel (computers) or the band above the form (phones): one of them shows.
+  await expect(
+    page.getByText(`Essai gratuit : ${days} jours de Standard`).filter({ visible: true }),
+  ).toHaveCount(1);
+  await expect(page.getByText("Code d'invitation")).toHaveCount(0);
+  await expect(page.getByText(/Offre de bienvenue/)).toHaveCount(0);
+  created.push(phone.e164);
+  await signUpAs(page, phone, undefined, 'current page');
+  await expect(page.getByText('Votre compte est créé.')).toBeVisible();
+  await expect(page.getByText(/vous est offert jusqu'au/)).toHaveCount(0);
+  await expect(
+    page.getByText(`Envie du plan Standard ? Essayez-le gratuitement pendant ${days} jours`),
+  ).toBeVisible();
+  await page.getByRole('link', { name: "lancer l'essai depuis Abonnement" }).click();
+  await expect(page).toHaveURL(/\/fr\/app\/billing$/);
+  await expect(page.getByRole('button', { name: "Commencer l'essai" })).toBeVisible();
+  await expect(page.getByText('Offre de bienvenue', { exact: true })).toHaveCount(0);
+});
+
 test('signed-out visitors are sent to the sign-in page', async ({ page }) => {
   for (const path of ['/fr/app', '/fr/spaces', '/fr/account']) {
     await page.goto(path);

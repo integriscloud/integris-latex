@@ -1,8 +1,8 @@
 import type { PublicPlan } from '@integris/shared';
 import { describe, expect, it } from 'vitest';
-import { landingAction, safeHost, welcomeOfferShown } from './landing';
+import { landingAction, safeHost, trialDaysShown, welcomeOfferShown } from './landing';
 
-const plan = (code: string) => ({ code }) as PublicPlan;
+const plan = (code: string, trialDays: number | null = null) => ({ code, trialDays }) as PublicPlan;
 
 describe('landingAction', () => {
   it('leads a signed-in person to the projects, whatever the beta', () => {
@@ -23,6 +23,21 @@ describe('welcomeOfferShown', () => {
     expect(welcomeOfferShown('closed', [plan('FREE')])).toBe(false);
     expect(welcomeOfferShown('off', [plan('STANDARD')])).toBe(false);
     expect(welcomeOfferShown('closed', null)).toBe(false);
+  });
+});
+
+describe('trialDaysShown', () => {
+  it('announces the trial of the Standard plan, with its length, out of the closed beta only', () => {
+    const plans = [plan('FREE'), plan('STANDARD', 14)];
+    expect(trialDaysShown('off', plans)).toBe(14);
+    expect(trialDaysShown('off', [plan('FREE'), plan('STANDARD', 21)])).toBe(21);
+    // In closed beta the welcome offer is announced instead; unknown mode: nothing.
+    expect(trialDaysShown('closed', plans)).toBeNull();
+    expect(trialDaysShown(null, plans)).toBeNull();
+    // No trial on the plan, or Standard not on sale.
+    expect(trialDaysShown('off', [plan('STANDARD')])).toBeNull();
+    expect(trialDaysShown('off', [plan('FREE')])).toBeNull();
+    expect(trialDaysShown('off', null)).toBeNull();
   });
 });
 

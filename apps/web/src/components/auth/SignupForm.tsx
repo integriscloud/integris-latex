@@ -37,6 +37,8 @@ type Step = 0 | 1 | 2;
 export interface SignupFormProps {
   config: AuthConfig;
   locale: 'fr' | 'en';
+  /** Out of the closed beta: days of the Standard trial, offered after the sign-up. */
+  trialDays?: number | null;
 }
 
 /**
@@ -44,7 +46,7 @@ export interface SignupFormProps {
  * step slides in from the side it comes from (backwards when going back), its first field gets
  * the focus, a refused entry shakes the form and its message is announced.
  */
-export function SignupForm({ config, locale }: SignupFormProps) {
+export function SignupForm({ config, locale, trialDays = null }: SignupFormProps) {
   const t = useTranslations('Auth');
   const format = useFormatter();
   const router = useRouter();
@@ -384,6 +386,18 @@ export function SignupForm({ config, locale }: SignupFormProps) {
                   {t('signup.welcomeOffer', {
                     date: format.dateTime(new Date(me.welcomeOfferEndsAt), { dateStyle: 'long' }),
                   })}
+                </span>
+              </p>
+            )}
+            {!me.existingAccount && !me.welcomeOfferEndsAt && trialDays && (
+              // No welcome offer out of the closed beta: the Standard trial, started by the user.
+              <p className={styles.offerReveal}>
+                <Gift size={20} strokeWidth={1.75} aria-hidden="true" />
+                <span>
+                  {t('signup.trialOffer', { days: trialDays })}{' '}
+                  <Link href="/app/billing" className={styles.inlineLink}>
+                    {t('signup.trialLink')}
+                  </Link>
                 </span>
               </p>
             )}
