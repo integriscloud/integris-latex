@@ -197,7 +197,8 @@ jobs:
   e2e:
     needs: prepare
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    # About 13 minutes of setup, then the suite (step below).
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -295,9 +296,10 @@ jobs:
             exit 1
           }
 
-      # Each test has its ceiling (playwright.config.ts); the whole suite has this one.
+      # Each test has its ceiling (playwright.config.ts); the whole suite has this one. About 21
+      # minutes on a usual runner, up to 38 on a slow one (29 December 2026): room for both.
       - name: e2e
-        timeout-minutes: 25
+        timeout-minutes: 45
         run: pnpm --filter @integris/web test:e2e
 
       # Also after a step stopped by its ceiling or a job cancelled.
