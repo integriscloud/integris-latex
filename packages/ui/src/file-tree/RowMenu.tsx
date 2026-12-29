@@ -2,6 +2,7 @@
 
 import { Ellipsis, type LucideIcon } from 'lucide-react';
 import { type KeyboardEvent, useId, useLayoutEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { Button, type ButtonVariant } from '../button/Button';
 import { IconButton } from '../icon-button/IconButton';
 import { useDismiss } from '../editor/use-dismiss';
@@ -39,6 +40,8 @@ export interface RowMenuProps {
 /**
  * "…" menu of a row: a real menu (arrow keys, Home, End, Escape), placed under its button above
  * the scrolling panes, following it when they scroll. Closed by a click outside, Escape or Tab.
+ * Rendered at the end of the document (portal): no ancestor (a scrolling pane, a block with its
+ * own stacking context, such as an animated one) can clip it or paint over it.
  */
 export function RowMenu({
   label,
@@ -54,7 +57,7 @@ export function RowMenu({
   const button = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLUListElement>(null);
   const close = () => onOpenChange(false);
-  useDismiss(root, open, close);
+  useDismiss(root, open, close, list);
 
   // Placed under its button (fixed: the tree scrolls inside a pane), and kept there while the
   // page or the pane scrolls; the first item takes the focus.
@@ -128,37 +131,39 @@ export function RowMenu({
           onClick={() => onOpenChange(!open)}
         />
       )}
-      {open && (
-        <ul
-          ref={list}
-          id={id}
-          role="menu"
-          aria-label={label}
-          className={styles.menu}
-          onKeyDown={keyDown}
-        >
-          {items.map((item) => (
-            <li key={item.id} role="none">
-              <button
-                type="button"
-                role="menuitem"
-                className={styles.item}
-                data-tone={item.tone}
-                disabled={item.disabled}
-                onClick={() => {
-                  close();
-                  // Focus back on "…": a dialog opened by the action returns there when closed.
-                  button.current?.focus();
-                  item.onSelect();
-                }}
-              >
-                <item.icon size={18} strokeWidth={1.75} aria-hidden="true" />
-                {item.label}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+      {open &&
+        createPortal(
+          <ul
+            ref={list}
+            id={id}
+            role="menu"
+            aria-label={label}
+            className={styles.menu}
+            onKeyDown={keyDown}
+          >
+            {items.map((item) => (
+              <li key={item.id} role="none">
+                <button
+                  type="button"
+                  role="menuitem"
+                  className={styles.item}
+                  data-tone={item.tone}
+                  disabled={item.disabled}
+                  onClick={() => {
+                    close();
+                    // Focus back on "…": a dialog opened by the action returns there when closed.
+                    button.current?.focus();
+                    item.onSelect();
+                  }}
+                >
+                  <item.icon size={18} strokeWidth={1.75} aria-hidden="true" />
+                  {item.label}
+                </button>
+              </li>
+            ))}
+          </ul>,
+          document.body,
+        )}
     </span>
   );
 }

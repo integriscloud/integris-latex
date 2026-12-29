@@ -97,6 +97,37 @@ async function openMenu(page: Page) {
   if (await menu.isVisible()) await menu.click();
 }
 
+test('the "Nouveau projet" menu opens above the page: its 3 options are visible and clickable', async ({
+  page,
+}) => {
+  // A Free account without any project: the quota card sits right under the button.
+  const phone = await newAccount(page, 5);
+  await endWelcomeOffer(phone.e164);
+  await page.goto('/fr/app');
+  await hydrated(page);
+  await expect(page.getByText('Offre Gratuit')).toBeVisible();
+  // Once the entrance animations are over (a block kept its own layer and went over the menu).
+  await page.waitForTimeout(800);
+
+  const options = ['Projet vide', 'Depuis un modèle', 'Importer un ZIP'];
+  await page.getByRole('button', { name: 'Nouveau projet' }).click();
+  const menu = page.getByRole('menu', { name: 'Créer un projet' });
+  await expect(menu).toBeVisible();
+  for (const name of options) {
+    const item = menu.getByRole('menuitem', { name });
+    await expect(item).toBeVisible();
+    await expect(item).toBeInViewport();
+    // The actionability check: the point clicked is the option itself, nothing painted over it.
+    await item.click({ trial: true });
+  }
+  // A click outside closes it; a click on an option leads to it.
+  await page.getByRole('heading', { level: 1 }).click();
+  await expect(menu).toHaveCount(0);
+  await page.getByRole('button', { name: 'Nouveau projet' }).click();
+  await menu.getByRole('menuitem', { name: 'Depuis un modèle' }).click();
+  await expect(page).toHaveURL(/\/fr\/app\/templates$/);
+});
+
 test('create a project, upload files, import a ZIP, use the trash', async ({ page }) => {
   // A long journey: more than the default 30 s when every suite runs in parallel.
   test.setTimeout(90_000);

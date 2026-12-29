@@ -1,19 +1,21 @@
 import { type RefObject, useEffect } from 'react';
 
-/** Closes an open menu on Escape or on a pointer down outside `root`. */
+/**
+ * Closes an open menu on Escape or on a pointer down outside `root` (and outside `also`: a panel
+ * rendered elsewhere in the document, in a portal).
+ */
 export function useDismiss(
   root: RefObject<HTMLElement | null>,
   open: boolean,
   close: () => void,
+  also?: RefObject<HTMLElement | null>,
 ): void {
   useEffect(() => {
     if (!open) return;
+    const inside = (target: Node) =>
+      Boolean(root.current?.contains(target) || also?.current?.contains(target));
     const onEvent = (event: Event) => {
-      if (
-        event instanceof KeyboardEvent
-          ? event.key === 'Escape'
-          : !root.current?.contains(event.target as Node)
-      ) {
+      if (event instanceof KeyboardEvent ? event.key === 'Escape' : !inside(event.target as Node)) {
         close();
       }
     };
@@ -23,5 +25,5 @@ export function useDismiss(
       document.removeEventListener('keydown', onEvent);
       document.removeEventListener('pointerdown', onEvent);
     };
-  }, [root, open, close]);
+  }, [root, also, open, close]);
 }

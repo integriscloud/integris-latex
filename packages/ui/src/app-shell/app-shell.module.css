@@ -284,7 +284,9 @@ a.space:hover {
   }
 }
 
-/* A page comes in with a short rise of its first blocks (each navigation mounts new ones). */
+/* A page comes in with a short rise of its first blocks (each navigation mounts new ones).
+   "backwards": once over, the animation leaves nothing behind (with "both" each block kept a
+   stacking context of its own, and a menu of one block went under the next block). */
 @keyframes page-in {
   from {
     opacity: 0;
@@ -293,7 +295,7 @@ a.space:hover {
 }
 
 .main > * {
-  animation: page-in var(--duree-lente) var(--courbe) both;
+  animation: page-in var(--duree-lente) var(--courbe) backwards;
 }
 
 .main > :nth-child(2) {

@@ -127,7 +127,7 @@ a.name:focus-visible {
 }
 
 .row {
-  animation: row-in var(--duree-lente) var(--courbe) both;
+  animation: row-in var(--duree-lente) var(--courbe) backwards;
 }
 
 .row:nth-child(2) {

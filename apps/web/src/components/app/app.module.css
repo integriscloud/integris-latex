@@ -439,7 +439,7 @@
 }
 
 .projectTable tbody tr {
-  animation: row-in var(--duree-lente) var(--courbe) both;
+  animation: row-in var(--duree-lente) var(--courbe) backwards;
   transition: background-color var(--duree-base) var(--courbe);
 }
 
