@@ -46,6 +46,18 @@ export interface BilledTo {
 
 const FONT = readFileSync(new URL('../../assets/fonts/PlusJakartaSans.ttf', import.meta.url));
 
+/** The official logo as vector shapes (assets/brand/README.md), drawn at the top of the invoice. */
+interface LogoShape {
+  d: string;
+  fill?: string;
+  gradient?: { x1: number; y1: number; x2: number; y2: number; from: string; to: string };
+}
+const LOGO = JSON.parse(
+  readFileSync(new URL('../../assets/brand/receipt-logo.json', import.meta.url), 'utf8'),
+) as { width: number; height: number; shapes: LogoShape[] };
+/** Height of the logo on the page, in points. */
+const LOGO_HEIGHT = 34;
+
 type ReceiptWithPayment = Receipt & {
   payment: Payment & { subscription: { plan: { nameFr: string; nameEn: string } } | null };
 };
@@ -216,7 +228,18 @@ export class ReceiptsService {
     const width = doc.page.width - left - doc.page.margins.right;
     const right = left + width;
 
-    // Issuer (left) and invoice (right).
+    // Logo, then issuer (left) and invoice (right).
+    const scale = LOGO_HEIGHT / LOGO.height;
+    doc.save().translate(left, doc.y).scale(scale);
+    for (const shape of LOGO.shapes) {
+      const g = shape.gradient;
+      const paint = g
+        ? doc.linearGradient(g.x1, g.y1, g.x2, g.y2).stop(0, g.from).stop(1, g.to)
+        : (shape.fill ?? '#000000');
+      doc.path(shape.d).fill(paint);
+    }
+    doc.restore();
+    doc.y += LOGO_HEIGHT + 20;
     const top = doc.y;
     doc
       .fontSize(18)

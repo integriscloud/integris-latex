@@ -4,6 +4,7 @@ import { ChevronDown, CircleAlert, LoaderCircle, Play } from 'lucide-react';
 import { type ReactNode, useCallback, useId, useRef, useState } from 'react';
 import styles from './compile-button.module.css';
 import panel from './menu-panel.module.css';
+import { useAnchoredPanel } from './use-anchored-panel';
 import { useDismiss } from './use-dismiss';
 
 /**
@@ -42,9 +43,12 @@ export function CompileButton({
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const panelId = useId();
+  const toggle = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const close = useCallback(() => setOpen(false), []);
 
   useDismiss(root, open, close);
+  useAnchoredPanel(toggle, panelRef, open);
 
   const Icon =
     state === 'running' || state === 'queued'
@@ -75,6 +79,7 @@ export function CompileButton({
         </span>
       </button>
       <button
+        ref={toggle}
         type="button"
         className={styles.toggle}
         aria-label={menuLabel}
@@ -85,7 +90,7 @@ export function CompileButton({
       >
         <ChevronDown size={16} strokeWidth={2} aria-hidden="true" />
       </button>
-      <div id={panelId} className={panel.menu} hidden={!open}>
+      <div ref={panelRef} id={panelId} className={panel.menu} hidden={!open}>
         {menu}
       </div>
     </div>

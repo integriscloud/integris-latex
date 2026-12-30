@@ -6,6 +6,23 @@ import { useState } from 'react';
 import { useRouter } from '../../i18n/navigation';
 import { apiPost } from '../../lib/api-client';
 
+/**
+ * Signs out this session (or every session), then goes to the sign-in page, or stays on the page
+ * (`stay`, public site) shown again signed out.
+ */
+export function useLogout({ everywhere = false, stay = false } = {}) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const logout = async () => {
+    setBusy(true);
+    await apiPost(everywhere ? 'auth/logout-all' : 'auth/logout');
+    if (!stay) router.replace('/login');
+    router.refresh();
+    if (stay) setBusy(false);
+  };
+  return { busy, logout };
+}
+
 /** Signs out this session (or every session) and goes back to the sign-in page. */
 export function LogoutButton({
   everywhere = false,
@@ -21,16 +38,7 @@ export function LogoutButton({
   stay?: boolean;
 }) {
   const t = useTranslations('Account');
-  const router = useRouter();
-  const [busy, setBusy] = useState(false);
-
-  const logout = async () => {
-    setBusy(true);
-    await apiPost(everywhere ? 'auth/logout-all' : 'auth/logout');
-    if (!stay) router.replace('/login');
-    router.refresh();
-    if (stay) setBusy(false);
-  };
+  const { busy, logout } = useLogout({ everywhere, stay });
 
   return (
     <Button

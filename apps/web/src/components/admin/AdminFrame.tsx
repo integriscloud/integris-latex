@@ -1,5 +1,5 @@
 import type { MeResponse } from '@integris/shared';
-import { type AppNavItem, AppShell, AppUser, Logo } from '@integris/ui';
+import { type AppNavItem, AppShell, Logo } from '@integris/ui';
 import {
   ArrowLeft,
   Building2,
@@ -18,8 +18,8 @@ import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 import { getPathname } from '../../i18n/navigation';
 import { fetchAuthConfig } from '../../lib/auth-config';
+import { AccountMenu } from '../app/AccountMenu';
 import { AuthLanguages } from '../auth/AuthChrome';
-import { LogoutButton } from '../auth/LogoutButton';
 import { AdminActionsProvider } from './admin-actions';
 
 const ICON = { size: 20, strokeWidth: 1.75, 'aria-hidden': true } as const;
@@ -79,7 +79,7 @@ export async function AdminFrame({
         item('problemReports', '/admin/problem-reports', <MessageSquareWarning {...ICON} />),
         { href: href('/app'), label: t('nav.back'), icon: <ArrowLeft {...ICON} /> },
       ]}
-      footer={<AppUser name={me.user.displayName} action={<LogoutButton inverse />} />}
+      footer={<AccountMenu name={me.user.displayName} />}
       topBar={<AuthLanguages locale={locale} path={path} />}
       openMenuLabel={t('openMenu')}
       closeMenuLabel={t('closeMenu')}

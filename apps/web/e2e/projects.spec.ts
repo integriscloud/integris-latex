@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
 import { crc32, deflateRawSync } from 'node:zlib';
 import {
   closeHelpers,
@@ -126,6 +126,86 @@ test('the "Nouveau projet" menu opens above the page: its 3 options are visible 
   await page.getByRole('button', { name: 'Nouveau projet' }).click();
   await menu.getByRole('menuitem', { name: 'Depuis un modèle' }).click();
   await expect(page).toHaveURL(/\/fr\/app\/templates$/);
+});
+
+/** The open menu sits against its button (under or above it, at most 8 px away), whole on screen. */
+async function expectAgainst(menu: Locator, button: Locator) {
+  await expect(menu).toBeInViewport({ ratio: 1 });
+  // Once its short entrance (a slight drop) is over.
+  await menu.evaluate((element) => Promise.all(element.getAnimations().map((a) => a.finished)));
+  const box = (await menu.boundingBox())!;
+  const anchor = (await button.boundingBox())!;
+  const below = box.y >= anchor.y;
+  const gap = below ? box.y - anchor.y - anchor.height : anchor.y - box.y - box.height;
+  expect(gap).toBeGreaterThanOrEqual(0);
+  expect(gap).toBeLessThanOrEqual(8);
+  return below ? 'below' : 'above';
+}
+
+test('row menus open against their button without scrolling, upwards near the bottom; the side menu keeps the account in view', async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  // Enough projects for a list longer than the screen.
+  await newAccount(page, 6);
+  const origin = new URL(page.url()).origin;
+  const headers = { origin, 'content-type': 'application/json' };
+  const names = Array.from({ length: 9 }, (_, index) => `Projet ${index + 1}`);
+  for (const name of names) {
+    await page.request.post('/api/projects', { headers, data: { name } });
+  }
+  await page.goto('/fr/app');
+  await hydrated(page);
+  await expect(page.getByRole('rowheader').getByRole('link')).toHaveCount(names.length);
+  await page.waitForTimeout(800);
+
+  // The last row, at the bottom of the screen: its menu opens above its button.
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  const last = page.getByRole('button', { name: 'Actions de « Projet 1 »' });
+  await expect(last).toBeInViewport();
+  const scrolled = await page.evaluate(() => window.scrollY);
+  await last.click();
+  const menu = page.getByRole('menu', { name: 'Actions de « Projet 1 »' });
+  expect(await expectAgainst(menu, last)).toBe('above');
+  for (const name of ['Renommer', 'Mettre à la corbeille']) {
+    await menu.getByRole('menuitem', { name }).click({ trial: true });
+  }
+  expect(await page.evaluate(() => window.scrollY)).toBe(scrolled);
+  await page.keyboard.press('Escape');
+  await expect(menu).toHaveCount(0);
+
+  // The first row: under or above its button, whichever side has the room.
+  await page.evaluate(() => window.scrollTo(0, 0));
+  const first = page.getByRole('button', { name: 'Actions de « Projet 9 »' });
+  await first.click();
+  await expectAgainst(page.getByRole('menu', { name: 'Actions de « Projet 9 »' }), first);
+  await page.keyboard.press('Escape');
+
+  // "Nouveau projet" too.
+  const create = page.getByRole('button', { name: 'Nouveau projet' });
+  await create.click();
+  expect(await expectAgainst(page.getByRole('menu', { name: 'Créer un projet' }), create)).toBe(
+    'below',
+  );
+  await page.keyboard.press('Escape');
+
+  // A long page (the templates): the side menu stays on screen, the account and "Se
+  // déconnecter" at its bottom.
+  await page.goto('/fr/app/templates');
+  await hydrated(page);
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await openMenu(page);
+  const side = page.getByRole('navigation', { name: "Navigation de l'espace" });
+  const logout = side.getByRole('button', { name: 'Se déconnecter' });
+  await expect(logout).toBeInViewport({ ratio: 1 });
+  // The name opens the account menu, above it.
+  const account = side.getByRole('button', { name: 'Awa Kaboré' });
+  await account.click();
+  const accountMenu = page.getByRole('menu', { name: 'Menu du compte' });
+  expect(await expectAgainst(accountMenu, account)).toBe('above');
+  await expect(accountMenu.getByRole('menuitem', { name: 'Mon compte' })).toBeVisible();
+  await accountMenu.getByRole('menuitem', { name: 'Se déconnecter' }).click();
+  await expect(page).toHaveURL(/\/fr\/login$/);
 });
 
 test('create a project, upload files, import a ZIP, use the trash', async ({ page }) => {

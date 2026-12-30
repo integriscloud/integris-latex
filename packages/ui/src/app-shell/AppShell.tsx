@@ -1,7 +1,8 @@
 'use client';
 
-import { ChevronsUpDown, Menu, X } from 'lucide-react';
+import { ChevronsUpDown, ChevronUp, Menu, X } from 'lucide-react';
 import { type ReactNode, useEffect, useState } from 'react';
+import { RowMenu, type TreeMenuItem } from '../file-tree/RowMenu';
 import styles from './app-shell.module.css';
 
 export interface AppNavItem {
@@ -145,24 +146,33 @@ export function AppShell({
   );
 }
 
-/** Signed-in user at the bottom of the side menu. */
+/**
+ * Signed-in user at the bottom of the side menu. With `menuItems`, the avatar and the name open a
+ * menu of the account (e.g. "Mon compte", "Se déconnecter"), placed above them.
+ */
 export function AppUser({
   name,
   detail,
   action,
+  menuLabel,
+  menuItems,
 }: {
   name: string;
   detail?: string;
   action?: ReactNode;
+  /** Accessible name of the account menu. */
+  menuLabel?: string;
+  menuItems?: readonly TreeMenuItem[];
 }) {
+  const [menuOpen, setMenuOpen] = useState(false);
   const initials = name
     .split(/\s+/)
     .filter(Boolean)
     .slice(0, 2)
     .map((part) => part[0]!.toUpperCase())
     .join('');
-  return (
-    <div className={styles.user}>
+  const identity = (
+    <>
       <span className={styles.avatar} aria-hidden="true">
         {initials}
       </span>
@@ -170,6 +180,29 @@ export function AppUser({
         <span className={styles.userName}>{name}</span>
         {detail && <span className={styles.userDetail}>{detail}</span>}
       </span>
+    </>
+  );
+  return (
+    <div className={styles.user}>
+      {menuItems?.length ? (
+        <RowMenu
+          label={menuLabel ?? name}
+          items={menuItems}
+          open={menuOpen}
+          onOpenChange={setMenuOpen}
+          align="start"
+          className={styles.userMenu}
+          triggerClassName={styles.userButton}
+          trigger={
+            <>
+              {identity}
+              <ChevronUp size={16} strokeWidth={1.75} aria-hidden="true" />
+            </>
+          }
+        />
+      ) : (
+        identity
+      )}
       {action}
     </div>
   );

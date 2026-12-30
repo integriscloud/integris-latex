@@ -1,5 +1,5 @@
 import { type MeResponse, type Space, unreadCountSchema } from '@integris/shared';
-import { type AppNavItem, AppShell, AppUser, Logo, type SpaceTone } from '@integris/ui';
+import { type AppNavItem, AppShell, Logo, type SpaceTone } from '@integris/ui';
 import {
   BadgeCheck,
   Building2,
@@ -27,10 +27,10 @@ import { getPathname } from '../../i18n/navigation';
 import { managesOrganization } from '../../lib/organization';
 import { serverGet } from '../../lib/server-api';
 import { AuthLanguages } from '../auth/AuthChrome';
-import { LogoutButton } from '../auth/LogoutButton';
 import { spaceLabels } from '../auth/space-labels';
 import { ReportProblemButton } from '../beta/BetaProvider';
 import { NotificationBell } from '../notifications/NotificationBell';
+import { AccountMenu } from './AccountMenu';
 
 const ICON = { size: 20, strokeWidth: 1.75, 'aria-hidden': true } as const;
 
@@ -180,7 +180,7 @@ export async function AppFrame({
           ? [{ href: href('/admin'), label: t('nav.admin'), icon: <ShieldCheck {...ICON} /> }]
           : []),
       ]}
-      footer={<AppUser name={me.user.displayName} action={<LogoutButton inverse />} />}
+      footer={<AccountMenu name={me.user.displayName} />}
       topBar={
         <>
           <ReportProblemButton />

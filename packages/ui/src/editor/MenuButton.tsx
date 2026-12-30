@@ -5,6 +5,7 @@ import { type ReactNode, useCallback, useId, useRef, useState } from 'react';
 import { IconButton } from '../icon-button/IconButton';
 import styles from './menu-button.module.css';
 import panel from './menu-panel.module.css';
+import { useAnchoredPanel } from './use-anchored-panel';
 import { useDismiss } from './use-dismiss';
 
 export interface MenuButtonProps {
@@ -23,12 +24,16 @@ export function MenuButton({ icon, label, children, className, onOpen }: MenuBut
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const panelId = useId();
+  const toggle = useRef<HTMLButtonElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
   const close = useCallback(() => setOpen(false), []);
   useDismiss(root, open, close);
+  useAnchoredPanel(toggle, menu, open);
 
   return (
     <div ref={root} className={[styles.root, className].filter(Boolean).join(' ')}>
       <IconButton
+        ref={toggle}
         icon={icon}
         label={label}
         aria-expanded={open}
@@ -38,7 +43,7 @@ export function MenuButton({ icon, label, children, className, onOpen }: MenuBut
           setOpen(!open);
         }}
       />
-      <div id={panelId} className={panel.menu} hidden={!open}>
+      <div ref={menu} id={panelId} className={panel.menu} hidden={!open}>
         {children}
       </div>
     </div>

@@ -3,16 +3,20 @@
   flex: none;
 }
 
-/* Fixed under its button: the tree scrolls inside a pane that would clip it. */
+/* Fixed against its button (use-anchored-panel.ts): no pane or block can clip it. A long menu
+   scrolls in the room left on its side. */
 .menu {
   position: fixed;
-  top: var(--menu-top, 0);
-  right: var(--menu-right, 0);
+  top: var(--panel-top, 0);
+  left: var(--panel-left, 0);
   z-index: 30;
   display: flex;
   flex-direction: column;
   min-width: 220px;
   max-width: calc(100vw - var(--espace-4));
+  max-height: var(--panel-max-height, none);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   margin: 0;
   padding: var(--espace-1);
   list-style: none;
@@ -68,6 +72,18 @@
 .menu {
   transform-origin: top right;
   animation: menu-in var(--duree-base) var(--courbe);
+}
+
+.menu[data-side='top'] {
+  transform-origin: bottom right;
+  animation-name: menu-up;
+}
+
+@keyframes menu-up {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.98);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

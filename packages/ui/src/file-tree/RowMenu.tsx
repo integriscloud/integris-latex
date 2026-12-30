@@ -1,10 +1,11 @@
 'use client';
 
 import { Ellipsis, type LucideIcon } from 'lucide-react';
-import { type KeyboardEvent, useId, useLayoutEffect, useRef } from 'react';
+import { type KeyboardEvent, type ReactNode, useId, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Button, type ButtonVariant } from '../button/Button';
 import { IconButton } from '../icon-button/IconButton';
+import { useAnchoredPanel } from '../editor/use-anchored-panel';
 import { useDismiss } from '../editor/use-dismiss';
 import styles from './row-menu.module.css';
 
@@ -35,13 +36,21 @@ export interface RowMenuProps {
   text?: string;
   icon?: LucideIcon;
   variant?: ButtonVariant;
+  /** Content of a plain button instead of "…" or `text` (e.g. the avatar and name of the user). */
+  trigger?: ReactNode;
+  triggerClassName?: string;
+  /** Class of the wrapper of the button (its size in a flex row). */
+  className?: string;
+  /** Edge of the button the menu lines up with: right (`end`, default) or left. */
+  align?: 'start' | 'end';
 }
 
 /**
- * "…" menu of a row: a real menu (arrow keys, Home, End, Escape), placed under its button above
- * the scrolling panes, following it when they scroll. Closed by a click outside, Escape or Tab.
- * Rendered at the end of the document (portal): no ancestor (a scrolling pane, a block with its
- * own stacking context, such as an animated one) can clip it or paint over it.
+ * "…" menu of a row: a real menu (arrow keys, Home, End, Escape), against its button (under it,
+ * or above it when the room is there), following it when the page or a pane scrolls. Closed by a
+ * click outside, Escape or Tab. Rendered at the end of the document (portal): no ancestor (a
+ * scrolling pane, a block with its own stacking context, such as an animated one) can clip it or
+ * paint over it.
  */
 export function RowMenu({
   label,
@@ -51,6 +60,10 @@ export function RowMenu({
   text,
   icon: Icon,
   variant,
+  trigger,
+  triggerClassName,
+  className,
+  align = 'end',
 }: RowMenuProps) {
   const id = useId();
   const root = useRef<HTMLSpanElement>(null);
@@ -59,29 +72,14 @@ export function RowMenu({
   const close = () => onOpenChange(false);
   useDismiss(root, open, close, list);
 
-  // Placed under its button (fixed: the tree scrolls inside a pane), and kept there while the
-  // page or the pane scrolls; the first item takes the focus.
+  useAnchoredPanel(button, list, open, align);
+
+  // The first item takes the focus.
   useLayoutEffect(() => {
-    if (!open || !button.current || !list.current) return;
-    const anchor = button.current;
-    const menu = list.current;
-    const place = () => {
-      const rect = anchor.getBoundingClientRect();
-      const below = window.innerHeight - rect.bottom;
-      const height = menu.offsetHeight;
-      const top =
-        below < height + 8 && rect.top > height + 8 ? rect.top - height - 4 : rect.bottom + 4;
-      menu.style.setProperty('--menu-top', `${Math.max(8, top)}px`);
-      menu.style.setProperty('--menu-right', `${Math.max(8, window.innerWidth - rect.right)}px`);
-    };
-    place();
-    menu.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus({ preventScroll: true });
-    window.addEventListener('resize', place);
-    window.addEventListener('scroll', place, true);
-    return () => {
-      window.removeEventListener('resize', place);
-      window.removeEventListener('scroll', place, true);
-    };
+    if (!open) return;
+    list.current
+      ?.querySelector<HTMLButtonElement>('button:not(:disabled)')
+      ?.focus({ preventScroll: true });
   }, [open]);
 
   const keyDown = (event: KeyboardEvent<HTMLUListElement>) => {
@@ -107,8 +105,20 @@ export function RowMenu({
   };
 
   return (
-    <span ref={root} className={styles.root}>
-      {text ? (
+    <span ref={root} className={[styles.root, className].filter(Boolean).join(' ')}>
+      {trigger ? (
+        <button
+          ref={button}
+          type="button"
+          className={triggerClassName}
+          aria-haspopup="menu"
+          aria-expanded={open}
+          aria-controls={open ? id : undefined}
+          onClick={() => onOpenChange(!open)}
+        >
+          {trigger}
+        </button>
+      ) : text ? (
         <Button
           ref={button}
           variant={variant}

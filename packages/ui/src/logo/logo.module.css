@@ -3,7 +3,7 @@
   align-items: center;
   gap: var(--espace-3);
   min-height: var(--cible-tactile);
-  color: var(--texte);
+  color: var(--toge-700);
   text-decoration: none;
 }
 
@@ -13,43 +13,38 @@
   border-radius: var(--r-md);
 }
 
-.mark {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
+.symbol {
+  display: block;
+  flex: none;
+  width: auto;
   height: 36px;
-  border-radius: var(--r-lg);
-  background: var(--toge-700);
-}
-
-.stroke {
-  fill: none;
-  stroke: var(--neutre-0);
-}
-
-.dot {
-  fill: var(--or-300);
 }
 
 .name {
   font: var(--t-titre-4);
+  font-family: var(--font-ui);
   font-weight: 700;
   white-space: nowrap;
 }
 
+/* "LaTeX" as in the TeX logo; offsets in em of the name (the A is 0.72 of it). */
+.tex {
+  white-space: nowrap;
+}
+
+.texA {
+  position: relative;
+  top: -0.29em;
+  margin: 0 -0.139em 0 -0.361em;
+  font-size: 0.72em;
+}
+
+.texE {
+  position: relative;
+  top: 0.18em;
+  margin: 0 -0.08em 0 -0.12em;
+}
+
 .inverted {
   color: var(--neutre-0);
-}
-
-.inverted .mark {
-  background: var(--neutre-0);
-}
-
-.inverted .stroke {
-  stroke: var(--toge-700);
-}
-
-.inverted .dot {
-  fill: var(--or-500);
 }

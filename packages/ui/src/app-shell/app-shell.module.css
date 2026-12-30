@@ -6,12 +6,19 @@
 
 /* ───── Side menu (mockup etudiant-01: toge 900) ───── */
 
+/* The height of the screen, kept in place while the page scrolls: the links scroll inside it
+   when they do not fit, the user and "Se déconnecter" always stay at the bottom. */
 .side {
+  position: sticky;
+  top: 0;
   display: flex;
   flex: none;
   flex-direction: column;
   gap: var(--espace-1);
   width: 256px;
+  height: 100vh;
+  height: 100dvh;
+  overflow-y: auto;
   padding: var(--espace-4) var(--espace-3);
   background: var(--toge-900);
   color: var(--neutre-0);
@@ -41,7 +48,8 @@
 .close:focus-visible,
 .menu:focus-visible,
 .item:focus-visible,
-.space:focus-visible {
+.space:focus-visible,
+.userButton:focus-visible {
   outline: 2px solid var(--or-300);
   outline-offset: 2px;
 }
@@ -113,11 +121,18 @@ a.space:hover {
 
 .items {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   gap: var(--espace-1);
-  margin: 0;
-  padding: 0;
+  min-height: 0;
+  /* Room for the focus outline inside the scrolling list. */
+  margin: -3px;
+  padding: 3px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   list-style: none;
+  scrollbar-color: var(--toge-700) transparent;
+  scrollbar-width: thin;
 }
 
 .item {
@@ -144,6 +159,7 @@ a.space:hover {
 }
 
 .footer {
+  flex: none;
   margin-top: auto;
   padding-top: var(--espace-4);
   border-top: 1px solid var(--toge-700);
@@ -168,6 +184,40 @@ a.space:hover {
   background: var(--toge-500);
   font: var(--t-legende);
   font-weight: 600;
+}
+
+/* Avatar and name: opens the account menu. */
+.userMenu {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+
+.userButton {
+  display: flex;
+  flex: 1;
+  gap: 10px;
+  align-items: center;
+  min-width: 0;
+  min-height: var(--cible-tactile);
+  margin: 0 calc(-1 * var(--espace-1));
+  padding: 0 var(--espace-1);
+  border: 0;
+  border-radius: var(--r-md);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.userButton:hover,
+.userButton[aria-expanded='true'] {
+  background: var(--toge-800);
+}
+
+.userButton > svg {
+  flex: none;
+  color: var(--toge-300);
 }
 
 /* The name keeps room to be read: the sign-out button goes under it when both do not fit. */
@@ -249,7 +299,7 @@ a.space:hover {
     inset: 0 auto 0 0;
     z-index: 20;
     width: min(288px, 85vw);
-    overflow-y: auto;
+    height: auto;
     transform: translateX(-100%);
     transition: transform var(--duree-base) var(--courbe);
   }

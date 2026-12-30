@@ -4,21 +4,47 @@ export interface LogoProps {
   /** Product name, translated by the caller. */
   name: string;
   href: string;
-  /** Light mark on dark backgrounds. */
+  /** Colours of the symbol for green backgrounds, white name. */
   inverted?: boolean;
 }
 
-/** The product sign: a LaTeX backslash with a gold dot, followed by the product name. */
+/** Symbol files served by the web app (apps/web/public/brand), traced from the official logo. */
+const SYMBOL = '/brand/symbol.svg';
+const SYMBOL_ON_GREEN = '/brand/symbol-on-green.svg';
+const TEX = 'LaTeX';
+
+/**
+ * The product sign: the official symbol followed by the product name, whose final "LaTeX" is set
+ * like the TeX logo (small raised A, lowered E). The link is named by `name` as a whole.
+ */
 export function Logo({ name, href, inverted = false }: LogoProps) {
+  const prefix = name.endsWith(TEX) ? name.slice(0, -TEX.length) : null;
   return (
-    <a className={[styles.logo, inverted && styles.inverted].filter(Boolean).join(' ')} href={href}>
-      <span className={styles.mark} aria-hidden="true">
-        <svg width="20" height="20" viewBox="0 0 26 26">
-          <path className={styles.stroke} d="M8 4 L18 22" strokeWidth="3" strokeLinecap="round" />
-          <circle className={styles.dot} cx="20" cy="7" r="3" />
-        </svg>
+    <a
+      className={[styles.logo, inverted && styles.inverted].filter(Boolean).join(' ')}
+      href={href}
+      aria-label={name}
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element -- a static SVG: nothing to optimize */}
+      <img
+        className={styles.symbol}
+        src={inverted ? SYMBOL_ON_GREEN : SYMBOL}
+        width={47}
+        height={36}
+        alt=""
+      />
+      <span className={styles.name} aria-hidden="true">
+        {prefix === null ? (
+          name
+        ) : (
+          <>
+            {prefix}
+            <span className={styles.tex}>
+              L<span className={styles.texA}>A</span>T<span className={styles.texE}>E</span>X
+            </span>
+          </>
+        )}
       </span>
-      <span className={styles.name}>{name}</span>
     </a>
   );
 }

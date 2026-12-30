@@ -1,16 +1,18 @@
-/* Drop-down panel of the editor's menus (compilation, editor settings). */
+/* Drop-down panel of the editor's menus (compilation, editor settings): fixed against its
+   button (use-anchored-panel.ts), above everything, scrolling in the room left on its side. */
 .menu {
-  position: absolute;
-  top: calc(100% + var(--espace-1));
-  right: 0;
-  z-index: 20;
+  position: fixed;
+  top: var(--panel-top, 0);
+  left: var(--panel-left, 0);
+  z-index: 30;
   display: flex;
   flex-direction: column;
   gap: var(--espace-3);
+  /* As narrow as its content allows (the width it had under its button, absolutely placed). */
+  width: min-content;
   min-width: 260px;
-  /* A long menu scrolls inside the screen (the editor page itself never scrolls). */
-  max-height: calc(100vh - 140px);
-  max-height: calc(100dvh - 140px);
+  max-width: calc(100vw - var(--espace-4));
+  max-height: var(--panel-max-height, calc(100vh - 140px));
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: var(--espace-4);
@@ -37,6 +39,18 @@
 .menu {
   transform-origin: top right;
   animation: menu-in var(--duree-base) var(--courbe);
+}
+
+.menu[data-side='top'] {
+  transform-origin: bottom right;
+  animation-name: menu-up;
+}
+
+@keyframes menu-up {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.98);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
