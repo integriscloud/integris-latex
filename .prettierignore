@@ -14,3 +14,5 @@ PROMPTS.md
 .claude
 # Nginx snippets of the deployment kit (not a format Prettier knows).
 deploy/app/nginx/*.inc
+# Generated vector logo of the receipt PDFs (assets/brand/README.md).
+apps/api/assets/brand/receipt-logo.json

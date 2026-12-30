@@ -146,14 +146,17 @@ test('row menus open against their button without scrolling, upwards near the bo
   page,
 }) => {
   test.setTimeout(90_000);
-  // Enough projects for a list longer than the screen.
+  // Two projects (within the FREE plan of the CI) and a short window: the list runs past the
+  // bottom of the screen.
   await newAccount(page, 6);
   const origin = new URL(page.url()).origin;
   const headers = { origin, 'content-type': 'application/json' };
-  const names = Array.from({ length: 9 }, (_, index) => `Projet ${index + 1}`);
+  const names = ['Projet 1', 'Projet 2'];
   for (const name of names) {
-    await page.request.post('/api/projects', { headers, data: { name } });
+    const response = await page.request.post('/api/projects', { headers, data: { name } });
+    expect(response.ok()).toBe(true);
   }
+  await page.setViewportSize({ width: page.viewportSize()?.width ?? 1280, height: 420 });
   await page.goto('/fr/app');
   await hydrated(page);
   await expect(page.getByRole('rowheader').getByRole('link')).toHaveCount(names.length);
@@ -176,9 +179,9 @@ test('row menus open against their button without scrolling, upwards near the bo
 
   // The first row: under or above its button, whichever side has the room.
   await page.evaluate(() => window.scrollTo(0, 0));
-  const first = page.getByRole('button', { name: 'Actions de « Projet 9 »' });
+  const first = page.getByRole('button', { name: 'Actions de « Projet 2 »' });
   await first.click();
-  await expectAgainst(page.getByRole('menu', { name: 'Actions de « Projet 9 »' }), first);
+  await expectAgainst(page.getByRole('menu', { name: 'Actions de « Projet 2 »' }), first);
   await page.keyboard.press('Escape');
 
   // "Nouveau projet" too.
