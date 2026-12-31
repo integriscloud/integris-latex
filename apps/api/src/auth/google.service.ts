@@ -16,6 +16,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { RedisService } from '../redis/redis.service.js';
 import type { AuthContext } from './auth.guard.js';
 import { AuthService } from './auth.service.js';
+import { BetaInvitationsService } from './beta-invitations.service.js';
 import { googleAudit, type GoogleIdentity } from './google-identity.js';
 import { sha256 } from './keys.js';
 import { SessionService } from './session.service.js';
@@ -64,7 +65,9 @@ const same = (a: string, b: string) => {
  * "authorization code" flow with PKCE, state and nonce, the code exchanged here only, and the ID
  * token fully checked by openid-client (signature with Google's published keys, issuer,
  * audience, expiry, nonce). The account is found by the token's subject ("sub"), never by its
- * address; linking an existing account is done from "Mon compte" only, after an SMS code.
+ * address; linking an existing account is done from "Mon compte" only, after an SMS code. Out of
+ * the closed beta, a sign-in with a Google account linked to no account goes on as a sign-up
+ * (decision of 31 December 2026).
  */
 @Injectable()
 export class GoogleAuthService {
@@ -77,6 +80,7 @@ export class GoogleAuthService {
     private readonly prisma: PrismaService,
     private readonly sessions: SessionService,
     private readonly auth: AuthService,
+    private readonly beta: BetaInvitationsService,
   ) {}
 
   get enabled(): boolean {
@@ -227,8 +231,21 @@ export class GoogleAuthService {
     if (flow.intent === 'link') return this.link(flow, identity, cookies, ip);
     const linked = await this.prisma.client.user.findUnique({ where: { googleSub: identity.sub } });
     if (linked) return this.signIn(linked, flow.locale, res, cookies, ip);
-    if (flow.intent === 'login') return this.outcome(flow.locale, 'login', 'no_account');
-    // A sign-up: the number, its SMS code and the invitation code are still asked for.
+    if (flow.intent === 'login') {
+      // Closed beta, or an address Google has not verified: the message and the two ways.
+      if (this.beta.closed || !identity.email) {
+        return this.outcome(flow.locale, 'login', 'no_account');
+      }
+      // An account already uses this address without Google: never linked on the way, its owner
+      // signs in another way and links Google from "Mon compte".
+      const holder = await this.prisma.client.user.findUnique({
+        where: { email: identity.email.toLowerCase() },
+        select: { id: true },
+      });
+      if (holder) return this.outcome(flow.locale, 'login', 'email_exists');
+    }
+    // A sign-up, asked or met at sign-in: the number, its SMS code and, in closed beta, the
+    // invitation code are still asked for.
     const token = random();
     await this.redis.client.set(pendingKey(token), JSON.stringify(identity), 'EX', SIGNUP_SECONDS);
     this.cookie(res, GOOGLE_SIGNUP_COOKIE, token, SIGNUP_SECONDS);

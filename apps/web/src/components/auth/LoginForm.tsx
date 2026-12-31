@@ -40,7 +40,8 @@ export function LoginForm({ config, locale }: { config: AuthConfig; locale: stri
   const [resent, setResent] = useState(false);
   const [form, shake] = useShake<HTMLDivElement>();
   const panel = useRef<HTMLDivElement>(null);
-  // Back from Google: no account linked to it, refused, or failed.
+  // Back from Google: no account linked to it, its address used by an account without Google,
+  // refused, or failed.
   const [google, clearGoogle] = useGoogleOutcome();
 
   // The first field of the form shown has the focus: on arrival, on a change of mode, and back
@@ -145,6 +146,26 @@ export function LoginForm({ config, locale }: { config: AuthConfig; locale: stri
           >
             {t('google.withNumber')}
           </Button>
+        </span>
+      </Alert>
+    ) : google === 'email_exists' ? (
+      // An account uses the Google address without Google: never linked on the way.
+      <Alert tone="info">
+        <strong>{t('google.emailExists')}</strong>
+        <span>{t('google.emailExistsHelp')}</span>
+        <span className={styles.actions}>
+          {(['phone', 'email'] as const).map((way) => (
+            <Button
+              key={way}
+              variant="ghost"
+              onClick={() => {
+                clearGoogle();
+                switchMode(way);
+              }}
+            >
+              {t(way === 'phone' ? 'google.withNumber' : 'google.withEmail')}
+            </Button>
+          ))}
         </span>
       </Alert>
     ) : google === 'cancelled' ? (

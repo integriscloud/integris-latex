@@ -86,15 +86,16 @@ export function SignupForm({ config, locale, trialDays = null }: SignupFormProps
   const phoneError = inviteError ? null : error;
   const invite = closedBeta ? { inviteCode: inviteCode.trim() } : {};
 
-  // Started with Google: its name and address prefill the form; the number, its SMS code and the
-  // invitation code are still asked for, and the Google account is linked to the new one.
+  // Started with Google (or a sign-in with Google linked to no account): its name and address
+  // prefill the form; the number, its SMS code and the invitation code are still asked for, and
+  // the Google account is linked to the new one. The number comes first, with the focus.
   const [googleOutcome] = useGoogleOutcome();
-  const [google, setGoogle] = useState<{ email: string | null } | 'expired' | null>(null);
+  const [google, setGoogle] = useState<GooglePending | 'expired' | null>(null);
   useEffect(() => {
     if (googleOutcome !== 'signup') return;
     apiGet<GooglePending>('auth/google/pending')
       .then((pending) => {
-        setGoogle({ email: pending.email });
+        setGoogle(pending);
         setFirstName((value) => value || pending.firstName);
         setLastName((value) => value || pending.lastName);
         if (pending.email) setEmail((value) => value || pending.email!);
@@ -102,6 +103,9 @@ export function SignupForm({ config, locale, trialDays = null }: SignupFormProps
       .catch(() => setGoogle('expired'));
   }, [googleOutcome]);
   const withGoogle = google !== null && google !== 'expired';
+  const googleWho =
+    withGoogle &&
+    [`${google.firstName} ${google.lastName}`.trim(), google.email].filter(Boolean).join(' · ');
 
   const stepNames = [t('signup.stepProfile'), t('signup.stepVerify'), t('signup.stepReady')];
 
@@ -124,10 +128,11 @@ export function SignupForm({ config, locale, trialDays = null }: SignupFormProps
     return true;
   };
 
-  // The first field of the profile has the focus: on arrival, and when coming back to it.
+  // The first field of the profile has the focus: on arrival, when coming back to it, and on the
+  // number once the Google account is known.
   useEffect(() => {
     if (step === 0) firstField.current?.focus();
-  }, [step]);
+  }, [step, withGoogle]);
 
   const onProfile = async (event: FormEvent) => {
     event.preventDefault();
@@ -176,6 +181,23 @@ export function SignupForm({ config, locale, trialDays = null }: SignupFormProps
     setStep(2);
   };
 
+  const phoneField = (
+    <PhoneField
+      ref={withGoogle ? firstField : undefined}
+      label={t('fields.phone')}
+      dialCodeLabel={t('fields.dialCode')}
+      dialCodes={config.allowedDialCodes}
+      dialCode={dialCode}
+      onDialCodeChange={setDialCode}
+      placeholder={t('fields.phonePlaceholder')}
+      help={t('login.codeHelp', { length: config.otpLength })}
+      error={phoneError ? message(phoneError) : undefined}
+      value={phone}
+      onChange={(event) => setPhone(event.target.value)}
+      required
+    />
+  );
+
   const legalLink = (href: '/terms' | '/privacy', chunks: ReactNode) => (
     <a href={getPathname({ href, locale })} target="_blank" rel="noopener">
       {chunks}
@@ -194,13 +216,13 @@ export function SignupForm({ config, locale, trialDays = null }: SignupFormProps
       <div key={step} className={direction === 'back' ? styles.slideBack : styles.slide}>
         {step === 0 && (
           <form ref={profile} onSubmit={onProfile} noValidate className={styles.form}>
-            {google !== null && google !== 'expired' ? (
-              <Alert tone="success">
+            {withGoogle ? (
+              <Alert tone="note">
+                <strong>{t('google.oneMoreStep')}</strong>
                 <span>
-                  {google.email
-                    ? t('google.signupFrom', { email: google.email })
-                    : t('google.signupFromNoEmail')}
+                  {googleWho ? t('google.signupAs', { who: googleWho }) : t('google.recognised')}
                 </span>
+                <span>{t('google.smsOnce')}</span>
                 {/* A shared computer: the next person drops the Google account of the previous
                     one, which is then never linked. */}
                 <Button
@@ -230,9 +252,10 @@ export function SignupForm({ config, locale, trialDays = null }: SignupFormProps
               </>
             )}
             <AuthCard>
+              {withGoogle && phoneField}
               {closedBeta && (
                 <TextField
-                  ref={firstField}
+                  ref={withGoogle ? undefined : firstField}
                   label={t('signup.inviteCode')}
                   help={t('signup.inviteHelp')}
                   autoComplete="off"
@@ -261,7 +284,7 @@ export function SignupForm({ config, locale, trialDays = null }: SignupFormProps
               )}
               <div className={styles.row}>
                 <TextField
-                  ref={closedBeta ? undefined : firstField}
+                  ref={closedBeta || withGoogle ? undefined : firstField}
                   label={t('fields.firstName')}
                   autoComplete="given-name"
                   maxLength={60}
@@ -280,19 +303,7 @@ export function SignupForm({ config, locale, trialDays = null }: SignupFormProps
                   required
                 />
               </div>
-              <PhoneField
-                label={t('fields.phone')}
-                dialCodeLabel={t('fields.dialCode')}
-                dialCodes={config.allowedDialCodes}
-                dialCode={dialCode}
-                onDialCodeChange={setDialCode}
-                placeholder={t('fields.phonePlaceholder')}
-                help={t('login.codeHelp', { length: config.otpLength })}
-                error={phoneError ? message(phoneError) : undefined}
-                value={phone}
-                onChange={(event) => setPhone(event.target.value)}
-                required
-              />
+              {!withGoogle && phoneField}
               <TextField
                 label={t('fields.email')}
                 optionalLabel={t('fields.optional')}

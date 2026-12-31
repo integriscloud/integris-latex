@@ -160,15 +160,61 @@ describe('sign-in with Google (OpenID Connect)', () => {
     expect(start.headers.location).not.toContain(CLIENT_SECRET);
   });
 
-  it('says no account is linked, even when an account uses the same address', async () => {
+  it('goes on as a sign-up when no account is linked (open sign-up), then signs in directly', async () => {
+    const { location, res } = await roundTrip({});
+    expect(location).toBe('/fr/signup#google=signup');
+    expect(cookieValue(res, SESSION_COOKIE)).toBe('');
+    const pending = cookieValue(res, GOOGLE_SIGNUP_COOKIE);
+    const prefill = await http().get('/api/auth/google/pending').set('Cookie', pending).expect(200);
+    expect(prefill.body).toMatchObject({ email: 'alex.demo@example.com', firstName: 'Alex' });
+
+    const created = await signupWithPhone(200, pending, {
+      google: true,
+      email: 'alex.demo@example.com',
+    });
+    expect(created.body.existingAccount).toBe(false);
+    expect(created.body.user).toMatchObject({ email: 'alex.demo@example.com' });
+    expect(ctx.prisma.users[0]!.googleSub).toBe('google-sub-1');
+    expect(ctx.prisma.auditLogs).toContainEqual(
+      expect.objectContaining({ action: 'GOOGLE_LINKED', targetId: ctx.prisma.users[0]!.id }),
+    );
+
+    const login = await roundTrip({});
+    expect(login.location).toMatch(/^\/fr\/(app|spaces)$/);
+    expect(cookieValue(login.res, SESSION_COOKIE)).not.toBe('');
+  });
+
+  it('never links an account that uses the same address: sign in another way, then link', async () => {
     ctx.prisma.addUser({
       phone: PHONE,
       email: 'alex.demo@example.com',
       emailVerifiedAt: new Date(),
     });
-    const { location, res } = await roundTrip({});
-    expect(location).toBe('/fr/login#google=no_account');
+    // The address Google gives, in another case: still the same address.
+    const { location, res } = await roundTrip({ email: 'Alex.Demo@Example.com' });
+    expect(location).toBe('/fr/login#google=email_exists');
     expect(cookieValue(res, SESSION_COOKIE)).toBe('');
+    expect(cookieValue(res, GOOGLE_SIGNUP_COOKIE)).toBe('');
+    expect(ctx.prisma.users[0]!.googleSub).toBeNull();
+  });
+
+  it('says no account is linked in closed beta, or when Google has not verified the address', async () => {
+    const unverified = await roundTrip({ email_verified: 'false' });
+    expect(unverified.location).toBe('/fr/login#google=no_account');
+    expect(cookieValue(unverified.res, GOOGLE_SIGNUP_COOKIE)).toBe('');
+
+    ctx.env.BETA_MODE = 'closed';
+    try {
+      const closed = await roundTrip({ sub: 'google-sub-2' });
+      expect(closed.location).toBe('/fr/login#google=no_account');
+      expect(cookieValue(closed.res, GOOGLE_SIGNUP_COOKIE)).toBe('');
+      // A sign-up asked as such still goes on (the invitation code is asked by the form).
+      const signup = await roundTrip({ sub: 'google-sub-2' }, { intent: 'signup' });
+      expect(signup.location).toBe('/fr/signup#google=signup');
+    } finally {
+      ctx.env.BETA_MODE = 'off';
+    }
+    expect(ctx.prisma.users).toEqual([]);
   });
 
   it('signs up with Google: number and SMS code still asked, Google account linked, then direct sign-in', async () => {

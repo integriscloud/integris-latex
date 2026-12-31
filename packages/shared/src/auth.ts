@@ -264,7 +264,8 @@ export type GoogleIntent = (typeof GOOGLE_INTENTS)[number];
  */
 export const GOOGLE_OUTCOMES = [
   'signup', // a Google sign-up to complete (number, code, invitation)
-  'no_account', // signed in with Google, but no account is linked to it
+  'no_account', // signed in with Google, no account linked (closed beta, address not verified)
+  'email_exists', // signed in with Google: another account uses its address, without Google
   'linked', // linked from "Mon compte"
   'already_linked', // that Google account is linked to another account
   'cancelled', // refused or closed at Google

@@ -139,6 +139,14 @@ export async function deleteTestUsers(phones: string[]): Promise<void> {
   await prisma().user.deleteMany({ where: { phone: { in: phones } } });
 }
 
+/** Gives the account of a test number an address already confirmed (as by its e-mail link). */
+export async function confirmEmailOf(e164: string, email: string): Promise<void> {
+  await prisma().user.updateMany({
+    where: { phone: e164 },
+    data: { email, emailVerifiedAt: new Date() },
+  });
+}
+
 /** Forgets the per-IP counters of the sign-in with Google (every test comes from 127.0.0.1). */
 export async function forgetGoogleLimits(): Promise<void> {
   const keys = await redis().keys('rl:google:ip:*');
