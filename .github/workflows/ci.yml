@@ -206,9 +206,14 @@ jobs:
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
+      # Not the latest 22: from 22.24.0 a TLS socket opened through an HTTP CONNECT proxy may be
+      # refused as "socket hang up" before its request is sent (nodejs/node#68144, still open on
+      # 31 December 2026). The chromium-120 project reaches the app through the proxy of
+      # e2e/https-front.mjs, and its API calls (page.request) failed that way. Back to .nvmrc once
+      # a fixed 22 is out.
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version-file: .nvmrc
+          node-version: 22.23.5
           cache: pnpm
 
       - name: Free disk space
@@ -270,12 +275,15 @@ jobs:
 
       # Each app answers within 5 minutes, or the step stops with its logs (step below).
       # Sign-in with Google against the fake OpenID provider of the tests (apps/api/scripts).
+      # Logs as they come: on Actions, turbo otherwise holds a task's output until it ends, and
+      # the dev tasks never end (dev.log kept only the first two builds).
       - name: Start the apps
         timeout-minutes: 8
         env:
           GOOGLE_CLIENT_ID: fake-google-client
           GOOGLE_CLIENT_SECRET: fake-google-secret
           GOOGLE_ISSUER: http://127.0.0.1:4600
+          TURBO_LOG_ORDER: stream
         run: |
           nohup node apps/api/scripts/fake-oidc.mjs 4600 "$GOOGLE_CLIENT_ID" "$GOOGLE_CLIENT_SECRET" > fake-oidc.log 2>&1 &
           nohup pnpm dev > dev.log 2>&1 &
