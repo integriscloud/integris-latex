@@ -333,6 +333,92 @@ test('completes citations and labels of a project made from the "Toge" template'
   await eraseAllProjects(page);
 });
 
+test('the files pane folds and unfolds, by its button or Ctrl+Shift+E, and stays as chosen', async ({
+  page,
+}) => {
+  test.skip(test.info().project.name === 'mobile', 'A drawer over the code on phones.');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await newAccount(page, 8);
+  const id = await createProject(page);
+  // A name longer than the column: cut by an ellipsis, whole in its tooltip.
+  const long = 'chapitre-2-revue-de-la-litterature-sur-le-bassin-du-nakanbe.tex';
+  const upload = await page.request.put(
+    `/api/projects/${id}/files/upload?path=${encodeURIComponent(long)}`,
+    { headers: writeHeaders(page, 'application/octet-stream'), data: Buffer.from('% Revue\n') },
+  );
+  expect(upload.ok()).toBe(true);
+  await page.goto(`/fr/app/projects/${id}/edit`);
+  await expect(code(page, 'main.tex')).toContainText('\\begin{document}');
+
+  const files = page.locator('#editor-pane-files');
+  const name = page.getByRole('link', { name: long });
+  await name.hover();
+  await expect(name).toHaveAttribute('title', long);
+  await page.getByRole('link', { name: 'main.tex' }).hover();
+  await expect(page.getByRole('link', { name: 'main.tex' })).not.toHaveAttribute('title');
+
+  const hide = page.getByRole('button', { name: 'Masquer les fichiers' });
+  const show = page.getByRole('button', { name: 'Afficher les fichiers' });
+  await expect(hide).toHaveAttribute('aria-expanded', 'true');
+  await expect(hide).toHaveAttribute('aria-controls', 'editor-pane-files');
+  const codeWidth = async () => (await page.locator('#editor-pane-code').boundingBox())!.width;
+  const unfolded = await codeWidth();
+  await hide.click();
+  await expect(files).toBeHidden();
+  await expect(show).toBeVisible();
+  await expect(show).toHaveAttribute('aria-expanded', 'false');
+  await expect(show).toHaveAttribute('aria-controls', 'editor-pane-files');
+  expect(await codeWidth()).toBeGreaterThan(unfolded + 150);
+
+  // Remembered in this browser.
+  await page.reload();
+  await expect(code(page, 'main.tex')).toContainText('\\begin{document}');
+  await expect(files).toBeHidden();
+  await show.focus();
+  await page.keyboard.press('Enter');
+  await expect(files).toBeVisible();
+  await expect(hide).toBeVisible();
+  await page.reload();
+  await expect(code(page, 'main.tex')).toContainText('\\begin{document}');
+  await expect(files).toBeVisible();
+
+  // The shortcut, from the code too (Ctrl+B stays the bold of the code).
+  await code(page, 'main.tex').click();
+  await page.keyboard.press('Control+Shift+E');
+  await expect(files).toBeHidden();
+  await page.keyboard.press('Control+Shift+E');
+  await expect(files).toBeVisible();
+
+  await eraseAllProjects(page);
+});
+
+test('on phones and tablets, the files open as a drawer over the code', async ({ page }) => {
+  test.skip(test.info().project.name !== 'mobile', 'Wide screens show the files beside the code.');
+  await newAccount(page, 8);
+  const id = await createProject(page);
+  await page.goto(`/fr/app/projects/${id}/edit`);
+  await expect(code(page, 'main.tex')).toContainText('\\begin{document}');
+  const files = page.locator('#editor-pane-files');
+  await expect(files).toBeHidden();
+
+  await showPane(page, 'Fichiers');
+  await expect(files).toBeVisible();
+  // Over the code, which stays behind it.
+  await expect(page.locator('#editor-pane-code')).toBeVisible();
+  const hide = page.getByRole('button', { name: 'Masquer les fichiers' });
+  await expect(hide).toHaveAttribute('aria-expanded', 'true');
+  await hide.click();
+  await expect(files).toBeHidden();
+
+  // Choosing a file closes the drawer on it.
+  await showPane(page, 'Fichiers');
+  await page.getByRole('link', { name: 'refs.bib' }).click();
+  await expect(files).toBeHidden();
+  await expect(code(page, 'refs.bib')).toContainText('ouedraogo2021');
+
+  await eraseAllProjects(page);
+});
+
 test('files, code and PDF share the width and keep the size chosen', async ({ page }) => {
   test.skip(test.info().project.name === 'mobile', 'One pane at a time on phones.');
   await page.setViewportSize({ width: 1440, height: 900 });

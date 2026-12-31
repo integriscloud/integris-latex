@@ -36,6 +36,13 @@ import {
 import styles from './file-tree.module.css';
 import { RowMenu, type TreeMenuItem } from './RowMenu';
 
+/** On hover, the full name in a tooltip when the ellipsis cuts it (none otherwise). */
+const titleIfCut = (event: PointerEvent<HTMLElement>) => {
+  const name = event.currentTarget;
+  if (name.scrollWidth > name.clientWidth) name.title = name.textContent ?? '';
+  else name.removeAttribute('title');
+};
+
 const FILE_ICONS: Record<FileIconKind, LucideIcon> = {
   text: FileText,
   bibliography: BookOpen,
@@ -332,11 +339,18 @@ export function FileTree({
 
   const linkOf = (file: TreeFile, name: string) => {
     const href = fileHref?.(file);
-    if (!href) return <span className={styles.name}>{name}</span>;
+    if (!href) {
+      return (
+        <span className={styles.name} onPointerEnter={titleIfCut}>
+          {name}
+        </span>
+      );
+    }
     return (
       <a
         className={`${styles.name} ${styles.link}`}
         href={href}
+        onPointerEnter={titleIfCut}
         // The row is dragged, not the link.
         draggable={onMove ? false : undefined}
         aria-current={file.id === activeId ? 'page' : undefined}
@@ -394,7 +408,9 @@ export function FileTree({
                     strokeWidth={1.75}
                     aria-hidden="true"
                   />
-                  <span className={styles.name}>{entry.name}</span>
+                  <span className={styles.name} onPointerEnter={titleIfCut}>
+                    {entry.name}
+                  </span>
                 </button>
                 {actions(key, entry.path, items)}
               </div>

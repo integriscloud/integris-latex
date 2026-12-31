@@ -50,6 +50,7 @@ import {
   Lock,
   MessageSquarePlus,
   MessagesSquare,
+  PanelLeftClose,
   Search,
   Settings,
   Share2,
@@ -149,14 +150,27 @@ function initialTabs(project: ProjectDetail, asked: string | null): StoredTabs {
 
 const MOBILE_NOTICE_KEY = 'integris.editor.mobileNoticeClosed';
 const SIDE_KEY = 'integris.editor.sideOpen';
+// Files pane folded on wide screens (unfolded unless folded in this browser).
+const FILES_KEY = 'integris.editor.filesOpen';
+/** Shortcut that folds and unfolds the files pane (Ctrl+B is bold in the code). */
+const FILES_SHORTCUT = 'Control+Shift+E';
 
 const isPhone = () => window.matchMedia('(max-width: 599.98px)').matches;
+/** One pane at a time (bottom tabs): the files are a drawer over the code. */
+const isNarrow = () => window.matchMedia('(max-width: 959.98px)').matches;
 
 const readFlag = (key: string) => {
   try {
     return window.localStorage.getItem(key) === 'true';
   } catch {
     return false;
+  }
+};
+const readFilesOpen = () => {
+  try {
+    return window.localStorage.getItem(FILES_KEY) !== 'false';
+  } catch {
+    return true;
   }
 };
 const writeFlag = (key: string, value: boolean) => {
@@ -207,6 +221,7 @@ export function ProjectEditor({
   const [sideTab, setSideTab] = useState('comments');
   // The editor renders in the browser only: preferences are read at once.
   const [sideOpen, setSideOpen] = useState(() => readFlag(SIDE_KEY));
+  const [filesOpen, setFilesOpen] = useState(readFilesOpen);
   // A read-only project over the plan's limits: its owner may swap it with a writable one.
   const [writableOpen, setWritableOpen] = useState(false);
   const [mobileNotice, setMobileNotice] = useState(
@@ -962,6 +977,30 @@ export function ProjectEditor({
     }
   };
 
+  /** Folds or unfolds the files pane; on narrow screens, opens or closes its drawer. */
+  const toggleFiles = useCallback(() => {
+    if (isNarrow()) {
+      setView((current) => (current === 'files' ? 'code' : 'files'));
+      return;
+    }
+    setFilesOpen((open) => {
+      writeFlag(FILES_KEY, !open);
+      return !open;
+    });
+  }, []);
+
+  // Ctrl+Shift+E, in the code editor too (it has no binding of its own for it).
+  useEffect(() => {
+    const keydown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || !(event.ctrlKey || event.metaKey) || event.altKey) return;
+      if (!event.shiftKey || event.code !== 'KeyE') return;
+      event.preventDefault();
+      toggleFiles();
+    };
+    window.addEventListener('keydown', keydown);
+    return () => window.removeEventListener('keydown', keydown);
+  }, [toggleFiles]);
+
   const toggleSide = () => {
     setSideOpen((open) => {
       writeFlag(SIDE_KEY, !open);
@@ -1027,6 +1066,15 @@ export function ProjectEditor({
             ]}
           />
         </div>
+        <IconButton
+          icon={PanelLeftClose}
+          label={t('hideFiles')}
+          title={`${t('hideFiles')} (${t('filesShortcut')})`}
+          aria-expanded
+          aria-controls="editor-pane-files"
+          aria-keyshortcuts={FILES_SHORTCUT}
+          onClick={toggleFiles}
+        />
       </div>
       <div
         className={styles.paneBody}
@@ -1540,8 +1588,13 @@ export function ProjectEditor({
         view={view}
         onViewChange={setView}
         sideOpen={sideOpen}
+        filesOpen={filesOpen}
+        onFilesOpen={toggleFiles}
+        filesKeyshortcuts={FILES_SHORTCUT}
         labels={{
           tabs: t('panes'),
+          showFiles: t('showFiles'),
+          filesShortcut: t('filesShortcut'),
           resizeFiles: t('resizeFiles'),
           resizePdf: t('resizePdf'),
           resizeSide: t('resizeSide'),

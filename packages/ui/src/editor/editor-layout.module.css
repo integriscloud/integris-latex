@@ -87,15 +87,33 @@
   background: var(--surface);
 }
 
-/* Narrow screens: the pane chosen in the bottom tabs fills the space. */
+/* Narrow screens: the pane chosen in the bottom tabs fills the space; the files open as a drawer
+   over the code. */
 @media (max-width: 959.98px) {
-  .root[data-view='files'] .pane[data-pane='files'],
+  .root[data-view='files'] .pane[data-pane='code'],
   .root[data-view='code'] .pane[data-pane='code'],
   .root[data-view='pdf'] .pane[data-pane='pdf'],
   .root[data-view='side'] .pane[data-pane='side'] {
     display: flex;
     flex: 1 1 0;
   }
+
+  .root[data-view='files'] .pane[data-pane='files'] {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 2;
+    display: flex;
+    width: min(360px, 88%);
+    border-right: 1px solid var(--bordure);
+    box-shadow: var(--ombre-2);
+  }
+}
+
+/* Thin bar that opens the folded files pane (wide screens only). */
+.filesRail {
+  display: none;
 }
 
 .pane[data-pane='pdf'] {
@@ -223,6 +241,34 @@
 
   .handleSide {
     display: none;
+  }
+
+  .root[data-files='false'] .pane[data-pane='files'],
+  .root[data-files='false'] .handleFiles {
+    display: none;
+  }
+
+  .root[data-files='false'] .filesRail {
+    display: flex;
+    flex: none;
+    justify-content: center;
+    width: 40px;
+    padding: var(--espace-2) 0;
+    border: 0;
+    border-right: 1px solid var(--bordure);
+    background: var(--surface);
+    color: var(--texte-2);
+    cursor: pointer;
+  }
+
+  .filesRail:hover {
+    background: var(--fond);
+    color: var(--action);
+  }
+
+  .filesRail:focus-visible {
+    outline: 2px solid var(--action);
+    outline-offset: -2px;
   }
 
   /* Comments and submissions: a drawer over the PDF until 1280 px. */

@@ -1,6 +1,6 @@
 'use client';
 
-import type { LucideIcon } from 'lucide-react';
+import { type LucideIcon, PanelLeftOpen } from 'lucide-react';
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import styles from './editor-layout.module.css';
 import {
@@ -60,8 +60,19 @@ export interface EditorLayoutProps {
   onViewChange: (pane: EditorPane) => void;
   /** Comments and submissions pane open on wide screens. */
   sideOpen: boolean;
+  /**
+   * Files pane unfolded on wide screens; folded, a thin bar at the left edge opens it again. On
+   * narrow screens it is the "files" view, a drawer over the code.
+   */
+  filesOpen: boolean;
+  onFilesOpen: () => void;
+  /** Shortcut that folds and unfolds the files pane, as `aria-keyshortcuts` (`Control+Shift+E`). */
+  filesKeyshortcuts: string;
   labels: {
     tabs: string;
+    /** Name of the bar that opens the folded files pane, with its shortcut in `filesShortcut`. */
+    showFiles: string;
+    filesShortcut: string;
     resizeFiles: string;
     resizePdf: string;
     resizeSide: string;
@@ -89,6 +100,9 @@ export function EditorLayout({
   view,
   onViewChange,
   sideOpen,
+  filesOpen,
+  onFilesOpen,
+  filesKeyshortcuts,
   labels,
 }: EditorLayoutProps) {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -136,7 +150,13 @@ export function EditorLayout({
   const labelOf = (id: EditorPane) => tabs.find((tab) => tab.pane === id)?.label ?? id;
 
   return (
-    <div ref={rootRef} className={styles.root} data-view={view} data-side={sideOpen}>
+    <div
+      ref={rootRef}
+      className={styles.root}
+      data-view={view}
+      data-side={sideOpen}
+      data-files={filesOpen}
+    >
       <header className={styles.bar}>
         <div className={styles.back}>{back}</div>
         <div className={styles.heading}>
@@ -149,6 +169,18 @@ export function EditorLayout({
       </header>
       {notice && <div className={styles.notice}>{notice}</div>}
       <div ref={workspaceRef} className={styles.workspace}>
+        <button
+          type="button"
+          className={styles.filesRail}
+          aria-label={labels.showFiles}
+          aria-expanded={false}
+          aria-controls="editor-pane-files"
+          aria-keyshortcuts={filesKeyshortcuts}
+          title={`${labels.showFiles} (${labels.filesShortcut})`}
+          onClick={onFilesOpen}
+        >
+          <PanelLeftOpen size={20} strokeWidth={1.75} aria-hidden="true" />
+        </button>
         {pane('files', labelOf('files'), files)}
         <ResizeHandle
           className={styles.handleFiles}
